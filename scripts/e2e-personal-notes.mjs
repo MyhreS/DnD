@@ -53,7 +53,8 @@ try {
   page.on("console", (message) => { if (message.type() === "error" && !message.text().includes("Failed to load resource")) errors.push(message.text()); });
   const token = unsignedCustomToken(playerUid);
   await page.goto(`${BASE}/?testToken=${encodeURIComponent(token)}`, { waitUntil: "domcontentloaded" });
-  await page.getByRole("navigation", { name: "Main menu" }).waitFor();
+  // The title screen also appears before sign-in, with disabled play buttons.
+  await page.getByRole("navigation", { name: "Main menu" }).getByRole("link", { name: /as hunter/i }).waitFor();
   const openNotes = async () => {
     await page.goto(`${BASE}/character`); await page.getByText("Journal Keeper").first().waitFor();
     await page.getByRole("button", { name: /Edit Journal Keeper/ }).first().click();

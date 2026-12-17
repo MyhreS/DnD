@@ -166,7 +166,8 @@ await verifyEnemyLibraryRules();
 
 async function signIn(page, token) {
   await page.goto(`${BASE}/?testToken=${encodeURIComponent(token)}`, { waitUntil: "domcontentloaded" });
-  await page.getByRole("navigation", { name: "Main menu" }).waitFor();
+  // The title screen also appears before sign-in, with disabled play buttons.
+  await page.getByRole("navigation", { name: "Main menu" }).getByRole("link", { name: /as hunter/i }).waitFor();
 }
 
 function watch(page, errors) {
