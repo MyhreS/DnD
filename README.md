@@ -9,6 +9,10 @@
 3. In **Campaigns**, search by campaign, session or DM. Accept an invitation or open a current session. **Previous** shows earlier sessions. Your selected hunter stays editable beside the list on desktop and below it on a phone.
 4. **Back** returns one step. From the campaign list it returns to **Choose a hunter**.
 
+Choose **Change appearance** when naming a hunter or reviewing your choices. For a saved hunter, open **Edit** and select the portrait icon at the top right. You can also find **Change appearance** under **Hunter & build**.
+
+Drag the figure to turn it, or use the arrow keys. The magnifying glass shows a close-up. Choose **Use appearance** to keep a look across class changes. To follow your class again, select **Class default** and then **Use appearance**. Changing your appearance leaves your class, abilities and gear alone.
+
 | Chapter | What to look for |
 | --- | --- |
 | Hunter | Vitals, resources, combat stats, level and Insight |
@@ -42,4 +46,4 @@ Open C&S in Safari on iPhone or Chrome on Android. Use **Share → Add to Home S
 - [Rules transcriptions](docs/rules/) are the reference for the rule engine. Only player sources belong in the Codex. Keep the hidden condition sheet out of player builds.
 - [Session availability](docs/ADR-001-single-active-session.md) records the original decision to reserve a single active seat per user.
 
-Run `bun run check` before opening a pull request. Use the [isolated hunter tests](scripts/e2e-hunter-folio.mjs) to check both sheet layouts without signing in or modifying saved hunters.
+Run `bun run check` before opening a pull request. Use the [isolated hunter tests](scripts/e2e-hunter-folio.mjs) to check both sheet layouts without signing in or modifying saved hunters. Run `bun run e2e:hunter-appearance` for the appearance picker, 3D figures, portrait fallback and creation flow on desktop and phone.

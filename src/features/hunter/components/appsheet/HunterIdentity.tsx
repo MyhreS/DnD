@@ -1,6 +1,6 @@
 import { HunterCanvas } from "@/world/WorldLayers";
 import { TurnHunter } from "@/world/TurnHunter";
-import { hunterArt } from "@/world/hunterArt";
+import { hunterArt, hunterLook } from "@/world/hunterArt";
 import { useHunterScene } from "@/world/useHunterScene";
 import { portraitClass, sheetClassName } from "../../lib/papersheet";
 import { useCharacterAutomation } from "../papersheet/characterAutomationContext";
@@ -14,7 +14,7 @@ export function HunterIdentity({ model, compact }: { model: AppSheetModel; compa
   const name = sheetText(model.data, "name") || card.name;
   // Match the chapel's standing figure until a class has been chosen.
   const displayClass = klass ?? portraitClass({ ...card, sheet: model.data });
-  const figure = displayClass?.id ?? "warden";
+  const figure = hunterLook(displayClass?.id, card.appearanceId)?.id ?? "warden";
   const title = displayClass?.title || sheetClassName(model.data) || "No class";
   useHunterScene(compact ? null : figure);
 

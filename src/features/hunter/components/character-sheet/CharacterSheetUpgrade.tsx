@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { portraitLook } from "../../lib/papersheet";
+import { CreationClasses, CreationName } from "./CreationArtwork";
 import { AppAbilitiesSection } from "../appsheet/AppAbilitiesSection";
 import type { AppSheetModel } from "../appsheet/appSheetShared";
 import { useAppEditStage } from "../appsheet/appEditStageContext";
@@ -74,6 +76,7 @@ export function CharacterSheetUpgrade({ model, onComplete, creating = false }: {
   const gainedSubclassKeys = new Set(gainedSubclassFeatures.map((feature) => `${feature.level}:${feature.name}`));
   const creationValues: Array<[string, unknown]> = creating ? [
     ["Hunter", card.name || "Unnamed"],
+    ["Appearance", portraitLook(card)?.name ?? "Class default"],
     ["Class", klass?.title ?? "Not chosen"],
     ["Background", automation.background?.name ?? "Not chosen"],
     ["Armor", String(result.fields.mainArmor || "Unarmored")],
@@ -166,14 +169,15 @@ export function CharacterSheetUpgrade({ model, onComplete, creating = false }: {
 
   return <CharacterSheetPageLayout
     key={step.id}
-    className="character-sheet-upgrade-flow"
+    className={`character-sheet-upgrade-flow${creating ? " creating-" + step.kind : ""}`}
     contentClassName="character-sheet-upgrade-step"
-    header={<header className="character-sheet-upgrade-step-header"><span>{creating ? `Character creation · Step ${stepIndex + 1}` : `${target > saved.level ? `Level ${saved.level} → ${target} · ` : ""}Step ${stepIndex + 1} of ${steps.length}`}</span><i><b style={{ width: `${(stepIndex + 1) / steps.length * 100}%` }} /></i><h3>{step.title}</h3></header>}
+    header={<header className="character-sheet-upgrade-step-header"><span>{creating ? <><span className="appsheet-visually-hidden">Character creation · </span>Step {stepIndex + 1}</> : `${target > saved.level ? `Level ${saved.level} → ${target} · ` : ""}Step ${stepIndex + 1} of ${steps.length}`}</span><i><b style={{ width: `${(stepIndex + 1) / steps.length * 100}%` }} /></i><h3>{step.title}</h3></header>}
     footer={<footer className="character-sheet-upgrade-actions"><button type="button" className="back" disabled={stepIndex === 0} onClick={() => goToStep(stepIndex - 1)}>Previous</button><span>{step.kind === "review" ? (remaining > 0 ? `${remaining} choice${remaining === 1 ? "" : "s"} left` : creating ? "Ready to create" : "Ready to save") : stepPending?.status ?? (step.kind === "equipment" ? "Armor is optional" : "Step complete")}</span>{step.kind === "review" ? <button type="button" className={canSave ? "is-ready" : undefined} disabled={!canSave} data-haptic="success" onClick={saveUpgrade}>{creating ? "Create hunter" : "Save upgrade"}</button> : <button type="button" disabled={!!stepPending} onClick={() => goToStep(stepIndex + 1)}>Next</button>}</footer>}
   >
-      <CharacterSheetUpgradeTodo items={todos} />
+      {(!creating || step.kind === "feature") && <CharacterSheetUpgradeTodo items={todos} />}
+      {creating && step.choice === "class" && <CreationClasses />}
       {step.kind === "automatic" && <AutomaticChanges changes={changes} />}
-      {step.kind === "name" && <CreationName model={model} name={card.name} />}
+      {step.kind === "name" && <CreationName model={model} next={() => { if (!stepPending) goToStep(stepIndex + 1); }} />}
       {step.kind === "abilities" && <AppAbilitiesSection model={model} view="abilities" creation />}
       {step.kind === "choice" && step.choice && <CharacterSheetUpgradeChoices kind={step.choice} target={target} />}
       {step.kind === "equipment" && <CreationEquipment model={model} />}
@@ -182,12 +186,8 @@ export function CharacterSheetUpgrade({ model, onComplete, creating = false }: {
   </CharacterSheetPageLayout>;
 }
 
-function CreationName({ model, name }: { model: AppSheetModel; name: string }) {
-  return <div className="character-sheet-upgrade-choice-page character-sheet-creation-name"><p>This name will appear on your character sheet and in your party.</p><label className="character-sheet-upgrade-select"><span>Hunter name</span><input value={name} placeholder="Enter a name" onChange={(event) => model.setFields({ name: event.target.value }, { name: event.target.value })} /></label></div>;
-}
-
 function CreationEquipment({ model }: { model: AppSheetModel }) {
-  return <div className="character-sheet-creation-equipment"><p>Equip armor now or continue unarmored. The summary updates your Armor Class, total carried weight, and the effect that load has on this hunter. A hunter who wears no armor still wears their Background Garments — the everyday clothing of their background, and the first layer of the equipping order.</p><CharacterSheetEquipment model={model} /></div>;
+  return <div className="character-sheet-creation-equipment"><p>Equip armor or stay unarmored. Your Background Garments are always the first layer. Check how your gear affects Armor Class and carrying weight below.</p><CharacterSheetEquipment model={model} /></div>;
 }
 
 function AutomaticChanges({ changes }: { changes: Change[] }) {
@@ -202,7 +202,7 @@ function Review({ changes, creationValues, features, state, remaining, pendingCh
     return feature.choice ? state.levelChoices?.[feature.key] : undefined;
   }
   return <div className="character-sheet-upgrade-review">
-    <p>{remaining > 0 ? "Complete the required decisions below before saving." : "Everything below will be applied together."}</p>
+    <p>{remaining > 0 ? "Complete the required decisions below before saving." : creationValues.length ? "Check your choices before you create your hunter." : "Everything below will be applied together."}</p>
     {pendingChoices.length > 0 && <section className="character-sheet-upgrade-review-pending" aria-label="Required decisions"><header><small>Still needed</small><b>{remaining} choice{remaining === 1 ? "" : "s"} left</b></header>{pendingChoices.map((choice) => <button key={choice.stepId} type="button" onClick={() => onResolve(choice.stepId)}><span><b>{choice.label}</b><small>{choice.detail}</small></span><strong>Complete</strong></button>)}</section>}
     {creationValues.length > 0 && <div className="character-sheet-upgrade-review-values">{creationValues.map(([label, value]) => <span key={label}><small>{label}</small><b>{String(value)}</b></span>)}</div>}
     {changes.length > 0 && <div className="character-sheet-upgrade-review-values">{changes.map(([label, before, after]) => <span key={label}><small>{label}</small><b>{before == null ? String(after ?? "—") : `${String(before)} → ${String(after ?? "—")}`}</b></span>)}</div>}

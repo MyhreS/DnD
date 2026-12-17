@@ -21,6 +21,8 @@ try {
   }
 
   await page.getByRole("button", { name: "Create hunter", exact: true }).click();
+  await page.locator('.artwork-world[data-room="sheet"]:not([data-moving])').waitFor();
+  await page.locator("body > .creating-hunter:not([inert])").waitFor();
   await page.getByTestId("app-character-sheet").waitFor();
   await page.getByRole("heading", { name: "Create hunter", exact: true }).waitFor();
   await page.getByText("Character creation · Step 1", { exact: true }).waitFor();

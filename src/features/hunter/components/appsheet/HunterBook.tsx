@@ -17,12 +17,13 @@ import { type AppSheetModel } from "./appSheetShared";
 import { sheetText } from "./appSheetValues";
 import { CompactSheet } from "./compactSheet";
 import { HunterCompass, type Chapter } from "./HunterCompass";
+import { HunterAppearance } from "./HunterAppearance";
 import { HunterIdentity } from "./HunterIdentity";
 import { SheetSpread } from "./SheetSpread";
 
 interface Props {
   model: AppSheetModel;
-  notesModel: AppSheetModel;
+  directModel: AppSheetModel;
   panel: CharacterSheetPanel | null;
   open: (panel: CharacterSheetPanel) => void;
   backRef: RefObject<HTMLButtonElement | null>;
@@ -49,7 +50,7 @@ function Vital({ name, title, amount, max, extra = 0, onClick }: {
 
 // The painted leaves present the same live character as the guided editor.
 // Detail actions go through its existing equipment, levelling and save paths.
-export function HunterBook({ model, notesModel, open, panel, backRef, onBack, saveMsg, insight, prompt, upgradePending }: Props) {
+export function HunterBook({ model, directModel, open, panel, backRef, onBack, saveMsg, insight, prompt, upgradePending }: Props) {
   const { card, klass, background, result, whisperLimit } = useCharacterAutomation();
   const compact = useContext(CompactSheet);
   const [active, setActive] = useState<Chapter>("Hunter");
@@ -61,7 +62,7 @@ export function HunterBook({ model, notesModel, open, panel, backRef, onBack, sa
   const value = (key: string) => String(result.fields[key] ?? "—");
   const equipment = wornEquipment(card);
   const items = resolveUnassignedInventory(card).filter((line) => line.item.category !== "Armor");
-  const notes = sheetText(notesModel.data, "pageNotes") || notesModel.card.notes || "";
+  const notes = sheetText(directModel.data, "pageNotes") || directModel.card.notes || "";
   const hpMax = Number(result.fields.hpMax) || 0;
   const tempHp = Number(model.data.hpTemp) || 0;
   const sanity = Number(result.fields.sanityMax) || 0;
@@ -195,11 +196,11 @@ export function HunterBook({ model, notesModel, open, panel, backRef, onBack, sa
     Journal: <SheetSpread labels={["Personal journal", "Session notes"]} left={<>
       <label className="leaf-title" htmlFor={id + "-personal"}>Personal journal</label>
       <textarea data-f="pageNotes" data-testid="appsheet-notes" className="ledger-notes" id={id + "-personal"} placeholder="Thoughts, clues and promises…"
-        disabled={notesModel.readOnly} value={notes} onChange={(event) => {
+        disabled={directModel.readOnly} value={notes} onChange={(event) => {
           const text = event.currentTarget.value;
-          notesModel.setFields({ pageNotes: text }, { notes: text });
+          directModel.setFields({ pageNotes: text }, { notes: text });
         }} />
-      <small>{saveMsg || (notesModel.readOnly ? "Read only" : "Saves automatically")}</small>
+      <small>{saveMsg || (directModel.readOnly ? "Read only" : "Saves automatically")}</small>
     </>} right={<>
       <h2 className="leaf-title">Session notes</h2>
       <p>Review the table’s shared records alongside your personal journal.</p>
@@ -231,6 +232,7 @@ export function HunterBook({ model, notesModel, open, panel, backRef, onBack, sa
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-8-8 8 8 8" /></svg>
         </button>
         <span role="status">{saveMsg}</span>
+        <HunterAppearance model={directModel} iconOnly />
       </div>}
       <HunterIdentity model={model} compact={compact} />
       <HunterCompass id={id} active={active} change={setActive} />

@@ -14,6 +14,10 @@ import "./book.css";
 import "./hunter.css";
 import "./ledger.css";
 import "./detail-leaf.css";
+import "./appearance.css";
+import "../character-sheet/creation.css";
+import "../character-sheet/creation-steps.css";
+import "../character-sheet/creation-responsive.css";
 
 export function AppCharacterSheet({
   data,
@@ -79,7 +83,7 @@ function StagedCharacterSheet({ model, creating, onCreationComplete, onBack, bac
     <div className="character-app-sheet" data-testid="app-character-sheet">
       {creating
           ? <div className="appsheet-workspace"><CharacterSheetCreationSheet model={stageModel} onBack={onBack} onComplete={() => onCreationComplete?.()} /></div>
-          : <CharacterSheetHome model={stageModel} notesModel={model} panel={panel} onPanelChange={onPanelChange} onBack={onBack} backRef={backRef} saveMsg={saveMsg} />}
+          : <CharacterSheetHome model={stageModel} directModel={model} panel={panel} onPanelChange={onPanelChange} onBack={onBack} backRef={backRef} saveMsg={saveMsg} />}
     </div>
   </CharacterAutomationProvider>;
 }

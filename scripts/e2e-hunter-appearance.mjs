@@ -1,0 +1,206 @@
+// Local preview only. Exercise the real gallery, the editor, class follow
+// mode and the no-WebGL fallback with the disposable player fixture.
+import assert from "node:assert/strict";
+import { chromium, webkit } from "playwright";
+import { previewFixture } from "./preview-fixture.mjs";
+
+const sizes = [
+  [320, 568], [390, 844], [667, 375], [768, 1024], [819, 900], [820, 1000],
+  [979, 670], [980, 540], [1024, 600], [1280, 720], [1440, 900], [1920, 1080],
+];
+const button = (scope, name) => scope.getByRole("button", { name, exact: true });
+const chooser = page => page.getByRole("dialog", { name: "Hunter appearance" });
+const model = (page, id) => page.locator('.artwork-panel[data-active] canvas[data-hunter="' + id + '"]');
+const shot = (page, name) => page.screenshot({ path: "screenshots/" + name + ".png", animations: "disabled" });
+
+async function checkLayouts(page, label, capture) {
+  const failures = [];
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    await page.waitForFunction(() => parseFloat(document.documentElement.style.getPropertyValue("--app-height")) === innerHeight);
+    const issues = await page.evaluate(() => {
+      const problems = [];
+      const dialog = document.querySelector(".look-dialog[open]");
+      const root = dialog ?? document.querySelector(".creating-hunter");
+      if (document.documentElement.scrollWidth > innerWidth + 2) problems.push("window");
+      for (const el of root.querySelectorAll(
+        ".look-book, .look-choices, .look-choices button, .look-book footer, .character-sheet-upgrade-step, .creation-classes, .character-sheet-upgrade-actions",
+      )) {
+        if (el.scrollWidth > el.clientWidth + 2) problems.push([el.className, el.scrollWidth, el.clientWidth]);
+      }
+      for (const el of root.querySelectorAll(
+        ".look-dialog footer button, .character-sheet-back, .look-trigger, .character-sheet-upgrade-actions button",
+      )) {
+        if (getComputedStyle(el).visibility !== "visible") continue;
+        const { top, left, right, bottom, width, height } = el.getBoundingClientRect();
+        if (!width || !height || left < -1 || right > innerWidth + 1 || top < -1 || bottom > innerHeight + 1)
+          problems.push([el.textContent, left, top, right, bottom]);
+        else if (!el.disabled && !el.contains(document.elementFromPoint(left + width / 2, top + height / 2)))
+          problems.push("covered " + el.textContent);
+      }
+      for (const label of root.querySelectorAll(".creation-classes b")) {
+        if (label.clientHeight > parseFloat(getComputedStyle(label).lineHeight) + 2) problems.push(label.textContent);
+      }
+      const list = root.querySelector(".look-choices, .character-sheet-upgrade-step");
+      if (list.clientHeight < 70) problems.push("no usable space to scroll");
+      return problems;
+    });
+    if (issues.length) failures.push({ width, height, issues });
+    if (capture && [320, 390, 667, 820, 980, 1280, 1440].includes(width)) await shot(page, label + "-" + width);
+  }
+  assert.deepEqual(failures, [], label + " " + JSON.stringify(failures));
+  await page.setViewportSize({ width: 1280, height: 720 });
+}
+
+async function existingHunter(page, capture, fallback) {
+  const sheet = page.getByTestId("character-sheet");
+  const dialog = chooser(page);
+  await button(page, "Edit Eileen the Crow").click();
+  await sheet.waitFor();
+  await model(page, "wayfinder").waitFor({ state: "attached" });
+  const before = await sheet.locator(".appsheet-character-meta, .ledger-vital").allInnerTexts();
+  const turn = sheet.getByRole("slider", { name: "Rotate hunter" });
+  const hasGL = await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"));
+  if (hasGL) {
+    await turn.press("ArrowRight");
+    assert.equal(await turn.getAttribute("aria-valuenow"), "15");
+  }
+  const change = button(sheet, "Change appearance");
+  await change.click();
+  await dialog.waitFor();
+  const options = dialog.locator(".look-choices button");
+  assert.equal(await options.count(), 14);
+  assert.equal(await button(dialog, "Class default").getAttribute("aria-pressed"), "true");
+  assert.equal(await button(dialog, "Wayfinder Scout").getAttribute("aria-pressed"), "true");
+  const images = await dialog.locator(".look-choices img").evaluateAll(async imgs => {
+    await Promise.all(imgs.map(img => img.decode()));
+    return imgs.map(img => img.getAttribute("src"));
+  });
+  assert.equal(new Set(images).size, 14);
+  if (fallback) assert.equal(hasGL, false);
+  for (const choice of await options.all()) {
+    await choice.click();
+    const src = await choice.locator("img").getAttribute("src");
+    assert.equal(await dialog.locator(".look-front").getAttribute("src"), src);
+    if (hasGL) {
+      const id = src.split("/").pop().replace(".webp", "");
+      await dialog.locator('canvas[data-painted][data-model="' + id + '"]').waitFor();
+      const slider = dialog.getByRole("slider", { name: "Rotate hunter" });
+      await slider.press("ArrowLeft");
+      assert.equal(await slider.getAttribute("aria-valuenow"), "345");
+    } else {
+      await dialog.locator(".look-front").evaluate(img => img.decode());
+      assert.equal(await dialog.locator(".look-front").isVisible(), true);
+      assert.equal(await dialog.getByRole("slider").count(), 0);
+    }
+  }
+  await button(dialog, "Greyfang Bloodbound").click();
+  if (hasGL) await dialog.locator('canvas[data-painted][data-model="greyfang"]').waitFor();
+  await dialog.locator(".look-front").evaluate(img => img.decode());
+  if (!fallback) await checkLayouts(page, "looks", capture);
+  else if (capture) await shot(page, "looks-static");
+  const zoom = button(dialog, "Close-up view");
+  await zoom.click();
+  assert.equal(await zoom.getAttribute("aria-pressed"), "true");
+  if (hasGL) {
+    await dialog.getByRole("slider").press("ArrowLeft");
+    assert.equal(await dialog.getByRole("slider").getAttribute("aria-valuenow"), "345");
+  }
+  if (capture) await shot(page, fallback ? "portrait-static" : "portrait-greyfang");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await button(dialog, "Red Tusk Bloodbound").click();
+  if (hasGL) await dialog.locator('canvas[data-painted][data-model="redtusk"]').waitFor();
+  await dialog.locator(".look-front").evaluate(img => img.decode());
+  if (capture && !fallback) await shot(page, "portrait-redtusk");
+  await zoom.click();
+  assert.equal(await zoom.getAttribute("aria-pressed"), "false");
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  await sheet.waitFor();
+  await model(page, "wayfinder").waitFor({ state: "attached" });
+  if (hasGL) assert.equal(await turn.getAttribute("aria-valuenow"), "15", "Browsing moved the original hunter");
+  await change.click();
+  await button(dialog, "Red Tusk Bloodbound").click();
+  await button(dialog, "Use appearance").click();
+  await model(page, "redtusk").waitFor({ state: "attached" });
+  await sheet.locator(".hunter-controls [role=status]", { hasText: /^Saved$/ }).waitFor();
+  assert.deepEqual(await sheet.locator(".appsheet-character-meta, .ledger-vital").allInnerTexts(), before);
+  await button(sheet, "Back").click();
+  await page.locator('.hunter-slot img[src="/world/redtusk.webp"]').waitFor();
+  await button(page, "Edit Eileen the Crow").click();
+  await model(page, "redtusk").waitFor({ state: "attached" });
+  await sheet.getByRole("button", { name: /Hunter & build/ }).click();
+  const panel = page.locator(".character-sheet-page-stack");
+  await button(panel, "Change appearance").click();
+  assert.equal(await button(dialog, "Red Tusk Bloodbound").getAttribute("aria-pressed"), "true");
+  assert.equal(await button(dialog, "Red Tusk Bloodbound").evaluate(el => el === document.activeElement), true);
+  await button(dialog, "Class default").click();
+  await button(dialog, "Cancel").click();
+  await model(page, "redtusk").waitFor({ state: "attached" });
+  await button(panel, "Change appearance").click();
+  await button(dialog, "Class default").click();
+  await button(dialog, "Use appearance").click();
+  await model(page, "wayfinder").waitFor({ state: "attached" });
+  await button(panel, "Back").click();
+  await button(sheet, "Back").click();
+  await page.locator('.hunter-slot img[src="/world/wayfinder.webp"]').waitFor();
+  console.log("Existing sheet, reset, cancel, all 14 looks", hasGL ? "WebGL" : "static");
+}
+
+async function newHunter(page, capture) {
+  await button(page, "Create hunter").click();
+  await page.locator("body > .creating-hunter:not([inert])").waitFor();
+  const input = page.getByLabel("Hunter name", { exact: true });
+  await input.fill("The astronomer who lost his way past the western gate");
+  await checkLayouts(page, "creation-name", capture);
+  await input.press("Enter");
+  await button(page, "Hunter Bloodbound").click();
+  await model(page, "crimson").waitFor({ state: "attached" });
+  await checkLayouts(page, "creation-classes", capture);
+  await button(page, "Hunter Scout").click();
+  await model(page, "wayfinder").waitFor({ state: "attached" });
+  await button(page, "Change appearance").click();
+  await button(chooser(page), "Greyfang Bloodbound").click();
+  await button(chooser(page), "Use appearance").click();
+  await button(page, "Hunter Stalker").click();
+  await model(page, "greyfang").waitFor({ state: "attached" });
+  assert.equal(await page.locator(".character-sheet-upgrade-select select").inputValue(), "stalker");
+  await button(page, "Next").click();
+  await page.locator(".character-sheet-upgrade-select select").selectOption("noble");
+  await checkLayouts(page, "creation-background", capture);
+  await button(page, "Next").click();
+  await checkLayouts(page, "creation-points", capture);
+  await button(page, "Back").click();
+  await button(page, "Discard changes").click();
+  await page.getByRole("heading", { name: "Choose a hunter" }).waitFor();
+  assert.equal(await page.locator(".hunter-slot").count(), 1);
+}
+
+for (const engine of [chromium, webkit]) {
+  const { BASE, newContext, close } = await previewFixture(5253, engine);
+  try {
+    const capture = engine === chromium;
+    for (const fallback of capture ? [false, true] : [false]) {
+      const context = await newContext({ viewport: { width: 1280, height: 720 } });
+      if (fallback) await context.addInitScript(() => {
+        const original = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+          return type.startsWith("webgl") ? null : original.call(this, type, ...args);
+        };
+      });
+      const page = await context.newPage();
+      const errors = [];
+      page.on("pageerror", error => errors.push(String(error)));
+      await page.goto(BASE + "/play/hunter?preview=user.player");
+      await page.evaluate(() => document.fonts.ready);
+      await existingHunter(page, capture, fallback);
+      if (!fallback) await newHunter(page, capture);
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+    console.log(engine.name(), "hunter appearances passed.");
+  } finally {
+    await close();
+  }
+}

@@ -71,10 +71,13 @@ export function usePaperSheetAutosave(
   const persist = useCallback(async (): Promise<boolean> => {
     if (dirty.current.size === 0 && Object.keys(pendingCard.current).length === 0) return true;
     const dirtyKeys = Array.from(dirty.current);
-    const seedingNow = seeding.current;
     const snapshot = latest.current;
     const structured = pendingCard.current;
-    // The first save of a sheet-less card persists every derived key too.
+    // Choosing a portrait on an older, sheet-less card must leave all
+    // handwritten and derived fields alone until the first real sheet edit.
+    const portraitOnly = created.current && !dirtyKeys.length && Object.keys(structured).every(key => key === "appearanceId");
+    const seedingNow = seeding.current && !portraitOnly;
+    // The first sheet edit on a sheet-less card persists every derived key too.
     const keys = seedingNow
       ? Array.from(new Set([...Object.keys(snapshot), ...dirtyKeys]))
       : dirtyKeys;
@@ -99,7 +102,7 @@ export function usePaperSheetAutosave(
           seedingNow || keys.some((k) => MIRROR_KEYS.includes(k)) ? sheetMirror(snapshot) : {};
         await patchCharacterSheet(base.id, snapshot, keys, mirror, structured);
       }
-      seeding.current = false;
+      if (seedingNow) seeding.current = false;
       for (const [key, value] of Object.entries(structured)) {
         if (inFlightCard.current[key as keyof HunterCard] === value) delete inFlightCard.current[key as keyof HunterCard];
       }

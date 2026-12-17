@@ -1,16 +1,19 @@
 import { useLayoutEffect } from "react";
-import { create } from "zustand";
+import { create, createStore } from "zustand";
 
-export const useFocus = create<{
-  classId: string | null;
-  turnFor: string | null;
-  turn: number;
-}>(() => ({ classId: null, turnFor: null, turn: 0 }));
+// The chapel and the sheet share a pose across a page turn. The appearance
+// picker owns its own rotation so browsing never turns the saved hunter.
+export function createRotation() {
+  return createStore<{ turnFor: string | null; turn: number }>(() => ({ turnFor: null, turn: 0 }));
+}
+export const sceneRotation = createRotation();
 
-export function useHunterScene(classId: string | null) {
+export const useFocus = create<{ appearanceId: string | null }>(() => ({ appearanceId: null }));
+
+export function useHunterScene(appearanceId: string | null) {
   useLayoutEffect(() => {
-    if (classId === null) return;
-    useFocus.setState({ classId });
-    return () => useFocus.setState({ classId: null });
-  }, [classId]);
+    if (appearanceId === null) return;
+    useFocus.setState({ appearanceId });
+    return () => useFocus.setState({ appearanceId: null });
+  }, [appearanceId]);
 }

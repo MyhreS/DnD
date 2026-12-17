@@ -12,7 +12,7 @@ import { useCombatSync } from "@/features/play/hooks/useCombatSync";
 import { PHASE_LABEL, LOCATION_LABEL } from "@/features/play/lib/phase";
 import { useWakeLock } from "@/hooks/common/useWakeLock";
 import { useFullscreen } from "@/hooks/common/useFullscreen";
-import { cardClassName, characterVitals } from "@/features/hunter/lib/papersheet";
+import { cardClassName, characterVitals, portraitLook } from "@/features/hunter/lib/papersheet";
 import { isBloodied } from "@/lib/character";
 import type { HunterCard } from "@/types";
 import { CombatBoard } from "./CombatBoard";
@@ -102,10 +102,11 @@ function VitalsCard({ card }: { card: HunterCard }) {
   const dead = hp != null && hp <= 0;
   const transform = card.transformationLevel ?? 0;
   const cls = cardClassName(card);
+  const portrait = hunterArt(portraitLook(card)?.id);
 
   return (
     <div className="card party-hunter" style={{ marginTop: 0, opacity: dead ? 0.55 : 1, borderColor: dead ? "var(--blood-bright)" : undefined }}>
-      {hunterArt(card.classId) && <img src={hunterArt(card.classId)} alt="" />}
+      {portrait && <img src={portrait} alt="" />}
       <div className="party-hunter-heading row between">
         <div style={{ minWidth: 0 }}>
           <div style={{ fontFamily: "var(--font-display)", fontSize: "1.5rem", minWidth: 0, overflowWrap: "anywhere" }}>

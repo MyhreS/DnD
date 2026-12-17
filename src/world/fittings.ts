@@ -1,0 +1,56 @@
+import type { Costume } from "./costume";
+
+// These turnarounds are 1536 × 1024. Preserve the painted pixels. The axis
+// passes through the spine, so a long coattail never shifts the profile.
+type Fitting = Costume & Required<Pick<Costume, "pattern" | "headRadius" | "handY" | "handZ" | "belt" | "shoeOffset">>;
+
+export const fittings: Record<string, Fitting> = {
+  wayfinder: {
+    pattern: "scout", face: 336, side: 771, back: 1202, floor: 1006,
+    hair: 34, jaw: 157, headRadius: 43, shoulder: 101, elbow: 125, wrist: 153, handY: 492, handZ: 36,
+    waist: 76, belt: 365, hip: 49, knee: 62, ankle: 73, sole: 33, shoeOffset: -3,
+    hem: 887, span: 203, depth: 78, train: 130, dye: 0x413329,
+  },
+  crimson: {
+    pattern: "bloodbound", face: 303, side: 744, back: 1220, floor: 1015,
+    hair: 8, jaw: 135, headRadius: 45, shoulder: 115, elbow: 137, wrist: 157, handY: 496, handZ: 22,
+    waist: 79, belt: 353, hip: 48, knee: 62, ankle: 72, sole: 35, shoeOffset: -30,
+    hem: 951, span: 232, depth: 80, train: 209, dye: 0x541c23,
+  },
+  greyfang: {
+    pattern: "bloodbound", face: 296, side: 748, back: 1228, floor: 1017,
+    hair: 15, jaw: 140, headRadius: 50, shoulder: 119, elbow: 137, wrist: 154, handY: 513, handZ: 31,
+    waist: 86, belt: 392, hip: 51, knee: 73, ankle: 87, sole: 36, shoeOffset: -16,
+    hem: 886, span: 202, depth: 84, train: 184, dye: 0x492428,
+  },
+  redtusk: {
+    pattern: "bloodbound", face: 280, side: 730, back: 1227, floor: 1013,
+    hair: 12, jaw: 148, headRadius: 50, shoulder: 129, elbow: 166, wrist: 182, handY: 501, handZ: 19,
+    waist: 98, belt: 385, hip: 60, knee: 86, ankle: 98, sole: 43, shoeOffset: -3,
+    hem: 905, span: 231, depth: 102, train: 205, dye: 0x542f21,
+  },
+  bellknight: {
+    pattern: "warden", face: 277, side: 735, back: 1218, floor: 1007,
+    hair: 10, jaw: 144, headRadius: 48, shoulder: 112, elbow: 139, wrist: 149, handY: 473, handZ: 8,
+    waist: 79, belt: 362, hip: 49, knee: 88, ankle: 95, sole: 39, shoeOffset: 3,
+    hem: 885, span: 210, depth: 82, train: 174, dye: 0x534635,
+  },
+  rook: {
+    pattern: "stalker", face: 307, side: 761, back: 1217, floor: 1008,
+    hair: 9, jaw: 155, headRadius: 55, shoulder: 101, elbow: 122, wrist: 142, handY: 494, handZ: 25,
+    waist: 71, belt: 374, hip: 46, knee: 61, ankle: 77, sole: 32, shoeOffset: -1,
+    hem: 920, span: 186, depth: 79, train: 143, dye: 0x1e232e,
+  },
+  tidereader: {
+    pattern: "deepcaller", face: 281, side: 727, back: 1225, floor: 1012,
+    hair: 10, jaw: 151, headRadius: 47, shoulder: 100, elbow: 118, wrist: 125, handY: 508, handZ: 31,
+    waist: 76, belt: 373, hip: 50, knee: 66, ankle: 75, sole: 34, shoeOffset: -15,
+    hem: 957, span: 209, depth: 82, train: 196, dye: 0x1d3637,
+  },
+  ironwright: {
+    pattern: "brute", face: 283, side: 753, back: 1247, floor: 1011,
+    hair: 27, jaw: 154, headRadius: 48, shoulder: 135, elbow: 165, wrist: 184, handY: 514, handZ: 25,
+    waist: 102, belt: 411, hip: 59, knee: 85, ankle: 94, sole: 50, shoeOffset: 14,
+    hem: 783, span: 172, depth: 105, train: 148, dye: 0x382820,
+  },
+};

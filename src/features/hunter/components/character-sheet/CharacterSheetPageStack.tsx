@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useMemo, useState } from "react";
 import { useOverlayFocus } from "../../hooks/useOverlayFocus";
 import { AppSectionsExpanded } from "../appsheet/appSheetShared";
 import { CharacterSheetBackButton } from "./CharacterSheetBackButton";
@@ -8,10 +8,12 @@ import { CharacterSheetPageNavigationContext, type CharacterSheetPageSpec } from
 
 export function CharacterSheetPageStack({
   root,
+  illustration,
   panel,
   onExit,
 }: {
   root: CharacterSheetPageSpec;
+  illustration?: ReactNode;
   panel: CharacterSheetPanel;
   onExit: () => void;
 }) {
@@ -74,6 +76,7 @@ export function CharacterSheetPageStack({
             if (isExiting && event.animationName === "character-sheet-page-out") finishPop(page.id);
           }}
         >
+          {index === 0 && illustration}
           <CharacterSheetPageLayout
             className="character-sheet-page-shell"
             contentClassName="character-sheet-page-content"

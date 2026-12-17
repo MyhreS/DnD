@@ -1,13 +1,14 @@
 import { useRef } from "react";
-import { useFocus } from "./useHunterScene";
+import { useStore } from "zustand";
+import { sceneRotation } from "./useHunterScene";
 
-export function TurnHunter() {
-  const angle = useFocus((s) => Math.round((s.turn * 180) / Math.PI));
+export function TurnHunter({ rotation = sceneRotation }: { rotation?: typeof sceneRotation }) {
+  const angle = useStore(rotation, (s) => Math.round((s.turn * 180) / Math.PI));
   const drag = useRef(0);
   function turn(value: number) {
     const degrees = ((Math.round(value) % 360) + 360) % 360;
 
-    useFocus.setState({ turn: (degrees * Math.PI) / 180 });
+    rotation.setState({ turn: (degrees * Math.PI) / 180 });
   }
   return (
     <div

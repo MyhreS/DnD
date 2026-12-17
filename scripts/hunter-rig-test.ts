@@ -5,8 +5,39 @@ import assert from "node:assert/strict";
 import { Texture, Vector2, Vector3 } from "three";
 import { buildHunter } from "../src/world/rig";
 import { CLASSES } from "../src/data/classes";
+import { portraitLook } from "../src/features/hunter/lib/papersheet";
+import { characterSheetUpdate } from "../src/features/hunter/lib/sheetPersistence";
+import { hunterArt, hunterAtlas, hunterLook, hunterLooks as appearances } from "../src/world/hunterArt";
 
-for (const { id } of CLASSES) {
+const defaults = ["brute", "wayfinder", "stalker", "deepcaller", "crimson", "warden"];
+assert.equal(new Set(appearances.map(look => look.id)).size, appearances.length, "Duplicate costume id");
+assert.equal(new Set(appearances.map(look => look.name)).size, appearances.length, "Duplicate costume name");
+for (const klass of CLASSES) {
+  const current = hunterLook(klass.id);
+  assert(current && defaults.includes(current.id), "Unexpected default for " + klass.id);
+  assert.equal(portraitLook({ classId: "", sheet: { class: klass.title } }), current);
+  assert.equal(portraitLook({ classId: klass.id, appearanceId: "unknown" }), current);
+  assert.equal(hunterLook(klass.id, null), current);
+  assert(appearances.some(look => look.id === klass.id), "An original figure went missing");
+}
+assert.equal(hunterArt("../other"), undefined);
+assert.equal(hunterAtlas("constructor"), undefined);
+assert.equal(hunterLook("unknown"), undefined);
+for (const id of ["greyfang", "redtusk"]) {
+  assert.equal(hunterLook("scout", id)?.classId, "bloodbound");
+  assert.equal(portraitLook({ classId: "warden", appearanceId: id })?.id, id);
+}
+for (const appearanceId of ["redtusk", null]) {
+  assert.deepEqual(characterSheetUpdate({ hpCur: "11" }, [], {}, { appearanceId }, undefined, 7),
+    { appearanceId, updatedAt: 7 }, "An appearance-only patch changed the sheet");
+}
+
+for (const { id, classId } of appearances) {
+  assert(CLASSES.some(klass => klass.id === classId), "Unknown class for " + id);
+  assert.equal(hunterArt(id), "/world/" + id + ".webp");
+  assert.equal(hunterAtlas(id), "/world/hunters/" + id + ".webp");
+  const portrait = await sharp("public" + hunterArt(id)).metadata();
+  assert(portrait.hasAlpha && portrait.width === portrait.height && (portrait.width ?? 0) >= 1000, id + " invalid portrait");
   const rig = buildHunter(id, new Texture());
   const { mesh } = rig;
   const { skinIndex, skinWeight, position } = mesh.geometry.attributes;
@@ -70,13 +101,17 @@ for (const { id } of CLASSES) {
     head.position.y -= 10;
   }
   mesh.rotation.y = 0;
-  const { projections } = mesh.geometry.attributes;
+  const { projections, liningUV } = mesh.geometry.attributes;
+  assert.equal(liningUV.itemSize, 2);
+  assert.equal(liningUV.count, position.count);
   assert.equal(projections.count, position.count);
   assert(position.count >= 18000, id + " low-detail geometry");
   const used = new Set<number>();
   const rest: Vector3[] = [];
   mesh.updateMatrixWorld(true);
   for (let i = 0; i < position.count; i++) {
+    assert(liningUV.getX(i) >= 0 && liningUV.getX(i) <= 1, id + " lining outside texture sheet");
+    assert(liningUV.getY(i) >= 0 && liningUV.getY(i) <= 1, id + " invalid cuff blend");
     let total = 0;
     for (let j = 0; j < 4; j++) {
       const uv = projections.getComponent(i, j);

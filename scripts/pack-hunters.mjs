@@ -3,6 +3,7 @@
 // no-WebGL portrait, with the same head and shoe positions as the rig.
 import { mkdir } from "node:fs/promises";
 import sharp from "sharp";
+import appearances from "../src/world/appearances.json" with { type: "json" };
 
 // Give mipmaps an inset of real fabric colour outside the cut edge. A
 // matching offset in the shader recovers the silhouette from the alpha.
@@ -44,9 +45,9 @@ async function paddedAtlas(source) {
   return sharp(output, { raw: { width, height, channels: 4 } });
 }
 
-const centers = { warden: 295, scout: 347, brute: 292, deepcaller: 315, stalker: 321, bloodbound: 340 };
 await mkdir("public/world/hunters", { recursive: true });
-for (const [hunter, center] of Object.entries(centers)) {
+for (const { id: hunter, center } of appearances) {
+  if (process.argv.length > 2 && !process.argv.slice(2).includes(hunter)) continue;
   const source = sharp("art-src/hunters/" + hunter + ".png");
   const { width, height, hasAlpha } = await source.metadata();
   if (!hasAlpha || width < 1500 || height < 1000) throw Error("Unexpected turnaround for " + hunter);
