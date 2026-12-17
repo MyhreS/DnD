@@ -652,12 +652,12 @@ export function GamePage({ world }: { world?: SavedWorld }) {
       {(error || charactersError || combatError || enemyLibrary.error) && <div className="banner-error" role="alert">{error || charactersError || combatError || enemyLibrary.error}</div>}
       {notice && <div className="game-notice" role="status">{notice}</div>}
 
-      <SessionSwitchRequests
+      {selected && <SessionSwitchRequests
         invitations={pendingInvitations}
         hasCurrentSession={Boolean(activeGame)}
         busy={busy}
         onRespond={respondToInvite}
-      />
+      />}
 
       {creating && (
         <CreateSession
@@ -673,6 +673,9 @@ export function GamePage({ world }: { world?: SavedWorld }) {
       {!world && !creating && !selected && (
         <GamesMenu
           currentGames={currentGames}
+          invitations={pendingInvitations}
+          busy={busy}
+          onRespond={respondToInvite}
           previousGames={history}
           showingPrevious={showingPrevious}
           loading={loading}

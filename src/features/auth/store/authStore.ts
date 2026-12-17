@@ -1,4 +1,5 @@
 import { lockWorkspaceSessions } from "@/api/secureWorkspace";
+import { clearCampaignDrafts } from "@/features/campaignDesk/journal/store/journal";
 import { create } from "zustand";
 import {
   onAuthStateChanged,
@@ -88,6 +89,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       console.error("Redirect sign-in failed", err);
     });
     return onAuthStateChanged(auth, async (user) => {
+      if (get().user?.uid !== user?.uid) clearCampaignDrafts();
       if (!user) {
         set({
           user: null,
@@ -112,6 +114,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         resolveAccess(user.email).catch(() => ({ identity: DEFAULT_IDENTITY, member: null })),
         getUserProfile(user.uid).catch(() => null),
       ]);
+      if (auth.currentUser?.uid !== user.uid) return;
       const effectiveMember = profile ? profileToMember(profile) : member;
       set({
         status: "allowed",

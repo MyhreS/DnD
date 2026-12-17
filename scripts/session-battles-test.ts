@@ -105,6 +105,23 @@ documents.set("games/table", {
   status: "active", campaignId: null, participantRoster: [pc("hunter"), pc("guest")],
   combat: { round: 1, timerPhase: "untimed" },
 });
+documents.set("games/staging", { status: "active", campaignId: null, participantRoster: [pc("hunter")], combat: emptyEncounter() });
+await api.addCombatant("staging", monsterRow(enemy, 0));
+let staged: Combatant[] = [];
+api.subscribeCombatants("staging", false, value => { staged = value; })();
+await api.patchCombatant("staging", staged[0], { name: "Unannounced adversary" });
+const stagedView = () => list(ref(root, "games/staging/battleView")).docs.map(doc => doc.data());
+assert.equal(stagedView().length, 0, "Private staging cannot be read by the party");
+const stagedRequest: BattleRequest = {
+  mode: "start", encounter: emptyEncounter(), combatantIds: staged.map(row => row.id), pcs: [hunter],
+  enemies: [hound], opponents: [{ template: hound, targetId: "hunter" }, { template: hound, targetId: null }],
+};
+await assert.rejects(api.startBattle("staging", { ...stagedRequest, opponents: [{ template: hound, targetId: "absent" }] }), BattleError);
+await api.startBattle("staging", stagedRequest);
+assert.deepEqual(stagedView().map(row => row?.name).sort(), ["Aster", "Hound 1", "Hound 2", "Unannounced adversary"]);
+assert.doesNotMatch(JSON.stringify(stagedView()), /targetId|Secret weakness|enemyTemplateId|baseStats/);
+const foes = list(ref(root, "games/staging/combatants")).docs.map(row => row.data()).filter(row => row?.enemyTemplateId === hound.id);
+assert.deepEqual(foes.map(row => row?.targetId), ["hunter", null]);
 documents.set("games/table/combatants/prepared", privateRow);
 documents.set("games/table/battleView/prepared", { ...privateRow });
 const first = request("start", [enemy, hound, hound, { ...enemy, id: "old", archived: true }]);

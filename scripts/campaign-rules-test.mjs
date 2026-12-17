@@ -173,13 +173,25 @@ async function run() {
   const combat = { ...data.combat, active: false, encounterId: 0, round: 3 };
   await updateDoc(dm.at(game), { status: "active", combat });
   const archive = dm.at(game + "/battles/0");
+  const projection = dm.at(game + "/battleView/foe");
+  const row = { kind: "monster", name: "Foe", encounterId: 1, note: null, revealHp: false, revealStats: false };
+  await denied(setDoc(projection, { ...row, encounterId: 0 }));
   const saved = { combat, combatants: [{ name: "Foe", note: "DM note" }], archivedAt: serverTimestamp() };
   await denied(setDoc(archive, saved));
   await denied(setDoc(player.at(archive.path), saved));
   const batch = writeBatch(dm.db);
   batch.set(archive, saved);
+  batch.set(projection, row);
   batch.update(dm.at(game), { combat: { ...combat, active: true, encounterId: 1, round: 1 } });
   await batch.commit();
+  assert.equal((await player.get(projection.path)).get("name"), "Foe");
+  await denied(other.get(projection.path));
+  for (const update of [{ note: "DM only" }, { targetId: "hunter" }, { ac: 15 }, { currentHp: 12 },
+    { baseStats: {} }, { encounterId: 2 }, { tactics: "Private" }]) {
+    await denied(updateDoc(projection, update));
+  }
+  await updateDoc(projection, { currentHp: 12, revealHp: true });
+  assert.equal((await player.get(projection.path)).get("currentHp"), 12);
   assert.equal((await dm.get(archive.path)).data().combat.round, 3);
   await denied(player.get(archive.path));
   await denied(updateDoc(archive, { combatants: [] }));

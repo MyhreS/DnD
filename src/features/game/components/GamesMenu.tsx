@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { Game } from "@/types";
 import { GameCard } from "./GameCard";
+import { SessionSwitchRequests } from "./GameSessionPanels";
 import "./games-menu.css";
 
 function HistoryIcon() {
@@ -11,6 +12,9 @@ function HistoryIcon() {
 export function GamesMenu({
   currentGames,
   previousGames,
+  invitations,
+  onRespond,
+  busy,
   showingPrevious,
   loading,
   onTogglePrevious,
@@ -18,15 +22,26 @@ export function GamesMenu({
 }: {
   currentGames: Game[];
   previousGames: Game[];
+  invitations: Game[];
+  onRespond: (game: Game, action: "accept" | "decline") => Promise<void>;
+  busy: boolean;
   showingPrevious: boolean;
   loading: boolean;
   onTogglePrevious: () => void;
   onOpen: (id: string) => void;
 }) {
   const [search, setSearch] = useState("");
-  const visibleGames = (showingPrevious ? previousGames : currentGames).filter((game) =>
-    [game.title, game.worldName, game.dmName].join(" ").toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
-  );
+  const term = search.trim().toLocaleLowerCase();
+  const matches = (game: Game) => [game.title, game.worldName, game.dmName].join(" ").toLocaleLowerCase().includes(term);
+  const requests = showingPrevious ? [] : invitations.filter(matches);
+  const campaigns = new Map<string, Game[]>();
+  for (const game of (showingPrevious ? previousGames : currentGames).filter(matches)) {
+    // Scope by DM as well. Two DMs can run different campaigns with the same title.
+    const key = game.worldId ? JSON.stringify([game.dmUid, game.worldId]) : game.id;
+    const group = campaigns.get(key);
+    if (group) group.push(game);
+    else campaigns.set(key, [game]);
+  }
   const listName = showingPrevious ? "Previous campaigns" : "Current campaigns";
 
   return (
@@ -55,10 +70,19 @@ export function GamesMenu({
           value={search} onChange={(event) => setSearch(event.currentTarget.value)} />
         <Link to="/play/dm">Play as DM ›</Link>
       </div>
+      <SessionSwitchRequests invitations={requests} hasCurrentSession={currentGames.length > 0} busy={busy} onRespond={onRespond} />
       <nav className="games-menu-list desktop-list" aria-label={listName}>
-        {loading ? <p className="games-menu-empty">Loading campaigns…</p> : visibleGames.length ? visibleGames.map((game) => (
-          <GameCard key={game.id} game={game} onOpen={() => onOpen(game.id)} />
-        )) : (
+        {loading ? <p className="games-menu-empty">Loading campaigns…</p> : campaigns.size ? [...campaigns].map(([key, sessions]) => {
+          const first = sessions[0];
+          if (sessions.length === 1) return <GameCard key={key} game={first} onOpen={() => onOpen(first.id)} />;
+          return <details key={key} className="hunter-campaign">
+            <summary><strong>{first.worldName}</strong><span>{sessions.length} sessions · DM {first.dmName}</span></summary>
+            {sessions.map(session => <button type="button" key={session.id} onClick={() => onOpen(session.id)}>
+              <strong>{session.title}</strong>
+              <span>{new Date(session.endedAt || session.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}</span>
+            </button>)}
+          </details>;
+        }) : requests.length === 0 && (
           <div className="games-menu-empty">
             <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="44" /><circle cx="60" cy="60" r="30" /><path d="M60 8v104M8 60h104" /></svg>
             <strong>{search ? "No matching campaigns." : showingPrevious ? "No previous campaigns." : "No current campaigns."}</strong>

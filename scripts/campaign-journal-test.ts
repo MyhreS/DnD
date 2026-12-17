@@ -6,7 +6,7 @@ import {
   journalVolumes, JournalFileError, readJournalFile,
 } from "../src/features/campaignDesk/journal/lib/files";
 import {
-  hasConflict, journalFor, journalPages,
+  clearCampaignDrafts, hasConflict, journalFor, journalPages,
 } from "../src/features/campaignDesk/journal/store/journal";
 
 const sample: EntryText = {
@@ -116,4 +116,9 @@ await journal.add([sample, sample]);
 assert.equal(state().saved.size, 3, "same title imports as a new entry each time");
 assert.equal(state().saved.get(saved.id)?.notes, "Newer edit");
 
-console.log("Campaign journal files, drafts, conflicts and campaign isolation passed.");
+journal.start("npc");
+assert(state().drafts.size);
+clearCampaignDrafts();
+assert.equal(pages().length, 0);
+assert.notEqual(journalFor(scope), journal);
+console.log("Campaign journal files, drafts, conflicts, campaign isolation and sign-out passed.");
