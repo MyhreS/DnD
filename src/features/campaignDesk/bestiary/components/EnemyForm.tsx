@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import type { EnemyStats, EnemyTemplate } from "@/types";
-import { duplicateName, examples, type EnemyLibrary } from "../lib/enemies";
+import { duplicateName, examples, tacticsLimit, type EnemyLibrary } from "../lib/enemies";
 import { LibraryStatus } from "./LibraryStatus";
 
 export type EditChoice =
@@ -140,10 +140,10 @@ export function EnemyForm({ choice, library, onSaved, onCancel }: {
       <div className="bestiary-tactics">
         <label htmlFor="bestiary-tactics">DM tactics</label>
         <p id="bestiary-private">Private to you. Never copied to a combatant or the table display.</p>
-        <textarea className="input" id="bestiary-tactics" aria-describedby="bestiary-private" maxLength={4000}
+        <textarea className="input" id="bestiary-tactics" aria-describedby="bestiary-private" maxLength={tacticsLimit}
           placeholder="Ambushes, weaknesses, phase changes or when to flee…"
           value={fields.tactics} disabled={busy} onChange={(event) => change({ tactics: event.target.value })} />
-        <small>{fields.tactics.length} / 4000</small>
+        <small>{fields.tactics.length} / {tacticsLimit}</small>
       </div>
       <footer className="bestiary-actions">
         <LibraryStatus library={library} attempted={attempted}>

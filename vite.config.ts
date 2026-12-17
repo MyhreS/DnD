@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
+import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath, URL } from "node:url";
 
 // https://vite.dev/config/
@@ -24,6 +25,23 @@ export default defineConfig({
     },
   },
   plugins: [
+    // Serve the reader's fonts and image decoders locally, on demand. Only
+    // static library resources go in the bundle. Document bytes stay in Storage.
+    {
+      name: "pdf-reader-resources",
+      apply: "build",
+      generateBundle() {
+        const root = new URL("./node_modules/pdfjs-dist/", import.meta.url);
+        for (const dir of ["cmaps", "standard_fonts", "iccs", "wasm"]) {
+          for (const name of readdirSync(new URL(dir + "/", root))) {
+            if (name.startsWith("quickjs")) continue;
+            const path = dir + "/" + name;
+            this.emitFile({ type: "asset", fileName: "pdf-reader/" + path, source: readFileSync(new URL(path, root)) });
+          }
+        }
+        this.emitFile({ type: "asset", fileName: "pdf-reader/LICENSE", source: readFileSync(new URL("LICENSE", root)) });
+      },
+    },
     react({
       // React Compiler — auto-memoises components/hooks at build time.
       babel: {
@@ -69,7 +87,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,woff2}", "world/**/*.webp", "pwa-*.png", "apple-touch-icon.png", "favicon.svg"],
         // Don't precache the large handbook PDF or the iOS splash images.
-        globIgnores: ["**/splash/**", "**/handbook/**"],
+        globIgnores: ["**/splash/**", "**/handbook/**", "pdf-reader/**"],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallbackDenylist: [/^\/__/, /\.pdf$/],
         cleanupOutdatedCaches: true,

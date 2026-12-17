@@ -23,7 +23,7 @@ const signatures = {
   "video/webm": "\x1a\x45\xdf\xa3",
   "video/quicktime": "\x00\x00\x00\x20wide",
 };
-assert.deepEqual(mediaAccept.split(",").sort(), Object.keys(signatures).sort());
+assert.deepEqual(mediaAccept.split(",").sort(), [...Object.keys(signatures), "application/pdf"].sort());
 for (const [type, signature] of Object.entries(signatures)) {
   assert.equal(mediaKind(type, maxSize), type.split("/")[0]);
   await checkMediaHeader(new Blob([Buffer.from(signature, "latin1")]), type);
@@ -34,6 +34,17 @@ for (const type of ["", "image/svg+xml", "text/html", "image/bmp", "application/
   assert.throws(() => mediaKind(type, 1));
 }
 for (const size of [maxSize + 1, 0, -1, 1.5, Infinity]) assert.throws(() => mediaKind("image/png", size));
+
+// Documents may be uploaded and read by the DM, but never played on the table.
+const pdfType = "application/pdf";
+const documentFile = new File(["%PDF-1.7\nfixture\n%%EOF\n"], "Guide.pdf", { type: pdfType });
+assert.equal(mediaKind(pdfType, documentFile.size), "pdf");
+assert.ok(mediaAccept.includes(pdfType));
+for (const size of [maxSize + 1, 0, -1, 1.5, Infinity]) assert.throws(() => mediaKind(pdfType, size));
+await checkMediaHeader(documentFile, pdfType);
+for (const invalid of ["", "<html>%%EOF", "%PDF-1.5\ntruncated", "%PDF-1.7\n%%EOF\n<html>"]) {
+  await assert.rejects(checkMediaHeader(new Blob([invalid]), pdfType));
+}
 
 const scope = { uid: "synthetic-dm", worldId: "world", preview: true };
 const live = { ...scope, worldId: "W".repeat(20), preview: false };
@@ -152,6 +163,9 @@ assert.equal(items[0].title, "New name");
 await api.deleteCampaignMedia(scope, first.id);
 await assert.rejects(api.loadCampaignMedia(scope, first));
 assert.deepEqual(items, []);
+await api.uploadCampaignMedia(scope, new File([documentFile], "Guide.PDF"), new AbortController().signal, () => {});
+assert.equal(items[0].kind, "pdf");
+assert.equal((await api.loadCampaignMedia(scope, items[0])).type, pdfType);
 stop();
 assert.equal(signedInCalls, 0);
 
@@ -194,4 +208,30 @@ await api.deleteCampaignMedia(live, media.id);
 assert.equal(records.size, 0);
 assert.equal(objects.size, 0);
 assert.equal(observers, 0);
+const docId = "D".repeat(20);
+const docPath = path.slice(0, -20) + docId;
+const pdf = { id: docId, kind: "pdf" as const, title: "Guide", size: documentFile.size, contentType: pdfType, createdAt: 123 };
+objects.set(docPath, documentFile);
+records.set(docPath, pdf);
+records.set(path, { ...pdf, kind: "image" });
+const stopDocuments = api.subscribeCampaignMedia(live, next => { items = next; }, assert.fail);
+assert.deepEqual(items, [pdf]);
+stopDocuments();
+await assert.rejects(api.uploadCampaignMedia(live, new File(["<html/>"], "not.pdf", { type: pdfType }),
+  new AbortController().signal, () => {}));
+assert.equal((await api.loadCampaignMedia(live, pdf)).type, pdfType);
+await assert.rejects(api.loadCampaignMedia(live, { ...pdf, kind: "video" }));
+uid = "another-dm";
+await assert.rejects(api.loadCampaignMedia(live, pdf));
+uid = scope.uid;
+const { DisplaySession } = await import("../src/features/campaignDesk/display/lib/session");
+const display = new DisplaySession(live);
+const beforeCue = downloads;
+for (const channel of ["screen", "ambience", "music", "effect"] as const) {
+  display.cue(pdf, channel);
+  assert.equal(display.snapshot().host, null);
+  assert.equal(display.snapshot().scene, "blank");
+  await display.players[channel].cue(live, pdf, {} as HTMLElement);
+}
+assert.equal(downloads, beforeCue);
 console.log("Campaign media validation, isolation, progress, rollback and deletion passed.");

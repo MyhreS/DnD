@@ -3,6 +3,7 @@ import { deleteCampaignMedia, renameCampaignMedia } from "@/api/campaignMedia";
 import type { CampaignMedia, CampaignScope, CueChannel } from "../types";
 import { useMediaPreview } from "./hooks/useMediaPreview";
 import { mediaDetails, mediaErrorMessage, titleLimit } from "./lib/mediaFiles";
+import { PdfReader } from "./PdfReader";
 import { MediaMark } from "./MediaMark";
 
 interface Props {
@@ -80,7 +81,9 @@ export function MediaPreview({ scope, media, folders, onClose, onCue, pending, o
       </div>
       <div className="media-heading">
         <h2 dir="auto">{media.title}</h2>
-        <p>{mediaDetails(media)} · Private preview</p>
+        <p>{mediaDetails(media)} · {media.kind === "pdf" ? "DM only" : "Private preview"}
+          {media.kind === "pdf" && playable && <a className="pdf-original" href={url} download={media.title + ".pdf"}>Download PDF</a>}
+        </p>
       </div>
       <div className="media-stage">
         {previewError ? (
@@ -90,6 +93,8 @@ export function MediaPreview({ scope, media, folders, onClose, onCue, pending, o
           </div>
         ) : !url ? (
           <p role="status">Loading preview…</p>
+        ) : media.kind === "pdf" ? (
+          <PdfReader key={url} url={url} title={media.title} />
         ) : media.kind === "image" ? (
           <img src={url} alt={media.title} onError={unsupported} draggable={false} />
         ) : media.kind === "video" ? (
@@ -129,7 +134,7 @@ export function MediaPreview({ scope, media, folders, onClose, onCue, pending, o
             </button>
           </div>
         </form>
-      ) : (
+      ) : media.kind !== "pdf" && (
         <div className="media-actions">
           {media.kind === "audio" ? (
             <>

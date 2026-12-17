@@ -1,6 +1,7 @@
 import type { CampaignMedia, MediaKind } from "../../types";
 
 const formats = new Map<string, MediaKind>([
+  ["application/pdf", "pdf"],
   ["image/jpeg", "image"], ["image/png", "image"], ["image/webp", "image"], ["image/gif", "image"],
   ["audio/mpeg", "audio"], ["audio/mp3", "audio"], ["audio/wav", "audio"], ["audio/x-wav", "audio"],
   ["audio/mp4", "audio"], ["audio/x-m4a", "audio"], ["audio/ogg", "audio"], ["audio/webm", "audio"],
@@ -38,7 +39,7 @@ export function mediaKind(contentType: string, size: number) {
   if (!Number.isSafeInteger(size) || size < 1) throw new MediaError("Choose a file that isn’t empty.");
   if (size > mediaLimit) throw new MediaError("Choose a file up to 250 MiB.");
   const kind = formats.get(contentType);
-  if (!kind) throw new MediaError("Use JPEG, PNG, WebP, GIF, MP3, WAV, M4A, Ogg, WebM, MP4 or MOV.");
+  if (!kind) throw new MediaError("Use PDF, JPEG, PNG, WebP, GIF, MP3, WAV, M4A, Ogg, WebM, MP4 or MOV.");
   return kind;
 }
 
@@ -50,6 +51,11 @@ export async function checkMediaHeader(file: Blob, type: string) {
   const at = (offset: number, ...values: string[]) => values.some(value => header.startsWith(value, offset));
   let valid: boolean;
   switch (type) {
+    case "application/pdf": {
+      const end = await file.slice(-1024).text();
+      valid = /^%PDF-(?:1\.[0-7]|2\.0)[\r\n]/.test(header) && /%%EOF\s*$/.test(end);
+      break;
+    }
     case "image/jpeg": valid = at(0, "\xff\xd8\xff"); break;
     case "image/png": valid = at(0, "\x89PNG\r\n\x1a\n"); break;
     case "image/gif": valid = at(0, "GIF87a", "GIF89a"); break;

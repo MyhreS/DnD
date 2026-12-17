@@ -46,6 +46,7 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
   };
 
   async cue(scope: CampaignScope, media: CampaignMedia, target: HTMLElement) {
+    if (media.kind === "pdf") return;
     this.stop();
     const revision = this.revision;
     const current = () => revision === this.revision;

@@ -74,6 +74,9 @@ async function run() {
     name: "Unknown", maxHp: null, ac: 12, note: "Hidden", tactics: "Ambush", revealHp: false,
     revealStats: false, initiative: 2, archived: false, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
   });
+  await updateDoc(monster, { tactics: "x".repeat(12000), updatedAt: serverTimestamp() });
+  await denied(updateDoc(monster, { tactics: "x".repeat(12001), updatedAt: serverTimestamp() }));
+  await denied(updateDoc(monster, { note: "x".repeat(241), updatedAt: serverTimestamp() }));
   await updateDoc(monster, { archived: true, updatedAt: serverTimestamp() });
   await denied(updateDoc(monster, { maxHp: 0, updatedAt: serverTimestamp() }));
   await denied(deleteDoc(monster));
@@ -104,16 +107,29 @@ async function run() {
   await updateDoc(media, { title: "The gate", folder: "Towers" });
   await denied(updateDoc(media, { folder: "x".repeat(61) }));
   await denied(updateDoc(media, { size: 100 }));
+  const guide = doc(collection(dm.db, path + "/media"));
+  const pdf = { title: "Rules", kind: "pdf", contentType: "application/pdf", size: bytes.length };
+  const pdfBytes = new TextEncoder().encode("%PDF-1.7\nfixture\n%%EOF\n");
+  await uploadBytes(dm.file(guide.path), pdfBytes, { contentType: pdf.contentType });
+  await denied(setDoc(guide, { ...pdf, kind: "image", createdAt: serverTimestamp() }));
+  await denied(setDoc(guide, { ...pdf, contentType: "text/html", createdAt: serverTimestamp() }));
+  await setDoc(guide, { ...pdf, size: pdfBytes.length, createdAt: serverTimestamp() });
+  assert.ok((await dm.get(guide.path)).exists());
+  assert.deepEqual(new Uint8Array(await getBytes(dm.file(guide.path))), pdfBytes);
+  await updateDoc(guide, { title: "Changed", folder: "Rules" });
+  await denied(updateDoc(guide, { kind: "image", contentType: "image/png" }));
+  await denied(upload(other, doc(collection(dm.db, path + "/media")).path, { contentType: pdf.contentType }));
   console.log("Campaign, journal, bestiary and media validation passed.");
 
   for (const actor of [other, player, pending, guest]) {
     await denied(actor.list(worlds));
     await denied(actor.get(path));
-    for (const item of [page, monster, matchup, media]) {
+    for (const item of [page, monster, matchup, media, guide]) {
       await denied(actor.get(item.path));
       await denied(setDoc(actor.at(item.path), entry));
     }
     await denied(getBytes(actor.file(media.path)));
+    await denied(getBytes(actor.file(guide.path)));
     await denied(deleteObject(actor.file(media.path)));
     await denied(upload(actor, doc(collection(dm.db, path + "/media")).path));
   }
@@ -146,6 +162,7 @@ async function run() {
   await denied(player.get(page.path));
   await denied(player.get(monster.path));
   await denied(getBytes(player.file(media.path)));
+  await denied(getBytes(player.file(guide.path)));
   await denied(updateDoc(dm.at(game), { worldId: "different" }));
   await assert.rejects(create(dm), (e) => e.code === "functions/failed-precondition");
   const guestHunter = "invited-hunter";
@@ -232,6 +249,8 @@ async function run() {
   assert.notEqual(second.gameId, gameId);
   assert.equal((await dm.get(game)).data().status, "ended");
   assert.equal((await dm.get("games/" + second.gameId)).data().worldId, worldId);
+  await deleteObject(dm.file(guide.path));
+  await deleteDoc(guide);
   await deleteObject(file);
   await deleteDoc(media);
   await deleteDoc(matchup);

@@ -5,7 +5,7 @@ export interface CampaignScope {
   preview: boolean;
 }
 
-export type MediaKind = "image" | "video" | "audio";
+export type MediaKind = "image" | "video" | "audio" | "pdf";
 export type CueChannel = "screen" | "music" | "ambience" | "effect";
 
 export interface CampaignMedia {

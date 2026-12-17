@@ -213,7 +213,7 @@ service cloud.firestore {
               && (data.ac == null || (data.ac is int && data.ac >= 0 && data.ac <= 99))
               && (data.maxHp == null || (data.maxHp is int && data.maxHp >= 1 && data.maxHp <= 9999))
               && (data.note == null || (data.note is string && data.note.size() <= 240))
-              && (tactics == null || (tactics is string && tactics.size() <= 4000))
+              && (tactics == null || (tactics is string && tactics.size() <= 12000))
               && data.revealHp is bool && data.revealStats is bool && data.archived is bool
               && data.createdAt is timestamp && data.updatedAt == request.time;
           }
@@ -257,7 +257,8 @@ service cloud.firestore {
               && item.title.matches(".*\\S.*")
               && item.size is int && item.size > 0 && item.size <= 250 * 1024 * 1024
               && item.createdAt is timestamp
-              && ((item.kind == "image" && item.contentType in [
+              && ((item.kind == "pdf" && item.contentType == "application/pdf")
+                || (item.kind == "image" && item.contentType in [
                     "image/jpeg", "image/png", "image/webp", "image/gif"
                   ])
                 || (item.kind == "audio" && item.contentType in [
