@@ -11,8 +11,6 @@ export async function campaignLinkBrowser({ db, owner, player, title, origin, ma
   const { BASE, newContext, close } = await previewFixture(5462, chromium, true);
   async function play(user, isOwner) {
     const context = await newContext({ viewport: { width: isOwner ? 1280 : 390, height: 800 } });
-    // WebChannel can run this connectivity probe when a listener closes.
-    await context.route("https://www.google.com/images/cleardot.gif*", route => route.abort());
     context.setDefaultTimeout(20000);
     const profile = db.doc("users/" + user.uid);
     await profile.set({ email: user.email, firstName: "Sample", lastName: "Keeper" });
