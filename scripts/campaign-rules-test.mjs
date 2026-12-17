@@ -77,6 +77,15 @@ async function run() {
   await updateDoc(monster, { archived: true, updatedAt: serverTimestamp() });
   await denied(updateDoc(monster, { maxHp: 0, updatedAt: serverTimestamp() }));
   await denied(deleteDoc(monster));
+  const encounters = collection(dm.db, path + "/encounters");
+  const plan = { title: "Ambush", notes: "Behind the arch", slots: [{ enemyId: monster.id, targetId: null }],
+    revision: 1, updatedAt: serverTimestamp() };
+  const matchup = await addDoc(encounters, plan);
+  await denied(addDoc(encounters, { ...plan, slots: [] }));
+  await denied(addDoc(encounters, { ...plan, slots: Array(41).fill(plan.slots[0]) }));
+  await denied(updateDoc(matchup, { notes: "Stale", updatedAt: serverTimestamp() }));
+  await updateDoc(matchup, { notes: "New plan", revision: 2, updatedAt: serverTimestamp() });
+  await denied(updateDoc(matchup, { revision: 2, updatedAt: serverTimestamp() }));
 
   const media = doc(collection(dm.db, path + "/media"));
   const bytes = Uint8Array.from([137, 80, 78, 71]);
@@ -92,14 +101,15 @@ async function run() {
   await denied(listAll(dm.file(path + "/media")));
   await setDoc(media, { title: "The tower", contentType: options.contentType, kind: "image",
     size: bytes.length, createdAt: serverTimestamp() });
-  await updateDoc(media, { title: "The gate" });
+  await updateDoc(media, { title: "The gate", folder: "Towers" });
+  await denied(updateDoc(media, { folder: "x".repeat(61) }));
   await denied(updateDoc(media, { size: 100 }));
   console.log("Campaign, journal, bestiary and media validation passed.");
 
   for (const actor of [other, player, pending, guest]) {
     await denied(actor.list(worlds));
     await denied(actor.get(path));
-    for (const item of [page, monster, media]) {
+    for (const item of [page, monster, matchup, media]) {
       await denied(actor.get(item.path));
       await denied(setDoc(actor.at(item.path), entry));
     }
@@ -203,6 +213,7 @@ async function run() {
   assert.equal((await dm.get("games/" + second.gameId)).data().worldId, worldId);
   await deleteObject(file);
   await deleteDoc(media);
+  await deleteDoc(matchup);
   await deleteDoc(page);
   console.log("Invitations, two sessions, exclusive seats, resume, chat isolation and immutable battle archive passed.");
 }

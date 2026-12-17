@@ -26,6 +26,7 @@ function ScopedLibrary({ scope, onCue }: Props) {
   const [dragging, setDragging] = useState(false);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<MediaKind | "all">("all");
+  const [folder, setFolder] = useState("");
   const [current, setCurrent] = useState<string | null>(null);
   const [saving, setSaving] = useState<CampaignMedia | null>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -35,6 +36,7 @@ function ScopedLibrary({ scope, onCue }: Props) {
 
   function reset() {
     setQuery("");
+    setFolder("");
     setFilter("all");
     if (list.current) list.current.scrollTop = 0;
   }
@@ -69,8 +71,11 @@ function ScopedLibrary({ scope, onCue }: Props) {
   // Firestore's optimistic snapshot has already removed the last file.
   const selected = saving ?? files.find(file => file.id === current);
   const search = query.trim().toLocaleLowerCase();
+  const folders = Array.from(new Set(files.flatMap(file => file.folder ? [file.folder] : []))).sort((a, b) => a.localeCompare(b));
+  const selectedFolder = folders.includes(folder) ? folder : "";
   const results = files.filter(file =>
-    (filter === "all" || file.kind === filter) && file.title.toLocaleLowerCase().includes(search));
+    (!selectedFolder || file.folder === selectedFolder) && (filter === "all" || file.kind === filter)
+    && [file.title, file.folder].join(" ").toLocaleLowerCase().includes(search));
   const uploadButton = (
     <button type="button" className="btn btn-primary media-upload" ref={uploadControl}
       disabled={!!transfer} onClick={() => picker.current?.click()}>
@@ -141,6 +146,11 @@ function ScopedLibrary({ scope, onCue }: Props) {
               <input type="search" className="input" aria-label="Search media" placeholder="Search media"
                 value={query} autoComplete="off" onChange={event => setQuery(event.target.value)} />
             </label>
+            {!!folders.length && <select className="input" aria-label="Media folder" value={selectedFolder}
+              onChange={event => setFolder(event.target.value)}>
+              <option value="">All folders</option>
+              {folders.map(name => <option key={name} value={name}>{name}</option>)}
+            </select>}
             <div className="media-filters" role="group" aria-label="Filter media">
               {filters.map(([value, label]) => (
                 <button key={value} type="button" aria-pressed={filter === value}
@@ -153,7 +163,7 @@ function ScopedLibrary({ scope, onCue }: Props) {
                   aria-current={file.id === current ? "true" : undefined}
                   onClick={() => { setCurrent(file.id); dismiss(); }}>
                   <MediaMark name={file.kind} />
-                  <span><strong dir="auto">{file.title}</strong><small>{mediaDetails(file)}</small></span>
+                  <span><strong dir="auto">{file.title}</strong><small>{file.folder && file.folder + " · "}{mediaDetails(file)}</small></span>
                 </button>
               ))}
               {!results.length && <div className="media-none">
@@ -163,7 +173,7 @@ function ScopedLibrary({ scope, onCue }: Props) {
             </div>
           </section>
           {selected ? (
-            <MediaPreview key={selected.id} scope={scope} media={selected} onClose={close} onCue={onCue}
+            <MediaPreview key={selected.id} scope={scope} media={selected} folders={folders} onClose={close} onCue={onCue}
               pending={!!saving} onPending={setSaving} />
           ) : (
             <section className="desk-panel media-idle">

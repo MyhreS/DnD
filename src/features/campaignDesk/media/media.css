@@ -117,6 +117,7 @@
 .media-results button:focus-visible { outline-offset: -2px; }
 .media-results button svg { color: var(--gold-dim); }
 .media-results button small { display: block; color: var(--ink-dim); margin-top: 4px; font-size: 0.87rem; }
+.media-catalogue select.input { width: 100%; min-width: 0; min-height: 44px; margin: 0; font-size: 1rem; }
 .media-results button:not(.game-text-button):is([aria-current], :hover) {
   background: linear-gradient(90deg, #c38b372e, transparent);
   color: var(--gold);
@@ -144,7 +145,11 @@
 .media-audio svg { width: 60px; height: 60px; stroke-width: 0.8; color: var(--gold); }
 .media-audio audio { display: block; width: 100%; }
 .media-actions { display: flex; justify-content: center; gap: 10px; }
-.media-actions .btn { width: 100%; max-width: 295px; }
+.media-actions .btn { width: 100%; max-width: 295px; white-space: normal; }
+@media (width < 610px) {
+  .media-actions:has(> :nth-child(3)) { flex-direction: column; }
+  .media-actions:has(> :nth-child(3)) .btn { max-width: none; }
+}
 .media-edit { display: grid; gap: 10px; }
 .media-edit label { display: flex; gap: 12px; align-items: center; white-space: nowrap; }
 .media-edit input { min-width: 0; min-height: 44px; padding: 10px; }

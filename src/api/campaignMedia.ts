@@ -98,10 +98,11 @@ export function subscribeCampaignMedia(scope: CampaignScope, next: Listener, fai
       const items: CampaignMedia[] = [];
       for (const document of snapshot.docs) {
         if (!generatedId.test(document.id)) continue;
-        const { title, kind, contentType, size, createdAt } = document.data({ serverTimestamps: "estimate" });
+        const { title, folder, kind, contentType, size, createdAt } = document.data({ serverTimestamps: "estimate" });
         try {
           if (mediaKind(contentType, size) !== kind || typeof title !== "string") continue;
-          items.push({ id: document.id, title: mediaTitle(title), kind, contentType, size, createdAt: createdAt.toMillis() });
+          items.push({ id: document.id, title: mediaTitle(title), ...(typeof folder === "string" && { folder }),
+            kind, contentType, size, createdAt: createdAt.toMillis() });
         } catch {
           // An invalid entry must not prevent access to the rest of the library.
         }
@@ -195,15 +196,17 @@ export async function loadCampaignMedia(scope: CampaignScope, media: CampaignMed
   return blob.slice(0, blob.size, media.contentType);
 }
 
-export async function renameCampaignMedia(scope: CampaignScope, id: string, value: string) {
+export async function renameCampaignMedia(scope: CampaignScope, id: string, value: string, group?: string) {
   const title = mediaTitle(value);
+  if (group && group.trim().length > 60) throw new MediaError("Use up to 60 characters for a folder name.");
+  const fields = group === undefined ? { title } : { title, folder: group.trim() };
   if (scope.preview) {
     const file = previewFile(scope, id);
-    file.media = { ...file.media, title };
+    file.media = { ...file.media, ...fields };
     notify(previewLibrary(scope));
     return;
   }
-  await updateDoc(documentRef(scope, id), { title });
+  await updateDoc(documentRef(scope, id), fields);
 }
 
 export async function deleteCampaignMedia(scope: CampaignScope, id: string) {

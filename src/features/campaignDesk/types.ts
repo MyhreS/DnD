@@ -11,6 +11,7 @@ export type CueChannel = "screen" | "music" | "ambience" | "effect";
 export interface CampaignMedia {
   id: string;
   title: string;
+  folder?: string;
   kind: MediaKind;
   contentType: string;
   size: number;

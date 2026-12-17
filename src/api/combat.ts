@@ -82,10 +82,10 @@ function publish(tx: Transaction, gameId: string, row: Combatant) {
   tx.set(doc(battleViewCol(gameId), id), fields);
 }
 
-function writeNew(tx: Transaction, gameId: string, row: Combatant) {
+function writeNew(tx: Transaction, gameId: string, row: Combatant, live: boolean) {
   const { id, ...fields } = row;
   tx.set(doc(combatantsCol(gameId), id), { ...fields, createdAt: serverTimestamp() });
-  publish(tx, gameId, row);
+  if (live) publish(tx, gameId, row);
 }
 
 function freshRow(gameId: string, data: NewCombatant): Combatant {
@@ -141,7 +141,7 @@ export async function startBattle(gameId: string, request: BattleRequest): Promi
     const retained = new Set(plan.retained.map(row => row.id));
     publicSnap.docs.forEach(row => { if (!retained.has(row.id)) tx.delete(row.ref); });
     plan.retained.forEach(row => publish(tx, gameId, row));
-    plan.created.forEach(row => writeNew(tx, gameId, row));
+    plan.created.forEach(row => writeNew(tx, gameId, row, true));
     tx.update(ref, { combat: plan.combat });
   });
 }
@@ -151,7 +151,8 @@ export async function addCombatant(gameId: string, row: NewCombatant): Promise<v
     const game = await readGame(tx, gameId);
     checkEditable(game.combat);
     if ((row.encounterId ?? 0) !== game.combat.encounterId) throw new BattleError();
-    writeNew(tx, gameId, freshRow(gameId, row));
+    // Staged enemies are visible only to the DM until Start battle.
+    writeNew(tx, gameId, freshRow(gameId, row), game.combat.active);
     tx.update(game.ref, { "combat.rosterUpdatedAt": serverTimestamp() });
   });
 }
@@ -172,7 +173,7 @@ export async function patchCombatant(gameId: string, expected: Combatant, partia
     }
     tx.update(ref, partial);
     // Project from the transaction snapshot, never a stale copy from a second tab.
-    publish(tx, gameId, { ...current, ...partial, id: current.id });
+    if (combat.active) publish(tx, gameId, { ...current, ...partial, id: current.id });
   });
 }
 
