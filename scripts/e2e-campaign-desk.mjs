@@ -29,12 +29,52 @@ async function run(browser) {
     await button(page, "Open TV").click();
     const tv = await opened;
     await tv.locator("main").waitFor({ state: "attached" });
-    assert.deepEqual(await tv.evaluate(() => [location.href, window.opener, document.body.innerText]),
-      ["about:blank", null, ""]);
+    const ready = tv.getByRole("heading", { name: "Table display ready" });
+    await ready.waitFor();
+    assert.deepEqual(await tv.evaluate(() => [location.href, window.opener]), ["about:blank", null]);
+    assert.doesNotMatch(await tv.content(), /preview-world|preview-game|Ashen Marches|Sunless Vault|Cleric Beast/);
+    await tv.waitForFunction(() => ["--table-title", "--table-painting"].every(key =>
+      document.querySelector("main").style.getPropertyValue(key).includes("blob:")));
+    for (const [width, height] of [[1280, 720], [390, 844], [844, 390], [1920, 1080]]) {
+      await tv.setViewportSize({ width, height });
+      const fits = await tv.locator(".table-ready").evaluate(el => {
+        const welcome = el.firstElementChild.getBoundingClientRect();
+        const hint = el.querySelector("small").getBoundingClientRect();
+        return welcome.top >= 0 && welcome.bottom <= hint.top && hint.bottom <= innerHeight && el.scrollWidth <= innerWidth;
+      });
+      assert.ok(fits, "Ready screen fits " + width + " × " + height);
+      if (browser === chromium) await tv.screenshot({ path: "screenshots/table-ready-" + width + ".png" });
+    }
+    await tv.setViewportSize({ width: 1280, height: 720 });
+    const hideDesk = () => page.evaluate(() => {
+      Object.defineProperty(document, "hidden", { configurable: true, value: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+      delete document.hidden;
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await hideDesk();
+    assert.ok(await ready.isVisible(), "Focusing the TV can hide the DM tab");
     // Chromium may name the blank launcher frame, never the DM's page.
     assert.ok(["", "about:srcdoc"].includes(await tv.evaluate(() => document.referrer)));
     await chapter("Display");
+    const status = page.getByRole("region", { name: "Table display" }).getByRole("status");
+    await status.filter({ hasText: /^Ready$/ }).waitFor();
+    await button(page, "Blank TV").click();
+    await ready.waitFor({ state: "detached" });
+    assert.equal(await tv.locator("body").innerText(), "");
+    await button(page, "Focus TV").click();
+    assert.equal(await tv.locator("body").innerText(), "", "Focusing never overrides a deliberate blackout");
+    // No network is required for the status or fullscreen instruction.
+    const paintings = /\/world\/(citadel|title)\.webp$/;
+    await page.route(paintings, route => route.abort());
+    const missingArt = page.waitForEvent("requestfailed", req => paintings.test(req.url()));
+    await button(page, "Ready screen").click();
+    await missingArt;
+    await ready.waitFor();
+    assert.ok(await tv.getByText("Click or press F for full screen").isVisible());
+    await page.unroute(paintings);
     await button(page, "Battle").click();
+    await ready.waitFor({ state: "detached" });
     await tv.getByRole("heading", { name: "The Sunless Vault" }).waitFor();
     const monster = tv.locator(".table-turn").filter({ hasText: "Cleric Beast" });
     await monster.waitFor();
@@ -53,11 +93,16 @@ async function run(browser) {
     assert.equal((await tv.locator("body").textContent()).trim(), handout);
     assert.doesNotMatch(await tv.content(), /Secret plans|behind the altar|preview-game/);
 
+    await hideDesk();
+    await tv.locator(".table-handout").waitFor({ state: "detached" });
+    assert.equal(await tv.locator("body").innerText(), "", "Hiding the desk clears a live cue");
+    await button(page, "Present handout").click();
+    await tv.getByText("This edit is still a draft.", { exact: true }).waitFor();
     await chapter("Chat");
     await textBox(page, "Table message").fill(message);
     await button(page, "Send").click();
     await page.getByText(message, { exact: true }).waitFor();
-    await tv.getByText(handout, { exact: true }).waitFor();
+    await tv.getByText("This edit is still a draft.", { exact: true }).waitFor();
     await button(page, "Show chat on TV").click();
     await tv.getByRole("log").getByText(message, { exact: true }).waitFor();
     await chapter("Media");

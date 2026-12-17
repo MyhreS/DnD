@@ -90,7 +90,8 @@ async function run(browser) {
     await dialog.locator("select").selectOption({ index: 1 });
     await click("Start new battle", dialog);
     await page.getByTestId("session-battle-screen").waitFor();
-    assert.equal(await tv.locator("body").innerText(), "", "the next encounter needs another cue");
+    await tv.getByRole("heading", { name: "Table display ready" }).waitFor();
+    assert.equal(await tv.locator(".table-battle").count(), 0, "the next encounter needs another cue");
     await chapter("Battles");
     await click("Battle history");
     await page.getByText("Battle 1", { exact: true }).first().waitFor();

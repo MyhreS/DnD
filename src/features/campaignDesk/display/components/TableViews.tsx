@@ -1,6 +1,25 @@
 import type { PublicBattle, TableMessage } from "../../types";
 import { useFollowTable, useHandoutPages } from "../hooks/useTableLayout";
 
+/** Intentionally takes no campaign, session or player fields. */
+export function ReadyScreen() {
+  return (
+    <article className="table-scene table-ready">
+      <div>
+        <div className="table-title" role="img" aria-label="Catacombs &amp; Starspawns" />
+        <h1>Table display ready</h1>
+        <p>Waiting for the DM to share.</p>
+      </div>
+      <small>
+        <svg width="1.15em" height="1.15em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+          <path d="M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5" />
+        </svg>
+        Click or press F for full screen
+      </small>
+    </article>
+  );
+}
+
 export function Battle({ battle }: { battle: PublicBattle }) {
   const list = useFollowTable(battle);
   const current = battle.rows[battle.activeIndex];

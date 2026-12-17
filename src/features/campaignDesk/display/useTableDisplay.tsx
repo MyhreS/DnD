@@ -1,7 +1,7 @@
 import { createPortal } from "react-dom";
 import type { CampaignScope, PublicBattle, TableMessage } from "../types";
 import { DisplayControls } from "./components/DisplayControls";
-import { Battle, Chat, Handout } from "./components/TableViews";
+import { Battle, Chat, Handout, ReadyScreen } from "./components/TableViews";
 import { useDisplaySession } from "./hooks/useDisplaySession";
 
 type DisplayScope = CampaignScope & { sessionId?: string; encounterId?: number };
@@ -28,6 +28,7 @@ export function useTableDisplay(scope: DisplayScope, battle: PublicBattle | null
   // elements are attached beside this portal and outlive chapter navigation.
   const projection = view.host && !stale && createPortal(
     <>
+      {view.scene === "ready" && <ReadyScreen />}
       {view.scene === "battle" && battle && hasBattle && <Battle battle={battle} />}
       {view.scene === "chat" && hasChat && <Chat messages={chat} />}
       {view.scene === "handout" && <Handout text={view.text} page={view.page} countPages={session.countPages} />}

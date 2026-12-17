@@ -5,9 +5,10 @@ import { DisplaySession } from "../lib/session";
 export function useDisplaySession({ uid, worldId, preview }: CampaignScope, battleSource: string, chatSource: string) {
   const session = useMemo(() => new DisplaySession({ uid, worldId, preview }), [uid, worldId, preview]);
   const view = useSyncExternalStore(session.subscribe, session.snapshot);
-  const painting = view.scene === "handout" ? "archive"
+  const painting = view.scene === "ready" ? "citadel" : view.scene === "handout" ? "archive"
     : view.scene === "battle" || view.scene === "chat" ? "council" : null;
-  useTablePainting(view.host, painting);
+  useTablePainting(view.host, painting, "--table-painting");
+  useTablePainting(view.host, view.scene === "ready" ? "title" : null, "--table-title");
 
   useLayoutEffect(() => {
     window.addEventListener("pagehide", session.close);
@@ -26,7 +27,7 @@ export function useDisplaySession({ uid, worldId, preview }: CampaignScope, batt
   const stale = (view.scene === "battle" && view.source !== battleSource) ||
     (view.scene === "chat" && view.source !== chatSource);
   useLayoutEffect(() => {
-    if (stale) session.blackout();
+    if (stale) session.ready();
   }, [session, stale]);
 
   return { session, view, stale };
@@ -34,7 +35,11 @@ export function useDisplaySession({ uid, worldId, preview }: CampaignScope, batt
 
 /** The TV only consumes local blobs. Load the game's public artwork here so
  * a blank popup never needs network access, cookies or the app's base URL. */
-function useTablePainting(host: HTMLElement | null, painting: "archive" | "council" | null) {
+function useTablePainting(
+  host: HTMLElement | null,
+  painting: "archive" | "council" | "citadel" | "title" | null,
+  property: "--table-painting" | "--table-title",
+) {
   useEffect(() => {
     if (!host || !painting) return;
     const load = new AbortController();
@@ -46,12 +51,12 @@ function useTablePainting(host: HTMLElement | null, painting: "archive" | "counc
       const image = await response.blob();
       if (load.signal.aborted || !host.isConnected) return;
       url = URL.createObjectURL(image);
-      host.style.setProperty("--table-painting", `url("${url}")`);
+      host.style.setProperty(property, `url("${url}")`);
     }).catch(() => { /* The dark background also works offline. */ });
     return () => {
       load.abort();
-      host.style.removeProperty("--table-painting");
+      host.style.removeProperty(property);
       if (url) URL.revokeObjectURL(url);
     };
-  }, [host, painting]);
+  }, [host, painting, property]);
 }
