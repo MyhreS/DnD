@@ -2,7 +2,8 @@ import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { SavedWorld } from "@/api/savedCampaigns";
 import type { EnemyTemplate, Game } from "@/types";
-import { BattleHistory } from "./battles/BattleHistory";
+import { BattlesChapter } from "./battles/BattlesChapter";
+import type { useEncounterPlans } from "./battles/hooks/useEncounterPlans";
 import { Bestiary } from "./bestiary/Bestiary";
 import type { EnemyLibrary } from "./bestiary/lib/enemies";
 import { TableChat } from "./chat/TableChat";
@@ -26,6 +27,8 @@ interface Props {
   creating: boolean;
   error: string | null;
   library: EnemyLibrary;
+  catalogue: ReturnType<typeof useEncounterPlans>;
+  onPrepare: (planId: string) => void;
   onAdd?: (template: EnemyTemplate) => Promise<boolean>;
   onOpen: (id: string) => void;
   onCreate: () => void;
@@ -52,8 +55,8 @@ export function CampaignDesk(props: Props) {
   const missingSession = (
     <section className="desk-panel desk-empty">
       <p className="eyebrow">{props.world.name}</p>
-      <h2>{chapter === "Chat" ? "Table chat" : "Battle history"}</h2>
-      <p>Open a session to see its {chapter === "Chat" ? "conversation" : "battles"}.</p>
+      <h2>Table chat</h2>
+      <p>Open a session to see its conversation.</p>
       <button type="button" className="btn btn-ghost" onClick={() => turn("Sessions")}>Go to sessions</button>
     </section>
   );
@@ -98,9 +101,11 @@ export function CampaignDesk(props: Props) {
         {visited.has("Media") && <div className="desk-leaf" ref={media} hidden={chapter !== "Media"}>
           <MediaLibrary scope={scope} onCue={display.cue} />
         </div>}
-        {chapter === "Battles" && (selected
-          ? <BattleHistory key={selected.id} game={selected} preview={scope.preview} />
-          : missingSession)}
+        {visited.has("Battles") && <div className="desk-leaf" hidden={chapter !== "Battles"}>
+          <BattlesChapter game={selected} preview={scope.preview} catalogue={props.catalogue} enemies={library.templates}
+            onSessions={() => turn("Sessions")} onBestiary={() => turn("Bestiary")}
+            onPrepare={(id) => { props.onPrepare(id); turn("Sessions"); }} />
+        </div>}
         {chapter === "Chat" && (selected
           ? <TableChat key={selected.id} game={selected} feed={chat} onPresent={display.showChat} />
           : missingSession)}

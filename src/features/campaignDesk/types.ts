@@ -6,7 +6,7 @@ export interface CampaignScope {
 }
 
 export type MediaKind = "image" | "video" | "audio";
-export type CueChannel = "screen" | "music" | "effect";
+export type CueChannel = "screen" | "music" | "ambience" | "effect";
 
 export interface CampaignMedia {
   id: string;

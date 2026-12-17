@@ -35,7 +35,7 @@ const createStandaloneSessionFn = httpsCallable<
   { gameId: string }
 >(functions, "createStandaloneGameSession");
 const addStandaloneParticipantFn = httpsCallable<
-  { gameId: string; characterId: string },
+  { gameId: string; characterId: string; invite: boolean },
   { ok: boolean; pending: boolean }
 >(functions, "addStandaloneGameParticipant");
 const respondToStandaloneInviteFn = httpsCallable<
@@ -53,6 +53,9 @@ const finishStandaloneSessionFn = httpsCallable<
 const discardStandaloneSessionFn = httpsCallable<{ gameId: string }, { ok: boolean }>(
   functions,
   "discardStandaloneGameSession",
+);
+const resumeStandaloneSessionFn = httpsCallable<{ gameId: string }, { ok: boolean }>(
+  functions, "resumeStandaloneGameSession",
 );
 
 export interface ActiveGameSeat {
@@ -96,7 +99,7 @@ function toGame(id: string, data: Record<string, unknown>): Game {
     worldName: typeof data.worldName === "string" ? data.worldName : null,
     campaignId: (data.campaignId as string | null) ?? null,
     sessionId: (data.sessionId as string | null) ?? null,
-    title: (data.title as string) ?? "Game",
+    title: (data.title as string) ?? "Session",
     dmUid: (data.dmUid as string) ?? "",
     dmName: (data.dmName as string) ?? "DM",
     participantUids: Array.isArray(data.participantUids) ? (data.participantUids as string[]) : [],
@@ -263,12 +266,12 @@ export async function createGameSession(input: CreateGameInput, hunters: HunterC
   }
 }
 
-export async function addGameParticipant(game: Game, card: HunterCard): Promise<boolean> {
+export async function addGameParticipant(game: Game, card: HunterCard, invite = false): Promise<boolean> {
   if (card.ownerUid === game.dmUid) {
     throw new Error("The session creator cannot also join as a player.");
   }
   try {
-    const result = await addStandaloneParticipantFn({ gameId: game.id, characterId: card.id });
+    const result = await addStandaloneParticipantFn({ gameId: game.id, characterId: card.id, invite });
     return result.data.pending;
   } catch (error) {
     throw callableError(error, "Could not add that player.");
@@ -300,6 +303,14 @@ export async function finishGameSession(game: Game): Promise<void> {
     });
   } catch (error) {
     throw callableError(error, "Could not end the session.");
+  }
+}
+
+export async function resumeGameSession(gameId: string): Promise<void> {
+  try {
+    await resumeStandaloneSessionFn({ gameId });
+  } catch (error) {
+    throw callableError(error, "Could not resume the session.");
   }
 }
 

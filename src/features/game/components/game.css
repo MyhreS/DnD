@@ -253,8 +253,15 @@ button.game-waiting-player:hover .game-waiting-arrow { color: var(--gold); trans
 .game-visibility-options .game-check { margin-top: 10px; }
 .game-dialog-note { padding: 10px 12px; border-left: 2px solid var(--gold); background: rgba(201, 164, 90, 0.07); color: var(--ink-dim); }
 .game-dialog-results { margin: -6px 0 18px; border-bottom: 1px solid var(--border); }
-.game-dialog-results > button { display: flex; justify-content: space-between; gap: 16px; width: 100%; padding: 10px 0; border: 0; border-top: 1px solid var(--border); background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
-.game-dialog-results > button:disabled { opacity: 0.45; cursor: default; }
+.session-candidate, .session-resume {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; padding: 10px 0; border-top: 1px solid var(--border);
+}
+.session-candidate > span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.session-candidate button, .session-resume button { flex: none; min-height: 44px; width: auto; }
+.session-candidate .btn { padding: 6px 12px; }
+.session-resume { flex-wrap: wrap; margin-top: 12px; }
+.session-resume p { flex: 1 1 230px; margin: 0; }
 .game-dialog-results span,
 .game-dialog-results small { display: block; }
 .game-dialog-results small { color: var(--ink-faint); }

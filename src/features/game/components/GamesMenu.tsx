@@ -8,10 +8,6 @@ function HistoryIcon() {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6.04L3.5 8.5" /><path d="M3.5 4.5v4h4M12 7v5l3.5 2" /></svg>;
 }
 
-function PlusIcon() {
-  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>;
-}
-
 export function GamesMenu({
   currentGames,
   previousGames,
@@ -19,7 +15,6 @@ export function GamesMenu({
   loading,
   onTogglePrevious,
   onOpen,
-  onCreate,
 }: {
   currentGames: Game[];
   previousGames: Game[];
@@ -27,7 +22,6 @@ export function GamesMenu({
   loading: boolean;
   onTogglePrevious: () => void;
   onOpen: (id: string) => void;
-  onCreate: () => void;
 }) {
   const [search, setSearch] = useState("");
   const visibleGames = (showingPrevious ? previousGames : currentGames).filter((game) =>
@@ -43,12 +37,6 @@ export function GamesMenu({
           <p>{showingPrevious ? "Sessions you have played" : "Your table, tonight"}</p>
         </div>
         <div className="games-menu-actions">
-          {!showingPrevious && (
-            <button className="games-menu-create" type="button" onClick={onCreate}>
-              <PlusIcon />
-              <span>Create session</span>
-            </button>
-          )}
           <button
             className="games-menu-switch"
             type="button"
@@ -74,7 +62,7 @@ export function GamesMenu({
           <div className="games-menu-empty">
             <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="44" /><circle cx="60" cy="60" r="30" /><path d="M60 8v104M8 60h104" /></svg>
             <strong>{search ? "No matching campaigns." : showingPrevious ? "No previous campaigns." : "No current campaigns."}</strong>
-            <span>{showingPrevious ? "Finished sessions will gather here." : "Ask your DM for an invitation or create a session."}</span>
+            <span>{showingPrevious ? "Finished sessions will appear here." : "Ask the DM to add your Hunter or send you an invitation."}</span>
           </div>
         )}
       </nav>

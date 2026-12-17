@@ -38,6 +38,8 @@ export function BattleCombatantRow({
     ? characters.find((candidate) => candidate.id === combatant.characterId)
     : undefined;
   const monster = combatant.kind === "monster";
+  const target = canManage && monster && combatant.targetId
+    ? encounterCombatants.find(pc => pc.kind === "pc" && pc.characterId === combatant.targetId) : null;
   const health = useBattleRowHealth({ combatant, characters, game });
   const { vitals } = health;
   // A Hunter is only ever dead because the DM said so (Not Tonight! means 0 HP
@@ -60,6 +62,7 @@ export function BattleCombatantRow({
         <span className="battle-position" aria-label={`Turn position ${position}`}>{position}</span>
         <div className="battle-name">
           <strong title={combatant.name}>{combatant.name}</strong>
+          {target && <small className="battle-target" title={"Matchup · " + target.name}>vs. {target.name}</small>}
           <span className="battle-kind-line"><span className="battle-kind">{monster ? (dead ? "Enemy · dead" : "Enemy") : (dead ? "Hunter · fallen" : dying ? "Hunter · dying" : `Hunter${vitals.speed !== null ? ` · ${vitals.speed} ft` : ""}`)}</span>{bloodied && <span className="battle-bloodied" title="At or below half its Hit Point maximum">Bloodied</span>}</span>
         </div>
         {active && <span className="battle-acting">Acting</span>}

@@ -129,6 +129,21 @@ async function run() {
   await denied(getBytes(player.file(media.path)));
   await denied(updateDoc(dm.at(game), { worldId: "different" }));
   await assert.rejects(create(dm), (e) => e.code === "functions/failed-precondition");
+  const guestHunter = "invited-hunter";
+  await fixtures.doc("characters/" + guestHunter).set({ ownerUid: other.uid, ownerName: "Visitor", name: "Flint", level: 2 });
+  const invite = () => dm.call("addStandaloneGameParticipant", { gameId, characterId: guestHunter, invite: true });
+  assert.equal((await invite()).pending, true);
+  assert.equal((await other.get("activeGameSeats/other")).exists(), false);
+  assert.deepEqual((await other.get(game)).data().invitedUids, [other.uid]);
+  await denied(other.list(game + "/chat"));
+  await other.call("respondToStandaloneGameInvite", { gameId, action: "decline" });
+  await denied(other.get(game));
+  await invite();
+  await other.call("respondToStandaloneGameInvite", { gameId, action: "accept" });
+  assert.equal((await other.get("activeGameSeats/other")).get("gameId"), gameId);
+  await dm.call("removeStandaloneGameParticipant", { gameId, uid: other.uid });
+  await denied(other.get(game));
+  await invite();
   const chat = game + "/chat";
   const message = { authorUid: player.uid, text: "Light the lantern.\nFollow me.", createdAt: serverTimestamp() };
   const sent = await addDoc(collection(player.db, chat), message);
@@ -141,7 +156,6 @@ async function run() {
   await denied(deleteDoc(sent));
   await denied(other.list(chat));
   await denied(guest.get(sent.path));
-  await fixtures.doc(game).update({ invitedUids: [other.uid] });
   await other.get(game);
   await denied(other.list(chat));
   await denied(addDoc(collection(other.db, chat), { ...message, authorUid: other.uid }));
@@ -161,6 +175,26 @@ async function run() {
   await denied(updateDoc(archive, { combatants: [] }));
   await denied(deleteDoc(archive));
   await dm.call("finishStandaloneGameSession", { gameId, endedPhase: "exploration", endedLocation: "wild" });
+  await denied(other.get(game));
+  const resume = (actor) => actor.call("resumeStandaloneGameSession", { gameId });
+  await assert.rejects(resume(player), (e) => e.code === "functions/permission-denied");
+  await denied(updateDoc(dm.at(game), { status: "active" }));
+  const conflict = await other.call("createStandaloneGameSession", { title: "Busy", dmName: "Host", hunterIds: ["sample"] });
+  await assert.rejects(resume(dm), (e) => e.code === "functions/failed-precondition");
+  assert.equal((await dm.get("activeGameSeats/dm")).exists(), false, "No partial reservations on conflict");
+  await other.call("discardStandaloneGameSession", conflict);
+  const attempts = await Promise.allSettled([resume(dm), resume(dm)]);
+  assert.equal(attempts.filter(row => row.status === "fulfilled").length, 1);
+  const resumed = (await dm.get(game)).data();
+  assert.equal(resumed.status, "active");
+  assert.equal(resumed.combat.active, false);
+  assert.equal(resumed.combat.encounterId, 1);
+  assert.equal(resumed.endedAt, null);
+  assert.equal(resumed.clockRunning, true);
+  assert.deepEqual(resumed.seatUids, [dm.uid, player.uid]);
+  assert.deepEqual(resumed.invitedUids, []);
+  assert.equal((await dm.get(archive.path)).data().combat.round, 3);
+  await dm.call("finishStandaloneGameSession", { gameId, endedPhase: "exploration", endedLocation: "wild" });
   await denied(addDoc(collection(player.db, chat), message));
   assert.equal((await player.list(chat)).size, 1);
   const second = await create(dm);
@@ -170,7 +204,7 @@ async function run() {
   await deleteObject(file);
   await deleteDoc(media);
   await deleteDoc(page);
-  console.log("Two saved sessions, seat limits, chat isolation and immutable battle archive passed.");
+  console.log("Invitations, two sessions, exclusive seats, resume, chat isolation and immutable battle archive passed.");
 }
 
 run().then(() => process.exit(0)).catch((error) => {

@@ -50,6 +50,7 @@ function fromDoc(id: string, data: DocumentData): Combatant {
     revealHp: data.revealHp === true,
     revealStats: data.revealStats === true,
     enemyTemplateId: typeof data.enemyTemplateId === "string" ? data.enemyTemplateId : null,
+    targetId: typeof data.targetId === "string" ? data.targetId : null,
     baseStats: data.baseStats ? {
       name: String(data.baseStats.name ?? data.name ?? "Enemy"),
       initiative: Number(data.baseStats.initiative ?? data.initiative ?? 0),

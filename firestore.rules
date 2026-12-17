@@ -226,6 +226,24 @@ service cloud.firestore {
           allow delete: if false;
         }
 
+        // A plan is private across sessions. Only the current encounter's
+        // player projection goes to the table when the DM starts combat.
+        match /encounters/{encounterId} {
+          function validPlan() {
+            let plan = request.resource.data;
+            return encounterId.matches("^[A-Za-z0-9]{20}$")
+              && plan.keys().hasOnly(["title", "notes", "slots", "revision", "updatedAt"])
+              && plan.title is string && plan.title.size() <= 100 && plan.title.matches(".*\\S.*")
+              && plan.notes is string && plan.notes.size() <= 4000
+              && plan.slots is list && plan.slots.size() > 0 && plan.slots.size() <= 40
+              && plan.revision is int && plan.updatedAt == request.time;
+          }
+          allow read, delete: if ownerOfSavedWorld();
+          allow create: if ownerOfSavedWorld() && validPlan() && request.resource.data.revision == 1;
+          allow update: if ownerOfSavedWorld() && validPlan()
+            && request.resource.data.revision == resource.data.revision + 1;
+        }
+
         // The DM's private library. Only the display controller can present a
         // chosen file to the table. A player never needs access to this list.
         match /media/{mediaId} {

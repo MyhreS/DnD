@@ -4,6 +4,7 @@ import { initiativeOrder, useCombatStore, useSessionCombatants } from "@/feature
 import type { EnemyTemplate, Game, GameParticipant, HunterCard } from "@/types";
 import { encounterCombatants, hasSavedBattle, participantInitiative } from "../lib/combatPresentation";
 import { StartBattleDialog } from "./StartBattleDialog";
+import type { EncounterPlan, Opponent } from "@/features/campaignDesk/battles/lib/encounters";
 
 export function SessionCombatSection({
   game,
@@ -12,6 +13,9 @@ export function SessionCombatSection({
   isDm,
   disabled,
   enemyTemplates,
+  plans,
+  review,
+  dismissReview,
   onReturnToBattle,
 }: {
   game: Game;
@@ -20,6 +24,9 @@ export function SessionCombatSection({
   isDm: boolean;
   disabled: boolean;
   enemyTemplates: EnemyTemplate[];
+  plans: EncounterPlan[];
+  review: string | null;
+  dismissReview: () => void;
   onReturnToBattle: () => void;
 }) {
   const allCombatants = useSessionCombatants(game.id);
@@ -51,12 +58,17 @@ export function SessionCombatSection({
       ? `Round ${Math.max(1, encounter.round)} · ${count} combatant${count === 1 ? "" : "s"} saved`
       : `${hunters.size} Hunter${hunters.size === 1 ? "" : "s"} ready`;
 
-  async function startBattle(mode: "start" | "resume" | "new", enemies: EnemyTemplate[]) {
+  function closePicker() {
+    setPicker(null);
+    dismissReview();
+  }
+
+  async function startBattle(mode: "start" | "resume" | "new", enemies: EnemyTemplate[], opponents: Opponent[] = []) {
     if (blocked) return false;
     const started = await startSessionEncounter(game.id, {
-      mode, encounter, combatantIds: combatants.map(row => row.id), pcs, enemies,
+      mode, encounter, combatantIds: combatants.map(row => row.id), pcs, enemies, opponents,
     });
-    if (started) setPicker(null);
+    if (started) closePicker();
     return started;
   }
 
@@ -80,16 +92,19 @@ export function SessionCombatSection({
           <button className="btn btn-primary" type="button" disabled={blocked || !canStart} data-haptic onClick={() => setPicker(context)}>Start battle</button>
         )}
       </div>}
-      {isDm && !encounter.active && picker === context && (
+      {isDm && !encounter.active && (picker === context || review) && (
         <StartBattleDialog
           templates={enemyTemplates}
+          plans={plans}
+          initialPlan={review}
+          participants={participants}
           prepared={prepared}
           replacing={hasPreviousBattle}
           hunterCount={hunters.size}
           busy={busy}
           disabled={blocked}
-          onStart={enemies => startBattle(hasPreviousBattle ? "new" : "start", enemies)}
-          onClose={() => setPicker(null)}
+          onStart={(enemies, opponents) => startBattle(hasPreviousBattle ? "new" : "start", enemies, opponents)}
+          onClose={closePicker}
         />
       )}
     </section>

@@ -2,6 +2,7 @@ import { encounterCombatants, hasSavedBattle } from "@/features/game/lib/combatP
 import { templateStats } from "@/features/game/lib/enemies";
 import { emptyEncounter } from "@/features/play/lib/turnTimer";
 import type { Combatant, EncounterState, EnemyStats, EnemyTemplate } from "@/types";
+import type { Opponent } from "./encounters";
 
 export type BattleMode = "start" | "resume" | "new";
 export type NewCombatant = Omit<Combatant, "id" | "createdAt">;
@@ -18,6 +19,7 @@ export interface BattleRequest {
   combatantIds: string[];
   pcs: PcSeed[];
   enemies: EnemyTemplate[];
+  opponents?: Opponent[];
 }
 
 export interface BattleRecord {
@@ -122,6 +124,25 @@ export function planBattle(
     }));
   }
   if (mode !== "resume") {
+    // A plan can explicitly field several copies of one template. Give each
+    // a distinct row, health pool and private assignment. The simple picker
+    // still de-duplicates templates that were already at the table.
+    const planned = request.opponents ?? [];
+    const count = new Map<string, number>();
+    for (const { template } of planned) count.set(template.id, (count.get(template.id) ?? 0) + 1);
+    const used = new Map<string, number>();
+    for (const { template, targetId } of planned) {
+      if (template.archived || (targetId && !hunters.has(targetId))) {
+        throw new BattleError("The matchup changed. Check your party and bestiary before starting.");
+      }
+      const index = (used.get(template.id) ?? 0) + 1;
+      used.set(template.id, index);
+      templates.add(template.id);
+      const name = count.get(template.id) === 1 ? template.name : template.name + " " + index;
+      created.push(create({
+        ...monsterRow({ ...templateStats(template), name, enemyTemplateId: template.id }, encounterId), targetId,
+      }));
+    }
     for (const enemy of enemies) {
       if (enemy.archived || templates.has(enemy.id)) continue;
       templates.add(enemy.id);

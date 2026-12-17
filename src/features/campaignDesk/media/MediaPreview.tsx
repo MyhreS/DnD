@@ -129,6 +129,8 @@ export function MediaPreview({ scope, media, onClose, onCue, pending, onPending 
               <button type="button" className="btn btn-primary" disabled={!playable}
                 onClick={() => cue("music")}>Play as music</button>
               <button type="button" className="btn btn-ghost" disabled={!playable}
+                onClick={() => cue("ambience")}>Play as ambience</button>
+              <button type="button" className="btn btn-ghost" disabled={!playable}
                 onClick={() => cue("effect")}>Play as effect</button>
             </>
           ) : (

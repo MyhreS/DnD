@@ -23,7 +23,8 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
     private failed: (channel: CueChannel) => void,
     private permission: () => void,
   ) {
-    super({ ...idle, volume: channel === "music" ? 45 : 80, loop: channel === "music", muted: false });
+    const background = channel === "music" || channel === "ambience";
+    super({ ...idle, volume: background ? 45 : 80, loop: background, muted: false });
   }
 
   private get transport() {
