@@ -2,6 +2,8 @@ import { searchEntries } from "@/lib/search";
 import type { EnemyStats, EnemyTemplate } from "@/types";
 import type { useEnemyLibrary } from "@/features/game/hooks/useEnemyLibrary";
 
+export const tacticsLimit = 12_000;
+
 export type EnemyLibrary = ReturnType<typeof useEnemyLibrary>;
 
 // Keep the entries stable between keystrokes so the shared search can reuse

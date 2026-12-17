@@ -7,6 +7,7 @@ import { chromium } from "playwright";
 import { previewFixture, requireEmulators } from "./preview-fixture.mjs";
 
 const projectId = requireEmulators();
+assert.equal(process.env.FIREBASE_STORAGE_EMULATOR_HOST, "127.0.0.1:9199");
 const admin = initializeApp({ projectId }, "live-campaign-test");
 const db = getFirestore(admin);
 const { BASE, newContext, close } = await previewFixture(5454, chromium, true);
@@ -52,6 +53,32 @@ try {
   await dm.getByLabel("New campaign").fill("The Sunken City");
   await choose("Create campaign");
   await wait("New session");
+  await chapter("Media");
+  await dm.getByLabel("Choose media files").setInputFiles({
+    name: "DM reference.pdf", mimeType: "application/pdf", buffer: await dm.pdf(),
+  });
+  await choose("PDFs");
+  await dm.getByRole("button", { name: /DM reference/ }).click();
+  await dm.locator(".pdf-scroll canvas").waitFor();
+  const link = dm.getByRole("link", { name: "Download PDF" });
+  const url = await link.getAttribute("href");
+  assert.match(url, /^blob:/);
+  assert.equal(await button(dm, "Show on screen").count(), 0);
+  await choose("Organize");
+  await dm.getByLabel("Folder", { exact: true }).fill("Rules");
+  await choose("Save changes");
+  await choose("Back to files");
+  await dm.waitForFunction(href => !document.querySelector(".pdf-reader") &&
+    !Array.from(document.links).some(a => a.href === href), url);
+  await dm.reload();
+  await wait("New session");
+  await chapter("Media");
+  await dm.getByLabel("Media folder").selectOption({ label: "Rules" });
+  await dm.getByRole("button", { name: /DM reference/ }).click();
+  await dm.locator(".pdf-scroll canvas").waitFor();
+  await choose("Delete");
+  await choose("Delete file");
+  await dm.getByText("Drop files here", { exact: false }).waitFor();
   await chapter("Journal");
   await button(dm, "New entry").first().click();
   await dm.getByLabel("Entry title").fill("Never publish");
@@ -61,6 +88,10 @@ try {
   await chapter("Bestiary");
   await choose("New enemy");
   await choose("Ash Hound");
+  const tactics = dm.getByLabel("DM tactics", { exact: true });
+  const longNote = "An unusually long description. ".repeat(320) + "Private canary";
+  await tactics.fill(longNote);
+  assert.equal(await tactics.inputValue(), longNote);
   await choose("Save enemy");
   await dm.getByRole("heading", { name: "Ash Hound" }).waitFor();
   await chapter("Battles");
@@ -75,6 +106,10 @@ try {
   await wait("New session");
   await chapter("Battles");
   await dm.getByRole("heading", { name: "Private shoreline", exact: true }).waitFor();
+  await chapter("Bestiary");
+  await choose("Edit enemy");
+  assert.equal(await tactics.inputValue(), longNote);
+  await choose("Cancel");
   await chapter("Sessions");
   await choose("New session");
   await dm.getByLabel("Session name").fill("Shallows");

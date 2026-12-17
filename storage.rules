@@ -39,6 +39,7 @@ service firebase.storage {
         && request.resource.size > 0 && request.resource.size <= 250 * 1024 * 1024
         && request.resource.metadata.keys().hasOnly([])
         && request.resource.contentType in [
+          'application/pdf',
           'image/jpeg', 'image/png', 'image/webp', 'image/gif',
           'audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/x-wav',
           'audio/mp4', 'audio/x-m4a', 'audio/ogg', 'audio/webm',

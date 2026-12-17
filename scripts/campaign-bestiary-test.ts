@@ -5,7 +5,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { previewGame } from "../src/dev/preview";
 import { monsterRow, playerRow } from "../src/features/campaignDesk/battles/lib/battle";
-import { duplicateName, examples, indexEnemies, visibleStats } from "../src/features/campaignDesk/bestiary/lib/enemies";
+import { duplicateName, examples, indexEnemies, tacticsLimit, visibleStats } from "../src/features/campaignDesk/bestiary/lib/enemies";
 import { publicBattle } from "../src/features/campaignDesk/lib/publicBattle";
 import { templateStats } from "../src/features/game/lib/enemies";
 import { emptyEncounter } from "../src/features/play/lib/turnTimer";
@@ -179,7 +179,7 @@ assert.equal(read("east").templates.find((item) => item.id === id)?.note, stats.
 assert.equal(read().templates[0].archived, true);
 assert.deepEqual(templateStats(read().templates[0]), stats, "The original personal entry was not changed");
 for (const item of examples) {
-  assert.ok(item.name.length <= 80 && item.note.length <= 240 && item.tactics.length <= 4000);
+  assert.ok(item.name.length <= 80 && item.note.length <= 240 && item.tactics.length <= tacticsLimit);
   assert.ok(item.maxHp > 0 && item.maxHp <= 9999 && item.ac >= 0 && item.ac <= 99);
 }
 console.log("campaign bestiary: ok");

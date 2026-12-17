@@ -125,7 +125,7 @@ export class DisplaySession extends Store<Presentation> {
   };
 
   cue = (media: CampaignMedia, channel: CueChannel) => {
-    if ((channel === "screen") === (media.kind === "audio")) {
+    if (media.kind === "pdf" || (channel === "screen") === (media.kind === "audio")) {
       this.update({ notice: "Choose an image or video for the screen, or audio for music and effects." });
       return;
     }

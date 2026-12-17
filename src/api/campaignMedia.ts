@@ -128,7 +128,10 @@ export async function uploadCampaignMedia(
   scope: CampaignScope, file: File, signal: AbortSignal, progress: (percent: number | null) => void,
 ) {
   signal.throwIfAborted();
-  const contentType = file.type;
+  // Some file pickers only supply an extension. Still check both ends of
+  // the file before accepting a PDF or sending any bytes to Storage.
+  const contentType = (!file.type || file.type === "application/octet-stream") && /\.pdf$/i.test(file.name)
+    ? "application/pdf" : file.type;
   const kind = mediaKind(contentType, file.size);
   const fields = { title: fileTitle(file), kind, contentType, size: file.size };
   await checkMediaHeader(file, contentType);

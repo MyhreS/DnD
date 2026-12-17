@@ -13,7 +13,7 @@ interface Props {
   onCue: (media: CampaignMedia, channel: CueChannel) => void;
 }
 
-const filters = [["all", "All"], ["image", "Images"], ["audio", "Audio"], ["video", "Videos"]] as const;
+const filters = [["all", "All"], ["image", "Images"], ["audio", "Audio"], ["video", "Videos"], ["pdf", "PDFs"]] as const;
 
 export function MediaLibrary({ scope, onCue }: Props) {
   // Never render even a single frame of the previous DM or campaign.
@@ -125,11 +125,11 @@ function ScopedLibrary({ scope, onCue }: Props) {
         <section className="desk-panel media-cover">
           <Sigil aria-hidden="true" width={58} height={58} />
           <h1 className="page-title">Media</h1>
-          <p>Keep maps, films and sounds private until you’re ready to share them at the table.</p>
+          <p>Read PDFs here. Choose when to share images, films and sounds with the table.</p>
           {!transfer && uploadButton}
           {status}
           <p className="media-formats">Drop files here · Up to 250 MiB each<br />
-            JPEG, PNG, WebP, GIF, MP3, WAV, M4A, Ogg, MP4, MOV and WebM
+            PDF, JPEG, PNG, WebP, GIF, MP3, WAV, M4A, Ogg, MP4, MOV and WebM
           </p>
           {scope.preview && <p className="media-temporary">Preview files disappear on reload.</p>}
         </section>
