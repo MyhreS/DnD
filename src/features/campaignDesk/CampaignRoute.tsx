@@ -4,7 +4,6 @@ import { isPreviewActive } from "@/dev/preview";
 import { useAuthStore } from "@/features/auth/store/authStore";
 import { GamePage } from "@/features/game/components/GamePage";
 import { useWorlds } from "./hooks/useWorlds";
-import { useCampaignCompanion } from "./hooks/useCampaignCompanion";
 import "./desk.css";
 import "./library.css";
 
@@ -18,14 +17,12 @@ function Library({ uid }: { uid: string }) {
   const navigate = useNavigate();
   const preview = isPreviewActive();
   const { worlds, failed, saving, error, create, reconnect } = useWorlds(uid, preview);
-  const companion = useCampaignCompanion(uid, preview);
   const [name, setName] = useState("");
   const [search, setSearch] = useState("");
   const id = params.get("world");
   // Resolve only from this DM's library. A URL alone never opens a desk.
   const world = worlds?.find((entry) => entry.id === id);
-  if (world) return <GamePage key={world.id} world={world}
-    companion={companion?.worldId === world.id ? companion : null} />;
+  if (world) return <GamePage key={world.id} world={world} />;
 
   const matches = worlds?.filter((entry) => entry.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
   return (

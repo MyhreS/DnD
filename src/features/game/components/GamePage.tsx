@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import type { SavedWorld } from "@/api/savedCampaigns";
-import type { CampaignCompanion } from "@/api/campaignCompanion";
 import { CampaignDesk } from "@/features/campaignDesk/CampaignDesk";
 import { useEncounterPlans } from "@/features/campaignDesk/battles/hooks/useEncounterPlans";
 import { TableChat } from "@/features/campaignDesk/chat/TableChat";
@@ -67,7 +66,7 @@ function historyDate(game: Game): string {
   return value ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(value)) : "Saved session";
 }
 
-export function GamePage({ world, companion }: { world?: SavedWorld; companion?: CampaignCompanion | null }) {
+export function GamePage({ world }: { world?: SavedWorld }) {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
   const member = useAuthStore((state) => state.member);
@@ -800,7 +799,6 @@ export function GamePage({ world, companion }: { world?: SavedWorld; companion?:
   return (
     <CampaignDesk
       scope={{ uid: user.uid, worldId: world.id, preview }} world={world}
-      companion={companion}
       selected={selected} sessions={sessions} occupied={!!activeGame} creating={creating}
       error={error} loading={loading} library={enemyLibrary}
       catalogue={catalogue}

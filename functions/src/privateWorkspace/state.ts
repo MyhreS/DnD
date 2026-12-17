@@ -23,23 +23,3 @@ export function validReference(value: unknown): boolean {
   }
   return true;
 }
-
-/** Transform only the three image fields. Even a note containing a literal
- * resource URL must survive a copy and a later save without changes. */
-export function mapImages(value: unknown, transform: (path: string) => string) {
-  if (!object(value)) return value;
-  const result = structuredClone(value);
-  function move(record: Record<string, unknown>, key: string) {
-    const path = record[key];
-    if (typeof path === "string") record[key] = transform(path);
-  }
-  const { npcEdits, customItems, creatureArt } = result;
-  if (object(creatureArt)) for (const key of Object.keys(creatureArt)) move(creatureArt, key);
-  if (object(npcEdits)) for (const item of Object.values(npcEdits)) if (object(item)) move(item, "image");
-  if (Array.isArray(customItems)) for (const item of customItems) if (object(item)) move(item, "image");
-  return result;
-}
-
-export function imagePaths(value: unknown, from: "app" | "book", to: "app" | "book") {
-  return mapImages(value, path => path.startsWith("/" + from + "/assets/") ? "/" + to + path.slice(from.length + 1) : path);
-}

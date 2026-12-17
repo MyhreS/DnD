@@ -20,7 +20,7 @@ service firebase.storage {
       allow update, delete: if false;
     }
 
-    // No private book, mirror, export or thumbnail is served from Storage.
+    // Keep the retired path inaccessible, including from older clients.
     match /privateCampaignBooks/{path=**} { allow read, write: if false; }
 
     // Files are addressed by their Firestore document IDs, never their names.

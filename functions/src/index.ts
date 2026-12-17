@@ -1,5 +1,4 @@
 export { privateWorkspace } from "./privateWorkspace/server";
-export { getCampaignCompanion } from "./privateWorkspace/campaign";
 export { getPrivateWorkspaceAccess, revokePrivateWorkspaceSessions } from "./privateWorkspace/access";
 import { getApps, initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
@@ -42,6 +41,13 @@ const db = getFirestore();
 setGlobalOptions({
   region: "europe-west1",
   maxInstances: 5,
+});
+
+// Deploys update named exports only. Replace the old callable so that cached
+// clients cannot provision campaigns or obtain a workspace link.
+export const getCampaignCompanion = onCall(request => {
+  request.rawRequest.res?.set("Cache-Control", "private, no-store, max-age=0");
+  return { available: false };
 });
 
 // ---------------------------------------------------------------------------
