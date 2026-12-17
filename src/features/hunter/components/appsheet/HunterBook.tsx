@@ -68,9 +68,9 @@ export function HunterBook({ model, notesModel, open, panel, backRef, onBack, sa
   const features = [...(klass?.features ?? []), ...(klass?.subclasses.find((entry) => entry.id === card.subclassId)?.features ?? [])]
     .filter((entry) => entry.level <= card.level).sort((a, b) => a.level - b.level);
   const armor = [card.mainArmorId, ...(card.addonArmorIds ?? [])].flatMap((item) => item ? armorFor(card, item) ?? [] : []);
-  const action = (target: CharacterSheetPanel, label: string, icon: CharacterSheetIconName) => (
-    <button type="button" className="ledger-action" aria-label={label} onClick={() => open(target)}>
-      <CharacterSheetIcon name={icon} /><span>{target === "equipment" && label === "Open equipment slots" ? "Equipment" : label}</span>
+  const action = (target: CharacterSheetPanel, label: string, icon: CharacterSheetIconName, accessibleName = label) => (
+    <button type="button" className="ledger-action" aria-label={accessibleName} onClick={() => open(target)}>
+      <CharacterSheetIcon name={icon} /><span>{label}</span>
       <svg className="ledger-arrow" viewBox="0 0 28 14" fill="none" stroke="currentColor" aria-hidden="true">
         <path d="M2 7h23m-7-6 7 6-7 6M14 4l3 3-3 3" />
       </svg>
@@ -97,7 +97,7 @@ export function HunterBook({ model, notesModel, open, panel, backRef, onBack, sa
       </div>
       <div className="ledger-actions">
         {action("resources", "Resources", "resources")}
-        {action("equipment", "Open equipment slots", "armor")}
+        {action("equipment", "Equipment", "armor", "Open equipment slots")}
         {action("inventory", "Inventory", "inventory")}
       </div>
     </>} right={<>
@@ -175,7 +175,7 @@ export function HunterBook({ model, notesModel, open, panel, backRef, onBack, sa
         {equipment.map(({ item, label }, index) => <article key={index}><h3>{label}</h3><p>{item.name}</p></article>)}
         {!equipment.length && <p>No gear assigned to carrying slots.</p>}
       </div>
-      {action("equipment", "Open equipment slots", "armor")}
+      {action("equipment", "Equipment", "armor", "Open equipment slots")}
     </>} />,
     Pack: <SheetSpread labels={["Inventory", "Load"]} left={<>
       <h2 className="leaf-title">Pack</h2>

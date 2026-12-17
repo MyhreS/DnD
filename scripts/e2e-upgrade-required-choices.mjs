@@ -181,6 +181,8 @@ async function completeBruteCreation(viewport, suffix) {
   await page.getByRole("heading", { name: "Hunter & build", exact: true }).waitFor();
   if (await page.locator(".character-sheet-hunter-build-grid select").count()) throw new Error("Creation selectors remained inside the completed character sheet");
   await page.locator(".character-sheet-hunter-build-grid").getByText("Hunter Brute", { exact: true }).waitFor();
+  await page.locator(".character-sheet-page-shell").last().evaluate((node) =>
+    Promise.allSettled(node.getAnimations().map((animation) => animation.finished)));
   const hunterBuildLayout = await page.locator(".character-sheet-hunter-build").evaluate((element) => {
     function rect(target) {
       const bounds = target.getBoundingClientRect();
@@ -195,8 +197,9 @@ async function completeBruteCreation(viewport, suffix) {
     const articles = [...element.querySelectorAll(".character-sheet-reference-list article")];
     if (!name || !nameInput || fieldValues.some((value) => !value)) throw new Error("Hunter build fields are incomplete");
     return {
-      width: element.getBoundingClientRect().width,
-      sections: [name, ...fields, ...panels].map(rect),
+      profile: [name, ...fields].map(rect),
+      training: panels.map(rect),
+      overflow: element.closest(".character-sheet-page-content").scrollHeight - element.closest(".character-sheet-page-content").clientHeight,
       dividers: [
         getComputedStyle(nameInput).borderBottomWidth,
         ...fieldValues.map((value) => getComputedStyle(value).borderBottomWidth),
@@ -206,15 +209,22 @@ async function completeBruteCreation(viewport, suffix) {
       ],
     };
   });
-  for (let index = 1; index < hunterBuildLayout.sections.length; index += 1) {
-    const previous = hunterBuildLayout.sections[index - 1];
-    const current = hunterBuildLayout.sections[index];
-    if (current.top < previous.bottom || Math.abs(current.left - previous.left) > 2 || Math.abs(current.width - previous.width) > 2) {
-      throw new Error(`${suffix} Hunter & build sections are not one ordered column: ${JSON.stringify(hunterBuildLayout.sections)}`);
+  const { profile, training, overflow } = hunterBuildLayout;
+  const columns = suffix === "desktop" ? [profile, training] : [[...profile, ...training]];
+  for (const column of columns) {
+    if (!column.length) throw new Error("Empty Hunter & build column");
+    for (let index = 1; index < column.length; index += 1) {
+      const previous = column[index - 1];
+      const current = column[index];
+      if (current.top < previous.bottom - 1 || Math.abs(current.left - previous.left) > 2 || Math.abs(current.width - previous.width) > 2) {
+        throw new Error(`${suffix} Hunter & build sections overlap or drift in their column: ${JSON.stringify(column)}`);
+      }
     }
   }
   if (suffix === "desktop") {
-    if (hunterBuildLayout.width > 700) throw new Error(`Desktop Hunter & build content is too wide: ${hunterBuildLayout.width}`);
+    if (overflow > 2 || training[0].left <= profile[0].right || columns.some((column) => column[0].width > 700)) {
+      throw new Error(`Desktop Hunter & build must fit in two readable columns: ${JSON.stringify(hunterBuildLayout)}`);
+    }
     if (hunterBuildLayout.dividers.some((width) => width !== "0px")) {
       throw new Error(`Desktop Hunter & build still has content dividers: ${JSON.stringify(hunterBuildLayout.dividers)}`);
     }
@@ -240,6 +250,7 @@ async function completeBruteCreation(viewport, suffix) {
 
   await sheet.getByRole("button", { name: /^Resources/ }).click();
   await page.getByRole("heading", { name: "Resources", exact: true }).waitFor();
+  await page.getByRole("tab", { name: "Bonuses", exact: true }).click();
   await page.getByText("Sanity dice", { exact: true }).waitFor();
   await page.locator(".character-sheet-resource").filter({ hasText: "Sanity dice" }).getByText("2d6", { exact: true }).waitFor();
   await page.screenshot({ path: `screenshots/source-sheet-values-${suffix}.png`, fullPage: true, animations: "disabled" });
