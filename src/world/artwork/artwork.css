@@ -13,7 +13,7 @@ body:has(.artwork-world[data-moving]) :is(.character-editor-modal, .game-dialog-
     .realm-header,
     .realm-body > :not(.hunter-lobby, .game-page),
     .hunter-lobby > *,
-    .game-page > :is(.world-library, .game-layout),
+    .game-page > :is(.world-library, .game-layout, .live-hunter),
     .game-page-battle,
     .game-dialog-backdrop,
     .character-editor-modal :is(.hunter-controls, .hunter-stage, .hunter-compass, .sheet-side)

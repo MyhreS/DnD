@@ -13,6 +13,7 @@ import "../character-sheet/character-sheet.css";
 import "./book.css";
 import "./hunter.css";
 import "./ledger.css";
+import "./detail-leaf.css";
 
 export function AppCharacterSheet({
   data,

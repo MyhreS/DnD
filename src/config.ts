@@ -61,10 +61,3 @@ export function isStaff(identity: Identity): boolean {
   const c = capabilities(identity);
   return c.oversight || c.email || c.manageSessions;
 }
-
-// --- Display names -----------------------------------------------------------
-
-export function fullName(m: { firstName?: string; lastName?: string; email?: string }): string {
-  const name = [m.firstName, m.lastName].filter(Boolean).join(" ").trim();
-  return name || m.email || "Hunter";
-}

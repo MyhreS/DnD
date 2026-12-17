@@ -35,9 +35,16 @@ export function AppSection({
 }) {
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const expanded = useContext(AppSectionsExpandedContext);
+  // Full pages already have a heading and back control. A permanently open
+  // <details> creates an extra intrinsic-height box around the inventory.
+  if (expanded) {
+    return <section id={id} className="appsheet-section" aria-label={title}>
+      <div className="appsheet-section-content">{children}</div>
+    </section>;
+  }
 
   return (
-    <details id={id} className="appsheet-section" open={expanded || isOpen} onToggle={(event) => { if (!expanded) setIsOpen(event.currentTarget.open); }}>
+    <details id={id} className="appsheet-section" open={isOpen} onToggle={(event) => setIsOpen(event.currentTarget.open)}>
       <summary>
         <h2>{title}</h2>
         <span className="appsheet-section-icon" aria-hidden="true" />

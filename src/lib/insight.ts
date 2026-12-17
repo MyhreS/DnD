@@ -9,3 +9,14 @@ export function levelForInsight(insight: number): number {
   }
   return level;
 }
+
+/** Insight can earn several levels before the hunter applies their choices. */
+export function insightProgress(level: number, insight: number) {
+  const availableLevel = Math.max(level, levelForInsight(insight));
+  const currentThreshold = INSIGHT_BY_LEVEL[availableLevel] ?? 0;
+  const nextThreshold = INSIGHT_BY_LEVEL[availableLevel + 1];
+  const range = nextThreshold == null ? 1 : nextThreshold - currentThreshold;
+  const progress = nextThreshold == null ? 100 : Math.max(0, Math.min(100, (insight - currentThreshold) / range * 100));
+  const remaining = nextThreshold == null ? 0 : Math.max(0, nextThreshold - insight);
+  return { availableLevel, nextThreshold, progress, remaining };
+}

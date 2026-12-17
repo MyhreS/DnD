@@ -29,6 +29,7 @@
     "e2e:character-automation": "node scripts/e2e-character-automation.mjs",
     "e2e:game": "node scripts/e2e-game-page.mjs",
     "e2e:confirmations": "node scripts/e2e-confirmations.mjs",
+    "e2e:hunter-folio": "node scripts/e2e-hunter-folio.mjs && node scripts/e2e-hunter-folio.mjs --webkit",
     "e2e:upgrade": "node scripts/e2e-upgrade-required-choices.mjs",
     "e2e:notes": "firebase emulators:exec --project demo-campaign-desk --only auth,firestore,functions \"node scripts/e2e-personal-notes.mjs\"",
     "e2e:battle": "npm --prefix functions run build && firebase emulators:exec --project demo-campaign-desk --only auth,firestore,functions \"node scripts/e2e-battle-screen.mjs\"",
@@ -75,7 +76,6 @@
     "test:campaign-rules": "npm --prefix functions run build && firebase emulators:exec --project demo-campaign-desk --only auth,firestore,functions,storage \"node scripts/campaign-rules-test.mjs\""
   },
   "dependencies": {
-    "date-fns": "^4.1.0",
     "firebase": "^11.3.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

@@ -1,4 +1,7 @@
-import { useState, type RefObject } from "react";
+import { Fragment, useContext, useState, type RefObject } from "react";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { CompactSheet } from "../appsheet/compactSheet";
+import { CompactDetail } from "./CompactDetail";
 import { HunterBook } from "../appsheet/HunterBook";
 import { levelForInsight } from "@/lib/insight";
 import { AppAutoReasonsHidden, type AppSheetModel } from "../appsheet/appSheetShared";
@@ -45,6 +48,14 @@ const PANELS: Record<CharacterSheetPanel, { title: string }> = {
 };
 export function CharacterSheetHome({ model, notesModel, panel, onPanelChange, onBack, backRef, saveMsg }: { model: AppSheetModel; notesModel: AppSheetModel; panel: CharacterSheetPanel | null; onPanelChange: (panel: CharacterSheetPanel | null) => void; onBack: () => void; backRef: RefObject<HTMLButtonElement | null>; saveMsg: string }) {
   const stage = useAppEditStage();
+  const compact = useContext(CompactSheet);
+  const [confirmExit, setConfirmExit] = useState(false);
+  const Detail = compact ? CompactDetail : Fragment;
+  function exitPanel() {
+    if (panel === "upgrade") onPanelChange("progress");
+    else if (compact && hasStagedUpgrade(stage.patch)) setConfirmExit(true);
+    else onPanelChange(null);
+  }
   const { result } = useCharacterAutomation();
   const insight = stage.previewCard.insight ?? (Number(model.data.insight) || 0);
   const earned = Math.max(stage.savedCard.level, levelForInsight(insight));
@@ -72,33 +83,46 @@ export function CharacterSheetHome({ model, notesModel, panel, onPanelChange, on
         onDismiss={dismissActionBanner}
       />}
     />
-    {panel && pageDefinition && <CharacterSheetPageStack
-      key={panel}
-      panel={panel}
-      onExit={() => onPanelChange(panel === "upgrade" ? "progress" : null)}
-      root={{
-        id: panel,
-        title: pageDefinition.title,
-        content: <AppAutoReasonsHidden>
-          {panel === "profile" && <CharacterSheetHunter model={model} />}
-          {panel === "abilities" && <AppAbilitiesSection model={model} view="abilities" />}
-          {panel === "skills" && <AppAbilitiesSection model={model} view="skills" />}
-          {panel === "classAbilities" && <CharacterSheetClassAbilities />}
-          {panel === "ac" && <CharacterSheetDerivedStat model={model} kind="ac" />}
-          {panel === "speed" && <CharacterSheetDerivedStat model={model} kind="speed" />}
-          {panel === "passive" && <CharacterSheetDerivedStat model={model} kind="passive" />}
-          {panel === "initiative" && <CharacterSheetDerivedStat model={model} kind="initiative" />}
-          {panel === "inventory" && <AppGearSection model={model} hideGoldSummary manageEquipmentSeparately />}
-          {panel === "notes" && <CharacterSheetNotes model={notesModel} saveMsg={saveMsg} />}
-          {panel === "equipment" && <CharacterSheetEquipment model={model} />}
-          {panel === "health" && <CharacterSheetHealth model={model} />}
-          {panel === "sanity" && <CharacterSheetSanity model={model} />}
-          {panel === "progress" && <CharacterSheetProgress model={model} upgradePending={upgradePending} onUpgrade={() => onPanelChange("upgrade")} />}
-          {panel === "resources" && <CharacterSheetResources model={model} />}
-          {panel === "rites" && <CharacterSheetRites />}
-          {panel === "upgrade" && <CharacterSheetUpgrade model={model} onComplete={(summary) => { setCompletedUpgrade((value) => value + 1); setCelebration(summary); onPanelChange(null); }} />}
-        </AppAutoReasonsHidden>,
-      }}
-    />}
+    {panel && pageDefinition && <Detail>
+      <CharacterSheetPageStack
+        key={panel}
+        panel={panel}
+        onExit={exitPanel}
+        root={{
+          id: panel,
+          title: pageDefinition.title,
+          content: <AppAutoReasonsHidden>
+            {panel === "profile" && <CharacterSheetHunter model={model} />}
+            {panel === "abilities" && <AppAbilitiesSection model={model} view="abilities" />}
+            {panel === "skills" && <AppAbilitiesSection model={model} view="skills" />}
+            {panel === "classAbilities" && <CharacterSheetClassAbilities />}
+            {panel === "ac" && <CharacterSheetDerivedStat model={model} kind="ac" />}
+            {panel === "speed" && <CharacterSheetDerivedStat model={model} kind="speed" />}
+            {panel === "passive" && <CharacterSheetDerivedStat model={model} kind="passive" />}
+            {panel === "initiative" && <CharacterSheetDerivedStat model={model} kind="initiative" />}
+            {panel === "inventory" && <AppGearSection model={model} hideGoldSummary manageEquipmentSeparately />}
+            {panel === "notes" && <CharacterSheetNotes model={notesModel} saveMsg={saveMsg} />}
+            {panel === "equipment" && <CharacterSheetEquipment model={model} />}
+            {panel === "health" && <CharacterSheetHealth model={model} />}
+            {panel === "sanity" && <CharacterSheetSanity model={model} />}
+            {panel === "progress" && <CharacterSheetProgress model={model} upgradePending={upgradePending} onUpgrade={() => onPanelChange("upgrade")} />}
+            {panel === "resources" && <CharacterSheetResources model={model} />}
+            {panel === "rites" && <CharacterSheetRites />}
+            {panel === "upgrade" && <CharacterSheetUpgrade model={model} onComplete={(summary) => { setCompletedUpgrade((value) => value + 1); setCelebration(summary); onPanelChange(null); }} />}
+          </AppAutoReasonsHidden>,
+        }}
+      />
+      {confirmExit && <ConfirmDialog
+        title="Discard changes?"
+        description="This upgrade has unfinished choices. Discard them to return to your hunter."
+        confirmLabel="Discard changes"
+        onCancel={() => setConfirmExit(false)}
+        onConfirm={() => {
+          stage.cancel();
+          setConfirmExit(false);
+          onPanelChange(null);
+        }}
+      />}
+    </Detail>}
   </>;
 }

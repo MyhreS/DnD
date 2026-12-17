@@ -517,7 +517,7 @@
 }
 
 @media (max-width: 640px) {
-  .character-app-sheet input:not([type="checkbox"]),
+  .character-app-sheet input:not([type="checkbox"], .appsheet-character-name),
   .character-app-sheet select,
   .character-app-sheet textarea {
     font-size: var(--sheet-fs-16);

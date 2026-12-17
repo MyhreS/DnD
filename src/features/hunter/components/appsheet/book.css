@@ -14,7 +14,7 @@
   --leaf-gap: clamp(8px, 1.5dvh, 18px);
   --leaf-inset: clamp(14px, 1.65vw, 32px);
   --leaf-edge: clamp(12px, 1.85dvh, 32px);
-  --leaf-wing: clamp(322px, 32.5vw, 606px);
+  --leaf-wing: clamp(314px, 30.25vw, 572px);
   --leaf-bar: clamp(64px, 10.5dvh, 98px);
   color: var(--app-text);
   font: clamp(16px, 1.28vw, 19px)/1.28 var(--font-body);
@@ -37,7 +37,7 @@
   grid-template-columns: var(--leaf-wing) minmax(0, 1fr) var(--leaf-wing);
   grid-template-rows: calc(var(--leaf-bar) + env(safe-area-inset-top)) minmax(0, 1fr);
   width: min(100%, 1900px);
-  height: 100dvh;
+  height: 100%;
   padding: 0 var(--leaf-inset);
   margin: auto;
 }
@@ -63,14 +63,14 @@
   flex-direction: column;
   gap: var(--leaf-gap);
   position: relative;
-  padding: clamp(14px, 2.2dvh, 30px) clamp(15px, 3vw - 15px, 34px);
+  padding: clamp(16px, 3.6dvh, 45px) clamp(18px, 2vw, 40px);
   text-shadow: 0 1px 4px #000, 0 0 9px #060506a6;
 }
 .character-editor-modal.view-app .sheet-side {
   background:
-    radial-gradient(ellipse 76% 34% at 50% 0, #b28a5321, transparent),
-    linear-gradient(110deg, #0a0c11e6, #090b10c7 60%, #0a0c10da);
-  backdrop-filter: blur(4px);
+    radial-gradient(ellipse 95% 44% at 50% 0, #9672421a, transparent),
+    linear-gradient(115deg, #080a10cf, #090c12ad 55%, #06070ad4);
+  backdrop-filter: blur(2px);
   box-shadow: inset 0 0 42px #06070966, 0 8px 26px #0004;
 }
 .character-editor-modal.view-app .sheet-side:last-child {

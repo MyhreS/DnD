@@ -247,6 +247,9 @@ body:has(#root .artwork-panel[data-active] .hunter-render[data-painted]) .hunter
 .appsheet-character-name {
   display: block;
   width: 100%;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 0;
   margin: 2px 0 3px;
   padding: 1px 0;
   font: 600 clamp(21px, min(2.3vw, 4.2dvh), 45px)/1.24 var(--font-display);

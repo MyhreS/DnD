@@ -47,3 +47,9 @@ sessions remain unchanged and continue to appear as history.
 ## Status
 
 Accepted.
+
+## Historical context
+
+The early play plan described separate board and role controls. Session ownership replaced the device role switch and the standalone DM board. Closing a view leaves the seat reservation in place. The current [player guide](../README.md) describes the campaign and session flow.
+
+The old plan also proposed direct trade offers with an acceptance step, a post-session recap, confirmation and recovery of fallen hunters, and rules for unclaimed loot. These were design proposals. Check current game rules and [beta notes](BETA-HANDOVER.md) before implementing a change to death, Favor or equipment. Ending a session and deleting player records are distinct operations.

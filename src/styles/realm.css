@@ -240,20 +240,21 @@ body .game-dialog {
   color: var(--gold);
 }
 .realm .account-panel {
-  width: min(600px, 100%);
-  margin: 3vh auto;
-  overflow-wrap: anywhere;
+  display: grid;
+  justify-items: center;
+  gap: 24px;
+  width: min(440px, 100%);
+  margin: min(18dvh, 140px) auto 0;
+  padding: clamp(24px, 4vw, 48px);
+  text-align: center;
 }
-.realm .account-panel .card {
-  background: none;
-  border: 0;
-  border-top: 1px solid var(--border-strong);
-  padding: 18px 0;
-  box-shadow: none;
+.realm .account-panel .page-title { margin: 0; }
+.realm .account-panel .btn {
+  color: var(--gold);
+  border-radius: 0;
+  background: linear-gradient(90deg, transparent, #d4954021, transparent);
 }
-.realm .account-panel .page-intro {
-  color: var(--ink-dim);
-}
+.realm .account-panel .btn:hover { background-color: #af783323; }
 body .splash {
   background: radial-gradient(ellipse, var(--veil-strong), transparent 80%);
 }
@@ -410,15 +411,3 @@ body .book-opening {
   background: #06080d9e;
   padding: 10px 16px;
 }
-:root[data-theme="light"] .realm-body :is(.codex-page,.account-panel,.game-layout,.roster-panel,.games-menu),
-:root[data-theme="light"] .realm-body .hunter-choice :is(button,.hunter-slot) {
-  background: #fff7e7ed;
-  color: var(--ink);
-  text-shadow: none;
-}
-:root[data-theme="light"] .realm-body :is(.page-title,.codex-heading h1) {
-  color: #5f3219;
-  text-shadow: none;
-}
-:root[data-theme="light"] .realm-header { background: linear-gradient(#fff7e7f7, #fff7e7aa, transparent); text-shadow: none; }
-:root[data-theme="light"] .realm-header a { color: #5d3417; }
