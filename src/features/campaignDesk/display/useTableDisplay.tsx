@@ -47,7 +47,8 @@ export function useTableDisplay(scope: DisplayScope, battle: PublicBattle | null
 
   return {
     open: session.open, isOpen: !!view.host, cue: session.cue,
-    showBattle, showChat, showText, blackout: session.blackout,
+    showBattle, showChat, showText, ready: session.ready, blackout: session.blackout,
+    scene: view.scene, session,
     controls, output, notice: view.notice,
   };
 }

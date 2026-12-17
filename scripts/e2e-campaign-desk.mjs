@@ -59,8 +59,9 @@ async function run(browser) {
     await chapter("Display");
     const status = page.getByRole("region", { name: "Table display" }).getByRole("status");
     await status.filter({ hasText: /^Ready$/ }).waitFor();
-    await button(page, "Blank TV").click();
+    await button(page, "Blackout TV").click();
     await ready.waitFor({ state: "detached" });
+    await status.filter({ hasText: /^Blackout$/ }).waitFor();
     assert.equal(await tv.locator("body").innerText(), "");
     await button(page, "Focus TV").click();
     assert.equal(await tv.locator("body").innerText(), "", "Focusing never overrides a deliberate blackout");
@@ -68,7 +69,7 @@ async function run(browser) {
     const paintings = /\/world\/(citadel|title)\.webp$/;
     await page.route(paintings, route => route.abort());
     const missingArt = page.waitForEvent("requestfailed", req => paintings.test(req.url()));
-    await button(page, "Ready screen").click();
+    await button(page, "Blank").click();
     await missingArt;
     await ready.waitFor();
     assert.ok(await tv.getByText("Click or press F for full screen").isVisible());
@@ -95,7 +96,8 @@ async function run(browser) {
 
     await hideDesk();
     await tv.locator(".table-handout").waitFor({ state: "detached" });
-    assert.equal(await tv.locator("body").innerText(), "", "Hiding the desk clears a live cue");
+    await ready.waitFor();
+    assert.doesNotMatch(await tv.content(), /A bell sounds|Secret plans|behind the altar/);
     await button(page, "Present handout").click();
     await tv.getByText("This edit is still a draft.", { exact: true }).waitFor();
     await chapter("Chat");
@@ -114,7 +116,16 @@ async function run(browser) {
     assert.doesNotMatch(await tv.content(), /Secret-map|preview-game|behind the altar/);
     await button(page, "Blank TV").click();
     await tv.locator("body > img").waitFor({ state: "detached" });
+    await ready.waitFor();
+    await button(page, "Add to queue").click();
+    await button(page, "Show next").waitFor();
+    await chapter("Display");
+    await button(page, "Blackout").click();
+    await hideDesk();
+    await ready.waitFor({ state: "detached" });
     assert.equal(await tv.locator("body").innerText(), "");
+    await button(page, "Blank TV").click();
+    await ready.waitFor();
     await chapter("Journal");
     await button(page, "Private notes").click();
     assert.equal(await textBox(page, "Private notes").inputValue(), privateText);
@@ -125,6 +136,7 @@ async function run(browser) {
     await page.setViewportSize({ width: 390, height: 844 });
     await textBox(page, "New campaign").fill("Another journey");
     await button(page, "Create campaign").click();
+    assert.equal(await button(page, "Show next").count(), 0, "No cue may follow the DM into another campaign");
     await button(page, "New session").click();
     await textBox(page, "Session name").fill("The last crossing");
     await chapter("Journal");

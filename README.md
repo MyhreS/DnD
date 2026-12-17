@@ -27,7 +27,9 @@ A campaign can contain many sessions. A session can include multiple battles. Ch
 
 In your campaign, open **Media** and select **PDFs** to find a book or sheet. Use **Upload files** to add one. Select a PDF to read it, turn pages, enter a page number or zoom in. **Expand PDF** opens the full reader, where you can search pages that contain text. Scans without a text layer can still be read and zoomed. PDFs stay on the DM’s screen.
 
-Choose **Open TV** and move the second window to the table display. **Table display ready** means it’s connected and waiting. Click the window or press **F** for full screen. Keep the DM tab visible while sharing. **Blank TV** turns the screen black and keeps audio playing. To bring the welcome screen back, choose **Display → Ready screen**.
+Choose **Open TV** and move the second window to the table display. **Table display ready** means it’s connected and waiting. Click the window or press **F** for full screen. Keep the DM tab visible while sharing. **Blank TV** brings back the welcome screen. **Blackout** turns the screen completely black. Both stop video and keep audio playing.
+
+In **Media**, select a file to preview it privately. **Add to queue** lines up an image, video or sound without changing the TV. For audio, choose music, ambience or effect. Use **Queue** to change the order or remove files. **Show next** or **Play next** sends one file at a time from any campaign chapter. The queue stays available if you close the TV and clears when you leave or reload the campaign.
 
 ## Install on a phone
 

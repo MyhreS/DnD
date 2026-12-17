@@ -8,6 +8,7 @@ import { Bestiary } from "./bestiary/Bestiary";
 import type { EnemyLibrary } from "./bestiary/lib/enemies";
 import { TableChat } from "./chat/TableChat";
 import type { useTableChat } from "./chat/useTableChat";
+import { QueueBar } from "./display/components/QueueBar";
 import { useTableDisplay } from "./display/useTableDisplay";
 import { CampaignJournal } from "./journal/CampaignJournal";
 import { MediaLibrary } from "./media/MediaLibrary";
@@ -45,10 +46,11 @@ export function CampaignDesk(props: Props) {
   const display = useTableDisplay({
     ...scope, sessionId: selected?.id, encounterId: selected?.combat?.encounterId,
   }, battle, chat.messages);
+  function pausePreview() {
+    media.current?.querySelectorAll("video, audio").forEach((node) => (node as HTMLMediaElement).pause());
+  }
   function turn(next: Chapter) {
-    if (chapter === "Media" && next !== chapter) {
-      media.current?.querySelectorAll("video, audio").forEach((node) => (node as HTMLMediaElement).pause());
-    }
+    if (chapter === "Media" && next !== chapter) pausePreview();
     setVisited((seen) => new Set(seen).add(next));
     setChapter(next);
   }
@@ -79,14 +81,23 @@ export function CampaignDesk(props: Props) {
             </svg>
             <span>{display.isOpen ? "Focus TV" : "Open TV"}</span>
           </button>
-          <button type="button" aria-label="Blank TV" onClick={display.blackout} disabled={!display.isOpen} title="Blank the TV and stop video">
+          <button type="button" aria-label="Blank TV" onClick={display.ready} disabled={!display.isOpen}
+            aria-pressed={display.isOpen && display.scene === "ready"} title="Show the welcome screen and keep audio playing">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-              <path d="M3 3l18 18M2 12q3-6 7-7m5 0q5 1 8 7l-2 3M5 8l-3 4q5 8 14 6m-7-8a4 4 0 0 0 5 5" />
+              <rect x="2" y="4" width="20" height="16" rx="2" /><path d="m2 16 5-5 5 5 3-3 7 6" /><circle cx="16" cy="9" r="1.5" />
             </svg>
             <span>Blank</span>
           </button>
+          <button type="button" aria-label="Blackout TV" onClick={display.blackout} disabled={!display.isOpen}
+            aria-pressed={display.isOpen && display.scene === "blackout"} title="Turn the screen black and keep audio playing">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+              <path d="M3 3l18 18M2 12q3-6 7-7m5 0q5 1 8 7l-2 3M5 8l-3 4q5 8 14 6m-7-8a4 4 0 0 0 5 5" />
+            </svg>
+            <span>Blackout</span>
+          </button>
         </aside>
       </header>
+      <QueueBar session={display.session} pausePreview={pausePreview} />
       <main aria-label={props.world.name} className="campaign-chapter">
         {props.creating || (chapter === "Sessions" && selected)
           ? <div className="desk-session desk-panel" hidden={chapter !== "Sessions"}>{props.children}</div>
@@ -99,7 +110,7 @@ export function CampaignDesk(props: Props) {
           <Bestiary scope={scope} library={library} onAdd={props.onAdd} />
         </div>}
         {visited.has("Media") && <div className="desk-leaf" ref={media} hidden={chapter !== "Media"}>
-          <MediaLibrary scope={scope} onCue={display.cue} />
+          <MediaLibrary scope={scope} onCue={display.cue} queue={display.session.queue} />
         </div>}
         {visited.has("Battles") && <div className="desk-leaf" hidden={chapter !== "Battles"}>
           <BattlesChapter game={selected} preview={scope.preview} catalogue={props.catalogue} enemies={library.templates}

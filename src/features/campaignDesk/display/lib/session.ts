@@ -1,9 +1,10 @@
 import type { CampaignMedia, CampaignScope, CueChannel } from "../../types";
 import { Player } from "./player";
+import { canPresent, MediaQueue } from "./queue";
 import { Store } from "./store";
 import { openWindow, type TableWindow } from "./window";
 
-type Scene = "ready" | "blank" | "battle" | "chat" | "handout" | "image" | "video";
+type Scene = "ready" | "blackout" | "battle" | "chat" | "handout" | "image" | "video";
 export interface Presentation {
   host: HTMLElement | null;
   scene: Scene;
@@ -14,11 +15,12 @@ export interface Presentation {
   notice: string | null;
 }
 
-const blank = { scene: "blank" as const, source: "", text: "", page: 0, pages: 1 };
+const waiting = { scene: "ready" as const, source: "", text: "", page: 0, pages: 1 };
 const autoplay = "Click the TV window to allow playback.";
 const hidden = "Display cleared. Keep the DM tab visible, or use two windows on a computer.";
 
 export class DisplaySession extends Store<Presentation> {
+  readonly queue = new MediaQueue(channel => this.stop(channel));
   private tv: TableWindow | null = null;
   private draft = "";
   private source: HTMLIFrameElement | null = null;
@@ -26,7 +28,7 @@ export class DisplaySession extends Store<Presentation> {
   launcher = (frame: HTMLIFrameElement | null) => { this.source = frame; };
 
   constructor(private scope: CampaignScope) {
-    super({ ...blank, host: null, notice: null });
+    super({ ...waiting, host: null, notice: null });
   }
 
   private permission = () => {
@@ -38,8 +40,7 @@ export class DisplaySession extends Store<Presentation> {
   };
 
   private failed = (channel: CueChannel) => {
-    if (channel === "screen") this.ready();
-    else this.stop(channel);
+    this.stop(channel);
     this.update({ notice: "Couldn’t open that media. Choose it again or try another file." });
   };
 
@@ -74,7 +75,7 @@ export class DisplaySession extends Store<Presentation> {
       return null;
     }
     this.tv = next;
-    this.update({ ...blank, scene: "ready", host: next.host, notice: null });
+    this.update({ ...waiting, host: next.host, notice: null });
     return next;
   }
 
@@ -89,7 +90,7 @@ export class DisplaySession extends Store<Presentation> {
     this.tv = null;
     this.clear();
     tv?.close();
-    this.update({ ...blank, host: null, notice: null });
+    this.update({ ...waiting, host: null, notice: null });
   };
 
   hide = () => {
@@ -104,27 +105,26 @@ export class DisplaySession extends Store<Presentation> {
     // Clear synchronously even if the browser immediately freezes React.
     this.tv.host.hidden = true;
     this.clear();
-    this.update({ ...blank, notice: hidden });
+    this.update({ ...waiting, scene: this.state.scene === "blackout" ? "blackout" : "ready", notice: hidden });
   };
 
   stop = (channel: CueChannel) => {
     this.players[channel].stop();
-    if (channel === "screen") this.update({ ...blank, notice: null });
+    if (channel === "screen") this.update({ ...waiting, notice: null });
     this.permission();
   };
 
-  blackout = () => this.stop("screen");
+  ready = () => this.stop("screen");
+
+  blackout = () => {
+    this.players.screen.stop();
+    this.update({ ...waiting, scene: "blackout", notice: null });
+    this.permission();
+  };
 
   stopAll = () => {
     this.clear();
-    this.update({ ...blank, notice: null });
-  };
-
-  ready = () => {
-    this.blackout();
-    if (!this.tv?.available() || document.hidden) return;
-    this.tv.host.hidden = false;
-    this.update({ scene: "ready" });
+    this.update({ ...waiting, scene: this.state.scene === "blackout" ? "blackout" : "ready", notice: null });
   };
 
   show = (scene: "chat" | "battle" | "handout", text = "", source = "") => {
@@ -134,24 +134,25 @@ export class DisplaySession extends Store<Presentation> {
     }
     const tv = this.ensureWindow();
     if (!tv) return;
-    this.blackout();
+    this.players.screen.stop();
     tv.host.hidden = false;
-    this.update({ scene, source, text: text.trim() });
+    this.update({ ...waiting, scene, source, text: text.trim(), notice: null });
+    this.permission();
   };
 
-  cue = (media: CampaignMedia, channel: CueChannel) => {
-    if (media.kind === "pdf" || (channel === "screen") === (media.kind === "audio")) {
+  cue = (media: CampaignMedia, channel: CueChannel, delivery?: (delivered: boolean) => void) => {
+    if (!canPresent(media, channel)) {
       this.update({ notice: "Choose an image or video for the screen, or audio for music and effects." });
-      return;
+      return delivery?.(false);
     }
     const tv = this.ensureWindow();
-    if (!tv) return;
-    if (media.kind !== "audio") {
+    if (!tv) return delivery?.(false);
+    if (media.kind === "image" || media.kind === "video") {
       tv.host.hidden = false;
-      this.update({ ...blank, scene: media.kind });
+      this.update({ ...waiting, scene: media.kind });
     }
     this.update({ notice: null });
-    void this.players[channel].cue(this.scope, media, tv.host);
+    void this.players[channel].cue(this.scope, media, tv.host, delivery);
     this.permission();
   };
 

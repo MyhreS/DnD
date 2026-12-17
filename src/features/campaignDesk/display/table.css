@@ -173,6 +173,10 @@ body > audio { display: none; }
   background: var(--table-title, none) center / contain no-repeat;
 }
 .table-ready h1 {
+  display: block;
+  overflow: visible;
+  line-height: 1.32;
+  padding-block: 0.08em;
   color: var(--gold);
   font-size: clamp(22px, min(3vw, 5.5dvh), 135px);
   letter-spacing: 0.025em;

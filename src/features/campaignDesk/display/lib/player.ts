@@ -17,6 +17,13 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
   private revision = 0;
   private node: HTMLMediaElement | HTMLImageElement | null = null;
   private url: string | null = null;
+  private delivery?: (delivered: boolean) => void;
+
+  private settle(delivered: boolean) {
+    const done = this.delivery;
+    this.delivery = undefined;
+    done?.(delivered);
+  }
 
   constructor(
     private channel: CueChannel,
@@ -34,6 +41,7 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
 
   stop = () => {
     this.revision++;
+    this.settle(false);
     const player = this.transport;
     player?.pause();
     this.node?.removeAttribute("src");
@@ -45,12 +53,14 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
     this.update(idle);
   };
 
-  async cue(scope: CampaignScope, media: CampaignMedia, target: HTMLElement) {
-    if (media.kind === "pdf") return;
+  async cue(scope: CampaignScope, media: CampaignMedia, target: HTMLElement, delivery?: (delivered: boolean) => void) {
+    if (media.kind === "pdf") return delivery?.(false);
     this.stop();
+    this.delivery = delivery;
     const revision = this.revision;
     const current = () => revision === this.revision;
     const fail = () => { if (current()) this.failed(this.channel); };
+    const loaded = () => { if (current()) this.settle(true); };
     if (media.kind !== "image") this.update({ title: media.title, loading: true });
     try {
       const blob = await loadCampaignMedia(scope, media);
@@ -64,6 +74,7 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
         image.alt = "";
         image.draggable = false;
         image.onerror = fail;
+        image.onload = loaded;
         image.src = this.url;
         doc.body.append(image);
         return;
@@ -90,6 +101,7 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
         });
       };
       player.onerror = fail;
+      player.onloadeddata = loaded;
       player.onloadedmetadata = player.ondurationchange = player.ontimeupdate = sync;
       player.onplaying = player.onpause = player.onended = sync;
       player.src = this.url;
