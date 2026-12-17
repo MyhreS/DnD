@@ -4,6 +4,7 @@ import { Playback } from "./Playback";
 import "../display.css";
 
 const sceneNames = {
+  ready: "Ready",
   blank: "Blank",
   battle: "Battle",
   chat: "Table chat",
@@ -29,9 +30,9 @@ export function DisplayControls({ session, view, hasBattle, hasChat, showBattle,
       <header className="desk-display-header">
         <div>
           <h2>Table display</h2>
-          <p>{host
-            ? "Click the TV for fullscreen. Keep the DM tab visible."
-            : "Open a separate window and move it to your TV."}</p>
+          <p>{!host ? "Open a separate window and move it to your TV."
+            : scene === "ready" ? "Choose what to show here or send a file from Media."
+              : "Click the TV for fullscreen. Keep the DM tab visible."}</p>
         </div>
         <div className="desk-window-actions">
           <button className={host ? "btn btn-ghost" : "btn btn-primary"} type="button" onClick={session.open}>
@@ -55,10 +56,16 @@ export function DisplayControls({ session, view, hasBattle, hasChat, showBattle,
               title={hasChat ? "Show table chat" : "Send a table message first"} aria-pressed={scene === "chat"}>
               Chat
             </button>
-            <button className="btn btn-ghost" type="button" onClick={session.blackout} disabled={!host || scene === "blank"}
-              title="Clear the screen and stop video. Audio tracks keep playing.">
-              Blank
-            </button>
+            {host && scene === "blank" ? (
+              <button className="btn btn-ghost" type="button" onClick={session.ready}>
+                Ready screen
+              </button>
+            ) : (
+              <button className="btn btn-ghost" type="button" onClick={session.blackout} disabled={!host}
+                title="Clear the screen and stop video. Audio tracks keep playing.">
+                Blank
+              </button>
+            )}
           </div>
           <div className="desk-display-heading">
             <h3>Handout</h3>

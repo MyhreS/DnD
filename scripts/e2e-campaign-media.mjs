@@ -83,6 +83,7 @@ async function run(engine) {
       await click("Play as " + name);
       await tv.waitForFunction(count => document.querySelectorAll("audio").length === count, i + 1);
     }
+    await tv.getByRole("heading", { name: "Table display ready" }).waitFor();
     await tv.waitForFunction(() => [...document.querySelectorAll("audio")].every(node => node.readyState > 0));
     if (await tv.evaluate(() => [...document.querySelectorAll("audio")].some(node => node.paused))) {
       await tv.mouse.click(10, 10);

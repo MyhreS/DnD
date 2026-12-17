@@ -3,7 +3,7 @@ import { Player } from "./player";
 import { Store } from "./store";
 import { openWindow, type TableWindow } from "./window";
 
-type Scene = "blank" | "battle" | "chat" | "handout" | "image" | "video";
+type Scene = "ready" | "blank" | "battle" | "chat" | "handout" | "image" | "video";
 export interface Presentation {
   host: HTMLElement | null;
   scene: Scene;
@@ -38,7 +38,8 @@ export class DisplaySession extends Store<Presentation> {
   };
 
   private failed = (channel: CueChannel) => {
-    this.stop(channel);
+    if (channel === "screen") this.ready();
+    else this.stop(channel);
     this.update({ notice: "Couldn’t open that media. Choose it again or try another file." });
   };
 
@@ -73,7 +74,7 @@ export class DisplaySession extends Store<Presentation> {
       return null;
     }
     this.tv = next;
-    this.update({ host: next.host, notice: null });
+    this.update({ ...blank, scene: "ready", host: next.host, notice: null });
     return next;
   }
 
@@ -93,6 +94,13 @@ export class DisplaySession extends Store<Presentation> {
 
   hide = () => {
     if (!this.tv || !document.hidden) return;
+    // Focusing the popup may hide its opener. The welcome screen has no
+    // campaign data, so it can stay up even if the DM tab is suspended.
+    const presented = this.tv.host.firstElementChild;
+    if (this.state.scene === "ready" && (!presented || presented.classList.contains("table-ready"))) {
+      this.clear();
+      return;
+    }
     // Clear synchronously even if the browser immediately freezes React.
     this.tv.host.hidden = true;
     this.clear();
@@ -110,6 +118,13 @@ export class DisplaySession extends Store<Presentation> {
   stopAll = () => {
     this.clear();
     this.update({ ...blank, notice: null });
+  };
+
+  ready = () => {
+    this.blackout();
+    if (!this.tv?.available() || document.hidden) return;
+    this.tv.host.hidden = false;
+    this.update({ scene: "ready" });
   };
 
   show = (scene: "chat" | "battle" | "handout", text = "", source = "") => {
