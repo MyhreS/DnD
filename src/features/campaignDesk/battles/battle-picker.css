@@ -61,3 +61,9 @@ dialog.cs-battle-picker:not([open]) { display: none; }
   .cs-battle-picker .game-start-battle > header { align-items: center; margin-bottom: 0; }
   .cs-battle-picker .game-start-battle h2 { font-size: 1.2rem; }
 }
+
+.cs-encounter-choice { display: grid; gap: 4px; margin-top: 10px; color: var(--gold); }
+.cs-encounter-choice select { width: 100%; padding: 8px; min-width: 0; margin: 0; }
+.cs-plan-review { padding: 10px 14px; border-left: 2px solid var(--gold); white-space: pre-wrap; color: var(--ink); }
+.cs-plan-review p + p { padding-top: 6px; }
+.cs-battle-picker .game-start-battle > footer { flex: none; }

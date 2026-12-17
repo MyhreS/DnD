@@ -38,9 +38,17 @@ function cleanString(value: unknown, max: number): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
 
-function cleanStringList(value: unknown, max = 40): string[] {
+function cleanStringList(value: unknown, max = 41): string[] {
   if (!Array.isArray(value)) return [];
   return [...new Set(value.filter((item): item is string => typeof item === "string" && item.length > 0))].slice(0, max);
+}
+
+function recordId(value: unknown): value is string {
+  return typeof value === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(value);
+}
+
+function checkRoom(size: number) {
+  if (size > 40) throw new HttpsError("failed-precondition", "Keep the table to 40 Hunters, including invitations.");
 }
 
 function participantFrom(id: string, data: DocumentData): ParticipantSnapshot {
@@ -154,6 +162,8 @@ export const createStandaloneGameSession = onCall(CALLABLE_OPTIONS, async (reque
   const title = cleanString(request.data?.title, 80);
   const dmName = cleanString(request.data?.dmName, 100) || "DM";
   const hunterIds = cleanStringList(request.data?.hunterIds);
+  checkRoom(hunterIds.length);
+  if (!hunterIds.every(recordId)) throw new HttpsError("invalid-argument", "Choose a saved Hunter.");
   const worldId: unknown = request.data?.worldId ?? null;
   if (worldId !== null && (request.auth?.token.email_verified !== true
     || typeof worldId !== "string" || !/^[A-Za-z0-9]{20}$/.test(worldId))) {
@@ -178,7 +188,7 @@ export const createStandaloneGameSession = onCall(CALLABLE_OPTIONS, async (reque
     for (const snapshot of hunterSnapshots) {
       if (!snapshot.exists) throw new HttpsError("not-found", "One of the selected Hunters no longer exists.");
       const participant = participantFrom(snapshot.id, snapshot.data()!);
-      if (!participant.uid) throw new HttpsError("failed-precondition", "A selected Hunter has no owner.");
+      if (!recordId(participant.uid)) throw new HttpsError("failed-precondition", "A selected Hunter has no owner.");
       if (participant.uid === uid) {
         throw new HttpsError("failed-precondition", "The session creator cannot also join as a player.");
       }
@@ -256,7 +266,8 @@ export const addStandaloneGameParticipant = onCall(CALLABLE_OPTIONS, async (requ
   const uid = requireUid(request);
   const gameId = cleanString(request.data?.gameId, 120);
   const characterId = cleanString(request.data?.characterId, 120);
-  if (!gameId || !characterId) throw new HttpsError("invalid-argument", "gameId and characterId are required.");
+  const invite = request.data?.invite === true;
+  if (!recordId(gameId) || !recordId(characterId)) throw new HttpsError("invalid-argument", "Choose a session and a Hunter.");
 
   const db = getFirestore();
   const pending = await db.runTransaction(async (tx) => {
@@ -272,20 +283,25 @@ export const addStandaloneGameParticipant = onCall(CALLABLE_OPTIONS, async (requ
     if (game.combat?.active === true) throw new HttpsError("failed-precondition", "End the current battle before changing players.");
 
     const participant = participantFrom(characterSnapshot.id, characterSnapshot.data()!);
-    if (!participant.uid || participant.uid === uid) {
+    if (!recordId(participant.uid) || participant.uid === uid) {
       throw new HttpsError("failed-precondition", "The session creator cannot also join as a player.");
     }
     const seatRef = db.doc(`activeGameSeats/${participant.uid}`);
     const seatSnapshot = await tx.get(seatRef);
 
     const current = readRoster(game.participantRoster);
+    const others = withoutUid(game.inviteRoster, participant.uid);
+    if (invite && current.some(player => player.uid === participant.uid)) {
+      throw new HttpsError("failed-precondition", "This player has already joined.");
+    }
     const roster = [...current.filter((item) => item.uid !== participant.uid), participant];
+    checkRoom(roster.length + others.length);
     const pending = seatSnapshot.exists && seatSnapshot.data()?.gameId !== gameId;
-    if (pending) {
-      if (seatSnapshot.data()?.role !== "player") {
+    if (pending || invite) {
+      if (pending && seatSnapshot.data()?.role !== "player") {
         throw new HttpsError("failed-precondition", `${participant.playerName} is currently running another session.`);
       }
-      const invites = [...withoutUid(game.inviteRoster, participant.uid), participant];
+      const invites = [...others, participant];
       tx.update(gameRef, {
         invitedUids: invites.map((item) => item.uid),
         inviteRoster: invites,
@@ -316,7 +332,7 @@ export const removeStandaloneGameParticipant = onCall(CALLABLE_OPTIONS, async (r
   const uid = requireUid(request);
   const gameId = cleanString(request.data?.gameId, 120);
   const participantUid = cleanString(request.data?.uid, 128);
-  if (!gameId || !participantUid) throw new HttpsError("invalid-argument", "gameId and uid are required.");
+  if (!recordId(gameId) || !recordId(participantUid)) throw new HttpsError("invalid-argument", "Choose a session and a player.");
 
   const db = getFirestore();
   await db.runTransaction(async (tx) => {
@@ -350,7 +366,7 @@ export const respondToStandaloneGameInvite = onCall(CALLABLE_OPTIONS, async (req
   const uid = requireUid(request);
   const gameId = cleanString(request.data?.gameId, 120);
   const action = cleanString(request.data?.action, 20);
-  if (!gameId || !(action === "accept" || action === "decline")) {
+  if (!recordId(gameId) || !(action === "accept" || action === "decline")) {
     throw new HttpsError("invalid-argument", "Choose whether to accept or decline the session request.");
   }
 
@@ -378,6 +394,11 @@ export const respondToStandaloneGameInvite = onCall(CALLABLE_OPTIONS, async (req
     if (target.combat?.active === true) {
       throw new HttpsError("failed-precondition", "Wait until that session's current battle is finished before joining.");
     }
+    if (!recordId(invitation.characterId) ||
+      (await tx.get(db.collection("characters").doc(invitation.characterId))).get("ownerUid") !== uid) {
+      throw new HttpsError("failed-precondition", "This Hunter is no longer available. Ask the DM to invite another Hunter.");
+    }
+    checkRoom(withoutUid(target.participantRoster, uid).length + 1);
 
     const currentGameId = seatSnapshot.exists ? cleanString(seatSnapshot.data()?.gameId, 120) : "";
     let currentRef: DocumentReference | null = null;
@@ -550,6 +571,52 @@ export const finishStandaloneGameSession = onCall(CALLABLE_OPTIONS, async (reque
         pausedRemainingMs: null,
       },
       historySavedAt: FieldValue.serverTimestamp(),
+      inviteRoster: [],
+      invitedUids: [],
+    });
+  });
+  return { ok: true };
+});
+
+/** Reclaim the original seats and restart the clock in one transaction.
+ * Attendees who left earlier stay in history only. The latest battle stays
+ * paused until the DM chooses to continue it or begin a new encounter. */
+export const resumeStandaloneGameSession = onCall(CALLABLE_OPTIONS, async request => {
+  const uid = requireUid(request);
+  const id = request.data?.gameId;
+  if (!recordId(id)) throw new HttpsError("invalid-argument", "Choose a saved session.");
+  const db = getFirestore();
+  const ref = db.collection("games").doc(id);
+  await db.runTransaction(async tx => {
+    const game = (await tx.get(ref)).data();
+    if (!game || game.dmUid !== uid || game.campaignId != null) {
+      throw new HttpsError("permission-denied", "Only the DM can resume this session.");
+    }
+    if (game.status !== "ended") throw new HttpsError("failed-precondition", "This session is already open.");
+    const roster = readRoster(game.participantRoster);
+    const ids = [uid, ...roster.map(p => p.uid)];
+    const expected = new Set(cleanStringList(game.participantUids));
+    if (new Set(ids).size !== ids.length || expected.size !== roster.length ||
+        roster.some(p => !recordId(p.uid) || !recordId(p.characterId) || !expected.has(p.uid))) {
+      throw new HttpsError("failed-precondition", "The saved party is incomplete. Start a new session instead.");
+    }
+    checkRoom(roster.length);
+    const refs = seatRefs(db, ids);
+    const seats = await Promise.all(refs.map(seat => tx.get(seat)));
+    if (seats.some(seat => seat.exists)) {
+      throw new HttpsError("failed-precondition", "Someone at this table is in another session. Finish it before resuming.");
+    }
+    const cards = await Promise.all(roster.map(p => tx.get(db.collection("characters").doc(p.characterId))));
+    if (cards.some((card, i) => card.data()?.ownerUid !== roster[i].uid)) {
+      throw new HttpsError("failed-precondition", "A Hunter is no longer available. Start a new session instead.");
+    }
+    refs.forEach((seat, i) => tx.create(seat, {
+      uid: seat.id, role: i === 0 ? "dm" : "player", gameId: id, reservedAt: FieldValue.serverTimestamp(),
+    }));
+    tx.update(ref, {
+      status: "active", clockRunning: true, clockStartedAt: FieldValue.serverTimestamp(),
+      endedAt: null, endedLocation: null, endedPhase: null, seatUids: ids,
+      invitedUids: [], inviteRoster: [],
     });
   });
   return { ok: true };

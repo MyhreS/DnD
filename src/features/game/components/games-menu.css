@@ -233,6 +233,32 @@
 }
 .realm .games-menu .game-card-sigil { visibility: hidden; }
 .realm .games-menu .game-card-world { color: var(--gold); overflow-wrap: anywhere; }
+.hunter-campaign {
+  min-width: 0;
+  align-self: start;
+  border: 1px solid var(--border-strong);
+  background: #090d12d9;
+  overflow-wrap: anywhere;
+}
+.hunter-campaign summary {
+  cursor: pointer;
+  background: linear-gradient(0deg, #070a0ff0, #080b1066), url("/world/council.webp") center 42% / cover;
+  padding: 65px 18px 18px;
+  color: var(--gold);
+}
+.hunter-campaign summary strong { font: 600 1.32rem var(--font-display); }
+.hunter-campaign span { display: block; color: var(--ink-dim); font-size: .92rem; margin-top: 4px; }
+.hunter-campaign button {
+  width: 100%;
+  padding: 13px 18px;
+  text-align: left;
+  font: 1.12rem var(--font-body);
+  color: var(--ink);
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--border);
+}
+.hunter-campaign button:hover { color: var(--gold); background: #d4ae6014; }
 .campaign-search { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
 .campaign-search .input { flex: 1 1 150px; min-width: 0; }
 .campaign-search a { color: var(--gold); font: 600 .92rem var(--font-display); }

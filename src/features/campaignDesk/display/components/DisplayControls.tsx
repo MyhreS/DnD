@@ -56,7 +56,7 @@ export function DisplayControls({ session, view, hasBattle, hasChat, showBattle,
               Chat
             </button>
             <button className="btn btn-ghost" type="button" onClick={session.blackout} disabled={!host || scene === "blank"}
-              title="Clear the screen and stop video. Music and sound effects keep playing.">
+              title="Clear the screen and stop video. Audio tracks keep playing.">
               Blank
             </button>
           </div>
@@ -77,9 +77,12 @@ export function DisplayControls({ session, view, hasBattle, hasChat, showBattle,
         <section className="desk-mixer">
           <div className="desk-display-heading">
             <h3>Playback</h3>
-            <span>Choose files in Media</span>
+            {host
+              ? <button className="game-text-button" type="button" onClick={session.stopAll}>Stop all</button>
+              : <span>Choose files in Media</span>}
           </div>
           <Playback name="Music" track={session.players.music} stop={() => session.stop("music")} />
+          <Playback name="Ambience" track={session.players.ambience} stop={() => session.stop("ambience")} />
           <Playback name="Sound effect" track={session.players.effect} stop={() => session.stop("effect")} />
           <Playback name="Video" track={session.players.screen} stop={session.blackout} />
         </section>

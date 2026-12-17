@@ -1,0 +1,146 @@
+/** Two independent browser sessions against a disposable local Firebase project. */
+import assert from "node:assert/strict";
+import { initializeApp } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
+import { getFirestore } from "firebase-admin/firestore";
+import { chromium } from "playwright";
+import { previewFixture, requireEmulators } from "./preview-fixture.mjs";
+
+const projectId = requireEmulators();
+const admin = initializeApp({ projectId }, "live-campaign-test");
+const db = getFirestore(admin);
+const { BASE, newContext, close } = await previewFixture(5454, chromium, true);
+const errors = [];
+const button = (page, name) => page.getByRole("button", { name, exact: true });
+const click = (page, name) => button(page, name).click();
+
+async function actor(uid, width) {
+  const email = uid + "@example.test";
+  await getAuth(admin).createUser({ uid, email, emailVerified: true });
+  await db.doc("users/" + uid).set({ uid, email, firstName: uid, lastName: "Tester" });
+  const context = await newContext({ viewport: { width, height: 844 } });
+  const page = await context.newPage();
+  page.on("pageerror", error => errors.push(error.message));
+  const signer = "emulator-test@demo-campaign-desk.iam.gserviceaccount.com";
+  const iat = Math.floor(Date.now() / 1000);
+  const parts = [{ alg: "RS256", typ: "JWT" }, {
+    iss: signer, sub: signer, iat, exp: iat + 3600, uid,
+    aud: "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit",
+  }].map(part => Buffer.from(JSON.stringify(part)).toString("base64url"));
+  await page.goto(BASE + "/?testToken=" + [...parts, "emulator-signature"].join("."));
+  await page.getByRole("navigation", { name: "Main menu" }).getByRole("link", { name: /as hunter/i }).waitFor();
+  return page;
+}
+
+let dm, hunter;
+try {
+  await db.doc("characters/live-test").set({
+    id: "live-test", ownerUid: "wanderer", ownerName: "Test Player", name: "Aster", level: 3,
+    classId: "warden", campaignId: null, subclassId: null, background: "Old Hunter",
+    abilities: { str: 12, dex: 16, con: 14, int: 10, wis: 14, cha: 10 },
+    baseAbilities: { str: 12, dex: 16, con: 14, int: 10, wis: 14, cha: 10 },
+    skillProficiencies: [], mainArmorId: null, addonArmorIds: [], studdedAddonIds: [], extraArmorIds: [],
+    currentHp: 24, sheet: { name: "Aster", class: "Hunter Warden", level: "3", hpCur: "24", hpMax: "28", ac: "15" },
+    createdAt: Date.now(), updatedAt: Date.now(),
+  });
+  [dm, hunter] = await Promise.all([actor("storyteller", 1280), actor("wanderer", 390)]);
+  const choose = name => click(dm, name);
+  const chapter = name => click(dm.getByRole("navigation", { name: "Campaign chapters" }), name);
+  const wait = name => button(dm, name).waitFor();
+  await dm.getByRole("link", { name: /as DM/i }).click();
+  await hunter.goto(BASE + "/game");
+  await dm.getByLabel("New campaign").fill("The Sunken City");
+  await choose("Create campaign");
+  await wait("New session");
+  await chapter("Journal");
+  await button(dm, "New entry").first().click();
+  await dm.getByLabel("Entry title").fill("Never publish");
+  await dm.getByLabel("Private notes", { exact: true }).fill("Sealed campaign canary");
+  await choose("Save");
+  await dm.getByText("Saved", { exact: true }).first().waitFor();
+  await chapter("Bestiary");
+  await choose("New enemy");
+  await choose("Ash Hound");
+  await choose("Save enemy");
+  await dm.getByRole("heading", { name: "Ash Hound" }).waitFor();
+  await chapter("Battles");
+  await choose("New encounter");
+  await dm.getByLabel("Encounter name").fill("Private shoreline");
+  const enemy = dm.getByRole("button", { name: /Ash Hound/ });
+  await enemy.click();
+  await enemy.click();
+  await choose("Save encounter");
+  await wait("Edit");
+  await dm.reload();
+  await wait("New session");
+  await chapter("Battles");
+  await dm.getByRole("heading", { name: "Private shoreline", exact: true }).waitFor();
+  await chapter("Sessions");
+  await choose("New session");
+  await dm.getByLabel("Session name").fill("Shallows");
+  await choose("Create session");
+  await choose("Manage players");
+  await dm.getByPlaceholder("Search player or Hunter…").fill("Aster");
+  await choose("Invite Aster");
+  await wait("Cancel request");
+  await choose("Done");
+  await button(hunter, "Join").waitFor();
+  await hunter.getByLabel("Search campaigns").fill("no match");
+  await button(hunter, "Join").waitFor({ state: "hidden" });
+  await hunter.getByLabel("Search campaigns").fill("sunken");
+  await click(hunter, "Join");
+  await hunter.getByLabel("Table message").fill("We have arrived.");
+  await click(hunter, "Send");
+  await chapter("Chat");
+  await dm.getByText("We have arrived.", { exact: true }).waitFor();
+  await chapter("Sessions");
+  await choose("Start session");
+  await wait("Start battle");
+  await chapter("Battles");
+  await choose("Edit");
+  await dm.getByLabel("Opponent for enemy 1").selectOption({ label: "Aster" });
+  await choose("Save encounter");
+  await choose("Review battle");
+  const dialog = dm.getByRole("dialog");
+  await click(dialog, "Start battle");
+  await dm.locator(".battle-target").waitFor();
+  await hunter.getByTestId("session-battle-screen").waitFor();
+  await hunter.getByText("Ash Hound 2", { exact: true }).filter({ visible: true }).first().waitFor();
+  assert.doesNotMatch(await hunter.locator("body").innerText(), /Never publish|canary|Private shoreline|vs\. Aster/);
+  await dm.getByLabel("Battle options").click();
+  await choose("End battle");
+  await click(dm.getByRole("alertdialog"), "End battle");
+  await choose("New battle");
+  await dialog.locator("select").selectOption({ index: 1 });
+  await click(dialog, "Start new battle");
+  await dm.getByTestId("session-battle-screen").waitFor();
+  await dm.locator(".battle-back").click();
+  await dm.getByLabel("Session options").click();
+  await choose("End session");
+  await click(dm.getByRole("alertdialog"), "End session");
+  await wait("Resume session");
+  await dm.reload();
+  await choose("Resume session");
+  await choose("Resume battle");
+  await dm.getByTestId("session-battle-screen").waitFor();
+  await hunter.getByTestId("session-battle-screen").waitFor();
+  await chapter("Battles");
+  await choose("Battle history");
+  await dm.getByText("Battle 1", { exact: true }).first().waitFor();
+  const gameId = new URL(dm.url()).searchParams.get("session");
+  const live = db.doc("games/" + gameId);
+  assert.equal((await live.collection("battles").get()).size, 1);
+  assert.equal((await live.collection("combatants").get()).size, 3);
+  assert.equal((await live.collection("battleView").get()).size, 3);
+  for (const row of (await live.collection("battleView").get()).docs) {
+    assert.doesNotMatch(JSON.stringify(row.data()), /targetId|baseStats|enemyTemplateId|canary|Private shoreline/);
+  }
+  assert.deepEqual(errors, []);
+  console.log("Campaign persisted after reload. Two browsers passed invitations, search, chat, private matchups, two battles and resume.");
+} catch (error) {
+  for (const page of [dm, hunter]) if (page) console.error((await page.locator("body").innerText().catch(() => "")).slice(0, 750));
+  console.error(errors);
+  throw error;
+} finally {
+  await close();
+}

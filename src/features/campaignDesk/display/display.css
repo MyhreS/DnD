@@ -153,14 +153,14 @@
   .desk-share .desk-display-heading { min-height: 34px; }
   .desk-page-actions button.game-text-button { width: 36px; height: 34px; }
   .desk-mixer {
-    grid-template-rows: auto repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto repeat(4, minmax(min-content, 1fr));
     border-left: 1px solid var(--border-strong);
     padding-inline-start: clamp(20px, 3vw, 50px);
   }
   .desk-mixer > .desk-display-heading { min-height: 34px; }
   .desk-playback {
-    --button: clamp(34px, 6.5dvh, 46px);
-    gap: clamp(3px, 1.3dvh, 18px);
+    --button: clamp(32px, 5.5dvh, 46px);
+    gap: clamp(2px, 0.7dvh, 12px);
     padding: 0;
   }
   .desk-transport { column-gap: clamp(2px, 0.5vw, 10px); }

@@ -2,7 +2,8 @@ import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { SavedWorld } from "@/api/savedCampaigns";
 import type { EnemyTemplate, Game } from "@/types";
-import { BattleHistory } from "./battles/BattleHistory";
+import { BattlesChapter } from "./battles/BattlesChapter";
+import type { useEncounterPlans } from "./battles/hooks/useEncounterPlans";
 import { Bestiary } from "./bestiary/Bestiary";
 import type { EnemyLibrary } from "./bestiary/lib/enemies";
 import { TableChat } from "./chat/TableChat";
@@ -26,6 +27,8 @@ interface Props {
   creating: boolean;
   error: string | null;
   library: EnemyLibrary;
+  catalogue: ReturnType<typeof useEncounterPlans>;
+  onPrepare: (planId: string) => void;
   onAdd?: (template: EnemyTemplate) => Promise<boolean>;
   onOpen: (id: string) => void;
   onCreate: () => void;
@@ -52,8 +55,8 @@ export function CampaignDesk(props: Props) {
   const missingSession = (
     <section className="desk-panel desk-empty">
       <p className="eyebrow">{props.world.name}</p>
-      <h2>{chapter === "Chat" ? "Table chat" : "Battle history"}</h2>
-      <p>Open a session to see its {chapter === "Chat" ? "conversation" : "battles"}.</p>
+      <h2>Table chat</h2>
+      <p>Open a session to see its conversation.</p>
       <button type="button" className="btn btn-ghost" onClick={() => turn("Sessions")}>Go to sessions</button>
     </section>
   );
@@ -87,7 +90,7 @@ export function CampaignDesk(props: Props) {
       <main aria-label={props.world.name} className="campaign-chapter">
         {props.creating || (chapter === "Sessions" && selected)
           ? <div className="desk-session desk-panel" hidden={chapter !== "Sessions"}>{props.children}</div>
-          : chapter === "Sessions" && <Sessions {...props} />}
+          : chapter === "Sessions" && <Sessions {...props} turn={turn} />}
         {/* Keep drafts and active uploads in this campaign across chapter changes. */}
         {visited.has("Journal") && <div className="desk-leaf" hidden={chapter !== "Journal"}>
           <CampaignJournal scope={scope} onPresent={display.showText} />
@@ -98,9 +101,11 @@ export function CampaignDesk(props: Props) {
         {visited.has("Media") && <div className="desk-leaf" ref={media} hidden={chapter !== "Media"}>
           <MediaLibrary scope={scope} onCue={display.cue} />
         </div>}
-        {chapter === "Battles" && (selected
-          ? <BattleHistory key={selected.id} game={selected} preview={scope.preview} />
-          : missingSession)}
+        {visited.has("Battles") && <div className="desk-leaf" hidden={chapter !== "Battles"}>
+          <BattlesChapter game={selected} preview={scope.preview} catalogue={props.catalogue} enemies={library.templates}
+            onSessions={() => turn("Sessions")} onBestiary={() => turn("Bestiary")}
+            onPrepare={(id) => { props.onPrepare(id); turn("Sessions"); }} />
+        </div>}
         {chapter === "Chat" && (selected
           ? <TableChat key={selected.id} game={selected} feed={chat} onPresent={display.showChat} />
           : missingSession)}
@@ -112,7 +117,7 @@ export function CampaignDesk(props: Props) {
   );
 }
 
-function Sessions({ world, sessions, occupied, loading, onCreate, onOpen, error }: Props) {
+function Sessions({ world, sessions, occupied, loading, onCreate, onOpen, error, turn }: Props & { turn: (chapter: Chapter) => void }) {
   const [query, setQuery] = useState("");
   const matches = sessions.filter((session) => session.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   return (
@@ -126,7 +131,20 @@ function Sessions({ world, sessions, occupied, loading, onCreate, onOpen, error 
         <p>Finish your <Link to="/game">current session</Link> before starting one here.</p>}
       {sessions.length > 1 && <input className="input" type="search" placeholder="Find a session…" aria-label="Find a session"
         value={query} onChange={(event) => setQuery(event.currentTarget.value)} />}
-      <nav aria-label="Saved sessions" className="desktop-list">
+      {!loading && sessions.length === 0 && !error ? (
+        <nav aria-label="Prepare your first session" className="desk-prepare desktop-list">
+          <p>Before the first session</p>
+          <button type="button" onClick={() => turn("Journal")}>
+            <span><strong>Write in the journal</strong><small>Plan a scene, a place or a character.</small></span><span aria-hidden="true">›</span>
+          </button>
+          <button type="button" onClick={() => turn("Bestiary")}>
+            <span><strong>Build the bestiary</strong><small>Create enemies for your encounters.</small></span><span aria-hidden="true">›</span>
+          </button>
+          <button type="button" onClick={() => turn("Media")}>
+            <span><strong>Gather media</strong><small>Bring maps, films and sounds to the table.</small></span><span aria-hidden="true">›</span>
+          </button>
+        </nav>
+      ) : <nav aria-label="Saved sessions" className="desktop-list">
         {loading ? <p role="status">Loading sessions…</p> : matches.length ? matches.map((session) => (
           <button type="button" key={session.id} onClick={() => onOpen(session.id)}>
             <span>
@@ -136,8 +154,8 @@ function Sessions({ world, sessions, occupied, loading, onCreate, onOpen, error 
             </span>
             <span>{session.status === "ended" ? "Ended" : session.combat?.active ? "In battle" : session.status === "active" ? "Live" : "Waiting"} ›</span>
           </button>
-        )) : <p>{query ? "No sessions match your search." : "Prepare the journal, enemies and media here. Start a session when the table is ready."}</p>}
-      </nav>
+        )) : query ? <p>No sessions match your search.</p> : null}
+      </nav>}
     </section>
   );
 }

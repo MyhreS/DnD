@@ -32,7 +32,7 @@ export function SessionSwitchRequests({
       {invitations.map((game) => (
         <article key={game.id}>
           <div>
-            <strong>{game.title}</strong>
+            <strong>{game.worldName && game.worldName + " · "}{game.title}</strong>
             <span>{game.dmName} invited you{hasCurrentSession ? ". Accepting will leave your current session." : "."}</span>
           </div>
           <div>
@@ -66,7 +66,7 @@ export function ManagePlayersDialog({
   unavailableOwnerUids: Set<string>;
   switchableOwnerUids: Set<string>;
   busy: boolean;
-  onAdd: (card: HunterCard) => Promise<void>;
+  onAdd: (card: HunterCard, invite?: boolean) => Promise<void>;
   onRemove: (uid: string) => Promise<void>;
   onClose: () => void;
 }) {
@@ -92,7 +92,17 @@ export function ManagePlayersDialog({
         {query.trim() && <div className="game-dialog-results">{results.map((card) => {
           const unavailable = unavailableOwnerUids.has(card.ownerUid);
           const switchable = switchableOwnerUids.has(card.ownerUid);
-          return <button data-haptic="light" key={card.id} type="button" disabled={busy || locked || unavailable} onClick={() => void onAdd(card)}><span><strong>{card.name}</strong><small>{card.ownerName || card.ownerEmail} · {cardClassName(card) || "Hunter"} · Level {card.level}</small></span><span>{unavailable ? "Running session" : switchable ? "Ask to switch" : "Add"}</span></button>;
+          return <div className="session-candidate" key={card.id}>
+            <span><strong>{card.name}</strong><small>{card.ownerName || card.ownerEmail} · {cardClassName(card) || "Hunter"} · Level {card.level}</small></span>
+            {unavailable ? <span>Running session</span> : <>
+              <button className="game-text-button" type="button" disabled={busy || locked}
+                aria-label={`${switchable ? "Ask to switch" : "Invite"} ${card.name}`} onClick={() => void onAdd(card, true)}>
+                {switchable ? "Ask to switch" : "Invite"}
+              </button>
+              {!switchable && <button className="btn btn-ghost" type="button" disabled={busy || locked}
+                aria-label={`Add ${card.name}`} onClick={() => void onAdd(card)}>Add</button>}
+            </>}
+          </div>;
         })}{results.length === 0 && <p className="muted">No available Hunters match.</p>}</div>}
         <div className="game-dialog-roster">
           {participants.length === 0 && invitations.length === 0 ? <p className="muted">No players have been added.</p> : participants.map((participant) => {

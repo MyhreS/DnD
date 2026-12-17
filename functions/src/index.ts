@@ -18,6 +18,7 @@ export {
   createStandaloneGameSession,
   discardStandaloneGameSession,
   finishStandaloneGameSession,
+  resumeStandaloneGameSession,
   removeStandaloneGameParticipant,
   respondToStandaloneGameInvite,
   requestShopPurchase,

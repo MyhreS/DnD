@@ -77,6 +77,15 @@ async function run() {
   await updateDoc(monster, { archived: true, updatedAt: serverTimestamp() });
   await denied(updateDoc(monster, { maxHp: 0, updatedAt: serverTimestamp() }));
   await denied(deleteDoc(monster));
+  const encounters = collection(dm.db, path + "/encounters");
+  const plan = { title: "Ambush", notes: "Behind the arch", slots: [{ enemyId: monster.id, targetId: null }],
+    revision: 1, updatedAt: serverTimestamp() };
+  const matchup = await addDoc(encounters, plan);
+  await denied(addDoc(encounters, { ...plan, slots: [] }));
+  await denied(addDoc(encounters, { ...plan, slots: Array(41).fill(plan.slots[0]) }));
+  await denied(updateDoc(matchup, { notes: "Stale", updatedAt: serverTimestamp() }));
+  await updateDoc(matchup, { notes: "New plan", revision: 2, updatedAt: serverTimestamp() });
+  await denied(updateDoc(matchup, { revision: 2, updatedAt: serverTimestamp() }));
 
   const media = doc(collection(dm.db, path + "/media"));
   const bytes = Uint8Array.from([137, 80, 78, 71]);
@@ -92,14 +101,15 @@ async function run() {
   await denied(listAll(dm.file(path + "/media")));
   await setDoc(media, { title: "The tower", contentType: options.contentType, kind: "image",
     size: bytes.length, createdAt: serverTimestamp() });
-  await updateDoc(media, { title: "The gate" });
+  await updateDoc(media, { title: "The gate", folder: "Towers" });
+  await denied(updateDoc(media, { folder: "x".repeat(61) }));
   await denied(updateDoc(media, { size: 100 }));
   console.log("Campaign, journal, bestiary and media validation passed.");
 
   for (const actor of [other, player, pending, guest]) {
     await denied(actor.list(worlds));
     await denied(actor.get(path));
-    for (const item of [page, monster, media]) {
+    for (const item of [page, monster, matchup, media]) {
       await denied(actor.get(item.path));
       await denied(setDoc(actor.at(item.path), entry));
     }
@@ -129,6 +139,21 @@ async function run() {
   await denied(getBytes(player.file(media.path)));
   await denied(updateDoc(dm.at(game), { worldId: "different" }));
   await assert.rejects(create(dm), (e) => e.code === "functions/failed-precondition");
+  const guestHunter = "invited-hunter";
+  await fixtures.doc("characters/" + guestHunter).set({ ownerUid: other.uid, ownerName: "Visitor", name: "Flint", level: 2 });
+  const invite = () => dm.call("addStandaloneGameParticipant", { gameId, characterId: guestHunter, invite: true });
+  assert.equal((await invite()).pending, true);
+  assert.equal((await other.get("activeGameSeats/other")).exists(), false);
+  assert.deepEqual((await other.get(game)).data().invitedUids, [other.uid]);
+  await denied(other.list(game + "/chat"));
+  await other.call("respondToStandaloneGameInvite", { gameId, action: "decline" });
+  await denied(other.get(game));
+  await invite();
+  await other.call("respondToStandaloneGameInvite", { gameId, action: "accept" });
+  assert.equal((await other.get("activeGameSeats/other")).get("gameId"), gameId);
+  await dm.call("removeStandaloneGameParticipant", { gameId, uid: other.uid });
+  await denied(other.get(game));
+  await invite();
   const chat = game + "/chat";
   const message = { authorUid: player.uid, text: "Light the lantern.\nFollow me.", createdAt: serverTimestamp() };
   const sent = await addDoc(collection(player.db, chat), message);
@@ -141,7 +166,6 @@ async function run() {
   await denied(deleteDoc(sent));
   await denied(other.list(chat));
   await denied(guest.get(sent.path));
-  await fixtures.doc(game).update({ invitedUids: [other.uid] });
   await other.get(game);
   await denied(other.list(chat));
   await denied(addDoc(collection(other.db, chat), { ...message, authorUid: other.uid }));
@@ -149,17 +173,49 @@ async function run() {
   const combat = { ...data.combat, active: false, encounterId: 0, round: 3 };
   await updateDoc(dm.at(game), { status: "active", combat });
   const archive = dm.at(game + "/battles/0");
+  const projection = dm.at(game + "/battleView/foe");
+  const row = { kind: "monster", name: "Foe", encounterId: 1, note: null, revealHp: false, revealStats: false };
+  await denied(setDoc(projection, { ...row, encounterId: 0 }));
   const saved = { combat, combatants: [{ name: "Foe", note: "DM note" }], archivedAt: serverTimestamp() };
   await denied(setDoc(archive, saved));
   await denied(setDoc(player.at(archive.path), saved));
   const batch = writeBatch(dm.db);
   batch.set(archive, saved);
+  batch.set(projection, row);
   batch.update(dm.at(game), { combat: { ...combat, active: true, encounterId: 1, round: 1 } });
   await batch.commit();
+  assert.equal((await player.get(projection.path)).get("name"), "Foe");
+  await denied(other.get(projection.path));
+  for (const update of [{ note: "DM only" }, { targetId: "hunter" }, { ac: 15 }, { currentHp: 12 },
+    { baseStats: {} }, { encounterId: 2 }, { tactics: "Private" }]) {
+    await denied(updateDoc(projection, update));
+  }
+  await updateDoc(projection, { currentHp: 12, revealHp: true });
+  assert.equal((await player.get(projection.path)).get("currentHp"), 12);
   assert.equal((await dm.get(archive.path)).data().combat.round, 3);
   await denied(player.get(archive.path));
   await denied(updateDoc(archive, { combatants: [] }));
   await denied(deleteDoc(archive));
+  await dm.call("finishStandaloneGameSession", { gameId, endedPhase: "exploration", endedLocation: "wild" });
+  await denied(other.get(game));
+  const resume = (actor) => actor.call("resumeStandaloneGameSession", { gameId });
+  await assert.rejects(resume(player), (e) => e.code === "functions/permission-denied");
+  await denied(updateDoc(dm.at(game), { status: "active" }));
+  const conflict = await other.call("createStandaloneGameSession", { title: "Busy", dmName: "Host", hunterIds: ["sample"] });
+  await assert.rejects(resume(dm), (e) => e.code === "functions/failed-precondition");
+  assert.equal((await dm.get("activeGameSeats/dm")).exists(), false, "No partial reservations on conflict");
+  await other.call("discardStandaloneGameSession", conflict);
+  const attempts = await Promise.allSettled([resume(dm), resume(dm)]);
+  assert.equal(attempts.filter(row => row.status === "fulfilled").length, 1);
+  const resumed = (await dm.get(game)).data();
+  assert.equal(resumed.status, "active");
+  assert.equal(resumed.combat.active, false);
+  assert.equal(resumed.combat.encounterId, 1);
+  assert.equal(resumed.endedAt, null);
+  assert.equal(resumed.clockRunning, true);
+  assert.deepEqual(resumed.seatUids, [dm.uid, player.uid]);
+  assert.deepEqual(resumed.invitedUids, []);
+  assert.equal((await dm.get(archive.path)).data().combat.round, 3);
   await dm.call("finishStandaloneGameSession", { gameId, endedPhase: "exploration", endedLocation: "wild" });
   await denied(addDoc(collection(player.db, chat), message));
   assert.equal((await player.list(chat)).size, 1);
@@ -169,8 +225,9 @@ async function run() {
   assert.equal((await dm.get("games/" + second.gameId)).data().worldId, worldId);
   await deleteObject(file);
   await deleteDoc(media);
+  await deleteDoc(matchup);
   await deleteDoc(page);
-  console.log("Two saved sessions, seat limits, chat isolation and immutable battle archive passed.");
+  console.log("Invitations, two sessions, exclusive seats, resume, chat isolation and immutable battle archive passed.");
 }
 
 run().then(() => process.exit(0)).catch((error) => {

@@ -8,16 +8,18 @@ import { MediaMark } from "./MediaMark";
 interface Props {
   scope: CampaignScope;
   media: CampaignMedia;
+  folders: string[];
   pending: boolean;
   onPending: (file: CampaignMedia | null) => void;
   onClose: () => void;
   onCue: (media: CampaignMedia, channel: CueChannel) => void;
 }
 
-export function MediaPreview({ scope, media, onClose, onCue, pending, onPending }: Props) {
+export function MediaPreview({ scope, media, folders, onClose, onCue, pending, onPending }: Props) {
   const { url, error: previewError, retry, unsupported, attach, pause } = useMediaPreview(scope, media);
   const [mode, setMode] = useState<"rename" | "delete" | null>(null);
   const [title, setTitle] = useState(media.title);
+  const [folder, setFolder] = useState(media.folder ?? "");
   const back = useRef<HTMLButtonElement>(null);
   const [error, setError] = useState("");
 
@@ -35,7 +37,7 @@ export function MediaPreview({ scope, media, onClose, onCue, pending, onPending 
     setError("");
     try {
       if (mode === "rename") {
-        await renameCampaignMedia(scope, media.id, title);
+        await renameCampaignMedia(scope, media.id, title, folder);
         cancel();
       } else {
         await deleteCampaignMedia(scope, media.id);
@@ -71,7 +73,7 @@ export function MediaPreview({ scope, media, onClose, onCue, pending, onPending 
         </button>
         {!mode && <>
           <button type="button" className="game-text-button"
-            onClick={() => { setTitle(media.title); setMode("rename"); }}>Rename</button>
+            onClick={() => { setTitle(media.title); setFolder(media.folder ?? ""); setMode("rename"); }}>Organize</button>
           <button type="button" className="game-text-button"
             onClick={() => { pause(); setMode("delete"); }}>Delete</button>
         </>}
@@ -105,11 +107,16 @@ export function MediaPreview({ scope, media, onClose, onCue, pending, onPending 
       {mode ? (
         <form className="media-edit" onSubmit={event => { event.preventDefault(); void save(); }}>
           {mode === "rename" ? (
-            <label>File title
+            <><label>File title
               <input autoFocus className="input" value={title} maxLength={titleLimit} required autoComplete="off"
                 disabled={pending} onFocus={event => event.target.select()}
                 onChange={event => setTitle(event.target.value)} />
             </label>
+            <label>Folder
+              <input className="input" list="campaign-folders" value={folder} placeholder="Choose or name a folder"
+                maxLength={60} autoComplete="off" disabled={pending} onChange={event => setFolder(event.target.value)} />
+              <datalist id="campaign-folders">{folders.map(name => <option key={name} value={name} />)}</datalist>
+            </label></>
           ) : (
             <p>Delete this file permanently from the campaign?</p>
           )}
@@ -118,7 +125,7 @@ export function MediaPreview({ scope, media, onClose, onCue, pending, onPending 
             <button type="button" className="btn btn-ghost" autoFocus={mode === "delete"}
               onClick={cancel} disabled={pending}>Cancel</button>
             <button className="btn btn-primary" disabled={pending || (mode === "rename" && !title.trim())}>
-              {mode === "rename" ? (pending ? "Saving…" : "Save title") : (pending ? "Deleting…" : "Delete file")}
+              {mode === "rename" ? (pending ? "Saving…" : "Save changes") : (pending ? "Deleting…" : "Delete file")}
             </button>
           </div>
         </form>
@@ -128,6 +135,8 @@ export function MediaPreview({ scope, media, onClose, onCue, pending, onPending 
             <>
               <button type="button" className="btn btn-primary" disabled={!playable}
                 onClick={() => cue("music")}>Play as music</button>
+              <button type="button" className="btn btn-ghost" disabled={!playable}
+                onClick={() => cue("ambience")}>Play as ambience</button>
               <button type="button" className="btn btn-ghost" disabled={!playable}
                 onClick={() => cue("effect")}>Play as effect</button>
             </>

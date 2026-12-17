@@ -334,6 +334,8 @@ export interface Combatant {
   revealStats?: boolean;
   /** Reusable library source plus an immutable reset snapshot for monsters. */
   enemyTemplateId?: string | null;
+  /** Private assignment in a prepared encounter, omitted from every player view. */
+  targetId?: string | null;
   baseStats?: EnemyStats | null;
   createdAt: number;
 }

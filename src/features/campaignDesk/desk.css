@@ -122,6 +122,16 @@
   .desk-bar aside button span { display: none; }
   .desk-bar aside button { width: 44px; }
 }
+@media (width < 620px) {
+  .desk-bar { row-gap: 2px; }
+  .desk-bar nav { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .desk-bar nav button { grid-column: span 3; padding-inline: 1px; font-size: clamp(.74rem, 3.4vw, .96rem); }
+  .desk-bar nav button:nth-last-child(-n + 3) { grid-column: span 4; }
+}
+@media (min-width: 980px) and (max-width: 1140px) {
+  .desk-bar aside button span { display: none; }
+  .desk-bar aside button { width: 44px; }
+}
 @media (min-width: 980px) {
   .campaign-desk {
     height: 100dvh;

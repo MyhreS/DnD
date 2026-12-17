@@ -141,11 +141,13 @@ assert.equal(first.title, "Bell");
 assert.equal((await api.loadCampaignMedia(scope, first)).type, file.type);
 for (const other of [{ ...scope, uid: "other" }, { ...scope, worldId: "second" }]) {
   await assert.rejects(api.loadCampaignMedia(other, first));
-  await assert.rejects(api.renameCampaignMedia(other, first.id, "Changed"));
+  await assert.rejects(api.renameCampaignMedia(other, first.id, "Changed", "Forest"));
 }
 await assert.rejects(api.renameCampaignMedia(scope, first.id, "  "));
 await assert.rejects(api.renameCampaignMedia(scope, first.id, "A".repeat(121)));
-await api.renameCampaignMedia(scope, first.id, "  New name  ");
+await assert.rejects(api.renameCampaignMedia(scope, first.id, "Bell", "A".repeat(61)));
+await api.renameCampaignMedia(scope, first.id, "  New name  ", "  Forest  ");
+assert.equal(items[0].folder, "Forest");
 assert.equal(items[0].title, "New name");
 await api.deleteCampaignMedia(scope, first.id);
 await assert.rejects(api.loadCampaignMedia(scope, first));

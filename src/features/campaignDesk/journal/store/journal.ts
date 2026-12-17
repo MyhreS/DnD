@@ -158,6 +158,12 @@ export type Journal = ReturnType<typeof createJournal>;
 // current page lifetime, never in localStorage, URLs or a persisted store.
 const journals = new Map<string, Journal>();
 
+/** Account changes end the lifetime of every private draft in this tab. */
+export function clearCampaignDrafts() {
+  for (const journal of journals.values()) journal.store.setState(journal.store.getInitialState(), true);
+  journals.clear();
+}
+
 export function journalFor(scope: CampaignScope) {
   const key = JSON.stringify([scope.preview, scope.uid, scope.worldId]);
   let journal = journals.get(key);

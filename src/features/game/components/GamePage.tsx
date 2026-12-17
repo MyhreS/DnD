@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import type { SavedWorld } from "@/api/savedCampaigns";
 import { CampaignDesk } from "@/features/campaignDesk/CampaignDesk";
+import { useEncounterPlans } from "@/features/campaignDesk/battles/hooks/useEncounterPlans";
 import { TableChat } from "@/features/campaignDesk/chat/TableChat";
 import { useTableChat } from "@/features/campaignDesk/chat/useTableChat";
 import { publicBattle } from "@/features/campaignDesk/lib/publicBattle";
@@ -13,6 +14,7 @@ import {
   discardGameSession,
   finishGameSession,
   removeGameParticipant,
+  resumeGameSession,
   respondToGameInvite,
   startGame,
   subscribeActiveGameSeats,
@@ -75,6 +77,8 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   const historyPreview = previewGameMode === "history";
   const { characters, error: charactersError } = useAllCharacters();
   const enemyLibrary = useEnemyLibrary(user?.uid, preview, world?.id);
+  const catalogue = useEncounterPlans(user?.uid, world?.id, preview);
+  const [review, setReview] = useState<{ session: string; plan: string } | null>(null);
   const otherCharacters = useMemo(
     () => (characters ?? []).filter((card) => card.ownerUid !== user?.uid),
     [characters, user?.uid],
@@ -158,7 +162,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
       },
       () => {
         setLoading(false);
-        setError("Could not load your game sessions.");
+        setError("Could not load your sessions.");
         // Right after an app update the listener can start before sign-in is
         // restored and be refused; try again instead of staying empty.
         retryTimer = window.setTimeout(() => setGamesRetry((count) => count + 1), 2000);
@@ -178,7 +182,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
     );
   }, [preview]);
 
-  const pendingInvitations = games.filter((game) => Boolean(user && game.invitedUids.includes(user.uid)));
+  const pendingInvitations = games.filter((game) => !world && game.status !== "ended" && user && game.invitedUids.includes(user.uid));
   const joinedGames = games.filter((game) => Boolean(user && (game.dmUid === user.uid || game.participantUids.includes(user.uid))));
   const sessions = world ? joinedGames.filter((game) => game.dmUid === user?.uid && game.worldId === world.id) : joinedGames;
   const selected = sessions.find((game) => game.id === selectedId) ?? null;
@@ -357,7 +361,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
     }, "Could not create the session.");
   }
 
-  async function addHunter(card: HunterCard) {
+  async function addHunter(card: HunterCard, invite = false) {
     if (!selected) return;
     const occupied = effectiveSeats.get(card.ownerUid);
     if (occupied?.role === "dm" && occupied.gameId !== selected.id) {
@@ -378,6 +382,13 @@ export function GamePage({ world }: { world?: SavedWorld }) {
         joinedAt: Date.now(),
         lastSeen: Date.now(),
       };
+      if (invite || (occupied && occupied.gameId !== selected.id)) {
+        updatePreviewGame(selected.id, {
+          invitedUids: [...new Set([...selected.invitedUids, card.ownerUid])],
+          inviteRoster: [...selected.inviteRoster.filter(item => item.uid !== card.ownerUid), participant],
+        });
+        return;
+      }
       setPreviewRosters((current) => ({
         ...current,
         [selected.id]: [...(current[selected.id] ?? []).filter((item) => item.uid !== card.ownerUid), participant],
@@ -390,8 +401,8 @@ export function GamePage({ world }: { world?: SavedWorld }) {
       return;
     }
     await perform(async () => {
-      const pending = await addGameParticipant(selected, card);
-      if (pending) setNotice(`Switch request sent to ${card.ownerName || card.name}.`);
+      const pending = await addGameParticipant(selected, card, invite);
+      if (pending) setNotice(`${invite ? "Invitation" : "Switch request"} sent to ${card.ownerName || card.name}.`);
     }, "Could not add that player.");
   }
 
@@ -439,6 +450,8 @@ export function GamePage({ world }: { world?: SavedWorld }) {
       updatePreviewGame(selected.id, {
         participantUids: selected.participantUids.filter((item) => item !== uid),
         participantRoster: selected.participantRoster.filter((item) => item.uid !== uid),
+        invitedUids: selected.invitedUids.filter(item => item !== uid),
+        inviteRoster: selected.inviteRoster.filter(item => item.uid !== uid),
       });
       return;
     }
@@ -458,23 +471,31 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   async function finishSession() {
     if (!selected || selected.status !== "active") return;
     if (preview) {
+      if (selected.combat?.active && !await useCombatStore.getState().closeSessionEncounter(selected.id, selected.combat)) return;
       updatePreviewGame(selected.id, {
         status: "ended",
+        invitedUids: [],
+        inviteRoster: [],
         endedAt: Date.now(),
         clockElapsedMs: selected.clockElapsedMs,
         clockRunning: false,
         clockStartedAt: null,
-        combat: selected.combat ? {
-          ...selected.combat,
-          active: false,
-          timerPhase: "idle",
-          timerEndsAt: null,
-          pausedRemainingMs: null,
-        } : selected.combat,
       });
       return;
     }
     await perform(() => finishGameSession(selected), "Could not end the session.");
+  }
+
+  async function resumeSession() {
+    if (!selected || selected.status !== "ended" || !isSessionDm || busy || activeGame) return;
+    if (preview) {
+      updatePreviewGame(selected.id, {
+        status: "active", endedAt: null, endedPhase: null, endedLocation: null,
+        clockRunning: true, clockStartedAt: Date.now(),
+      });
+      return;
+    }
+    await perform(() => resumeGameSession(selected.id), "Could not resume the session.");
   }
 
   async function discardSession() {
@@ -631,12 +652,12 @@ export function GamePage({ world }: { world?: SavedWorld }) {
       {(error || charactersError || combatError || enemyLibrary.error) && <div className="banner-error" role="alert">{error || charactersError || combatError || enemyLibrary.error}</div>}
       {notice && <div className="game-notice" role="status">{notice}</div>}
 
-      <SessionSwitchRequests
+      {selected && <SessionSwitchRequests
         invitations={pendingInvitations}
         hasCurrentSession={Boolean(activeGame)}
         busy={busy}
         onRespond={respondToInvite}
-      />
+      />}
 
       {creating && (
         <CreateSession
@@ -652,6 +673,9 @@ export function GamePage({ world }: { world?: SavedWorld }) {
       {!world && !creating && !selected && (
         <GamesMenu
           currentGames={currentGames}
+          invitations={pendingInvitations}
+          busy={busy}
+          onRespond={respondToInvite}
           previousGames={history}
           showingPrevious={showingPrevious}
           loading={loading}
@@ -665,14 +689,6 @@ export function GamePage({ world }: { world?: SavedWorld }) {
             if (session?.worldId && session.dmUid === user?.uid) {
               navigate("/play/dm?" + new URLSearchParams({ world: session.worldId, session: id }));
             } else setSelectedId(id);
-          }}
-          onCreate={() => {
-            if (activeGame) {
-              setError("End your current session before creating another one.");
-              return;
-            }
-            setError(null);
-            setCreating(true);
           }}
         />
       )}
@@ -707,7 +723,21 @@ export function GamePage({ world }: { world?: SavedWorld }) {
                 />
 
               {selected.status === "ended" ? (
-                <section className="game-focus-panel"><p className="eyebrow">Saved</p><h3>{(selected.attendeeRoster ?? displayedParticipants).length} {(selected.attendeeRoster ?? displayedParticipants).length === 1 ? "player" : "players"} attended</h3><p className="muted">Run by {selected.dmName} · {historyDate(selected)}</p>{combatants.some((combatant) => combatant.kind === "monster") && <p className="game-history-enemies"><strong>Enemies:</strong> {combatants.filter((combatant) => combatant.kind === "monster").map((combatant) => combatant.name).join(", ")}</p>}</section>
+                <section className="game-focus-panel">
+                  <p className="eyebrow">Saved</p>
+                  <h3>{(selected.attendeeRoster ?? displayedParticipants).length} {(selected.attendeeRoster ?? displayedParticipants).length === 1 ? "player" : "players"} attended</h3>
+                  <p className="muted">Run by {selected.dmName} · {historyDate(selected)}</p>
+                  {combatants.some(row => row.kind === "monster") && <p className="game-history-enemies">
+                    <strong>Last encounter · </strong>{combatants.filter(row => row.kind === "monster").map(row => row.name).join(", ")}
+                  </p>}
+                  {isSessionDm && selected.campaignId === null && <div className="session-resume">
+                    <p>{activeGame ? "Finish your current session before resuming this one."
+                      : "Bring back the same party. You can continue the last battle or start a new one."}</p>
+                    <button className="btn btn-primary" disabled={busy || !!activeGame} onClick={() => void resumeSession()}>
+                      {busy ? "Resuming…" : "Resume session"}
+                    </button>
+                  </div>}
+                </section>
               ) : isSessionDm ? (
                 <>
                   {selected.campaignId === null && selected.status === "active" && !preview && <SessionLootFeed game={selected} isDm />}
@@ -742,6 +772,9 @@ export function GamePage({ world }: { world?: SavedWorld }) {
                   isDm
                   disabled={combatBusy || busy}
                   enemyTemplates={enemyLibrary.templates}
+                  plans={catalogue.plans ?? []}
+                  review={review?.session === selected.id ? review.plan : null}
+                  dismissReview={() => setReview(null)}
                   onReturnToBattle={() => setDismissedBattleKey(null)}
                 />
               )}
@@ -768,6 +801,8 @@ export function GamePage({ world }: { world?: SavedWorld }) {
       scope={{ uid: user.uid, worldId: world.id, preview }} world={world}
       selected={selected} sessions={sessions} occupied={!!activeGame} creating={creating}
       error={error} loading={loading} library={enemyLibrary}
+      catalogue={catalogue}
+      onPrepare={plan => { if (selected) setReview({ session: selected.id, plan }); }}
       onAdd={canAdd ? addEnemyToBattle : undefined}
       onOpen={(id) => { setError(null); setSelectedId(id); }}
       onCreate={() => { setError(null); setCreating(true); }}

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useCombatStore } from "@/features/play/store/combatStore";
-import type { Combatant, EnemyTemplate } from "@/types";
+import type { Combatant, EnemyTemplate, GameParticipant } from "@/types";
+import { resolveMatchups, type EncounterPlan, type Opponent } from "@/features/campaignDesk/battles/lib/encounters";
 import "@/features/campaignDesk/battles/battle-picker.css";
 
 function showPicker(dialog: HTMLDialogElement | null) {
@@ -11,6 +12,9 @@ function showPicker(dialog: HTMLDialogElement | null) {
 
 export function StartBattleDialog({
   templates,
+  plans,
+  initialPlan,
+  participants,
   prepared,
   hunterCount,
   replacing,
@@ -20,29 +24,37 @@ export function StartBattleDialog({
   onClose,
 }: {
   templates: EnemyTemplate[];
+  plans: EncounterPlan[];
+  initialPlan: string | null;
+  participants: GameParticipant[];
   prepared: Combatant[];
   hunterCount: number;
   replacing: boolean;
   busy: boolean;
   disabled: boolean;
-  onStart: (selected: EnemyTemplate[]) => Promise<boolean>;
+  onStart: (selected: EnemyTemplate[], opponents: Opponent[]) => Promise<boolean>;
   onClose: () => void;
 }) {
   const available = templates.filter(template => !template.archived);
-  const included = new Set(prepared.map(row => row.enemyTemplateId));
+  const [planId, setPlanId] = useState(initialPlan ?? "");
+  const plan = plans.find(entry => entry.id === planId);
+  const rows = resolveMatchups(plan?.slots ?? [], templates, participants);
+  const included = new Set([...prepared.map(row => row.enemyTemplateId), ...rows.map(row => row.enemy?.id)]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const selected = available.filter(t => selectedIds.includes(t.id) && !included.has(t.id));
-  const canStart = hunterCount + prepared.length + selected.length > 0;
-  const enemyCount = prepared.filter(row => row.kind === "monster").length + selected.length;
+  const invalid = (planId && !plan) || rows.some(row => !row.enemy);
+  const canStart = !invalid && hunterCount + prepared.length + selected.length + rows.length > 0;
+  const enemyCount = prepared.filter(row => row.kind === "monster").length + selected.length + rows.length;
 
   function toggle(id: string) {
     setSelectedIds(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]);
   }
 
   async function start() {
+    if (!canStart || busy || disabled) return;
     setError(null);
-    if (!await onStart(selected)) {
+    if (!await onStart(selected, rows.map(row => ({ template: row.enemy!, targetId: row.target ? row.targetId : null })))) {
       setError(useCombatStore.getState().error ?? "Check the party and try again.");
     }
   }
@@ -64,6 +76,16 @@ export function StartBattleDialog({
           {replacing ? "The saved battle moves to history and can no longer be resumed."
             : "The party and prepared enemies are included. Choose any other enemies to join them."}
         </p>
+        {(!!plans.length || planId) && <label className="cs-encounter-choice">Prepared encounter
+          <select className="input" value={planId} disabled={busy}
+            onChange={event => { setPlanId(event.target.value); setSelectedIds([]); setError(null); }}>
+            <option value="">Choose enemies individually</option>
+            {plans.map(plan => <option key={plan.id} value={plan.id}>{plan.title}</option>)}
+          </select>
+        </label>}
+        {invalid && <p role="alert">This encounter or one of its enemies is unavailable. Check the plan in Battles.</p>}
+        {rows.some(row => row.targetId && !row.target) &&
+          <p role="status">An assigned Hunter is absent. Their enemies will face the whole party.</p>}
         <p className="cs-battle-picker-count" aria-live="polite">
           {hunterCount} Hunter{hunterCount === 1 ? "" : "s"} · {enemyCount} {enemyCount === 1 ? "enemy" : "enemies"}
         </p>
@@ -73,6 +95,10 @@ export function StartBattleDialog({
             : "Add a Hunter to the session or save an enemy in the bestiary first."}</p>
         ) : (
           <div className="game-battle-picker desktop-list">
+            {plan && <div className="cs-plan-review">
+              {rows.map((row, i) => <p key={i}>{i + 1}. {row.enemy?.name ?? "Unavailable"} · vs. {row.target ?? "Whole party"}</p>)}
+              {plan.notes && <p>DM only · {plan.notes}</p>}
+            </div>}
             {available.map(template => (
               <label key={template.id}>
                 <input data-haptic type="checkbox" checked={included.has(template.id) || selectedIds.includes(template.id)}

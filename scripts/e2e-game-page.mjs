@@ -79,24 +79,10 @@ try {
   await owner.goto(`${BASE}/game?preview=user.player&game=empty`, { waitUntil: "domcontentloaded" });
   await owner.getByRole("heading", { name: "Campaigns", exact: true }).waitFor();
   await owner.getByText("No current campaigns.", { exact: true }).waitFor();
-  const createGameAction = owner.getByRole("button", { name: "Create session", exact: true });
-  if (await createGameAction.evaluate((element) => element.classList.contains("btn") || element.classList.contains("btn-primary"))) {
-    throw new Error("Create session should be a quiet text action, not a primary button");
-  }
-  const currentGamesList = owner.getByRole("navigation", { name: "Current campaigns" });
-  if (await currentGamesList.getByRole("button", { name: "Create session", exact: true }).count()) {
-    throw new Error("Create session should not be inside the games list");
-  }
-  const actionLayout = await owner.locator(".games-menu-actions").evaluate((container) => {
-    const buttons = [...container.querySelectorAll("button")];
-    return buttons.map((button) => {
-      const box = button.getBoundingClientRect();
-      return { label: button.textContent?.trim(), x: box.x, y: box.y };
-    });
-  });
-  if (actionLayout.length !== 2 || actionLayout[0].label !== "Create session" || actionLayout[1].label !== "Previous"
-      || actionLayout[0].x >= actionLayout[1].x || Math.abs(actionLayout[0].y - actionLayout[1].y) > 2) {
-    throw new Error(`Create session should sit directly left of Previous: ${JSON.stringify(actionLayout)}`);
+  const createGameAction = owner.getByRole("link", { name: /Play as DM/ });
+  await createGameAction.waitFor();
+  if (await owner.getByRole("button", { name: "Create session", exact: true }).count()) {
+    throw new Error("Sessions must belong to a saved campaign");
   }
   await owner.locator(".games-menu").evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
   await assertNoHorizontalOverflow(owner, "Desktop Games menu");
@@ -108,6 +94,9 @@ try {
   await owner.setViewportSize({ width: 1440, height: 1000 });
 
   await createGameAction.click();
+  await owner.getByLabel("New campaign").fill("The Long Night");
+  await owner.getByRole("button", { name: "Create campaign", exact: true }).click();
+  await owner.getByRole("button", { name: "New session", exact: true }).click();
   await owner.getByLabel("Session name").fill("Night of the Pale Moon");
   const search = owner.getByLabel("Search for a player or Hunter");
   await search.fill("Eileen");
@@ -123,12 +112,10 @@ try {
   await gascoigne.click();
   await owner.getByRole("button", { name: "Create session", exact: true }).click();
   await owner.getByRole("heading", { name: "Night of the Pale Moon" }).waitFor();
-  await owner.getByRole("button", { name: /Campaigns$/ }).click();
-  const currentGames = owner.getByRole("navigation", { name: "Current campaigns" });
+  await owner.getByRole("button", { name: /‹ Sessions$/ }).click();
+  const currentGames = owner.getByRole("navigation", { name: "Saved sessions" });
   const currentGameRow = currentGames.getByRole("button", { name: /Night of the Pale Moon/ });
   await currentGameRow.waitFor();
-  // Games are cards in a grid, not list rows: each opens on its own.
-  if (!await currentGameRow.evaluate((element) => element.classList.contains("game-card"))) throw new Error("Games should render as cards");
   await owner.screenshot({ path: "screenshots/games-menu-current-desktop.png", fullPage: true });
   await currentGameRow.click();
   if (await owner.getByText(/player ready|players ready|View party|Add players/).count()) {
@@ -303,16 +290,11 @@ try {
   await owner.getByRole("alertdialog", { name: "End session?" }).getByRole("button", { name: "End session" }).click();
   await owner.getByText("Session history", { exact: true }).waitFor();
   await owner.getByText("1 player attended", { exact: true }).waitFor();
-  await owner.getByRole("button", { name: /Campaigns$/ }).click();
-  await owner.getByText("No current campaigns.", { exact: true }).waitFor();
-  if (await owner.getByText("Night of the Pale Moon", { exact: true }).count()) {
-    throw new Error("Previous campaigns should stay hidden in the current list");
-  }
-  await owner.getByRole("button", { name: "Show previous campaigns", exact: true }).click();
-  await owner.getByRole("navigation", { name: "Previous campaigns" }).getByRole("button", { name: /Night of the Pale Moon/ }).waitFor();
+  await owner.getByRole("button", { name: "Resume session", exact: true }).waitFor();
+  await owner.getByRole("button", { name: /‹ Sessions$/ }).click();
+  await currentGameRow.getByText(/Ended/).waitFor();
   await owner.screenshot({ path: "screenshots/games-menu-previous-desktop.png", fullPage: true });
-  await owner.getByRole("button", { name: "Show current campaigns", exact: true }).click();
-  await owner.getByRole("button", { name: "Create session", exact: true }).click();
+  await owner.getByRole("button", { name: "New session", exact: true }).click();
   await owner.getByLabel("Session name").fill("Throwaway lobby");
   await owner.getByRole("button", { name: "Create session", exact: true }).click();
   await owner.getByRole("heading", { name: "Throwaway lobby" }).waitFor();
@@ -322,9 +304,7 @@ try {
   const discardSessionDialog = owner.getByRole("alertdialog", { name: "Discard session?" });
   await discardSessionDialog.getByText("This unstarted session will be removed and will not appear in session history.", { exact: true }).waitFor();
   await discardSessionDialog.getByRole("button", { name: "Discard session" }).click();
-  await owner.getByRole("heading", { name: "Campaigns", exact: true }).waitFor();
-  await owner.getByRole("button", { name: "Show previous campaigns", exact: true }).click();
-  await owner.getByText("Night of the Pale Moon", { exact: true }).waitFor();
+  await currentGameRow.waitFor();
   if (await owner.getByText("Throwaway lobby", { exact: true }).count()) {
     throw new Error("Discarded lobby was retained in session history");
   }

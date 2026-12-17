@@ -45,6 +45,7 @@ export class DisplaySession extends Store<Presentation> {
   readonly players = {
     screen: new Player("screen", this.failed, this.permission),
     music: new Player("music", this.failed, this.permission),
+    ambience: new Player("ambience", this.failed, this.permission),
     effect: new Player("effect", this.failed, this.permission),
   };
 
@@ -105,6 +106,11 @@ export class DisplaySession extends Store<Presentation> {
   };
 
   blackout = () => this.stop("screen");
+
+  stopAll = () => {
+    this.clear();
+    this.update({ ...blank, notice: null });
+  };
 
   show = (scene: "chat" | "battle" | "handout", text = "", source = "") => {
     if (scene === "handout" && !text.trim()) {
