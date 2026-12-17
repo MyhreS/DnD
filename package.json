@@ -75,7 +75,6 @@
     "test:campaign-rules": "npm --prefix functions run build && firebase emulators:exec --project demo-campaign-desk --only auth,firestore,functions,storage \"node scripts/campaign-rules-test.mjs\""
   },
   "dependencies": {
-    "date-fns": "^4.1.0",
     "firebase": "^11.3.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

@@ -1,14 +1,7 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
-    <script>
-      // Apply saved theme before paint to avoid a flash.
-      try {
-        document.documentElement.dataset.theme =
-          localStorage.getItem("cs-theme") === "light" ? "light" : "dark";
-      } catch (e) {}
-    </script>
     <script>
       // White-screen watchdog: if the app hasn't mounted a while after load,
       // the usual cause is a broken/stale service-worker cache. Unregister the

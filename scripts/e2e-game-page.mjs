@@ -377,7 +377,7 @@ try {
   await player.goto(`${BASE}/dm?preview=user.player`, { waitUntil: "domcontentloaded" });
   await player.waitForURL(/\/play\/dm(?:\?|$)/);
   await player.goto(`${BASE}/profile?preview=user.player`, { waitUntil: "domcontentloaded" });
-  await player.getByText("Profile", { exact: true }).waitFor();
+  await player.getByRole("button", { name: "Log out", exact: true }).waitFor();
   const profileText = await player.locator("main").innerText();
   for (const removed of ["Dungeon Master mode", "Role switcher", "Admin · Party access"]) {
     if (profileText.includes(removed)) throw new Error(`Removed settings UI is still visible: ${removed}`);

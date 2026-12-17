@@ -21,7 +21,7 @@ const privateExpected = {
   "/game": "The Sunless Vault",
   "/codex": "Codex",
   "/codex/documents": "Source library",
-  "/profile": "Profile",
+  "/profile": "Settings",
   "/status": "Exploration",
 };
 const publicExpected = {
@@ -164,10 +164,10 @@ try {
         await privatePage.getByRole("region", { name: "Party vitals" }).waitFor();
       }
       if (route === "/profile") {
-        await privatePage.getByText("Appearance", { exact: true }).waitFor();
-        const profileCards = await privatePage.locator(".reading > .card > .eyebrow").allTextContents();
-        if (JSON.stringify(profileCards) !== JSON.stringify(["Your name", "Appearance", "Haptics", "App"])) {
-          errors.push(`${viewport.name} /profile: unexpected settings cards: ${JSON.stringify(profileCards)}`);
+        await privatePage.getByRole("button", { name: "Log out", exact: true }).waitFor();
+        const controls = privatePage.locator(".account-panel :is(button,input,select,a,textarea)");
+        if (await controls.count() !== 1 || await privatePage.locator("html").getAttribute("data-theme") !== "dark") {
+          errors.push(`${viewport.name} /profile: settings must stay dark and offer only Log out`);
         }
       }
       await privatePage.evaluate(() => document.fonts.ready);

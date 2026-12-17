@@ -39,66 +39,6 @@
   color-scheme: dark;
 }
 
-/* ---------- Light theme ---------- */
-:root[data-theme="light"] {
-  --bg: #f3efe6;
-  --bg-elev: #fffdf8;
-  --bg-elev-2: #f1ece1;
-  --bg-elev-3: #e6dfd0;
-
-  --blood: #a3111a;
-  --blood-bright: #c01620;
-  --blood-deep: #7a0d12;
-
-  --gold: #9a7b2e;
-  --gold-dim: #8a6f2e;
-
-  --ink: #1f1a12;
-  --ink-dim: #5d5546;
-  --ink-faint: #8b8270;
-
-  --border: rgba(60, 45, 20, 0.16);
-  --border-strong: rgba(60, 45, 20, 0.3);
-
-  --shadow: 0 8px 24px rgba(60, 45, 20, 0.14);
-
-  color-scheme: light;
-}
-
-:root[data-theme="light"] body {
-  background-color: var(--bg);
-  background-image:
-    radial-gradient(120% 80% at 50% -10%, rgba(163, 17, 26, 0.1), transparent 60%),
-    radial-gradient(80% 60% at 100% 0%, rgba(154, 123, 46, 0.08), transparent 55%);
-}
-
-:root[data-theme="light"] .app-header {
-  background: linear-gradient(180deg, rgba(243, 239, 230, 0.96), rgba(243, 239, 230, 0.7));
-}
-:root[data-theme="light"] .top-tabs {
-  background: var(--bg-elev);
-}
-:root[data-theme="light"] .btn-primary {
-  color: #fff;
-}
-:root[data-theme="light"] .avatar {
-  background: radial-gradient(circle at 30% 25%, #f6e9d6, var(--bg-elev-3));
-}
-:root[data-theme="light"] .banner-warn {
-  background: rgba(179, 18, 26, 0.08);
-  border-color: rgba(163, 17, 26, 0.45);
-  color: #7a0d12;
-}
-:root[data-theme="light"] .banner-error {
-  background: rgba(179, 18, 26, 0.1);
-  color: #7a0d12;
-}
-:root[data-theme="light"] .banner-ok {
-  background: rgba(47, 93, 55, 0.1);
-  border-color: rgba(47, 93, 55, 0.5);
-  color: #2f5d37;
-}
-
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
@@ -1579,25 +1519,6 @@ button {
     box-shadow: 0 0 0 3px transparent;
     background: transparent;
   }
-}
-
-/* Profile → Haptics test panel. */
-.profile-haptics-switch {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  margin-top: 8px;
-  font-size: 0.95rem;
-}
-.profile-haptics-switch input {
-  width: 51px;
-  height: 31px;
-  flex: none;
-}
-.profile-haptics-note {
-  font-size: 0.8rem;
-  margin: 8px 0 12px;
 }
 
 /* Native dropdown lists: Windows/Linux browsers draw the open list on a white
