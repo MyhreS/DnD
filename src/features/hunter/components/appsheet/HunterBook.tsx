@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode, type RefObject } from "react";
+import { useContext, useId, useState, type ReactNode, type RefObject } from "react";
 import { ArtworkChapter } from "@/world/artwork/ArtworkChapter";
 import { ABILITIES } from "@/data/abilities";
 import { SHEET_SKILL_FIELD, SKILLS } from "@/data/skills";
@@ -15,6 +15,7 @@ import type { CharacterSheetPanel } from "../character-sheet/CharacterSheetHome"
 import { CharacterSheetIcon, type CharacterSheetIconName } from "../character-sheet/CharacterSheetIcons";
 import { type AppSheetModel } from "./appSheetShared";
 import { sheetText } from "./appSheetValues";
+import { CompactSheet } from "./compactSheet";
 import { HunterCompass, type Chapter } from "./HunterCompass";
 import { HunterIdentity } from "./HunterIdentity";
 import { SheetSpread } from "./SheetSpread";
@@ -50,6 +51,7 @@ function Vital({ name, title, amount, max, extra = 0, onClick }: {
 // Detail actions go through its existing equipment, levelling and save paths.
 export function HunterBook({ model, notesModel, open, panel, backRef, onBack, saveMsg, insight, prompt, upgradePending }: Props) {
   const { card, klass, background, result, whisperLimit } = useCharacterAutomation();
+  const compact = useContext(CompactSheet);
   const [active, setActive] = useState<Chapter>("Hunter");
   const id = useId();
   const { availableLevel, remaining, nextThreshold, progress } = insightProgress(card.level, insight);
@@ -224,13 +226,13 @@ export function HunterBook({ model, notesModel, open, panel, backRef, onBack, sa
   const index = Object.keys(pages).indexOf(active);
   return (
     <div className="hunter-book" inert={!!panel} data-testid="character-sheet">
-      <div className="hunter-controls">
+      {compact ? <span className="hunter-save" role="status">{saveMsg}</span> : <div className="hunter-controls">
         <button type="button" ref={backRef} aria-label="Back" onClick={onBack}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-8-8 8 8 8" /></svg>
         </button>
         <span role="status">{saveMsg}</span>
-      </div>
-      <HunterIdentity model={model} compact={false} />
+      </div>}
+      <HunterIdentity model={model} compact={compact} />
       <HunterCompass id={id} active={active} change={setActive} />
       <div className="appsheet-workspace" data-chapter={active}>
         {Object.entries(pages).map(([chapter, content]) => (

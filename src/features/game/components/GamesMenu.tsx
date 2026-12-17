@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { Game } from "@/types";
+import { SelectedHunterSheet } from "@/features/hunter/components/LiveHunterSheet";
 import { GameCard } from "./GameCard";
 import { SessionSwitchRequests } from "./GameSessionPanels";
 import "./games-menu.css";
@@ -44,7 +45,7 @@ export function GamesMenu({
   }
   const listName = showingPrevious ? "Previous campaigns" : "Current campaigns";
 
-  return (
+  const lobby = (
     <section className="games-menu hunter-lobby" aria-label="Live campaigns">
       <header className="games-menu-heading">
         <div>
@@ -92,4 +93,5 @@ export function GamesMenu({
       </nav>
     </section>
   );
+  return <><SelectedHunterSheet />{lobby}</>;
 }
