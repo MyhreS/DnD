@@ -48,6 +48,14 @@ async function checkSlots(page, selector, count) {
     await resize(page, width, height);
     const rects = await page.locator(selector).evaluateAll((slots) => slots.map((slot) => slot.getBoundingClientRect().toJSON()));
     assert.equal(rects.length, count);
+    const portrait = await page.locator(".character-sheet-equipment .character-sheet-figure:visible").boundingBox();
+    assert.ok(portrait && portrait.x >= 0 && portrait.x + portrait.width <= width,
+      `Equipment portrait outside ${width} × ${height}`);
+    if (width <= 700) {
+      assert.ok(portrait.width / portrait.height >= 0.58 && portrait.width <= portrait.height,
+        "Phone portrait cuts into the class silhouette");
+      assert.ok(rects.every((slot) => slot.left >= portrait.x + portrait.width - 1), "Gear covers the hunter");
+    }
     for (const [index, current] of rects.entries()) {
       assert.ok(current.width > 0 && current.height > 0 && current.left >= 0 && current.right <= width,
         `${selector} ${index} outside ${width} × ${height}`);

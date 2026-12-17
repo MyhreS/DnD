@@ -147,9 +147,13 @@
   .view-app :is(.character-sheet-paper-doll, .character-sheet-carry-stage)::before { inset: 5% 58% 5% 0; }
   .view-app :is(.character-sheet-paper-doll, .character-sheet-carry-stage) > img.character-sheet-figure {
     /* The widest of the six square portrait sources uses 57% of its width. */
-    inset: 5% auto 5% -14.5%;
-    width: 70%;
-    height: 90%;
+    inset: 0 auto 0 0;
+    margin-block: auto;
+    width: 41%;
+    height: auto;
+    max-height: 90%;
+    aspect-ratio: 3 / 5;
+    object-fit: cover;
   }
   .view-app :is(.character-sheet-equip-slot, .character-sheet-carry-point) {
     grid-column: 2;
