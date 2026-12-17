@@ -1,94 +1,39 @@
-<div align="center">
+# Catacombs & Starspawns
 
-# 🩸 Catacombs & Starspawns
+[Open C&S](https://dandd-ea955.web.app) to choose a hunter, join a campaign or look up a rule. The Codex is public. Both Play choices stay visible while signed out and require Google sign-in.
 
-**A private companion app for our tabletop campaign.**
+## Play as hunter
 
-*A Bloodborne-flavoured dark-fantasy homebrew where adventurers are **Hunters**.*
+1. Select a hunter to see your campaigns, or choose **Create hunter**. The guide takes you through class, background, ability scores, training and equipment. Review your choices before saving.
+2. Use **Edit** beside a hunter to open the full sheet. Drag the figure to turn it. Choose **Hit points** or **Madness** to update your condition. Select a stat to see how it was calculated.
+3. In **Campaigns**, search by campaign, session or DM. Accept an invitation or open a current session. **Previous** shows earlier sessions. Your selected hunter stays editable beside the list on desktop and below it on a phone.
+4. **Back** returns one step. From the campaign list it returns to **Choose a hunter**.
 
-[Open the app →](https://dandd-ea955.web.app)
-
-</div>
-
----
-
-## What this is
-
-A mobile-first web app (installable to your iPhone home screen) that makes our
-**Catacombs & Starspawns** sessions easier to run and more fun to show up to.
-It's just for our table — sign-in is required and access is invite-only.
-
-It's deliberately small and sharp for the first run, built to grow.
-
-## The goal
-
-Lower the friction of playing together:
-
-- Everyone knows **when** the next session is (and gets nudged to answer).
-- Everyone **builds their hunter** without wrestling a PDF — the maths is done
-  for you.
-- Everyone can **read the current player documents** on their phone.
-- The **Dungeon Master** can see who's ready and who needs a poke.
-
-## What's in the first version
-
-| Area | What it does |
+| Chapter | What to look for |
 | --- | --- |
-| **Sessions** | The next session with a live countdown + upcoming dates. RSVP (in / maybe / can't). The DM can add & edit dates. |
-| **Hunter** | Build & save your hunter card — class, Standard or Maduhausu point-buy abilities, background bonuses, skills, armor → auto-calculated AC, HP, speed, saves. |
-| **Party** | See everyone's hunters. The DM gets a roster: who's made a character, who's RSVP'd, with one-tap email reminders. |
-| **Codex** | Search the current Deepcaller book, Whispers, and printable character sheet—with provenance for every result. |
+| Hunter | Vitals, resources, combat stats, level and Insight |
+| Skills | Ability scores, saves, skills and proficiency |
+| Talents | Class abilities, feats, training and Whispers |
+| Armor | Worn armor, add-ons, carrying slots and armor rules |
+| Pack | Inventory, weight, storage and gold |
+| Journal | Personal writing and session notes |
+| Origin | Class, background and build |
 
-The current game sources are the beta-release text transcriptions in
-`docs/rules/`. One of them, `hidden-condition-sheet.txt`, is GM-only and never
-goes into player-facing output. Existing app workflows and saved-character
-support are maintained separately; replacing source documents does not silently
-redesign the Hunter or game pages.
+Ordinary edits save automatically. Earned levels can wait. Select the level seal to review your Insight, complete choices and save the upgrade. **Settings** contains **Log out**.
 
-### The six hunter classes
+## Campaigns
 
-Brute · Scout · Stalker · Deepcaller · Bloodbound · Warden
+A campaign can contain many sessions. A session can include multiple battles. Choose **Play as DM** to create or continue a campaign.
 
-## Roles
+## Install on a phone
 
-- **Player** — builds a hunter, RSVPs, and reads the Codex.
-- **Dungeon Master** — runs the schedule, oversees the roster, sends reminders
-  (doesn't need a character).
-- **Admin** — everything, plus manages who has access.
+Open C&S in Safari on iPhone or Chrome on Android. Use **Share → Add to Home Screen** on iPhone or the browser's **Add to Home screen** or **Install app** command on Android. Launch **C&S** from the new icon. See the [phone test checklist](docs/STYLE.md#phone-checks) for installed-app testing.
 
-The first session's DM is Christoffer; the campaign's admin is Simon.
+## Development
 
-## How to use it
+- [Visual style and testing](docs/STYLE.md) covers artwork, responsive screens, motion and controls.
+- [Project instructions](CLAUDE.md) cover local setup, architecture and release.
+- [Rules transcriptions](docs/rules/) are the reference for the rule engine. Only player sources belong in the Codex. Keep the hidden condition sheet out of player builds.
+- [Session availability](docs/ADR-001-single-active-session.md) records the original decision to reserve a single active seat per user.
 
-1. Open **https://dandd-ea955.web.app** on your phone.
-2. **Sign in with Google** using the email you were invited with.
-3. On iPhone: tap **Share → Add to Home Screen** to install it as an app.
-4. Players: go to **Hunter** and forge your character before session 1.
-5. Everyone: **RSVP** to the next session on the Sessions screen.
-
-> Not on the list? Ask Simon to add your Google email.
-
-## Our focus
-
-- **Mobile-first & app-like.** It should feel great on a phone, offline-tolerant,
-  installable, with a proper icon and safe-area-aware layout.
-- **Atmosphere.** Dark, gothic, blood-and-brass — it should feel like the world.
-- **Low friction.** Sign in, see the date, build a hunter. No clutter.
-- **Private & safe.** Google sign-in + an allowlist; data locked down by
-  server-side rules.
-
-## What might come later
-
-Atmospheric music · automated email reminders (before sessions / for missing
-characters) · a session log & recaps · a broader admin panel · AI narration and
-voice. Possibly a native iOS shell using Apple's on-device Foundation Models.
-
-## Tech
-
-React 19 · TypeScript · Vite · Bun · Zustand · Firebase (Auth + Firestore +
-Hosting) · vite-plugin-pwa. Config/secrets via Doppler. See
-[`CLAUDE.md`](./CLAUDE.md) for developer setup, architecture and conventions.
-
----
-
-<div align="center"><sub>Pray for blood. 🌙</sub></div>
+Run `bun run check` before opening a pull request. Use the [isolated hunter tests](scripts/e2e-hunter-folio.mjs) to check both sheet layouts without signing in or modifying saved hunters.
