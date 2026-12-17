@@ -104,13 +104,17 @@
 
 @media (min-width: 980px) {
   /* Quick adjustments leave the standing figure in view. */
-  .character-editor-modal.view-app .character-sheet-page-stack:is([data-panel="health"], [data-panel="sanity"]) {
+  .character-editor-modal.view-app:not(.compact-detail) .character-sheet-page-stack:is([data-panel="health"], [data-panel="sanity"]) {
     background: linear-gradient(90deg, #080a0e8c, transparent 48%, #080a0e57);
     backdrop-filter: none;
   }
   .view-app .character-sheet-page-stack:is([data-panel="health"], [data-panel="sanity"]) .character-sheet-page-shell {
     width: min(36vw, 575px);
     margin-left: max(0px, calc(50% - 900px));
+  }
+  .compact-detail.view-app .character-sheet-page-stack:is([data-panel="health"], [data-panel="sanity"]) .character-sheet-page-shell {
+    margin-inline: auto;
+    width: min(540px, 96%);
   }
   .view-app .character-sheet-vital-controls { grid-template-columns: 1fr; }
   .view-app .character-sheet-vital-page { gap: 12px; }

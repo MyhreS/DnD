@@ -76,7 +76,7 @@
   --live-height: clamp(84px, 32dvh - 100px, 210px);
   --leaf-gap: clamp(5px, 1dvh, 12px);
 }
-.live-hunter .hunter-save:not(:empty) {
+.live-hunter .hunter-save {
   position: absolute;
   top: 4px;
   right: 12px;
