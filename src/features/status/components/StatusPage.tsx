@@ -1,8 +1,11 @@
+import { hunterArt } from "@/world/hunterArt";
+import { encounterCombatants } from "@/features/game/lib/combatPresentation";
+import "./party-board.css";
 import { Link } from "react-router-dom";
 import { useCampaignStore } from "@/features/campaigns/store/campaignStore";
 import { useGameStore, currentGame } from "@/features/play/store/gameStore";
 import { useCharactersStore } from "@/features/play/store/charactersStore";
-import { useCombatStore } from "@/features/play/store/combatStore";
+import { useSessionCombatants } from "@/features/play/store/combatStore";
 import { usePlaySync } from "@/features/play/hooks/usePlaySync";
 import { useCharactersSync } from "@/features/play/hooks/useCharactersSync";
 import { useCombatSync } from "@/features/play/hooks/useCombatSync";
@@ -32,7 +35,8 @@ export function StatusPage() {
   const game = currentGame(games, campaign?.id ?? null);
   const liveGame = game && game.status === "active" ? game : null;
   useCombatSync(liveGame?.id ?? null, true);
-  const combatants = useCombatStore((s) => s.combatants);
+  const current = useSessionCombatants(liveGame?.id ?? null, true);
+  const combatants = liveGame?.combat ? encounterCombatants(current ?? [], liveGame.combat) : [];
   const inCombat = !!liveGame?.combat?.active && combatants.length > 0;
   const shop = liveGame?.shop?.open ? liveGame.shop : null;
   // A named Hunter belongs on the board, including legacy sheet-only records.
@@ -41,15 +45,15 @@ export function StatusPage() {
     .filter((c): c is HunterCard => !!c && !!c.name);
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--bg)", color: "var(--ink)", padding: "clamp(16px, 3vw, 40px)" }}>
-      <div className="row between" style={{ alignItems: "flex-start", marginBottom: 24, gap: 16 }}>
-        <div style={{ minWidth: 0 }}>
+    <div className="party-board">
+      <header className="party-header row between">
+        <div className="party-phase">
           <p className="eyebrow">{campaign?.name ?? "Catacombs & Starspawns"}</p>
-          <h1 style={{ fontSize: "clamp(2rem, 6vw, 4rem)", margin: 0, lineHeight: 1.05 }}>
+          <h1>
             {liveGame ? PHASE_LABEL[liveGame.phase] : "Between hunts"}
           </h1>
           {liveGame && (
-            <span className="chip" style={{ marginTop: 10, fontSize: "1rem" }}>
+            <span className="chip">
               {LOCATION_LABEL[liveGame.location ?? "wild"]}
             </span>
           )}
@@ -62,31 +66,25 @@ export function StatusPage() {
           )}
           <Link className="btn btn-ghost" style={{ width: "auto" }} to="/">Menu</Link>
         </div>
-      </div>
+      </header>
 
       {inCombat && liveGame && <CombatBoard game={liveGame} combatants={combatants} party={party} />}
 
       {shop && <ShopBoard shop={shop} />}
-
-      {hunters.length === 0 ? (
-        <p className="muted" style={{ fontSize: "1.2rem" }}>No hunters in this campaign yet.</p>
-      ) : (
-        <>
-          {(inCombat || shop) && <p className="eyebrow" style={{ fontSize: "1.05rem", marginBottom: 12 }}>Party</p>}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 320px), 1fr))",
-              gap: 16,
-              alignItems: "start",
-            }}
-          >
-            {hunters.map((c) => (
-              <VitalsCard key={c.id} card={c} />
-            ))}
-          </div>
-        </>
-      )}
+      <section className="party-hunters" aria-label="Party vitals">
+        {hunters.length === 0 ? (
+          <p className="muted" style={{ fontSize: "1.2rem" }}>No hunters in this campaign yet.</p>
+        ) : (
+          <>
+            {(inCombat || shop) && <h2 className="eyebrow">Party</h2>}
+            <div className="party-roster desktop-list" tabIndex={0}>
+              {hunters.map((c) => (
+                <VitalsCard key={c.id} card={c} />
+              ))}
+            </div>
+          </>
+        )}
+      </section>
     </div>
   );
 }
@@ -106,8 +104,9 @@ function VitalsCard({ card }: { card: HunterCard }) {
   const cls = cardClassName(card);
 
   return (
-    <div className="card" style={{ marginTop: 0, opacity: dead ? 0.55 : 1, borderColor: dead ? "var(--blood-bright)" : undefined }}>
-      <div className="row between" style={{ marginBottom: 10, gap: 8 }}>
+    <div className="card party-hunter" style={{ marginTop: 0, opacity: dead ? 0.55 : 1, borderColor: dead ? "var(--blood-bright)" : undefined }}>
+      {hunterArt(card.classId) && <img src={hunterArt(card.classId)} alt="" />}
+      <div className="party-hunter-heading row between">
         <div style={{ minWidth: 0 }}>
           <div style={{ fontFamily: "var(--font-display)", fontSize: "1.5rem", minWidth: 0, overflowWrap: "anywhere" }}>
             {card.name}
@@ -134,8 +133,8 @@ function VitalsCard({ card }: { card: HunterCard }) {
 function Bar({ label, value, max, color, sub }: { label: string; value: number; max: number; color: string; sub?: string }) {
   const pct = max > 0 ? Math.max(0, Math.min(100, Math.round((value / max) * 100))) : 0;
   return (
-    <div style={{ marginTop: 8 }}>
-      <div className="row between" style={{ marginBottom: 4 }}>
+    <div className="party-vital">
+      <div className="row between">
         <span style={{ fontWeight: 600 }}>
           {label} {sub && <span className="faint" style={{ fontSize: "0.85rem" }}>{sub}</span>}
         </span>

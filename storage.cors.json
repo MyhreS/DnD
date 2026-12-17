@@ -1,7 +1,9 @@
 [
   {
     "origin": [
-      "https://dandd-ea955-workshop.web.app"
+      "https://dandd-ea955-workshop.web.app",
+      "https://dandd-ea955.web.app",
+      "https://dandd-ea955.firebaseapp.com"
     ],
     "method": [
       "GET"

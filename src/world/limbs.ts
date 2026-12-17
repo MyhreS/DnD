@@ -1,0 +1,306 @@
+import type { Costume } from "./costume";
+import type { Joint, Tailor } from "./tailor";
+
+export function legs({ joint, loft }: Tailor, fit: Costume, id: string, root: Joint, s: number) {
+  const { hip, knee, ankle, sole } = fit;
+  const knight = id === "warden",
+    brute = id === "brute";
+  const side = s < 0 ? "Right" : "Left";
+  const thigh = joint(side + "Thigh", root, s * hip, 420);
+  const shin = joint(side + "Shin", thigh, s * knee, 668, 12);
+  const foot = joint(side + "Foot", shin, s * ankle, 898);
+  const toe = joint(side + "Toe", foot, s * ankle, 956, 64);
+  const leg = [thigh, shin, foot, toe];
+  const r = brute ? 60 : knight ? 49 : 39;
+  const x = s * knee,
+    y = s * ankle;
+  const mid = (x + y) / 2;
+  loft(
+    leg,
+    [
+      [397, s * hip, hip, 55],
+      [452, s * hip, hip + 5, 65],
+      [485, s * (hip + 5), hip + 6, 74],
+      [525, s * (hip + 10), hip, 71, 5],
+      [574, (s * (hip + knee)) / 2, r + 6, 61, 7],
+      [611, x * 0.94, r, 56, 9],
+      [644, x * 0.96, r, 52, 10],
+      [670, x, r, 48, 12],
+      [703, x, r - 1, 47, 13],
+      [731, x * 0.7 + y * 0.3, r - 3, 40, 10],
+      [793, mid, r - 5, 42],
+      [843, mid * 0.3 + y * 0.7, r - 8, 40, -3],
+      [884, y, r - 10, 34],
+      [931, y, sole - 5, 32],
+    ],
+    { folds: 0.027, metal: knight ? 0.47 : 0.18 },
+  );
+  if (knight || brute) {
+    loft(
+      [shin],
+      [
+        [632, x, 6, 11, 51],
+        [653, x, r * 0.76, 31, 47],
+        [681, x, r * 0.89, 38, 45],
+        [715, x, r * 0.86, 32, 44],
+        [739, x, r * 0.7, 24, 46],
+        [748, x, 7, 9, 55],
+      ],
+      {
+        metal: 0.84,
+        shape(v, a) {
+          v.y -= Math.cos(a) * 8;
+        },
+      },
+    );
+  }
+  const metal = knight ? 0.81 : brute ? 0.61 : 0.22;
+  const high = knight || brute ? 729 : 692;
+  loft(
+    [shin, foot],
+    [
+      [high, x, r, 49, 6],
+      [high + 6, x, r + 3, 54, 8],
+      [high + 22, x, r - 1, 51, 6],
+      [high + 35, mid, r - 1, 52, 4],
+      [812, mid, sole + 1, 48, 2],
+      [867, y, sole - 6, 37, 2],
+      [893, y, sole - 6, 39, 5],
+      [919, y, sole - 3, 43, 7],
+      [943, y, sole - 1, 45, 12],
+    ],
+    { metal },
+  );
+  for (const level of knight ? [908, 920, 935] : [771, 863, 905]) {
+    const bx = level < 812 ? mid : y;
+    const d = level < 812 ? 52 : level < 890 ? 39 : 46;
+    const w = level < 812 ? sole + 4 : sole - 3;
+    loft(
+      [shin, foot],
+      [
+        [level - 8, bx, w, d, 6],
+        [level - 6, bx, w + 3, d + 3, 6],
+        [level + 7, bx, w + 2, d + 4, 6],
+        [level + 9, bx, w, d, 6],
+      ],
+      { sides: 40, metal: metal + 0.12 },
+    );
+  }
+  const tip = s * (ankle + (brute ? 9 : 5));
+  const length = brute ? 90 : knight ? 83 : 72;
+  const offset = id === "bloodbound" ? -17 : 0;
+  const z = length - 43;
+  loft(
+    [foot, toe],
+    [
+      [908, y, sole - 6, 37, 5],
+      [933, y, sole - 2, 47, 9],
+      [948, y, sole - 2, 57, 17],
+      [958, tip, sole - 2, length - 7, z - 3],
+      [967, tip, sole, length, z],
+      [976, tip, sole + 1, length + 2, z],
+      [983, tip, sole - 1, length - 1, z],
+      [986, tip, sole, length, z],
+      [993, tip, sole, length, z],
+      [1000, tip, sole, length, z],
+    ],
+    { sides: 64, metal, sideOffset: offset },
+  );
+  return { thigh, shin, ankle: foot, sole: { x: tip, z, width: sole * 2, length: length * 2 } };
+}
+
+export function arms({ joint, loft }: Tailor, fit: Costume, id: string, chest: Joint, s: number) {
+  const { shoulder, elbow, wrist } = fit;
+  const knight = id === "warden",
+    brute = id === "brute",
+    mage = id === "deepcaller";
+  const blood = id === "bloodbound",
+    hood = id === "stalker";
+  const gauntlet = knight || hood || brute;
+  const side = s < 0 ? "Right" : "Left";
+  const x = shoulder * s,
+    e = elbow * s,
+    w = wrist * s;
+  const h = mage && s < 0 ? 465 : brute ? 456 : 481;
+  const clavicle = joint(side + "Clavicle", chest, 0.57 * x, 169);
+  const upper = joint(side + "UpperArm", clavicle, x, 202);
+  const lower = joint(side + "Forearm", upper, e, 345);
+  const hand = joint(side + "Hand", lower, w, h, 41);
+  const arm = [clavicle, upper, lower, hand];
+  const r = brute ? 49 : knight || mage ? 40 : 31;
+  const d = gauntlet || mage ? 30 : 22;
+  const metal = knight ? 0.77 : brute ? 0.55 : 0.19;
+  const sideOffset = mage && s < 0 ? 20 : 0;
+  const layer = brute && s < 0 ? "plate" : undefined;
+  loft(
+    arm,
+    [
+      [170, x, 16, 20],
+      [183, x, r * 0.81, 41],
+      [206, x, r, 55],
+      [236, x + s * 5, r, 53],
+      [272, 0.6 * x + 0.4 * e, r * 0.91, 46, -2],
+      [310, e * 0.95, r * 0.79, 39],
+      [337, e, r * 0.77, 37, 3],
+      [355, e, r * 0.84, 37, 7],
+      [379, e * 0.6 + w * 0.4, r * 0.84, 38, 14],
+      [404, e * 0.3 + w * 0.7, d + 2, 33, 24],
+      [446, w, d - 3, 28, 35],
+      [h, w, d - 6, 25, 42],
+      [h + 14, w, d - 7, 22, 45],
+    ],
+    { layer, folds: 0.046, metal: knight ? 0.51 : 0.08, sideOffset },
+  );
+  if (mage) {
+    for (const [level, outer] of [
+      [290, 53],
+      [414, 53],
+      [476, 44],
+    ]) {
+      const ax = level < 400 ? 0.68 * x + 0.32 * e : level > 450 ? w : e;
+      const z = level > 400 ? 22 : -6;
+      loft(
+        arm,
+        [
+          [level - 99, ax * 0.9, 31, 39, z - 6],
+          [level - 57, ax, 40, 47, z - 4],
+          [level - 13, ax, outer, 57, z],
+          [level, ax, outer + 2, 60, z],
+          [level + 6, ax, outer, 55, z],
+        ],
+        {
+          folds: 0.067,
+          shape(v, a) {
+            v.y += Math.sin(a) * s * 17;
+          },
+        },
+      );
+    }
+  } else {
+    const layers = knight || (brute && s < 0) ? 3 : 1;
+    const width = brute ? 65 : knight ? 51 : blood ? 35 : 34;
+    if (!brute || s < 0)
+      for (let i = 0; i < layers; i++) {
+        const y = knight || brute ? 231 + 28 * i : 250;
+        const a = x + s * i * 9;
+        const reach = width - i * 6;
+        loft(
+          [upper],
+          [
+            [y - 85, a - s * 27, 10, 11],
+            [y - 66, a - s * 12, reach * 0.63, 39],
+            [y - 43, a, reach * 0.91, 57],
+            [y - 12, a, reach, 61],
+            [y - 7, a, reach + 3, 65],
+            [y, a, reach + 4, 64],
+            [y + 4, a, reach, 59],
+          ],
+          {
+            layer,
+            sides: 56,
+            metal,
+            folds: blood ? 0.098 : 0.023,
+            shape(v, b) {
+              v.y += s * 15 * Math.sin(b) - 5 * Math.cos(b);
+            },
+          },
+        );
+      }
+    const top = gauntlet ? 339 : 383;
+    loft(
+      arm,
+      [
+        [top, e, r * 0.94, 42, 10],
+        [top + 6, e, r + 2, 45, 10],
+        [top + 20, e, r - 1, 42, 14],
+        [top + 26, e, r - 3, 39, 16],
+        [h - 41, w, d - 2, 32, 33],
+        [h - 17, w, d - 4, 30, 38],
+        [h - 10, w, d, 33, 41],
+        [h, w, d + 1, 33, 43],
+        [h + 3, w, d, 31, 43],
+      ],
+      { metal: gauntlet ? 0.79 : 0.32, folds: 0.022 },
+    );
+  }
+  const z = 55;
+  const handWidth = gauntlet ? 26 : 20;
+  loft(
+    [hand],
+    [
+      [h - 17, w, handWidth - 5, 23, z - 15],
+      [h, w, handWidth - 3, 25, z - 9],
+      [h + 21, w, handWidth, 29, z - 5],
+      [h + 41, w, handWidth - 2, 27, z],
+      [h + 51, w, handWidth - 6, 23, z],
+    ],
+    { sides: 36, metal, sideOffset },
+  );
+  const digits: Joint[] = [];
+  for (let i = 0; i < 5; i++) {
+    const thumb = i === 0;
+    const dx = w + s * (thumb ? -handWidth + 2 : 6);
+    const dz = z + (thumb ? 23 : (2.5 - i) * 12);
+    const y = h + (thumb ? 16 : 38);
+    const len = (thumb ? 41 : [0, 48, 52, 48, 37][i]) * (gauntlet ? 1.03 : 0.89);
+    const proximal = joint(side + "Finger" + i, hand, dx, y, dz);
+    const middle = joint(side + "Knuckle" + i, proximal, dx, y + len * 0.42, dz);
+    const tip = joint(side + "Tip" + i, middle, dx - s * 8, y + len * 0.74, dz);
+    digits.push(proximal, middle, tip);
+    const size = gauntlet ? 9 : 7;
+    const end = dx - s * (thumb ? 4 : 18);
+    loft(
+      [proximal, middle, tip],
+      [
+        [y, dx, size, 7, dz],
+        [y + len * 0.22, dx, size, 6.5, dz],
+        [y + len * 0.45, dx - s * 4, size, 6.4, dz],
+        [y + len * 0.51, dx - s * 5, size - 0.5, 6.2, dz],
+        [y + len * 0.76, dx - s * 10, size - 1, 6, dz],
+        [y + len * 0.91, end, size - 2, 5, dz],
+        [y + len, end - s * 2, 2, 3, dz],
+      ],
+      { sides: 14, metal, sideOffset },
+    );
+  }
+  let lamp: Joint | undefined;
+  if (mage && s < 0) {
+    lamp = joint("Lantern", hand, w, 532, z);
+    loft(
+      [lamp],
+      [
+        [528, w, 3, 3, z],
+        [548, w, 4, 4, z],
+        [557, w, 12, 12, z],
+        [570, w, 9, 9, z],
+        [581, w, 31, 30, z],
+        [600, w, 43, 42, z],
+        [608, w, 49, 48, z],
+        [614, w, 44, 43, z],
+        [621, w, 39, 39, z],
+        [692, w, 39, 39, z],
+        [698, w, 47, 48, z],
+        [709, w, 46, 47, z],
+        [721, w, 26, 27, z],
+        [736, w, 12, 13, z],
+        [755, w, 3, 3, z],
+      ],
+      { layer: "lamp", sides: 36, metal: 0.74, detail: 1 },
+    );
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      const rx = w + Math.sin(a) * 40,
+        rz = z + Math.cos(a) * 40;
+      loft(
+        [lamp],
+        [
+          [609, rx, 3, 3, rz],
+          [645, rx, 4, 4, rz],
+          [702, rx, 3, 3, rz],
+        ],
+        { layer: "lamp", sides: 12, metal: 0.89, detail: 1 },
+      );
+    }
+  }
+  return { clavicle, upper, lower, hand, digits, lamp, s };
+}

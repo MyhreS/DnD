@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from "react";
-import { initiativeOrder, useCombatStore } from "@/features/play/store/combatStore";
+import { initiativeOrder, useSessionCombatants } from "@/features/play/store/combatStore";
 import { useWakeLock } from "@/hooks/common/useWakeLock";
 import { useCharactersSync } from "@/features/play/hooks/useCharactersSync";
 import type { Game, HunterCard } from "@/types";
@@ -29,10 +29,10 @@ export function SessionBattleView({
   useStickyTopbarOffset();
   // The fallen roster reads the shared archive subscription.
   useCharactersSync();
-  const allCombatants = useCombatStore((state) => state.combatants);
-  const loaded = useCombatStore((state) => state.loaded);
+  const allCombatants = useSessionCombatants(game.id, !isDm);
+  const loaded = allCombatants !== null;
   const encounter = game.combat!;
-  const combatants = useMemo(() => encounterCombatants(allCombatants, encounter), [allCombatants, encounter]);
+  const combatants = useMemo(() => encounterCombatants(allCombatants ?? [], encounter), [allCombatants, encounter]);
   const order = useMemo(() => initiativeOrder(combatants), [combatants]);
   const current = order.find((combatant) => combatant.id === encounter.turnId) ?? order[0];
   const currentPosition = current ? order.findIndex((combatant) => combatant.id === current.id) : -1;
@@ -42,7 +42,7 @@ export function SessionBattleView({
   const round = Math.max(1, encounter.round);
 
   return (
-    <main className="battle-screen game-battle-mode" aria-label={`${game.title} battle screen`} data-testid="session-battle-screen">
+    <section className="battle-screen game-battle-mode" aria-label={`${game.title} battle screen`} data-testid="session-battle-screen">
       <header className="battle-header">
         <button className="battle-back" type="button" onClick={onBack}><span aria-hidden="true">←</span> Session</button>
         <h1>{game.title}</h1>
@@ -66,38 +66,40 @@ export function SessionBattleView({
 
       {order.length > 0 && <BattleTurnTrack order={order} currentId={current?.id ?? null} characters={characters} />}
 
-      {order.length === 0 && !loaded ? (
-        <section className="battle-waiting" aria-live="polite" data-testid="battle-loading">
-          <span className="btn-spinner battle-loading-spinner" aria-hidden="true" />
-          <strong>Loading the battle…</strong>
-          <p>Fetching every combatant from the table.</p>
-        </section>
-      ) : order.length === 0 ? (
-        <section className="battle-waiting" aria-live="polite">
-          <span className="battle-waiting-mark" aria-hidden="true">✦</span>
-          <strong>Waiting for initiative</strong>
-          <p>The DM is preparing the encounter.</p>
-        </section>
-      ) : (
-        <section className={`battle-order${isDm ? " has-actions" : ""}`} aria-label="Battle initiative order">
-          {order.map((combatant, index) => (
-            <BattleCombatantRow
-              key={combatant.id}
-              combatant={combatant}
-              position={index + 1}
-              round={round}
-              active={combatant.id === current?.id}
-              characters={characters}
-              game={game}
-              canManage={isDm}
-              disabled={disabled}
-              encounterCombatants={combatants}
-            />
-          ))}
-        </section>
-      )}
+      <div className="battle-roster desktop-list">
+        {order.length === 0 && !loaded ? (
+          <section className="battle-waiting" aria-live="polite" data-testid="battle-loading">
+            <span className="btn-spinner battle-loading-spinner" aria-hidden="true" />
+            <strong>Loading the battle…</strong>
+            <p>Fetching every combatant from the table.</p>
+          </section>
+        ) : order.length === 0 ? (
+          <section className="battle-waiting" aria-live="polite">
+            <span className="battle-waiting-mark" aria-hidden="true">✦</span>
+            <strong>Waiting for initiative</strong>
+            <p>The DM is preparing the encounter.</p>
+          </section>
+        ) : (
+          <section className={`battle-order${isDm ? " has-actions" : ""}`} aria-label="Battle initiative order">
+            {order.map((combatant, index) => (
+              <BattleCombatantRow
+                key={combatant.id}
+                combatant={combatant}
+                position={index + 1}
+                round={round}
+                active={combatant.id === current?.id}
+                characters={characters}
+                game={game}
+                canManage={isDm}
+                disabled={disabled}
+                encounterCombatants={combatants}
+              />
+            ))}
+          </section>
+        )}
 
-      <BattleFallenRoster gameId={game.id} isDm={isDm} disabled={disabled} />
-    </main>
+        <BattleFallenRoster gameId={game.id} isDm={isDm} disabled={disabled} />
+      </div>
+    </section>
   );
 }

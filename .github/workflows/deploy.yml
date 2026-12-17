@@ -106,6 +106,12 @@ jobs:
           npm --prefix functions run build
           bunx firebase-tools@15.34.0 emulators:exec --project demo-protected --only auth,firestore,functions "node scripts/private-workspace-emulator-test.mjs"
 
+      - name: Verify saved campaigns and the illustrated app
+        run: |
+          bun run test:hunter-rig
+          bun run test:campaign-desk
+          bunx firebase-tools@15.34.0 emulators:exec --project demo-campaign-desk --only auth,firestore,functions,storage "node scripts/campaign-rules-test.mjs"
+
       - name: Deploy to live channel
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         uses: FirebaseExtended/action-hosting-deploy@v0
@@ -153,5 +159,7 @@ jobs:
           npm --prefix functions ci
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
-          bunx firebase-tools@15.22.0 deploy --only functions \
+          npm --prefix functions run build
+          targets="$(node scripts/function-targets.mjs)"
+          bunx firebase-tools@15.22.0 deploy --only "$targets" \
             --project dandd-ea955 --non-interactive

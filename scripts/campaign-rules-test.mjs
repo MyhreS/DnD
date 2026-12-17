@@ -1,0 +1,179 @@
+// Synthetic only. Refuse to initialize either SDK without the local suite.
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { initializeApp as adminApp } from "firebase-admin/app";
+import { getAuth as adminAuth } from "firebase-admin/auth";
+import { getFirestore as adminDb } from "firebase-admin/firestore";
+import { initializeApp } from "firebase/app";
+import { connectAuthEmulator, getAuth, signInWithEmailAndPassword } from "firebase/auth";
+import {
+  addDoc, collection, connectFirestoreEmulator, deleteDoc, doc, getDocFromServer, getDocsFromServer,
+  getFirestore, serverTimestamp, setDoc, updateDoc, writeBatch,
+} from "firebase/firestore";
+import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
+import { connectStorageEmulator, deleteObject, getBytes, getStorage, listAll, ref, uploadBytes } from "firebase/storage";
+
+const projectId = "demo-campaign-desk";
+assert.equal(process.env.GCLOUD_PROJECT, projectId);
+for (const [env, port] of [["FIREBASE_AUTH_EMULATOR_HOST", 9099], ["FIRESTORE_EMULATOR_HOST", 8080], ["FIREBASE_STORAGE_EMULATOR_HOST", 9199]]) {
+  assert.equal(process.env[env], "127.0.0.1:" + port, "Run with the demo campaign emulator suite.");
+}
+const admin = adminApp({ projectId });
+const fixtures = adminDb(admin);
+const config = { projectId, apiKey: "demo", storageBucket: projectId + ".appspot.com" };
+const denied = (operation) => assert.rejects(operation, (e) => ["permission-denied", "storage/unauthorized", "storage/unauthenticated"].includes(e.code));
+
+async function client(uid, verified = true) {
+  const app = initializeApp(config, uid);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const storage = getStorage(app);
+  const functions = getFunctions(app, "europe-west1");
+  connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+  connectFirestoreEmulator(db, "127.0.0.1", 8080);
+  connectFunctionsEmulator(functions, "127.0.0.1", 5001);
+  connectStorageEmulator(storage, "127.0.0.1", 9199);
+  storage.maxUploadRetryTime = 3000;
+  if (uid !== "guest") {
+    const email = uid + "@example.invalid";
+    const password = randomUUID();
+    await adminAuth(admin).createUser({ uid, email, emailVerified: verified, password });
+    await signInWithEmailAndPassword(auth, email, password);
+  }
+  return {
+    uid, db,
+    file: (path) => ref(storage, path),
+    at: (path) => doc(db, path),
+    list: (path) => getDocsFromServer(collection(db, path)),
+    get: (path) => getDocFromServer(doc(db, path)),
+    call: (name, data) => httpsCallable(functions, name)(data).then((result) => result.data),
+  };
+}
+
+async function run() {
+  const [dm, player, other, pending, guest] = await Promise.all([
+    client("dm"), client("player"), client("other"), client("pending", false), client("guest"),
+  ]);
+  const worlds = "users/dm/worlds";
+  const world = await addDoc(collection(dm.db, worlds), { name: "Test campaign", createdAt: serverTimestamp() });
+  const { id: worldId, path } = world;
+  assert.equal((await dm.list(worlds)).size, 1);
+  await denied(setDoc(dm.at(worlds + "/wrong-id"), { name: "Test", createdAt: serverTimestamp() }));
+  await denied(addDoc(collection(dm.db, worlds), { name: " ", createdAt: serverTimestamp() }));
+  await denied(updateDoc(world, { name: "Changed" }));
+  await denied(deleteDoc(world));
+  await denied(addDoc(collection(pending.db, "users/pending/worlds"), { name: "Test", createdAt: serverTimestamp() }));
+  const entry = { title: "The sealed gate", kind: "scene", handout: "Approach the tower", notes: "Private preparation",
+    pinned: false, createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+  const page = dm.at(path + "/entries/" + randomUUID());
+  await setDoc(page, entry);
+  await updateDoc(page, { notes: "a".repeat(160000), updatedAt: serverTimestamp() });
+  await denied(updateDoc(page, { handout: "x".repeat(2001), updatedAt: serverTimestamp() }));
+  await denied(setDoc(dm.at("users/dm/worlds/MissingWorld12345678/entries/entry"), entry));
+  const monster = await addDoc(collection(dm.db, path + "/enemies"), {
+    name: "Unknown", maxHp: null, ac: 12, note: "Hidden", tactics: "Ambush", revealHp: false,
+    revealStats: false, initiative: 2, archived: false, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+  });
+  await updateDoc(monster, { archived: true, updatedAt: serverTimestamp() });
+  await denied(updateDoc(monster, { maxHp: 0, updatedAt: serverTimestamp() }));
+  await denied(deleteDoc(monster));
+
+  const media = doc(collection(dm.db, path + "/media"));
+  const bytes = Uint8Array.from([137, 80, 78, 71]);
+  const options = { contentType: "image/png", cacheControl: "private, no-store" };
+  const upload = (actor, file, extra) => uploadBytes(actor.file(file), bytes, { ...options, ...extra });
+  const file = dm.file(media.path);
+  await upload(dm, media.path);
+  assert.deepEqual(new Uint8Array(await getBytes(file, bytes.length)), bytes);
+  await denied(upload(dm, media.path));
+  await denied(upload(dm, path + "/media/name.png"));
+  await denied(upload(dm, doc(collection(dm.db, path + "/media")).path, { contentType: "image/svg+xml" }));
+  await denied(upload(dm, doc(collection(dm.db, path + "/media")).path, { customMetadata: { extra: "no" } }));
+  await denied(listAll(dm.file(path + "/media")));
+  await setDoc(media, { title: "The tower", contentType: options.contentType, kind: "image",
+    size: bytes.length, createdAt: serverTimestamp() });
+  await updateDoc(media, { title: "The gate" });
+  await denied(updateDoc(media, { size: 100 }));
+  console.log("Campaign, journal, bestiary and media validation passed.");
+
+  for (const actor of [other, player, pending, guest]) {
+    await denied(actor.list(worlds));
+    await denied(actor.get(path));
+    for (const item of [page, monster, media]) {
+      await denied(actor.get(item.path));
+      await denied(setDoc(actor.at(item.path), entry));
+    }
+    await denied(getBytes(actor.file(media.path)));
+    await denied(deleteObject(actor.file(media.path)));
+    await denied(upload(actor, doc(collection(dm.db, path + "/media")).path));
+  }
+  console.log("Unrelated, player, unverified and signed-out access denied.");
+
+  const create = (actor, campaign = worldId) => actor.call("createStandaloneGameSession", {
+    dmName: "Host", title: "Session one", worldId: campaign, worldName: "Spoofed", hunterIds: ["sample"],
+  });
+  await fixtures.doc("characters/sample").set({
+    id: "sample", ownerUid: player.uid, ownerName: "Guest", name: "Hunter", level: 1, classId: "scout",
+    abilities: { str: 10, dex: 14, con: 10, int: 10, wis: 12, cha: 10 },
+    skillProficiencies: [], mainArmorId: null, addonArmorIds: [], studdedAddonIds: [], extraArmorIds: [],
+  });
+  await assert.rejects(create(other), (e) => e.code === "functions/not-found");
+  await assert.rejects(create(dm, "invalid"), (e) => e.code === "functions/invalid-argument");
+  const { gameId } = await create(dm);
+  const game = "games/" + gameId;
+  const data = (await player.get(game)).data();
+  assert.equal(data.worldName, "Test campaign");
+  assert.equal(data.worldId, worldId);
+  await denied(player.get(page.path));
+  await denied(player.get(monster.path));
+  await denied(getBytes(player.file(media.path)));
+  await denied(updateDoc(dm.at(game), { worldId: "different" }));
+  await assert.rejects(create(dm), (e) => e.code === "functions/failed-precondition");
+  const chat = game + "/chat";
+  const message = { authorUid: player.uid, text: "Light the lantern.\nFollow me.", createdAt: serverTimestamp() };
+  const sent = await addDoc(collection(player.db, chat), message);
+  assert.equal((await dm.list(chat)).size, 1);
+  await denied(addDoc(collection(dm.db, chat), message));
+  await denied(addDoc(collection(player.db, chat), { ...message, text: " " }));
+  await denied(addDoc(collection(player.db, chat), { ...message, author: "DM" }));
+  await denied(addDoc(collection(player.db, chat), { ...message, text: "X".repeat(1001) }));
+  await denied(updateDoc(sent, { text: "Changed" }));
+  await denied(deleteDoc(sent));
+  await denied(other.list(chat));
+  await denied(guest.get(sent.path));
+  await fixtures.doc(game).update({ invitedUids: [other.uid] });
+  await other.get(game);
+  await denied(other.list(chat));
+  await denied(addDoc(collection(other.db, chat), { ...message, authorUid: other.uid }));
+
+  const combat = { ...data.combat, active: false, encounterId: 0, round: 3 };
+  await updateDoc(dm.at(game), { status: "active", combat });
+  const archive = dm.at(game + "/battles/0");
+  const saved = { combat, combatants: [{ name: "Foe", note: "DM note" }], archivedAt: serverTimestamp() };
+  await denied(setDoc(archive, saved));
+  await denied(setDoc(player.at(archive.path), saved));
+  const batch = writeBatch(dm.db);
+  batch.set(archive, saved);
+  batch.update(dm.at(game), { combat: { ...combat, active: true, encounterId: 1, round: 1 } });
+  await batch.commit();
+  assert.equal((await dm.get(archive.path)).data().combat.round, 3);
+  await denied(player.get(archive.path));
+  await denied(updateDoc(archive, { combatants: [] }));
+  await denied(deleteDoc(archive));
+  await dm.call("finishStandaloneGameSession", { gameId, endedPhase: "exploration", endedLocation: "wild" });
+  await denied(addDoc(collection(player.db, chat), message));
+  assert.equal((await player.list(chat)).size, 1);
+  const second = await create(dm);
+  assert.notEqual(second.gameId, gameId);
+  assert.equal((await dm.get(game)).data().status, "ended");
+  assert.equal((await dm.get("games/" + second.gameId)).data().worldId, worldId);
+  await deleteObject(file);
+  await deleteDoc(media);
+  await deleteDoc(page);
+  console.log("Two saved sessions, seat limits, chat isolation and immutable battle archive passed.");
+}
+
+run().then(() => process.exit(0)).catch((error) => {
+  console.error("Campaign emulator test failed", error.code ?? error.name, error.stack?.split("\n").find((line) => line.includes("campaign-rules-test.mjs")));
+  process.exit(1);
+});

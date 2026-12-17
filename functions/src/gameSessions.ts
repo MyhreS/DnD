@@ -154,11 +154,24 @@ export const createStandaloneGameSession = onCall(CALLABLE_OPTIONS, async (reque
   const title = cleanString(request.data?.title, 80);
   const dmName = cleanString(request.data?.dmName, 100) || "DM";
   const hunterIds = cleanStringList(request.data?.hunterIds);
+  const worldId: unknown = request.data?.worldId ?? null;
+  if (worldId !== null && (request.auth?.token.email_verified !== true
+    || typeof worldId !== "string" || !/^[A-Za-z0-9]{20}$/.test(worldId))) {
+    throw new HttpsError("invalid-argument", "Choose one of your saved campaigns.");
+  }
   if (!title) throw new HttpsError("invalid-argument", "A session name is required.");
 
   const db = getFirestore();
   const gameRef = db.collection("games").doc();
   await db.runTransaction(async (tx) => {
+    // Only the owner can create a session in their campaign. The title is
+    // public to the invited table, so take it from the saved document.
+    const worldName = worldId === null ? null : cleanString(
+      (await tx.get(db.collection("users").doc(uid).collection("worlds").doc(worldId))).get("name"), 80,
+    );
+    if (worldId !== null && !worldName) {
+      throw new HttpsError("not-found", "Choose one of your saved campaigns.");
+    }
     const hunterRefs = hunterIds.map((id) => db.doc(`characters/${id}`));
     const hunterSnapshots = await Promise.all(hunterRefs.map((ref) => tx.get(ref)));
     const participants = new Map<string, ParticipantSnapshot>();
@@ -196,6 +209,7 @@ export const createStandaloneGameSession = onCall(CALLABLE_OPTIONS, async (reque
 
     tx.create(gameRef, {
       campaignId: null,
+      ...(worldId && { worldId, worldName }),
       sessionId: null,
       title,
       dmUid: uid,

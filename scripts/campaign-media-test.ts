@@ -1,0 +1,195 @@
+// Synthetic data only. Exercise both the in-memory library and the Firebase
+// client contract without initializing an app or making network requests.
+import assert from "node:assert/strict";
+import { mock } from "bun:test";
+import type { CampaignMedia } from "../src/features/campaignDesk/types";
+import { checkMediaHeader, mediaAccept, mediaKind } from "../src/features/campaignDesk/media/lib/mediaFiles";
+
+const maxSize = 250 * 1024 * 1024;
+const signatures = {
+  "image/jpeg": "\xff\xd8\xff",
+  "image/png": "\x89PNG\r\n\x1a\n",
+  "image/gif": "GIF89a",
+  "image/webp": "RIFF0000WEBP",
+  "audio/mp3": "ID3",
+  "audio/mpeg": "\xff\xfb",
+  "audio/wav": "RIFF0000WAVE",
+  "audio/x-wav": "RIFF0000WAVE",
+  "audio/mp4": "\x00\x00\x00\x20ftypM4A ",
+  "audio/x-m4a": "\x00\x00\x00\x20ftypM4A ",
+  "audio/webm": "\x1a\x45\xdf\xa3",
+  "audio/ogg": "OggS",
+  "video/mp4": "\x00\x00\x00\x20ftypisom",
+  "video/webm": "\x1a\x45\xdf\xa3",
+  "video/quicktime": "\x00\x00\x00\x20wide",
+};
+assert.deepEqual(mediaAccept.split(",").sort(), Object.keys(signatures).sort());
+for (const [type, signature] of Object.entries(signatures)) {
+  assert.equal(mediaKind(type, maxSize), type.split("/")[0]);
+  await checkMediaHeader(new Blob([Buffer.from(signature, "latin1")]), type);
+  await assert.rejects(checkMediaHeader(new Blob(["<svg/>"]), type));
+  await assert.rejects(checkMediaHeader(new Blob(["<!DOCTYPE html>"]), type));
+}
+for (const type of ["", "image/svg+xml", "text/html", "image/bmp", "application/octet-stream"]) {
+  assert.throws(() => mediaKind(type, 1));
+}
+for (const size of [maxSize + 1, 0, -1, 1.5, Infinity]) assert.throws(() => mediaKind("image/png", size));
+
+const scope = { uid: "synthetic-dm", worldId: "world", preview: true };
+const live = { ...scope, worldId: "W".repeat(20), preview: false };
+const file = new File(["RIFF0000WAVE"], "Bell.wav", { type: "audio/wav" });
+const objects = new Map<string, File>();
+const records = new Map<string, unknown>();
+let uid = scope.uid;
+let nextId = 0;
+let signedInCalls = 0;
+let savedWorld = false;
+let checkedWorld = false;
+let rejectWrite = false;
+let rejectDelete = false;
+let observers = 0;
+let downloads = 0;
+const timestamp = { server: true };
+const storage = {};
+type Ref = { path: string };
+
+mock.module("firebase/auth", () => ({
+  getAuth() {
+    signedInCalls++;
+    return { app: {}, currentUser: { uid } };
+  },
+}));
+mock.module("firebase/firestore", () => ({
+  getFirestore: (app: object) => ({ app }),
+  collection: (firestore: object, ...parts: string[]) => ({
+    firestore, path: parts.join("/"), parent: { path: parts.slice(0, -1).join("/") },
+  }),
+  async getDocFromServer({ path }: Ref) {
+    assert.equal(path, `users/${live.uid}/worlds/${live.worldId}`);
+    checkedWorld = savedWorld;
+    return { exists: () => savedWorld };
+  },
+  doc: (parent: Ref, id = String(++nextId).padStart(20, "X")) => ({ ...parent, id, path: parent.path + "/" + id }),
+  serverTimestamp: () => timestamp,
+  async setDoc({ path }: Ref, fields: object) {
+    assert.ok(objects.has(path), "The file must exist before its library entry");
+    if (rejectWrite) throw new Error("Rejected write");
+    records.set(path, fields);
+  },
+  async deleteDoc({ path }: Ref) {
+    assert.ok(!objects.has(path), "Delete storage first so a failure can be retried");
+    if (rejectDelete) throw new Error("Rejected deletion");
+    records.delete(path);
+  },
+  async updateDoc({ path }: Ref, fields: object) {
+    assert.deepEqual(Object.keys(fields), ["title"]);
+    records.set(path, { ...records.get(path) as object, ...fields });
+  },
+  onSnapshot({ path }: Ref, next: (value: { docs: object[] }) => void) {
+    assert.equal(path, `users/${live.uid}/worlds/${live.worldId}/media`);
+    observers++;
+    const docs = [...records].map(([key, value]) => ({
+      id: key.split("/").at(-1),
+      data: () => ({ ...value as object, createdAt: { toMillis: () => 123 } }),
+    }));
+    next({ docs: [...docs, { id: "A".repeat(20), data: () => ({ kind: "bogus" }) }] });
+    return () => { observers--; };
+  },
+}));
+mock.module("firebase/storage", () => ({
+  getStorage: () => storage,
+  connectStorageEmulator: (...args: unknown[]) => assert.deepEqual(args, [storage, "127.0.0.1", 9199]),
+  ref: (_storage: object, path: string) => ({ path }),
+  uploadBytesResumable({ path }: Ref, item: File, metadata: object) {
+    assert.ok(checkedWorld, "Check the saved campaign on the server before uploading");
+    checkedWorld = false;
+    assert.deepEqual(metadata, { contentType: "audio/wav", cacheControl: "private, no-store" });
+    assert.match(path, /^users\/synthetic-dm\/worlds\/W{20}\/media\/[a-zA-Z0-9]{20}$/);
+    // Model a cancellation that races with the last chunk reaching Storage.
+    objects.set(path, item);
+    const { promise, resolve, reject } = Promise.withResolvers<void>();
+    return Object.assign(promise, {
+      on: (_event: string, notify: (progress: object) => void) => {
+        observers++;
+        notify({ bytesTransferred: item.size / 2, totalBytes: item.size });
+        resolve();
+        return () => { observers--; };
+      },
+      cancel: () => reject(new DOMException("Cancelled", "AbortError")),
+    });
+  },
+  getBlob({ path }: Ref, maxBytes: number) {
+    downloads++;
+    const blob = objects.get(path);
+    assert.ok(blob);
+    assert.equal(maxBytes, blob.size + 1);
+    return Promise.resolve(blob.slice(0, maxBytes));
+  },
+  async deleteObject({ path }: Ref) {
+    if (!objects.delete(path)) throw Object.assign(new Error("Already removed"), { code: "storage/object-not-found" });
+  },
+}));
+
+const api = await import("../src/api/campaignMedia");
+let items: CampaignMedia[] = [];
+const stop = api.subscribeCampaignMedia(scope, next => { items = next; }, assert.fail);
+const add = (target = scope) => api.uploadCampaignMedia(target, file, new AbortController().signal, () => {});
+assert.deepEqual(items, []);
+await add();
+const first = items[0];
+assert.equal(first.title, "Bell");
+assert.equal((await api.loadCampaignMedia(scope, first)).type, file.type);
+for (const other of [{ ...scope, uid: "other" }, { ...scope, worldId: "second" }]) {
+  await assert.rejects(api.loadCampaignMedia(other, first));
+  await assert.rejects(api.renameCampaignMedia(other, first.id, "Changed"));
+}
+await assert.rejects(api.renameCampaignMedia(scope, first.id, "  "));
+await assert.rejects(api.renameCampaignMedia(scope, first.id, "A".repeat(121)));
+await api.renameCampaignMedia(scope, first.id, "  New name  ");
+assert.equal(items[0].title, "New name");
+await api.deleteCampaignMedia(scope, first.id);
+await assert.rejects(api.loadCampaignMedia(scope, first));
+assert.deepEqual(items, []);
+stop();
+assert.equal(signedInCalls, 0);
+
+await assert.rejects(add({ ...live, worldId: "legacy" }), /saved campaign/);
+await assert.rejects(add(live), /Save this campaign/);
+assert.equal(nextId, 0);
+assert.equal(objects.size, 0);
+savedWorld = true;
+const abort = new AbortController();
+await assert.rejects(api.uploadCampaignMedia(live, file, abort.signal, () => abort.abort()), { name: "AbortError" });
+assert.equal(objects.size, 0);
+rejectWrite = true;
+await assert.rejects(add(live), /Rejected write/);
+assert.equal(objects.size, 0);
+assert.equal(records.size, 0);
+rejectWrite = false;
+await add(live);
+const [path] = records.keys();
+const fields = { title: "Bell", kind: "audio", contentType: file.type, size: file.size, createdAt: timestamp };
+assert.deepEqual(records.get(path), fields);
+const media = { ...first, id: path.split("/").at(-1)! };
+const unsubscribe = api.subscribeCampaignMedia(live, next => { items = next; }, assert.fail);
+assert.deepEqual(items, [{ ...media, createdAt: 123 }], "Ignore malformed entries, retain valid metadata");
+assert.equal(downloads, 0, "Opening the library must not retrieve private files");
+unsubscribe();
+assert.equal((await api.loadCampaignMedia(live, media)).type, file.type);
+await assert.rejects(api.loadCampaignMedia(live, { ...media, id: "../invalid" }));
+uid = "another-dm";
+await assert.rejects(api.loadCampaignMedia(live, media));
+await assert.rejects(api.deleteCampaignMedia(live, media.id));
+assert.equal(downloads, 1, "Reject invalid references and wrong accounts before requesting a blob");
+uid = scope.uid;
+await api.renameCampaignMedia(live, media.id, "Reprise");
+assert.deepEqual(records.get(path), { ...fields, title: "Reprise" });
+rejectDelete = true;
+await assert.rejects(api.deleteCampaignMedia(live, media.id), /Rejected deletion/);
+assert.equal(records.size, 1);
+rejectDelete = false;
+await api.deleteCampaignMedia(live, media.id);
+assert.equal(records.size, 0);
+assert.equal(objects.size, 0);
+assert.equal(observers, 0);
+console.log("Campaign media validation, isolation, progress, rollback and deletion passed.");

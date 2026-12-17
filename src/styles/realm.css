@@ -1,0 +1,424 @@
+/* Shared materials for the game screens. Keep the paper document printable. */
+:root {
+  --bg: #080b10;
+  --bg-elev: #11161d;
+  --bg-elev-2: #1b2028;
+  --bg-elev-3: #252c36;
+  --ink: #f4ead9;
+  --ink-dim: #cfc3b1;
+  --ink-faint: #aca397;
+  --gold: #ebc686;
+  --gold-dim: #c39a63;
+  --blood: #862522;
+  --blood-deep: #4b1517;
+  --border: #c29b6036;
+  --border-strong: #dca76180;
+}
+:root {
+  --veil: color-mix(in srgb, var(--bg) 54%, transparent);
+  --veil-strong: color-mix(in srgb, var(--bg) 73%, transparent);
+  --radius: 3px;
+  --radius-sm: 2px;
+}
+.realm-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: max(14px, env(safe-area-inset-top)) 4vw 14px;
+  background: linear-gradient(var(--veil-strong), #080b10a6 48%, transparent);
+  text-shadow: 0 1px 4px #000;
+}
+.realm-header a {
+  color: var(--gold);
+  text-decoration: none;
+  font: 600 15px var(--font-display);
+  padding: 12px 0;
+  display: inline-block;
+}
+.realm-header a:hover {
+  color: var(--ink);
+}
+.realm-body {
+  width: min(1190px, 93vw);
+  margin: 0 auto;
+  padding-bottom: calc(48px + env(safe-area-inset-bottom));
+}
+.realm .page-title {
+  font-size: clamp(1.7rem, 3vw, 2.8rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.realm :is(.input, select, textarea),
+.onboarding input.input {
+  background: var(--veil);
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+}
+.realm .btn,
+.splash .btn,
+.party-board .btn {
+  border-radius: 2px;
+  min-height: 42px;
+}
+.realm .btn-primary,
+.onboarding .btn-primary,
+.realm .game-create-button {
+  background: linear-gradient(110deg, #42151ae6, #802824ed, #441315ea);
+  color: #fff1d8;
+  border: 1px solid #af8252;
+  box-shadow: inset 0 0 0 3px #190d1199;
+  font: 600 15px var(--font-display);
+}
+.realm .btn-primary:hover:not(:disabled) {
+  filter: brightness(1.24);
+}
+.realm .btn-ghost,
+.party-board .btn-ghost {
+  background: var(--veil);
+  border-color: var(--border-strong);
+}
+.realm-body :is(.codex-page, .account-panel, .game-layout, .game-page-battle, .world-library, .roster-panel),
+.party-board .card,
+.onboarding .card {
+  background: var(--veil);
+  border-block: 1px solid var(--border-strong);
+  box-shadow: 0 16px 55px #0004;
+}
+.realm-body :is(.codex-page, .account-panel, .game-layout, .game-page-battle) {
+  padding: clamp(16px, 3vw, 44px);
+}
+.realm-body .roster-panel {
+  margin-top: 8vh;
+}
+.hunter-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.hunter-choice > button:last-child {
+  background: #06080d47;
+  border: 1px solid var(--border-strong);
+  border-left: 0;
+  color: var(--gold);
+  font: 600 14px var(--font-display);
+  cursor: pointer;
+  padding-inline: 14px;
+}
+.hunter-choice > button:last-child:hover {
+  background: var(--bg-elev-3);
+}
+.hunter-choice .hunter-slot {
+  grid-template-columns: 28% minmax(0, 1fr) auto;
+  gap: 8px;
+  padding-right: 8px;
+}
+.hunter-slot > span {
+  overflow-wrap: anywhere;
+}
+.hunter-choice .hunter-slot img {
+  object-fit: cover;
+  object-position: top;
+}
+.realm-body .world-library {
+  width: min(650px, 100%);
+  margin: 5dvh 0 0 auto;
+  backdrop-filter: blur(2px);
+}
+.realm-body .game-session {
+  font-size: 1.1rem;
+  color: var(--ink);
+  padding: 14px;
+  border-left: 2px solid var(--gold-dim);
+  background: #090b1054;
+}
+.realm-body .game-session:hover {
+  background: color-mix(in srgb, var(--gold) 16%, transparent);
+}
+.realm .game-session span {
+  color: var(--ink-dim);
+  font-size: 0.85rem;
+}
+.world-library h2,
+.realm .game-session-heading h2 {
+  color: var(--gold);
+}
+.realm .game-own-hunter img,
+.party-board .card > img {
+  height: 112px;
+  width: 88px;
+  object-fit: cover;
+  object-position: top;
+  mask-image: linear-gradient(#000 70%, transparent);
+}
+.realm .game-own-hunter > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.realm .game-dialog,
+.realm .game-modal,
+body .game-dialog {
+  background: var(--veil-strong);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+}
+.realm .game-battle-mode {
+  min-height: 70dvh;
+}
+.realm .battle-header {
+  align-items: center;
+  border-bottom: 1px solid var(--gold-dim);
+}
+.realm .battle-row {
+  background: color-mix(in srgb, var(--bg-elev) 45%, transparent);
+}
+.realm .battle-row.is-current {
+  background: linear-gradient(95deg, #bd823634, transparent), var(--bg-elev);
+  border-left-color: var(--gold);
+}
+.realm .battle-row.is-current .battle-name strong {
+  color: var(--gold);
+}
+.realm .battle-damage-track {
+  border: 1px solid var(--border-strong);
+  border-radius: 1px;
+}
+.party-board {
+  background: linear-gradient(var(--veil), transparent);
+}
+.party-board .card > img {
+  float: left;
+  margin: 0 14px 12px 0;
+}
+.party-board .card {
+  display: flow-root;
+}
+.realm-body .codex-page {
+  width: min(950px, 100%);
+  margin: 2dvh auto;
+}
+.realm .codex-heading {
+  padding-block: 12px 28px;
+}
+.realm .codex-heading h1 {
+  color: var(--gold);
+}
+.realm .codex-search {
+  background: var(--veil-strong);
+  padding-inline: 12px;
+  top: env(safe-area-inset-top);
+}
+.realm .codex-collection-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 32px;
+}
+.realm .codex-collection-item {
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 16px 6px;
+}
+.realm .codex-collection-item > span::before {
+  content: "◇";
+  margin-right: 10px;
+  color: var(--gold-dim);
+}
+.realm :is(.codex-collection-item, .codex-topic > summary, .codex-source-list article):hover {
+  background: linear-gradient(90deg, #bc893222, transparent);
+}
+.realm .codex-source-list article {
+  padding-block: 20px;
+}
+.realm .codex-topic-body,
+.realm .codex-version {
+  background: var(--veil);
+  padding: clamp(10px, 2vw, 24px);
+}
+.realm .codex-table th {
+  background: var(--bg-elev-2);
+  color: var(--gold);
+}
+.realm .account-panel {
+  width: min(600px, 100%);
+  margin: 3vh auto;
+  overflow-wrap: anywhere;
+}
+.realm .account-panel .card {
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--border-strong);
+  padding: 18px 0;
+  box-shadow: none;
+}
+.realm .account-panel .page-intro {
+  color: var(--ink-dim);
+}
+body .splash {
+  background: radial-gradient(ellipse, var(--veil-strong), transparent 80%);
+}
+body .onboarding .card {
+  padding: 24px;
+}
+@media (max-width: 979px) {
+  .realm-body .roster-panel {
+    margin: calc(var(--roster-height) + 38px + min(14px, env(safe-area-inset-top))) auto 0;
+  }
+  .realm-body .world-library {
+    margin: 3vh auto 0;
+  }
+}
+@media (max-width: 720px) {
+  .realm .codex-collection-list {
+    grid-template-columns: 1fr;
+  }
+  .realm-body :is(.game-layout, .game-page-battle) {
+    padding: 12px;
+  }
+  .realm .game-own-hunter {
+    display: grid;
+    grid-template-columns: 68px minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+  }
+  .realm .game-own-hunter:not(:has(img)) { grid-template-columns: minmax(0, 1fr); }
+  .realm .game-own-hunter img {
+    width: 68px;
+    height: 90px;
+  }
+  .realm .game-own-hunter .btn {
+    grid-column: 1/-1;
+    width: 100%;
+  }
+  .hunter-slot b {
+    font-size: 17px;
+  }
+  .hunter-slot small {
+    font-size: 10px;
+  }
+  .realm .world-library article {
+    display: grid;
+    gap: 6px;
+    padding-block: 10px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 721px) {
+  .realm .codex-collection-item {
+    grid-template-columns: minmax(0, 1fr) 120px;
+  }
+  .realm .codex-collection-item small {
+    white-space: normal;
+  }
+}
+
+body .book-opening {
+  position:fixed;
+  inset:0;
+  z-index:100;
+  color:#dab77e;
+  font: 600 13px var(--font-display);
+  letter-spacing:.22em;
+  background:
+    radial-gradient(ellipse at 50% 45%,#262332e3,#06080de8 67%,#040406 95%),
+    url("/world/citadel.webp") 68% 34% / cover;
+  box-shadow:inset 0 0 0 7px #07080b,inset 0 0 0 8px #b68a4859,inset 0 0 0 11px #07080b,inset 0 0 0 12px #b68a4833;
+}
+.book-opening img {width:min(74vw,410px)}
+.book-opening span {
+  position:relative;
+  width:min(58vw,280px);
+  height:1px;
+  background:linear-gradient(90deg,transparent,#9a6e39,#ffefba,#9a6e39,transparent);
+  box-shadow:0 0 21px #db8127;
+}
+.book-opening span::after {
+  content:"";
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:9px;
+  height:9px;
+  transform:translate(-50%,-50%) rotate(45deg);
+  border:1px solid #f5d297;
+  background:#912717;
+  box-shadow:0 0 16px #e37c2f99;
+}
+@media(prefers-reduced-motion:no-preference){
+  .book-opening span {animation:kindle 1.45s ease-in-out infinite alternate}
+  @keyframes kindle {from{opacity:.35; transform:scaleX(.56)}to{opacity:1;transform:scaleX(1)}}
+}
+.realm-body :is(.codex-page,.account-panel,.game-layout,.world-library,.roster-panel,.live-hunter){
+  background:
+    linear-gradient(125deg, #07090d9e, #05070b73 65%, #080a0e91);
+  backdrop-filter: blur(2px);
+  text-shadow: 0 1px 3px #000, 0 0 9px #000b;
+  border-image:linear-gradient(90deg,#684327,#eac98c 23%,#896238 48%,#eac98c 77%,#684327) 1;
+  box-shadow:inset 0 0 0 4px #06080b61,inset 0 0 0 5px #c69e5422,0 18px 60px #0006;
+}
+.realm-body :is(.page-title,.codex-heading h1){color:#ffe8bb;text-shadow:0 2px 4px #000,0 0 25px #d38d4936}
+
+.choice-divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #f4d499;
+  font: 600 14px var(--font-display);
+  letter-spacing: .13em;
+  text-align: center;
+}
+.choice-divider::before,
+.choice-divider::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, transparent, #dbac6caa);
+}
+.choice-divider::after { transform: rotate(180deg); }
+.roster-panel .choice-divider { margin: 12px 0; }
+.realm .world-library input {
+  background: #06080c80;
+  color: var(--ink);
+}
+.realm .world-library :is(h1, p, h2) { margin: 0; }
+.realm .world-library .game-session { border: 1px solid #d3a36488; }
+.realm .world-library .game-session strong { white-space: normal; overflow-wrap: anywhere; }
+.realm .world-library .game-session:hover { border-color: var(--gold); }
+.realm .world-library .game-session span { color: #f0d6a6; }
+.realm .world-library .game-session,
+.realm .hunter-choice button { text-shadow: 0 1px 4px black; }
+.realm .world-library input::placeholder { color: #c8bda9; }
+
+.hunter-choices { display: grid; grid-template-rows: 1fr 1fr; }
+.hunter-choices button {
+  background: #06080d70;
+  color: var(--gold);
+  border: 1px solid var(--border-strong);
+  border-left: none;
+  font: 600 .85rem var(--font-display);
+  cursor: pointer;
+  padding: 4px clamp(8px, 1.5vw, 18px);
+  min-height: 40px;
+}
+.hunter-choices button + button { color: var(--ink-dim); border-top: none; }
+.hunter-choices button:hover { background: var(--bg-elev-3); }
+.title-workspace {
+  position: absolute;
+  right: 4vw;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  color: #f4d499;
+  background: #06080d9e;
+  padding: 10px 16px;
+}
+:root[data-theme="light"] .realm-body :is(.codex-page,.account-panel,.game-layout,.roster-panel,.games-menu),
+:root[data-theme="light"] .realm-body .hunter-choice :is(button,.hunter-slot) {
+  background: #fff7e7ed;
+  color: var(--ink);
+  text-shadow: none;
+}
+:root[data-theme="light"] .realm-body :is(.page-title,.codex-heading h1) {
+  color: #5f3219;
+  text-shadow: none;
+}
+:root[data-theme="light"] .realm-header { background: linear-gradient(#fff7e7f7, #fff7e7aa, transparent); text-shadow: none; }
+:root[data-theme="light"] .realm-header a { color: #5d3417; }

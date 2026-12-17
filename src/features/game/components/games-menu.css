@@ -202,11 +202,43 @@
 
 @media (max-width: 600px) {
   .games-menu-heading { align-items: flex-start; flex-direction: column; gap: 18px; border-radius: 20px; }
-  .games-menu-actions { width: 100%; }
-  .games-menu-actions > button { flex: 1; justify-content: center; }
+  .games-menu-actions { width: 100%; flex-wrap: wrap; }
+  .games-menu-actions > button { flex: 1; justify-content: center; padding-inline: 8px; gap: 4px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .game-card, .game-card-sigil { transition: none; }
   .game-card-status.is-live i { animation: none; }
+}
+
+.realm .hunter-lobby {
+  padding: clamp(14px, 2.8vw, 32px);
+  background: linear-gradient(120deg, #080b10da, #080b1075 70%, #080b10ab);
+  border-block: 1px solid var(--border-strong);
+  backdrop-filter: blur(3px);
+}
+.realm .games-menu-heading {
+  padding: 0;
+  margin-bottom: 12px;
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.realm .games-menu-heading::after { display: none; }
+.realm .games-menu :is(button, .game-card, .games-menu-empty) { border-radius: 2px; }
+.realm .games-menu .game-card { background: color-mix(in srgb, var(--bg) 75%, transparent); }
+.realm .games-menu .game-card-banner {
+  background: linear-gradient(90deg, #080b10aa, transparent), url("/world/council.webp") center 42% / cover;
+}
+.realm .games-menu .game-card-sigil { visibility: hidden; }
+.realm .games-menu .game-card-world { color: var(--gold); overflow-wrap: anywhere; }
+.campaign-search { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+.campaign-search .input { flex: 1 1 150px; min-width: 0; }
+.campaign-search a { color: var(--gold); font: 600 .92rem var(--font-display); }
+@media (min-width: 980px) {
+  .realm .hunter-lobby { display: flex; flex-direction: column; max-height: 100%; }
+  .realm .hunter-lobby .games-menu-heading { flex: none; }
+  .realm .games-menu-list { padding-right: 4px; }
+  .realm-body > .game-page { height: 100%; min-height: 0; overflow-y: auto; padding-block: 0; }
 }

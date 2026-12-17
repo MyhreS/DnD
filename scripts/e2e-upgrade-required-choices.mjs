@@ -1,51 +1,6 @@
-import { spawn, spawnSync } from "node:child_process";
-import { setTimeout as sleep } from "node:timers/promises";
-import { chromium } from "playwright";
+import { previewFixture } from "./preview-fixture.mjs";
 
-const PORT = Number(process.env.E2E_PORT ?? 5204);
-const BASE = `http://127.0.0.1:${PORT}`;
-const firebaseArgs = ["--project", "dandd-ea955", "--account", "simonmyhre1@gmail.com"];
-function runFirebase(args) {
-  return process.platform === "win32"
-    ? spawnSync("cmd.exe", ["/d", "/s", "/c", "firebase.cmd", ...args], { encoding: "utf8" })
-    : spawnSync("firebase", args, { encoding: "utf8" });
-}
-const appsResult = runFirebase(["apps:list", ...firebaseArgs, "--json"]);
-if (appsResult.status !== 0) throw new Error(`Could not read Firebase app config: ${appsResult.error ?? appsResult.stderr}`);
-const webApp = JSON.parse(appsResult.stdout).result.find((app) => app.platform === "WEB");
-if (!webApp) throw new Error("No Firebase web app found");
-const configResult = runFirebase(["apps:sdkconfig", "WEB", webApp.appId, ...firebaseArgs, "--json"]);
-if (configResult.status !== 0) throw new Error(`Could not read Firebase SDK config: ${configResult.error ?? configResult.stderr}`);
-const firebase = JSON.parse(configResult.stdout).result.sdkConfig;
-const server = spawn("bun", ["x", "vite", "--host", "127.0.0.1", "--port", String(PORT)], {
-  stdio: ["ignore", "pipe", "pipe"],
-  env: {
-    ...process.env,
-    VITE_FIREBASE_API_KEY: firebase.apiKey,
-    VITE_FIREBASE_AUTH_DOMAIN: firebase.authDomain,
-    VITE_FIREBASE_PROJECT_ID: firebase.projectId,
-    VITE_FIREBASE_STORAGE_BUCKET: firebase.storageBucket,
-    VITE_FIREBASE_MESSAGING_SENDER_ID: firebase.messagingSenderId,
-    VITE_FIREBASE_APP_ID: firebase.appId,
-    VITE_FIREBASE_MEASUREMENT_ID: firebase.measurementId,
-  },
-});
-
-async function ready() {
-  for (let attempt = 0; attempt < 80; attempt += 1) {
-    try { if ((await fetch(BASE)).ok) return; } catch { /* starting */ }
-    await sleep(250);
-  }
-  throw new Error("Vite did not start");
-}
-
-function stopServer() {
-  if (process.platform === "win32" && server.pid) {
-    spawnSync("taskkill.exe", ["/pid", String(server.pid), "/t", "/f"], { stdio: "ignore" });
-    return;
-  }
-  server.kill("SIGTERM");
-}
+const { BASE, newContext, close } = await previewFixture(5220);
 
 async function setAbilityScore(page, ability, target) {
   const score = page.getByLabel(`${ability} base score`, { exact: true });
@@ -57,8 +12,8 @@ async function setAbilityScore(page, ability, target) {
   }
 }
 
-async function completeBruteCreation(browser, viewport, suffix) {
-  const context = await browser.newContext({ viewport });
+async function completeBruteCreation(viewport, suffix) {
+  const context = await newContext({ viewport, reducedMotion: "no-preference" });
   await context.addInitScript(() => {
     localStorage.setItem("cs-theme", "dark");
   });
@@ -70,7 +25,7 @@ async function completeBruteCreation(browser, viewport, suffix) {
   });
 
   await page.goto(`${BASE}/character?preview=user.player`, { waitUntil: "domcontentloaded" });
-  await page.getByRole("heading", { name: "Hunters", exact: true }).waitFor({ timeout: 20_000 });
+  await page.getByRole("heading", { name: "Choose a hunter", exact: true }).waitFor({ timeout: 20_000 });
   await page.getByRole("button", { name: "Create hunter", exact: true }).click();
   const next = page.getByRole("button", { name: "Next", exact: true });
   await page.getByRole("heading", { name: "Create hunter", exact: true }).waitFor();
@@ -145,7 +100,12 @@ async function completeBruteCreation(browser, viewport, suffix) {
   await page.getByText("On a miss, deal damage equal to the ability modifier", { exact: false }).first().waitFor();
   await page.getByText("After a melee hit, make one extra attack", { exact: false }).first().waitFor();
   await page.getByText("On a hit, the target has Disadvantage on its next attack", { exact: false }).first().waitFor();
-  await page.getByText("DM-set", { exact: true }).first().waitFor();
+  const choices = await page.locator(".character-sheet-mastery-effect").evaluateAll(elements =>
+    elements.map(element => [element.querySelector("strong")?.textContent, element.querySelector("span")?.textContent]),
+  );
+  if (!choices.length || choices.some(([name, description]) => !name || !description || (name === "DM-set" && !description.includes("DM")))) {
+    throw new Error("A weapon has no mastery guidance.");
+  }
   if (!await next.isDisabled()) throw new Error("Weapon Mastery could be skipped with three choices missing");
   const masteryOverflow = await page.locator(".character-sheet-upgrade-step").evaluate((element) => element.scrollWidth > element.clientWidth);
   if (masteryOverflow) throw new Error(`Weapon Mastery guidance overflows the ${suffix} creation page`);
@@ -186,7 +146,7 @@ async function completeBruteCreation(browser, viewport, suffix) {
   await page.getByRole("heading", { name: "Main armor", exact: true }).waitFor();
   if (await page.locator(".character-sheet-page-layer").count() !== 2) throw new Error("The equipment picker did not layer over its parent page");
   if (await creationLayer.getAttribute("aria-hidden") !== "true") throw new Error("The covered parent page stayed active");
-  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.locator(".character-sheet-page-stack").getByRole("button", { name: "Back", exact: true }).click();
   await page.locator('[data-page-id^="equipment-picker-"]').evaluate((element) => {
     if (!element.classList.contains("is-exiting")) throw new Error("The nested page did not start moving down");
   });
@@ -217,7 +177,7 @@ async function completeBruteCreation(browser, viewport, suffix) {
   const sheet = page.getByTestId("character-sheet");
   await sheet.waitFor();
 
-  await sheet.locator(".character-sheet-identity-profile").click();
+  await sheet.getByRole("button", { name: /Hunter & build/ }).click();
   await page.getByRole("heading", { name: "Hunter & build", exact: true }).waitFor();
   if (await page.locator(".character-sheet-hunter-build-grid select").count()) throw new Error("Creation selectors remained inside the completed character sheet");
   await page.locator(".character-sheet-hunter-build-grid").getByText("Hunter Brute", { exact: true }).waitFor();
@@ -260,34 +220,34 @@ async function completeBruteCreation(browser, viewport, suffix) {
     }
   }
   await page.screenshot({ path: `screenshots/hunter-build-${suffix}.png`, fullPage: true, animations: "disabled" });
-  await page.getByRole("button", { name: "Back", exact: true }).click();
-  await sheet.getByRole("button", { name: "Abilities", exact: true }).click();
+  await page.locator(".character-sheet-page-stack").getByRole("button", { name: "Back", exact: true }).click();
+  await sheet.getByRole("button", { name: /^Abilities/ }).click();
   await page.getByRole("heading", { name: "Abilities", exact: true }).waitFor();
   if (await page.getByText("Build ability scores", { exact: true }).count()) throw new Error("The creation score builder remained inside the completed character sheet");
-  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.locator(".character-sheet-page-stack").getByRole("button", { name: "Back", exact: true }).click();
 
-  await sheet.locator(".character-sheet-vitals button").filter({ hasText: "Sanity" }).click();
-  await page.getByRole("heading", { name: "Sanity", exact: true }).waitFor();
-  await page.getByText("Tracked separately from Sanity.", { exact: true }).waitFor();
-  const madness = page.getByLabel("Madness", { exact: true });
+  await sheet.getByRole("button", { name: /Madness/ }).click();
+  await page.getByRole("heading", { name: "Madness", exact: true }).waitFor();
+  await page.getByText("Madness works like damage against your Max Sanity.", { exact: true }).waitFor();
+  const madness = page.getByRole("status", { name: "Madness", exact: true });
   const madnessBefore = Number(await madness.innerText());
   await page.getByRole("button", { name: "Increase Madness", exact: true }).click();
-  await page.getByLabel("Madness", { exact: true }).getByText(String(madnessBefore + 1), { exact: true }).waitFor();
+  await page.getByRole("status", { name: "Madness", exact: true }).getByText(String(madnessBefore + 1), { exact: true }).waitFor();
   if (await page.getByText("Review changes").count()) throw new Error("Sheet edits must save at once, without a Review changes bar");
   await page.screenshot({ path: `screenshots/sanity-independent-${suffix}.png`, fullPage: true, animations: "disabled" });
   await page.getByRole("button", { name: "Decrease Madness", exact: true }).click();
-  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.locator(".character-sheet-page-stack").getByRole("button", { name: "Back", exact: true }).click();
 
-  await sheet.getByRole("button", { name: "Resources", exact: true }).click();
+  await sheet.getByRole("button", { name: /^Resources/ }).click();
   await page.getByRole("heading", { name: "Resources", exact: true }).waitFor();
   await page.getByText("Sanity dice", { exact: true }).waitFor();
-  await page.getByText("2d6", { exact: true }).waitFor();
+  await page.locator(".character-sheet-resource").filter({ hasText: "Sanity dice" }).getByText("2d6", { exact: true }).waitFor();
   await page.screenshot({ path: `screenshots/source-sheet-values-${suffix}.png`, fullPage: true, animations: "disabled" });
-  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.locator(".character-sheet-page-stack").getByRole("button", { name: "Back", exact: true }).click();
   await page.waitForTimeout(250);
   await page.screenshot({ path: `screenshots/creation-complete-${suffix}.png`, fullPage: true });
 
-  await sheet.locator(".character-sheet-identity-progress button").filter({ hasText: "Insight" }).click();
+  await sheet.locator(".ledger-progress").click();
   await page.getByRole("heading", { name: "Insight & level", exact: true }).waitFor();
   for (let award = 0; award < 6; award += 1) {
     await page.getByRole("button", { name: "Increase Insight", exact: true }).click();
@@ -319,15 +279,15 @@ async function completeBruteCreation(browser, viewport, suffix) {
   await page.screenshot({ path: `screenshots/insight-upgrade-${suffix}.png`, fullPage: true, animations: "disabled" });
   await progressPage.locator(".character-sheet-upgrade-launch").click();
   await page.locator('.character-sheet-page-stack[data-panel="upgrade"]').waitFor();
-  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await page.locator(".character-sheet-page-stack").getByRole("button", { name: "Back", exact: true }).click();
   await progressPage.waitFor();
 
   if (errors.length) throw new Error(`Browser errors (${suffix}): ${errors.join(" | ")}`);
   await context.close();
 }
 
-async function inspectExpertiseGuidance(browser, viewport, suffix) {
-  const context = await browser.newContext({ viewport });
+async function inspectExpertiseGuidance(viewport, suffix) {
+  const context = await newContext({ viewport, reducedMotion: "no-preference" });
   await context.addInitScript(() => {
     localStorage.setItem("cs-theme", "dark");
   });
@@ -338,7 +298,7 @@ async function inspectExpertiseGuidance(browser, viewport, suffix) {
     if (message.type() === "error" && !message.text().includes("Failed to load resource")) errors.push(message.text());
   });
   await page.goto(`${BASE}/character?preview=user.player`, { waitUntil: "domcontentloaded" });
-  await page.getByRole("heading", { name: "Hunters", exact: true }).waitFor({ timeout: 20_000 });
+  await page.getByRole("heading", { name: "Choose a hunter", exact: true }).waitFor({ timeout: 20_000 });
   await page.getByRole("button", { name: "Create hunter", exact: true }).click();
   const next = page.getByRole("button", { name: "Next", exact: true });
 
@@ -381,15 +341,12 @@ async function inspectExpertiseGuidance(browser, viewport, suffix) {
   await context.close();
 }
 
-const browser = await chromium.launch({ headless: true });
 try {
-  await ready();
-  await completeBruteCreation(browser, { width: 390, height: 844 }, "mobile");
-  await completeBruteCreation(browser, { width: 1440, height: 900 }, "desktop");
-  await inspectExpertiseGuidance(browser, { width: 390, height: 844 }, "mobile");
-  await inspectExpertiseGuidance(browser, { width: 1440, height: 900 }, "desktop");
+  await completeBruteCreation({ width: 390, height: 844 }, "mobile");
+  await completeBruteCreation({ width: 1440, height: 900 }, "desktop");
+  await inspectExpertiseGuidance({ width: 390, height: 844 }, "mobile");
+  await inspectExpertiseGuidance({ width: 1440, height: 900 }, "desktop");
   console.log("Upgrade required-choice Playwright checks passed.");
 } finally {
-  await browser.close();
-  stopServer();
+  await close();
 }

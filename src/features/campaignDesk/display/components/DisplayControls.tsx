@@ -1,0 +1,107 @@
+import { useState } from "react";
+import type { DisplaySession, Presentation } from "../lib/session";
+import { Playback } from "./Playback";
+import "../display.css";
+
+const sceneNames = {
+  blank: "Blank",
+  battle: "Battle",
+  chat: "Table chat",
+  handout: "Handout",
+  image: "Image",
+  video: "Video",
+};
+
+interface ControlsProps {
+  session: DisplaySession;
+  view: Presentation;
+  hasBattle: boolean;
+  hasChat: boolean;
+  showBattle: () => void;
+  showChat: () => void;
+  showText: (text: string) => void;
+}
+
+export function DisplayControls({ session, view, hasBattle, hasChat, showBattle, showChat, showText }: ControlsProps) {
+  const { host, scene, page, pages } = view;
+  return (
+    <section className="desk-panel desk-display" aria-label="Table display">
+      <header className="desk-display-header">
+        <div>
+          <h2>Table display</h2>
+          <p>{host
+            ? "Click the TV for fullscreen. Keep the DM tab visible."
+            : "Open a separate window and move it to your TV."}</p>
+        </div>
+        <div className="desk-window-actions">
+          <button className={host ? "btn btn-ghost" : "btn btn-primary"} type="button" onClick={session.open}>
+            {host ? "Focus display" : "Open display"}
+          </button>
+          {host && <button className="btn btn-ghost" type="button" onClick={session.close}>Close display</button>}
+        </div>
+      </header>
+      <div className="desk-display-body">
+        <section className="desk-share">
+          <div className="desk-display-heading">
+            <h3>On screen</h3>
+            <span role="status">{host ? sceneNames[scene] : "Closed"}</span>
+          </div>
+          <div className="desk-share-actions">
+            <button className="btn btn-ghost" type="button" onClick={showBattle} disabled={!hasBattle}
+              title={hasBattle ? "Show the current battle" : "Start a battle first"} aria-pressed={scene === "battle"}>
+              Battle
+            </button>
+            <button className="btn btn-ghost" type="button" onClick={showChat} disabled={!hasChat}
+              title={hasChat ? "Show table chat" : "Send a table message first"} aria-pressed={scene === "chat"}>
+              Chat
+            </button>
+            <button className="btn btn-ghost" type="button" onClick={session.blackout} disabled={!host || scene === "blank"}
+              title="Clear the screen and stop video. Music and sound effects keep playing.">
+              Blank
+            </button>
+          </div>
+          <div className="desk-display-heading">
+            <h3>Handout</h3>
+            {pages > 1 && (
+              <div className="desk-page-actions">
+                <button className="game-text-button" type="button" disabled={page === 0} onClick={() => session.turn(-1)}
+                  aria-label="Previous handout page">‹</button>
+                <span aria-live="polite">{page + 1} / {pages}</span>
+                <button className="game-text-button" type="button" disabled={page >= pages - 1} onClick={() => session.turn(1)}
+                  aria-label="Next handout page">›</button>
+              </div>
+            )}
+          </div>
+          <Composer session={session} showText={showText} />
+        </section>
+        <section className="desk-mixer">
+          <div className="desk-display-heading">
+            <h3>Playback</h3>
+            <span>Choose files in Media</span>
+          </div>
+          <Playback name="Music" track={session.players.music} stop={() => session.stop("music")} />
+          <Playback name="Sound effect" track={session.players.effect} stop={() => session.stop("effect")} />
+          <Playback name="Video" track={session.players.screen} stop={session.blackout} />
+        </section>
+      </div>
+    </section>
+  );
+}
+
+function Composer({ session, showText }: Pick<ControlsProps, "session" | "showText">) {
+  const [draft, setDraft] = useState(session.getDraft);
+  return (
+    <>
+      <textarea
+        aria-label="Handout text" autoComplete="off" value={draft} placeholder="Write a message for the table…"
+        onChange={(event) => {
+          setDraft(event.currentTarget.value);
+          session.editDraft(event.currentTarget.value);
+        }}
+      />
+      <button className="btn btn-primary" type="button" disabled={!draft.trim()} onClick={() => showText(draft)}>
+        Show handout
+      </button>
+    </>
+  );
+}

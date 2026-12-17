@@ -1,55 +1,6 @@
-import { spawn, spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { setTimeout as sleep } from "node:timers/promises";
-import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+import { previewFixture } from "./preview-fixture.mjs";
 
-const PORT = 5204;
-const BASE = `http://127.0.0.1:${PORT}`;
-const FIREBASE_ACCOUNT = process.env.FIREBASE_ACCOUNT ?? "simonmyhre1@gmail.com";
-const firebaseExecutable = (() => {
-  if (process.platform !== "win32") return { command: "firebase", args: [] };
-  const located = spawnSync("where.exe", ["firebase.cmd"], { encoding: "utf8" });
-  const shim = located.stdout?.split(/\r?\n/).find(Boolean);
-  if (!shim) return { command: "firebase.cmd", args: [] };
-  const installDir = dirname(shim);
-  const runtime = join(installDir, "node.exe");
-  return {
-    command: existsSync(runtime) ? runtime : process.execPath,
-    args: [join(installDir, "node_modules", "firebase-tools", "lib", "bin", "firebase.js")],
-  };
-})();
-const runFirebase = (args) => spawnSync(firebaseExecutable.command, [...firebaseExecutable.args, ...args], { encoding: "utf8" });
-const appsResult = runFirebase(["apps:list", "--json", "--account", FIREBASE_ACCOUNT]);
-if (appsResult.status !== 0) throw new Error(`Could not read Firebase app config: ${appsResult.stderr || appsResult.error}`);
-const webApp = JSON.parse(appsResult.stdout).result.find((app) => app.platform === "WEB");
-if (!webApp) throw new Error("No Firebase web app found");
-const configResult = runFirebase(["apps:sdkconfig", "WEB", webApp.appId, "--json", "--account", FIREBASE_ACCOUNT]);
-if (configResult.status !== 0) throw new Error(`Could not read Firebase SDK config: ${configResult.stderr || configResult.error}`);
-const firebase = JSON.parse(configResult.stdout).result.sdkConfig;
-const viteCli = fileURLToPath(new URL("../node_modules/vite/bin/vite.js", import.meta.url));
-const server = spawn(process.execPath, [viteCli, "--host", "127.0.0.1", "--port", String(PORT)], {
-  stdio: ["ignore", "pipe", "pipe"],
-  env: {
-    ...process.env,
-    VITE_FIREBASE_API_KEY: firebase.apiKey,
-    VITE_FIREBASE_AUTH_DOMAIN: firebase.authDomain,
-    VITE_FIREBASE_PROJECT_ID: firebase.projectId,
-    VITE_FIREBASE_STORAGE_BUCKET: firebase.storageBucket,
-    VITE_FIREBASE_MESSAGING_SENDER_ID: firebase.messagingSenderId,
-    VITE_FIREBASE_APP_ID: firebase.appId,
-    VITE_FIREBASE_MEASUREMENT_ID: firebase.measurementId,
-  },
-});
-
-async function ready() {
-  for (let attempt = 0; attempt < 80; attempt += 1) {
-    try { if ((await fetch(BASE)).ok) return; } catch { /* Vite is starting. */ }
-    await sleep(250);
-  }
-  throw new Error("Vite did not start");
-}
+const { BASE, newContext, close } = await previewFixture(5204);
 
 async function assertNoHorizontalOverflow(page, label) {
   const report = await page.evaluate(() => ({
@@ -62,15 +13,13 @@ async function assertNoHorizontalOverflow(page, label) {
   }
 }
 
-const browser = await chromium.launch({ headless: true });
 const errors = [];
 try {
-  await ready();
-  for (const viewport of [
+    for (const viewport of [
     { name: "mobile", width: 390, height: 844 },
     { name: "desktop", width: 1440, height: 1000 },
   ]) {
-    const context = await browser.newContext({ viewport });
+    const context = await newContext({ viewport });
     await context.addInitScript(() => {
       localStorage.setItem("cs-theme", "light");
     });
@@ -85,8 +34,8 @@ try {
     });
 
     await page.goto(`${BASE}/character?preview=user.player`, { waitUntil: "domcontentloaded" });
-    await page.getByRole("heading", { name: "Hunters", exact: true }).waitFor();
-    await page.getByRole("button", { name: /Open Eileen the Crow/ }).click();
+    await page.getByRole("heading", { name: "Choose a hunter", exact: true }).waitFor();
+    await page.getByRole("button", { name: /Edit Eileen the Crow/ }).click();
     await page.getByTestId("character-sheet").waitFor();
     // Ordinary edits save at once, so only a level-up left half-way is
     // unsaved: start one, step back out of it, then try to close the sheet.
@@ -98,7 +47,7 @@ try {
       await page.locator(".character-sheet-page-stack").last().getByRole("button", { name: "Back", exact: true }).first().click();
       await page.waitForTimeout(300);
     }
-    const backToHunters = page.getByRole("button", { name: "Back to hunters", exact: true });
+    const backToHunters = page.getByRole("button", { name: "Back", exact: true });
     await backToHunters.click();
 
     const confirmation = page.getByRole("alertdialog", { name: "Discard changes?", exact: true });
@@ -121,7 +70,7 @@ try {
     await backToHunters.click();
     await page.getByRole("alertdialog", { name: "Discard changes?", exact: true })
       .getByRole("button", { name: "Discard changes", exact: true }).click();
-    await page.getByRole("heading", { name: "Hunters", exact: true }).waitFor();
+    await page.getByRole("heading", { name: "Choose a hunter", exact: true }).waitFor();
     const bodyOverflow = await page.evaluate(() => document.body.style.overflow);
     if (bodyOverflow === "hidden") {
       throw new Error(`${viewport.name} nested character confirmation left document scrolling locked`);
@@ -132,6 +81,5 @@ try {
   if (errors.length) throw new Error(`Browser errors:\n${errors.join("\n")}`);
   console.log("Custom confirmations E2E passed: no browser popup, safe focus, cancel/confirm behavior, restored document scrolling, and responsive character layout.");
 } finally {
-  await browser.close();
-  server.kill("SIGTERM");
+  await close();
 }

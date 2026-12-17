@@ -2,7 +2,6 @@ import { useState, type ReactNode } from "react";
 import { useUrlState } from "@/hooks/common/useUrlState";
 import { useAuthStore } from "@/features/auth/store/authStore";
 import { usePlayerStore } from "@/features/hunter/store/playerStore";
-import { useHunterCard } from "../hooks/useHunterCard";
 import { useEditorIntent } from "../hooks/useEditorIntent";
 import { CharacterView } from "./CharacterView";
 import { PaperSheetModal } from "./papersheet/PaperSheetModal";
@@ -26,8 +25,6 @@ export function CharacterPage() {
   // mount, so the page always lands on the list — never inside a hunter.
   // In the address (?sheet=<id>) so a reload or app update reopens it.
   const [openId, setOpenId] = useUrlState("sheet");
-
-  useHunterCard();
 
   function startNew() {
     const d = emptySheetCard({

@@ -1,0 +1,185 @@
+/** Run with bun scripts/campaign-bestiary-test.ts. All documents are synthetic. */
+import assert from "node:assert/strict";
+import { mock } from "bun:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { previewGame } from "../src/dev/preview";
+import { monsterRow, playerRow } from "../src/features/campaignDesk/battles/lib/battle";
+import { duplicateName, examples, indexEnemies, visibleStats } from "../src/features/campaignDesk/bestiary/lib/enemies";
+import { publicBattle } from "../src/features/campaignDesk/lib/publicBattle";
+import { templateStats } from "../src/features/game/lib/enemies";
+import { emptyEncounter } from "../src/features/play/lib/turnTimer";
+import type { EnemyStats, EnemyTemplate } from "../src/types";
+
+type Fields = Record<string, unknown>;
+const records = new Map<string, Fields>();
+let sequence = 0;
+let failCopy = false;
+const ref = (parent: { path: string }, ...parts: string[]) => {
+  const id = parts.at(-1) ?? `e${++sequence}`;
+  const path = [parent.path, ...(parts.length ? parts : [id])].filter(Boolean).join("/");
+  return { path, id };
+};
+type Ref = ReturnType<typeof ref>;
+
+function snapshot(col: Ref) {
+  const docs = [...records].filter(([path]) => path.slice(0, path.lastIndexOf("/")) === col.path)
+    .map(([path, data]) => ({ id: path.split("/").at(-1), data: () => structuredClone(data) }));
+  return { docs };
+}
+
+mock.module("../src/lib/firebase", () => ({ db: { path: "" } }));
+mock.module("firebase/firestore", () => ({
+  collection: ref,
+  doc: ref,
+  serverTimestamp: () => 1000 + sequence,
+  onSnapshot: (col: Ref, callback: (result: ReturnType<typeof snapshot>) => void) => {
+    callback(snapshot(col));
+    return () => {};
+  },
+  addDoc: async (col: Ref, fields: Fields) => {
+    const created = ref(col);
+    records.set(created.path, structuredClone(fields));
+    return created;
+  },
+  updateDoc: async (item: Ref, fields: Fields) => {
+    assert.ok(records.has(item.path));
+    records.set(item.path, { ...records.get(item.path), ...structuredClone(fields) });
+  },
+  writeBatch: () => {
+    const pending = new Map<string, Fields>();
+    return {
+      set: (item: Ref, fields: Fields) => pending.set(item.path, structuredClone(fields)),
+      commit: async () => {
+        if (failCopy) throw new Error("Synthetic batch failure");
+        pending.forEach((fields, path) => records.set(path, fields));
+      },
+    };
+  },
+}));
+
+const api = await import("../src/api/enemies");
+const { useEnemyLibrary } = await import("../src/features/game/hooks/useEnemyLibrary");
+
+// Mount without a browser or Firebase. Returned actions read the live store
+// even after the component has unmounted, just as when changing campaign URLs.
+function previewLibrary(uid: string | undefined, worldId?: string | null) {
+  let library!: ReturnType<typeof useEnemyLibrary>;
+  function Preview() {
+    library = useEnemyLibrary(uid, true, worldId);
+    return null;
+  }
+  renderToStaticMarkup(createElement(Preview));
+  return library;
+}
+
+function read(world?: string | null, uid = "owner") {
+  let templates: EnemyTemplate[] = [];
+  let tactics: ReadonlyMap<string, string> = new Map();
+  api.subscribeEnemyTemplates(uid, (items, privateText) => {
+    templates = items;
+    tactics = privateText;
+  }, undefined, world)();
+  return { templates, tactics };
+}
+
+const stats: EnemyStats = {
+  name: "Sól’s Watch", maxHp: null, ac: null, initiative: -9,
+  note: "Alarm bell", revealHp: true, revealStats: true,
+};
+const secret = "Underground escape route";
+const namedPreview = previewLibrary("owner", "east");
+assert.deepEqual(namedPreview.templates, [], "Named previews never seed personal enemies");
+const personalPreview = previewLibrary("owner", "legacy");
+assert.ok(personalPreview.templates.length > 0);
+assert.deepEqual(personalPreview.templates, previewLibrary("owner").templates);
+const previewEnemy = await namedPreview.create(stats, secret);
+assert.ok(previewEnemy && !("tactics" in previewEnemy));
+assert.equal(await previewLibrary("owner", "west").update(previewEnemy, stats), false);
+assert.equal(await previewLibrary("other-owner", "east").update(previewEnemy, stats), false);
+assert.equal(await previewLibrary("owner", "east").update(previewEnemy, stats), true);
+const copiedPreview = await namedPreview.copy(personalPreview.templates.slice(0, 1), personalPreview.tactics);
+assert.equal(copiedPreview?.length, 1);
+assert.notEqual(copiedPreview?.[0], personalPreview.templates[0].id);
+assert.equal(await personalPreview.copy([previewEnemy], new Map()), null);
+assert.equal(await previewLibrary(undefined, "east").create(stats), null);
+assert.equal(records.size, 0, "Preview changes stay in memory");
+
+const personal = await api.createEnemyTemplate("owner", stats, undefined, secret);
+assert.equal(records.get(`users/owner/enemies/${personal}`)?.tactics, secret);
+await api.updateEnemyTemplate("owner", personal, { archived: true }, "legacy");
+assert.deepEqual(read(), read("legacy"));
+assert.deepEqual(read(), read(null));
+assert.deepEqual(read("east").templates, [], "A new campaign starts empty");
+assert.throws(() => read("bad/world"));
+assert.throws(() => read("east", ""));
+
+const toCopy = [{ stats, tactics: secret }, { stats: { ...stats, name: "Ash Crow", maxHp: 22 } }];
+await assert.rejects(api.copyEnemyTemplates("owner", "legacy", toCopy), /saved campaign/);
+await assert.rejects(api.updateEnemyTemplate("owner", "nested/path/item", stats, "east"), /Invalid enemy/);
+assert.equal(read().templates.length, 1);
+failCopy = true;
+await assert.rejects(api.copyEnemyTemplates("owner", "east", toCopy));
+assert.equal(read("east").templates.length, 0, "A failed copy is atomic");
+failCopy = false;
+const [id, other] = await api.copyEnemyTemplates("owner", "east", toCopy);
+assert.notEqual(id, personal);
+assert.notEqual(id, other);
+const east = read("east");
+assert.deepEqual(east.templates.map((item) => item.id), [other, id]);
+assert.equal(east.templates[1].maxHp, null, "Unknown HP stays unknown");
+assert.equal(east.templates[1].archived, false);
+assert.deepEqual(templateStats(east.templates[1]), stats);
+assert.equal(JSON.stringify(east.templates).includes(secret), false, "Battle templates must not carry DM tactics");
+const monster = { ...monsterRow(templateStats(east.templates[1]), 1), id: "fighter", createdAt: 100 };
+assert.equal(monster.damageTaken, 0);
+assert.equal(monster.note, stats.note);
+assert.equal(JSON.stringify(monster).includes(secret), false);
+const publicRow = playerRow({ ...monster, ac: 15 });
+assert.equal(publicRow.ac, 15);
+assert.equal(publicRow.note, null, "Revealing AC never exposes the battle note");
+assert.equal(JSON.stringify(publicRow).includes(secret), false);
+const game = {
+  ...previewGame(),
+  combat: { ...emptyEncounter(), active: true, encounterId: 1, round: 2, turnId: monster.id },
+};
+const display = publicBattle(game, [{ ...monster, ac: 15, revealHp: false }], []);
+assert.deepEqual(display?.rows, [{
+  name: stats.name, initiative: stats.initiative, ac: 15, conditions: [],
+}], "Revealing only AC keeps both notes and the damage tally off the TV");
+const tally = publicBattle(game, [{ ...monster, ac: 15, revealStats: false, damageTaken: 12 }], []);
+assert.deepEqual(tally?.rows, [{
+  name: stats.name, initiative: stats.initiative, hp: "12 damage", conditions: [],
+}], "Revealing the tally keeps AC and both notes off the TV");
+assert.equal(east.tactics.get(id), secret);
+assert.equal(east.tactics.has(other), false);
+assert.match(visibleStats(stats), /damage tally/);
+assert.deepEqual(read("west").templates, []);
+assert.deepEqual(read("east", "other-owner").templates, []);
+const search = indexEnemies(east.templates, east.tactics);
+assert.deepEqual(search("sols escape").map((enemy) => enemy.id), [id]);
+assert.deepEqual(search("alarm crow").map((enemy) => enemy.id), [other]);
+assert.deepEqual(search("missing"), []);
+assert.deepEqual(search("  "), east.templates);
+assert.deepEqual(indexEnemies(east.templates, new Map())("escape"), [], "Cleared tactics leave the search index");
+assert.equal(duplicateName("Shade", [{ ...east.templates[0], name: "Shade (copy)" }]), "Shade (copy 2)");
+const longCopy = duplicateName("a".repeat(72) + "🌙".repeat(4), []);
+assert.ok(longCopy.length <= 80 && longCopy.endsWith(" (copy)") && longCopy.isWellFormed());
+
+const path = `users/owner/worlds/east/enemies/${id}`;
+const createdAt = records.get(path)?.createdAt;
+await api.updateEnemyTemplate("owner", id, { name: "Altered", maxHp: 43 }, "east");
+await api.updateEnemyTemplate("owner", id, { archived: true }, "east");
+assert.equal(read("east").tactics.get(id), secret, "Session edits and archiving preserve tactics");
+assert.equal(read("east").templates.find((item) => item.id === id)?.archived, true);
+assert.equal(records.get(path)?.createdAt, createdAt);
+await api.updateEnemyTemplate("owner", id, { archived: false }, "east", null);
+assert.equal(read("east").tactics.has(id), false, "An explicit clear removes tactics");
+assert.equal(read("east").templates.find((item) => item.id === id)?.note, stats.note);
+assert.equal(read().templates[0].archived, true);
+assert.deepEqual(templateStats(read().templates[0]), stats, "The original personal entry was not changed");
+for (const item of examples) {
+  assert.ok(item.name.length <= 80 && item.note.length <= 240 && item.tactics.length <= 4000);
+  assert.ok(item.maxHp > 0 && item.maxHp <= 9999 && item.ac >= 0 && item.ac <= 99);
+}
+console.log("campaign bestiary: ok");

@@ -226,6 +226,9 @@ export interface EncounterState {
   active: boolean;
   /** Increments for each battle in a session so completed encounters remain saved. */
   encounterId: number;
+  /** Increments on resume, so old turn controls cannot end a reopened battle.
+   * Legacy encounters have no revision until they are played again. */
+  revision?: number;
   round: number;
   /** The combatant whose turn it is, or null. */
   turnId: string | null;
@@ -337,6 +340,9 @@ export interface Combatant {
 
 export interface Game {
   id: string;
+  /** Optional saved campaign. Only its name and ID are shared with the session. */
+  worldId?: string | null;
+  worldName?: string | null;
   /** The campaign this game belongs to. */
   campaignId: string | null;
   /** Linked scheduled session id, or null for an ad-hoc game. */

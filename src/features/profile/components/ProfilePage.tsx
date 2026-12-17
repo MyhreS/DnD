@@ -18,7 +18,7 @@ export function ProfilePage() {
 
   const name = member ? fullName(member) : (user?.displayName ?? "Hunter");
   return (
-    <div className="reading">
+    <div className="reading account-panel">
       <p className="eyebrow">Profile</p>
       <h1 className="page-title">{name}</h1>
       <p className="page-intro">

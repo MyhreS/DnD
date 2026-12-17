@@ -1,0 +1,294 @@
+/** Run with bun scripts/session-battles-test.ts. In-memory fixtures only. */
+import assert from "node:assert/strict";
+import { mock } from "bun:test";
+import { hasSavedBattle } from "../src/features/game/lib/combatPresentation";
+import { emptyEncounter, normalizeEncounterState } from "../src/features/play/lib/turnTimer";
+import { BattleError, battleGroups, monsterRow, type BattleRequest } from "../src/features/campaignDesk/battles/lib/battle";
+import type { Combatant, EncounterState, EnemyTemplate, Game } from "../src/types";
+
+// An isolated document store exercises the real transaction callback, including
+// aborts, retried reads, orphan projections and the read-before-write rule.
+type Data = Record<string, unknown>;
+let documents = new Map<string, Data>();
+let sequence = 0;
+let transactions = 0;
+let failCommit = false;
+let retryWithNewRow = false;
+let preview = false;
+const root = { path: "" };
+const ref = (parent: { path: string }, ...parts: string[]) => {
+  const path = [parent.path, ...(parts.length ? parts : [`id-${++sequence}`])].filter(Boolean).join("/");
+  return { path, id: path.split("/").at(-1)! };
+};
+type Ref = ReturnType<typeof ref>;
+function snapshot(ref: Ref, store = documents) {
+  return { ref, id: ref.id, exists: () => store.has(ref.path), data: () => structuredClone(store.get(ref.path)) };
+}
+function list(collection: Ref) {
+  const docs = [...documents.keys()].filter(path => path.slice(0, path.lastIndexOf("/")) === collection.path)
+    .map(path => snapshot(ref(root, path)));
+  return { docs };
+}
+
+const fakeFirestore = {
+  collection: ref,
+  doc: ref,
+  serverTimestamp: () => 1800000000000 + sequence,
+  onSnapshot: (collection: Ref, cb: (data: ReturnType<typeof list>) => void) => {
+    assert(!preview, "a preview must not subscribe");
+    cb(list(collection));
+    return () => {};
+  },
+  getDocsFromServer: async (collection: Ref) => list(collection),
+  async runTransaction(_: unknown, fn: (transaction: unknown) => Promise<void>) {
+    assert(!preview, "a preview must not write");
+    transactions++;
+    const pending = structuredClone(documents);
+    let wrote = false;
+    await fn({
+      get: async (r: Ref) => {
+        assert(!wrote, "all transaction reads must precede writes");
+        return snapshot(r, pending);
+      },
+      set: (r: Ref, fields: Data) => { wrote = true; pending.set(r.path, structuredClone(fields)); },
+      update: (r: Ref, fields: Data) => {
+        wrote = true;
+        const row = pending.get(r.path)!;
+        for (const [key, value] of Object.entries(fields)) {
+          const [parent, child] = key.split(".");
+          if (child) (row[parent] as Data)[child] = value;
+          else row[key] = structuredClone(value);
+        }
+      },
+      delete: (r: Ref) => { wrote = true; pending.delete(r.path); },
+    });
+    if (failCommit) throw new Error("offline");
+    if (retryWithNewRow) {
+      retryWithNewRow = false;
+      documents.set("games/table/combatants/late", { ...monsterRow(enemy, 0), createdAt: 800 });
+      return fakeFirestore.runTransaction(_, fn);
+    }
+    documents = pending;
+  },
+};
+mock.module("firebase/firestore", () => fakeFirestore);
+mock.module("../src/lib/firebase", () => ({ db: root }));
+mock.module("../src/dev/preview", () => ({ isPreviewActive: () => preview, previewCombatants: () => [] }));
+const api = await import("../src/api/combat");
+const { useCombatStore } = await import("../src/features/play/store/combatStore");
+
+const enemy: EnemyTemplate = {
+  id: "beast", name: "Moon Beast", archived: false, ac: 14, maxHp: 30, initiative: 30,
+  note: "Secret weakness", revealHp: false, revealStats: true, createdAt: 40, updatedAt: 40,
+};
+const hound = { ...enemy, id: "hound", name: "Hound", initiative: 7, revealStats: false };
+const hunter = { characterId: "hunter", name: "Aster", dexMod: 2 };
+const guest = { ...hunter, characterId: "guest", name: "Mira" };
+const pc = (id: string) => ({ characterId: id });
+const game = () => documents.get("games/table")!;
+const combat = () => normalizeEncounterState(game().combat);
+const rows = (publicView = false) => {
+  let results: Combatant[] = [];
+  api.subscribeCombatants("table", publicView, data => { results = data; })();
+  return results;
+};
+const request = (mode: BattleRequest["mode"], enemies: EnemyTemplate[] = []): BattleRequest => ({
+  mode, enemies, encounter: combat(), combatantIds: rows().filter(row => row.encounterId === combat().encounterId).map(row => row.id), pcs: [hunter, hunter, guest],
+});
+const collections = (name: string) => list(ref(root, "games/table", name)).docs;
+const saved = (encounter: EncounterState) => ({ ...encounter, active: false });
+const privateRow = {
+  ...monsterRow({ ...enemy, enemyTemplateId: enemy.id }, 0), currentHp: 8, conditions: ["poisoned"],
+  conditionSince: { poisoned: 1 }, createdAt: 10,
+};
+documents.set("games/table", {
+  status: "active", campaignId: null, participantRoster: [pc("hunter"), pc("guest")],
+  combat: { round: 1, timerPhase: "untimed" },
+});
+documents.set("games/table/combatants/prepared", privateRow);
+documents.set("games/table/battleView/prepared", { ...privateRow });
+const first = request("start", [enemy, hound, hound, { ...enemy, id: "old", archived: true }]);
+await api.startBattle("table", first);
+assert.equal(rows().length, 4, "prepared enemies, chosen templates and Hunters enter once");
+assert.equal(rows(true).length, 4);
+assert.equal(combat().turnId, "prepared");
+assert.equal(combat().round, 1);
+assert.equal(rows()[0].currentHp, 8);
+assert.equal(collections("battles").length, 0);
+assert.equal(rows(true)[0].ac, 14);
+assert.equal(rows(true)[0].currentHp, null);
+for (const row of collections("battleView")) {
+  assert.equal(row.data()?.note, null);
+  assert(!("enemyTemplateId" in row.data()!) && !("baseStats" in row.data()!));
+}
+await assert.rejects(api.startBattle("table", first), BattleError);
+const beforeDamage = rows()[0];
+await api.patchCombatant("table", beforeDamage, { currentHp: 3, revealHp: true });
+assert.equal(rows(true)[0].currentHp, 3);
+await assert.rejects(api.patchCombatant("table", beforeDamage, { currentHp: 1 }), BattleError);
+assert.equal(rows()[0].currentHp, 3);
+await api.moveBattle("table", combat(), { ...combat(), round: 4 });
+const beforeEnd = combat();
+await api.moveBattle("table", combat(), saved(combat()));
+await assert.rejects(api.addCombatant("table", monsterRow(hound, combat().encounterId)), BattleError);
+await assert.rejects(api.patchCombatant("table", rows()[0], { currentHp: 30 }), BattleError);
+const frozen = rows();
+await api.startBattle("table", request("resume", [{ ...enemy, id: "extra" }]));
+assert.deepEqual(rows(), frozen, "resume preserves HP, conditions, initiative and every row ID");
+const resumed = combat();
+assert.deepEqual(resumed, { ...beforeEnd, revision: 2 }, "resume retains round, turn and encounter");
+await assert.rejects(api.moveBattle("table", beforeEnd, saved(beforeEnd)), BattleError,
+  "a delayed End battle must not close a later resume at the same turn");
+assert.equal(collections("battles").length, 0);
+await api.moveBattle("table", combat(), saved(combat()));
+
+documents.set("games/table/battleView/orphan", { name: "Unpaired old projection" });
+const replacement = request("new", [enemy]);
+const original = structuredClone(documents);
+await assert.rejects(api.startBattle("table", { ...replacement, pcs: [hunter] }), BattleError);
+await assert.rejects(api.startBattle("table", { ...replacement, mode: "start" }), BattleError);
+failCommit = true;
+await assert.rejects(api.startBattle("table", replacement), /offline/);
+failCommit = false;
+assert.deepEqual(documents, original, "a failed start cannot damage the previous battle");
+retryWithNewRow = true;
+await assert.rejects(api.startBattle("table", replacement), BattleError);
+assert.equal(collections("battles").length, 0, "a concurrent roster change aborts the retry");
+documents.delete("games/table/combatants/late");
+await api.startBattle("table", replacement);
+const current = rows();
+const oldIds = new Set(frozen.map(c => c.id));
+assert.equal(current.length, 3);
+assert.equal(rows(true).length, 3);
+assert.deepEqual(rows(true).map(row => row.id), current.map(row => row.id));
+assert(current.every(row => !oldIds.has(row.id) && !row.conditions.length));
+assert.equal(current.find(row => row.kind === "monster")?.currentHp, 30);
+assert.equal(combat().round, 1);
+assert.equal(combat().turnId, current.find(c => c.kind === "monster")?.id);
+assert.equal(combat().encounterId, 1);
+assert(current.every(row => row.encounterId === 1));
+assert.equal(collections("battles").length, 1);
+const archived = collections("battles")[0];
+assert.equal(archived.id, "0");
+assert.deepEqual(archived.data()?.combatants, frozen);
+assert.deepEqual(archived.data()?.combat, saved(resumed));
+assert(!JSON.stringify(collections("battleView").map(d => d.data())).includes("Secret weakness"));
+await assert.rejects(api.startBattle("table", replacement), BattleError);
+await assert.rejects(api.patchCombatant("table", frozen[0], { currentHp: 30 }), BattleError);
+await assert.rejects(api.moveBattle("table", beforeEnd, saved(beforeEnd)), BattleError);
+await assert.rejects(api.addCombatant("table", monsterRow(hound, beforeEnd.encounterId)), BattleError);
+assert.deepEqual(rows(), current, "delayed actions from the old battle are rejected");
+
+await api.moveBattle("table", combat(), saved(combat()));
+game().combat = { round: 5, turnId: null, active: false, encounterId: 1 }; // saved without a turn
+await api.startBattle("table", request("new"));
+assert.equal(rows().length, 2, "a Hunters-only battle is valid");
+api.subscribeBattleHistory("table", history => {
+  assert.equal(history.length, 2);
+  assert.equal(history[0].combat.round, 5);
+  assert.equal(history[1].combatants[0].note, enemy.note);
+}, assert.fail)();
+game().status = "ended";
+await assert.rejects(api.moveBattle("table", combat(), saved(combat())), BattleError);
+
+// Older campaign sessions used a participants subcollection and kept each
+// numbered roster next to the current one. Preserve each played roster once.
+const legacy = { ...emptyEncounter(), round: 2, turnId: "latest", encounterId: 2 };
+documents.set("games/legacy", { status: "active", campaignId: "camp", combat: legacy });
+documents.set("games/legacy/participants/player", pc("hunter"));
+const old = { ...privateRow, encounterId: undefined };
+delete old.encounterId;
+documents.set("games/legacy/combatants/first", old);
+documents.set("games/legacy/combatants/second", { ...privateRow, encounterId: 1, currentHp: -3 });
+documents.set("games/legacy/combatants/latest", {
+  ...monsterRow({ ...hound, maxHp: null }, 2), tempHp: 6, damageTaken: 15, defeated: true,
+  conditions: ["custom:Moon touched"], conditionSince: { "custom:Moon touched": 2 },
+});
+documents.set("games/legacy/combatants/unfinished", { ...privateRow, encounterId: 3 });
+documents.set("games/legacy/battleView/first", old);
+let oldRows: Combatant[] = [];
+api.subscribeCombatants("legacy", false, value => { oldRows = value; })();
+const groups = battleGroups(legacy, oldRows).sort((a, b) => a.combat.encounterId - b.combat.encounterId);
+assert.deepEqual(groups.map(g => g.combat.round), [0, 0, 2], "unknown legacy rounds stay unknown");
+assert.deepEqual(groups.map(g => g.combatants[0].id), ["first", "second", "latest"]);
+const next: BattleRequest = { mode: "new", pcs: [hunter], encounter: legacy, combatantIds: ["latest"], enemies: [hound] };
+await assert.rejects(api.startBattle("legacy", { ...next, pcs: [guest] }), BattleError);
+documents.set("games/legacy/battles/0", { existing: true });
+await assert.rejects(api.startBattle("legacy", next), BattleError);
+assert.deepEqual(documents.get("games/legacy/battles/0"), { existing: true }, "archives cannot be overwritten");
+documents.delete("games/legacy/battles/0");
+await api.startBattle("legacy", next);
+api.subscribeBattleHistory("legacy", history => {
+  assert.deepEqual(history.map(row => row.id), ["2", "1", "0"]);
+  assert.deepEqual(history[0].combatants[0], oldRows.find(row => row.id === "latest"));
+  assert.equal(history[1].combatants[0].currentHp, -3);
+}, assert.fail)();
+assert.equal(list(ref(root, "games/legacy/battleView")).docs.length, 2);
+assert.equal(list(ref(root, "games/legacy/combatants")).docs.length, 2);
+const latest = normalizeEncounterState(documents.get("games/legacy")!.combat);
+assert.equal(latest.encounterId, 4, "abandoned legacy IDs cannot capture new monsters");
+
+// Rapid taps are ordered per row. Ending combat waits for the final save.
+const state = useCombatStore.getState;
+state().sync("legacy");
+const target = state().combatants.find(row => row.kind === "monster")!;
+const taps = [29, 28, 27, 26].map(currentHp => state().patch("legacy", target.id, { currentHp }));
+assert.equal(state().combatants.find(c => c.id === target.id)?.currentHp, 26);
+const finish = state().closeSessionEncounter("legacy", latest);
+assert.deepEqual(await Promise.all([...taps, finish]), [true, true, true, true, true]);
+assert.equal(documents.get(`games/legacy/combatants/${target.id}`)!.currentHp, 26);
+const stopped = normalizeEncounterState(documents.get("games/legacy")!.combat);
+assert(!stopped.active);
+assert(!await state().patch("legacy", target.id, { currentHp: 22 }));
+assert.equal(state().combatants.find(c => c.id === target.id)?.currentHp, 26, "a failed edit rolls back");
+state().stop();
+
+// Preview uses the same planner, never the mocked database or another game's rows.
+preview = true;
+let turn = emptyEncounter();
+const events = new EventTarget();
+events.addEventListener("cs-preview-combat", event => { turn = (event as CustomEvent).detail.combat; });
+Object.defineProperty(globalThis, "window", { value: events, configurable: true });
+state().sync("preview-a");
+const sample = (mode: BattleRequest["mode"], enemies: EnemyTemplate[] = []): BattleRequest => ({
+  mode, enemies, encounter: turn, combatantIds: state().combatants.map(c => c.id), pcs: [hunter],
+});
+const localStart = sample("start", [enemy]);
+assert.deepEqual(await Promise.all([state().startSessionEncounter("preview-a", localStart),
+  state().startSessionEncounter("preview-a", localStart)]), [true, false]);
+const foe = state().combatants.find(row => row.kind === "monster")!;
+assert(await state().patch("preview-a", foe.id, { currentHp: 1 }));
+assert(await state().closeSessionEncounter("preview-a", turn));
+assert(await state().startSessionEncounter("preview-a", sample("resume", [hound])));
+assert.equal(state().combatants.find(row => row.id === foe.id)?.currentHp, 1);
+assert(await state().closeSessionEncounter("preview-a", turn));
+assert(await state().startSessionEncounter("preview-a", sample("new", [hound])));
+assert.equal(state().previewSessions["preview-a"].history[0].combatants.find(c => c.id === foe.id)?.currentHp, 1);
+assert(!state().combatants.some(row => row.id === foe.id));
+state().sync("preview-b");
+assert.deepEqual(state().combatants, []);
+assert(!await state().closeSessionEncounter("preview-a", turn));
+state().sync("preview-a", true);
+assert(state().combatants.every(c => !c.note && !c.baseStats));
+assert(!await state().closeSessionEncounter("preview-a", turn));
+state().stop();
+
+// An empty fight after the DM removes the last foe is still a saved battle.
+// A legacy lobby placeholder with no turn remains an untouched preparation.
+state().sync("preview-empty");
+turn = emptyEncounter();
+assert.equal(hasSavedBattle({ ...turn, round: 1, timerPhase: "untimed" }), false);
+assert(await state().startSessionEncounter("preview-empty", { ...sample("start", [enemy]), pcs: [] }));
+const last = state().combatants[0];
+assert(await state().remove("preview-empty", last.id, {
+  id: "preview-empty", combat: turn, status: "active",
+} as Game, state().combatants));
+assert.equal(turn.turnId, null);
+assert(await state().closeSessionEncounter("preview-empty", turn));
+assert(hasSavedBattle(normalizeEncounterState(turn)));
+assert(!await state().addMonster("preview-empty", hound, turn.encounterId));
+assert(await state().startSessionEncounter("preview-empty", sample("new", [hound])));
+assert.equal(state().previewSessions["preview-empty"].history[0].combatants.length, 0);
+assert.equal(turn.encounterId, 1);
+state().stop();
+console.log(`Session battles passed (${transactions} synthetic transaction attempts, isolated preview).`);

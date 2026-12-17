@@ -1,18 +1,16 @@
 // Personal notes save on their own as the player types: no "Review changes"
 // bar, nothing to press, and a staged edit elsewhere on the sheet can never
 // write an older copy of the notes back. Runs against the emulators.
-import { spawn } from "node:child_process";
+import { previewFixture, requireEmulators } from "./preview-fixture.mjs";
 import { setTimeout as sleep } from "node:timers/promises";
-import { initializeApp as initializeAdmin, cert } from "firebase-admin/app";
+import { initializeApp as initializeAdmin } from "firebase-admin/app";
 import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { getFirestore as getAdminFirestore } from "firebase-admin/firestore";
 import { chromium } from "playwright";
 
 const PORT = 5202;
-const BASE = `http://127.0.0.1:${PORT}`;
-const serviceAccount = process.env.AGENT_TEST_SA;
-const projectId = process.env.VITE_FIREBASE_PROJECT_ID ?? process.env.GCLOUD_PROJECT ?? "dandd-ea955";
-const admin = initializeAdmin(serviceAccount ? { credential: cert(JSON.parse(serviceAccount)), projectId } : { projectId }, "notes-e2e");
+const projectId = requireEmulators();
+const admin = initializeAdmin({ projectId }, "personal-notes-e2e");
 const auth = getAdminAuth(admin);
 const db = getAdminFirestore(admin);
 const playerUid = "notes-e2e-player";
@@ -22,8 +20,8 @@ function unsignedCustomToken(uid) {
   const now = Math.floor(Date.now() / 1000);
   const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
   return `${encode({ alg: "RS256", typ: "JWT" })}.${encode({
-    iss: "emulator-test@dandd-ea955.iam.gserviceaccount.com",
-    sub: "emulator-test@dandd-ea955.iam.gserviceaccount.com",
+    iss: "emulator-test@demo-campaign-desk.iam.gserviceaccount.com",
+    sub: "emulator-test@demo-campaign-desk.iam.gserviceaccount.com",
     aud: "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit",
     iat: now, exp: now + 3600, uid,
   })}.emulator-signature`;
@@ -41,34 +39,25 @@ await db.doc(`characters/${characterId}`).set({
   sheet: { name: "Journal Keeper", class: "Hunter Warden", level: "2", hpCur: "10", pageNotes: "Old note." }, createdAt: Date.now(), updatedAt: Date.now(),
 });
 
-const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", String(PORT)], {
-  stdio: ["ignore", "pipe", "pipe"],
-  env: {
-    ...process.env, VITE_FIREBASE_EMULATORS: "1",
-    VITE_FIREBASE_API_KEY: process.env.VITE_FIREBASE_API_KEY ?? "emulator-api-key", VITE_FIREBASE_PROJECT_ID: projectId,
-    VITE_FIREBASE_AUTH_DOMAIN: process.env.VITE_FIREBASE_AUTH_DOMAIN ?? `${projectId}.firebaseapp.com`,
-    VITE_FIREBASE_APP_ID: process.env.VITE_FIREBASE_APP_ID ?? "1:123:web:emulator",
-  },
-});
 const savedNotes = async () => (await db.doc(`characters/${characterId}`).get()).data();
 async function waitFor(check, label) {
   for (let attempt = 0; attempt < 40; attempt += 1) { if (await check()) return; await sleep(250); }
   throw new Error(label);
 }
 
-const browser = await chromium.launch({ headless: true });
+const { BASE, newContext, close } = await previewFixture(PORT, chromium, true);
 const errors = [];
 try {
-  for (let attempt = 0; attempt < 80; attempt += 1) { try { if ((await fetch(BASE)).ok) break; } catch { /* starting */ } await sleep(250); }
-  const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+  const page = await (await newContext({ viewport: { width: 1280, height: 900 } })).newPage();
   page.on("pageerror", (error) => errors.push(String(error)));
   page.on("console", (message) => { if (message.type() === "error" && !message.text().includes("Failed to load resource")) errors.push(message.text()); });
-  const token = serviceAccount ? await auth.createCustomToken(playerUid) : unsignedCustomToken(playerUid);
+  const token = unsignedCustomToken(playerUid);
   await page.goto(`${BASE}/?testToken=${encodeURIComponent(token)}`, { waitUntil: "domcontentloaded" });
-  await page.getByRole("navigation", { name: "Primary" }).waitFor();
+  // The title screen also appears before sign-in, with disabled play buttons.
+  await page.getByRole("navigation", { name: "Main menu" }).getByRole("link", { name: /as hunter/i }).waitFor();
   const openNotes = async () => {
     await page.goto(`${BASE}/character`); await page.getByText("Journal Keeper").first().waitFor();
-    await page.getByRole("button", { name: /View character|Open character/ }).first().click();
+    await page.getByRole("button", { name: /Edit Journal Keeper/ }).first().click();
     await page.getByRole("button", { name: /^Notes/i }).first().click();
     return page.getByTestId("appsheet-notes");
   };
@@ -110,7 +99,6 @@ try {
   if (errors.length) throw new Error(`Browser errors:\n${errors.join("\n")}`);
   console.log("Personal notes E2E passed: autosave while typing, no review bar, never overwritten by another sheet edit, persists.");
 } finally {
-  await browser.close();
-  server.kill("SIGTERM");
+  await close();
   await Promise.allSettled([db.doc(`characters/${characterId}`).delete(), db.recursiveDelete(db.doc(`users/${playerUid}`)), auth.deleteUser(playerUid)]);
 }

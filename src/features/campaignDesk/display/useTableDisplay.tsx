@@ -1,0 +1,52 @@
+import { createPortal } from "react-dom";
+import type { CampaignScope, PublicBattle, TableMessage } from "../types";
+import { DisplayControls } from "./components/DisplayControls";
+import { Battle, Chat, Handout } from "./components/TableViews";
+import { useDisplaySession } from "./hooks/useDisplaySession";
+
+type DisplayScope = CampaignScope & { sessionId?: string; encounterId?: number };
+
+export function useTableDisplay(scope: DisplayScope, battle: PublicBattle | null, chat: TableMessage[]) {
+  const hasBattle = !!battle?.rows.length;
+  const hasChat = chat.length > 0;
+  const battleSource = hasBattle ? JSON.stringify([scope.sessionId, scope.encounterId]) : "";
+  const chatSource = hasChat ? JSON.stringify([scope.sessionId]) : "";
+  const { session, view, stale } = useDisplaySession(scope, battleSource, chatSource);
+  const showBattle = () => hasBattle ? session.show("battle", "", battleSource) : session.missing("Start a battle to show initiative.");
+  const showChat = () => hasChat ? session.show("chat", "", chatSource) : session.missing("Send a table message first.");
+  const showText = (text: string) => session.show("handout", text);
+
+  const controls = (
+    <DisplayControls
+      key={JSON.stringify([scope.uid, scope.worldId, scope.preview])}
+      session={session} view={view} hasBattle={hasBattle} hasChat={hasChat}
+      showBattle={showBattle} showChat={showChat} showText={showText}
+    />
+  );
+
+  // A presentation is a projection of the chosen public fields only. Media
+  // elements are attached beside this portal and outlive chapter navigation.
+  const projection = view.host && !stale && createPortal(
+    <>
+      {view.scene === "battle" && battle && hasBattle && <Battle battle={battle} />}
+      {view.scene === "chat" && hasChat && <Chat messages={chat} />}
+      {view.scene === "handout" && <Handout text={view.text} page={view.page} countPages={session.countPages} />}
+    </>,
+    view.host,
+  );
+  // A direct popup inherits the DM route as its referrer. The blank frame
+  // must already exist when the click occurs to receive browser activation.
+  const output = (
+    <>
+      <iframe hidden title="Display launcher" ref={(frame) => session.launcher(frame)} referrerPolicy="no-referrer"
+        srcDoc='<meta name="referrer" content="no-referrer">' />
+      {projection}
+    </>
+  );
+
+  return {
+    open: session.open, isOpen: !!view.host, cue: session.cue,
+    showBattle, showChat, showText, blackout: session.blackout,
+    controls, output, notice: view.notice,
+  };
+}

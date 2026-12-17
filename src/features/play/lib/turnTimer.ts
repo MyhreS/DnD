@@ -32,6 +32,8 @@ export function normalizeEncounterState(value: unknown): EncounterState {
     : "idle";
   return {
     active: raw.active === true,
+    ...(typeof raw.revision === "number" && Number.isSafeInteger(raw.revision) && raw.revision > 0
+      ? { revision: raw.revision } : {}),
     encounterId: typeof raw.encounterId === "number" && Number.isInteger(raw.encounterId) && raw.encounterId >= 0
       ? raw.encounterId
       : 0,

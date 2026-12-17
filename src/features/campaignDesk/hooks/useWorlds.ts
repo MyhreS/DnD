@@ -1,0 +1,40 @@
+import { useEffect, useState } from "react";
+import { createWorld, watchWorlds, type SavedWorld } from "@/api/savedCampaigns";
+
+const sample = new Map<string, SavedWorld[]>();
+
+export function useWorlds(uid: string, preview: boolean) {
+  const [worlds, setWorlds] = useState<SavedWorld[] | null>(() => preview ? sample.get(uid) ?? [{ id: "preview-world", name: "The Ashen Marches" }] : null);
+  const [retry, setRetry] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (preview) return;
+    return watchWorlds(uid, setWorlds, () => { setWorlds(null); setFailed(true); });
+  }, [uid, preview, retry]);
+
+  async function create(name: string) {
+    if (saving || !name.trim()) return;
+    setSaving(true);
+    setError("");
+    try {
+      if (!preview) return await createWorld(uid, name);
+      const world = { id: crypto.randomUUID(), name: name.trim() };
+      const next = [world, ...(worlds ?? [])];
+      sample.set(uid, next);
+      setWorlds(next);
+      return world.id;
+    } catch {
+      setError("Couldn’t save this campaign. Check your connection and try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return {
+    worlds, failed, saving, error, create,
+    reconnect: () => { setFailed(false); setRetry((value) => value + 1); },
+  };
+}

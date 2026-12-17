@@ -1,3 +1,4 @@
+import { revealTurn } from "../lib/revealTurn";
 import type { Combatant, Game, HunterCard } from "@/types";
 import { characterVitals } from "@/features/hunter/lib/papersheet";
 import { initiativeOrder } from "@/features/play/store/combatStore";
@@ -21,22 +22,15 @@ export function CombatBoard({ game, combatants, party }: { game: Game; combatant
   const activeId = game.combat?.turnId ?? order[0]?.id ?? null;
   const round = game.combat?.round ?? 1;
   return (
-    <div style={{ marginBottom: 28 }}>
-      <p className="eyebrow" style={{ fontSize: "1.05rem", marginBottom: 12 }}>Combat · Round {round}</p>
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 360px), 1fr))",
-          gap: 12,
-          alignItems: "start",
-        }}
-      >
+    <section className="party-combat" aria-label="Combat initiative">
+      <h2 className="eyebrow">Combat · Round {round}</h2>
+      <div className="party-order desktop-list" tabIndex={0}>
         {order.map((c) => {
           const v = vitals(c, party);
           return <CombatRow key={c.id} c={c} hp={v.hp} max={v.max} ac={v.ac} active={c.id === activeId} round={round} />;
         })}
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -49,6 +43,8 @@ function CombatRow({ c, hp, max, ac, active, round }: { c: Combatant; hp: number
   return (
     <div
       className="card"
+      ref={active ? revealTurn : undefined}
+      aria-current={active ? "step" : undefined}
       style={{
         marginTop: 0,
         borderColor: active ? "var(--gold)" : undefined,
@@ -56,7 +52,7 @@ function CombatRow({ c, hp, max, ac, active, round }: { c: Combatant; hp: number
         opacity: dead ? 0.55 : 1,
       }}
     >
-      <div style={{ fontFamily: "var(--font-display)", fontSize: "1.4rem", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+      <div className="party-combatant-name">
         {active && <span className="gold">▸ </span>}
         {c.name}
         <span className="faint" style={{ fontSize: "0.8rem", marginLeft: 8 }}>
@@ -69,9 +65,6 @@ function CombatRow({ c, hp, max, ac, active, round }: { c: Combatant; hp: number
         {!monster && ac != null ? ` · AC ${ac}` : ""}
         {!monster && (hp != null || max != null) ? ` · HP ${hp ?? "?"}/${max ?? "?"}` : ""}
       </div>
-      {c.note && (
-        <div className="muted" style={{ fontSize: "0.85rem", marginTop: 4 }}>{c.note}</div>
-      )}
       {!monster && hp != null && max != null && (
         <div style={{ height: 10, borderRadius: 6, background: "var(--bg)", overflow: "hidden", marginTop: 8 }}>
           <div style={{ width: `${Math.max(0, Math.min(100, pct))}%`, height: "100%", background: "var(--blood-bright)" }} />

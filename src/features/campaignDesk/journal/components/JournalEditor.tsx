@@ -1,0 +1,175 @@
+import { useId, useRef, useState, type ClipboardEvent } from "react";
+import { kindChoices, kinds, limits, validEntry, type JournalEntry } from "../lib/entries";
+import type { Journal } from "../store/journal";
+import { Mark } from "./JournalArt";
+
+interface EditorProps {
+  entry: JournalEntry;
+  journal: Journal;
+  draft: boolean;
+  conflict: boolean;
+  preview: boolean;
+  busy: "save" | "delete" | "import" | null;
+  onRemove: () => void;
+  onPresent: (text: string) => void;
+}
+
+export function JournalEditor({
+  entry, journal, draft, conflict, preview, busy, onRemove, onPresent,
+}: EditorProps) {
+  const group = useId();
+  const [publicPage, setPublicPage] = useState(false);
+  const notes = useRef<HTMLTextAreaElement>(null);
+  const [pasteLimit, setPasteLimit] = useState<"notes" | "handout" | null>(null);
+  const [paste, setPaste] = useState<{
+    before: string; after: string; start: number; end: number; scrollTop: number;
+  }>();
+  const allowed = validEntry(entry);
+  const canSave = draft && allowed && !busy;
+  const status = busy === "save" ? "Saving…" : busy === "delete" ? "Deleting…" : busy === "import" ? "Importing…"
+    : !entry.title.trim() ? "Add a title" : !allowed ? "Check the text" : conflict ? "Original changed"
+    : draft ? "Unsaved" : preview ? "Saved in preview" : "Saved";
+
+  function jump(end: boolean) {
+    const field = notes.current;
+    if (!field) return;
+    const offset = end ? field.value.length : 0;
+    field.focus({ preventScroll: true });
+    field.setSelectionRange(offset, offset);
+    field.scrollTop = end ? field.scrollHeight : 0;
+  }
+
+  function pasteText(event: ClipboardEvent<HTMLTextAreaElement>, field: "notes" | "handout") {
+    const area = event.currentTarget;
+    if (area.readOnly) return;
+    const text = event.clipboardData.getData("text/plain").replace(/\r\n?/g, "\n");
+    const { selectionStart: start, selectionEnd: end, scrollTop, value: before } = area;
+    if (before.length + text.length - (end - start) > limits[field]) {
+      event.preventDefault(); // Never silently truncate a plan or a public handout.
+      setPasteLimit(field);
+      return;
+    }
+    setPasteLimit(null);
+    // A browser can spend seconds inserting thousands of lines one by one.
+    // Replace one range instead and keep a single undo step for this paste.
+    if (field === "notes" && text.length >= 16_000) {
+      event.preventDefault();
+      area.setRangeText(text, start, end, "end");
+      if (end === before.length) area.scrollTop = area.scrollHeight;
+      setPaste({ before, after: area.value, start, end, scrollTop });
+      journal.edit(entry, { notes: area.value });
+    }
+  }
+
+  const canUndo = paste && paste.after === entry.notes && !busy;
+  function undoPaste() {
+    if (!paste || !canUndo || !notes.current) return;
+    const area = notes.current;
+    journal.edit(entry, { notes: paste.before });
+    area.focus({ preventScroll: true });
+    area.setRangeText(paste.before, 0, area.value.length);
+    area.setSelectionRange(paste.start, paste.end);
+    area.scrollTop = paste.scrollTop;
+    setPaste(undefined);
+    setPasteLimit(null);
+  }
+
+  return (
+    <article className="cj-editor" aria-label="Journal entry" onKeyDown={event => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        if (canSave) void journal.save(entry.id);
+      }
+    }}>
+      <button type="button" className="cj-link cj-back" disabled={!!busy} onClick={() => journal.open(null)}>
+        <Mark name="back" /> All entries
+      </button>
+      <header className="cj-heading">
+        <input className="cj-title" autoComplete="off" aria-label="Entry title" placeholder="Entry title"
+          autoFocus={draft && !entry.title} maxLength={limits.title} required value={entry.title}
+          readOnly={!!busy} onChange={e => journal.edit(entry, { title: e.currentTarget.value })} />
+        <button type="button" className="cj-link cj-pin" disabled={!!busy}
+          onClick={() => journal.pin(entry)} aria-pressed={entry.pinned}>
+          <Mark name="pin" /> {entry.pinned ? "Unpin" : "Pin"}
+        </button>
+      </header>
+      <div role="radiogroup" aria-label="Entry type" className="cj-kinds">
+        {kindChoices.map(kind => (
+          <label key={kind}>
+            <input type="radio" name={group} value={kind} checked={entry.kind === kind}
+              disabled={!!busy} onChange={() => journal.edit(entry, { kind })} />
+            <Mark name={kind} /> {kinds[kind].name}
+          </label>
+        ))}
+      </div>
+      <div className="cj-sheet">
+        <div className="cj-tabs" role="group" aria-label="Entry pages">
+          <button type="button" aria-pressed={!publicPage} onClick={() => setPublicPage(false)}>
+            <Mark name="lock" /> Private notes
+          </button>
+          <button type="button" aria-pressed={publicPage} onClick={() => setPublicPage(true)}>
+            <Mark name="handout" /> Player handout
+            {entry.handout.trim() && <span className="cj-dot" aria-label="Has text" role="img" />}
+          </button>
+        </div>
+        <div className="cj-writing" hidden={publicPage}>
+          <textarea ref={notes} aria-label="Private notes" placeholder={kinds[entry.kind].prompt}
+            maxLength={limits.notes} value={entry.notes} readOnly={!!busy} autoComplete="off"
+            onPaste={e => pasteText(e, "notes")}
+            onKeyDown={e => {
+              if (canUndo && (e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z") {
+                e.preventDefault();
+                undoPaste();
+              }
+            }}
+            onChange={e => {
+              // setRangeText also sends a change event on blur, before the
+              // Undo button receives its click.
+              if (e.currentTarget.value === entry.notes) return;
+              setPaste(undefined);
+              setPasteLimit(null);
+              journal.edit(entry, { notes: e.currentTarget.value });
+            }} />
+          <div className="cj-margin">
+            {pasteLimit === "notes" ? <small role="alert">Paste too long. Split it into shorter notes.</small>
+              : canUndo ? <button className="cj-link" type="button" onClick={undoPaste}>Undo paste</button>
+              : <small>DM only · {entry.notes.length.toLocaleString()} / {limits.notes.toLocaleString()}</small>}
+            {!!entry.notes && (
+              <div>
+                <button type="button" className="cj-link" aria-label="Beginning of notes" onClick={() => jump(false)}>↑ Start</button>
+                <button type="button" className="cj-link" aria-label="End of notes" onClick={() => jump(true)}>↓ End</button>
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="cj-writing cj-handout" hidden={!publicPage}>
+          <textarea aria-label="Player handout" placeholder="Write only what the players should see."
+            maxLength={limits.handout} value={entry.handout} readOnly={!!busy} autoComplete="off"
+            onPaste={e => pasteText(e, "handout")}
+            onChange={e => {
+              setPasteLimit(null);
+              journal.edit(entry, { handout: e.currentTarget.value });
+            }} />
+          <div className="cj-margin">
+            {pasteLimit === "handout" ? <small role="alert">Paste too long. Handouts hold 2,000 characters.</small>
+              : <small>Only this text goes to the table. <span>{entry.handout.length} / {limits.handout}</span></small>}
+            <button type="button" className="cj-link" disabled={!!busy || !entry.handout.trim()}
+              onClick={() => onPresent(entry.handout)}>
+              <Mark name="screen" /> Present handout
+            </button>
+          </div>
+        </div>
+      </div>
+      <footer className="cj-editor-actions">
+        <button type="button" className="cj-link cj-remove" disabled={!!busy} onClick={onRemove}>
+          {draft ? "Discard" : "Delete"}
+        </button>
+        <span role="status">{status}</span>
+        <button type="button" className="btn btn-primary" aria-keyshortcuts="Control+S Meta+S"
+          disabled={!canSave} onClick={() => void journal.save(entry.id)}>
+          {conflict ? "Save copy" : "Save"}
+        </button>
+      </footer>
+    </article>
+  );
+}

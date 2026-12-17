@@ -73,9 +73,9 @@ export function participantInitiative(card: HunterCard | undefined): number {
   return Math.floor((card.abilities.dex - 10) / 2);
 }
 
-/** A real prior battle always advanced beyond its untouched legacy placeholder
- * or assigned a turn. Removed timer state is deliberately not evidence: older
- * lobbies can contain `untimed` without anyone having opened Battle View. */
+/** A numbered or reopened battle stays saved even if its final row is
+ * removed in round one. A legacy placeholder can have an untimed first
+ * round with no assigned turn before anyone ever opened Battle View. */
 export function hasSavedBattle(encounter: EncounterState): boolean {
-  return encounter.round > 1 || encounter.turnId !== null;
+  return Boolean(encounter.revision) || encounter.encounterId > 0 || encounter.round > 1 || encounter.turnId !== null;
 }

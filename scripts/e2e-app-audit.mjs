@@ -1,55 +1,11 @@
-import { spawn, spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
-import { dirname, join } from "node:path";
-import { setTimeout as sleep } from "node:timers/promises";
-import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+import { join } from "node:path";
+import { previewFixture } from "./preview-fixture.mjs";
 
-const PORT = 5202;
-const BASE = `http://127.0.0.1:${PORT}`;
+const { BASE, newContext, close } = await previewFixture(5202);
+
 const SCREENSHOT_DIR = process.env.E2E_SCREENSHOT_DIR;
 if (SCREENSHOT_DIR) await mkdir(SCREENSHOT_DIR, { recursive: true });
-const FIREBASE_ACCOUNT = process.env.FIREBASE_ACCOUNT ?? "simonmyhre1@gmail.com";
-const firebaseExecutable = (() => {
-  if (process.platform !== "win32") return { command: "firebase", args: [] };
-  const shim = spawnSync("where.exe", ["firebase.cmd"], { encoding: "utf8" }).stdout?.split(/\r?\n/).find(Boolean);
-  if (!shim) return { command: "firebase.cmd", args: [] };
-  const installDir = dirname(shim);
-  const runtime = join(installDir, "node.exe");
-  return { command: existsSync(runtime) ? runtime : process.execPath, args: [join(installDir, "node_modules", "firebase-tools", "lib", "bin", "firebase.js")] };
-})();
-const runFirebase = (args) => spawnSync(firebaseExecutable.command, [...firebaseExecutable.args, ...args], { encoding: "utf8" });
-const appsResult = runFirebase(["apps:list", "--json", "--account", FIREBASE_ACCOUNT]);
-if (appsResult.status !== 0) throw new Error(`Could not read Firebase app config: ${appsResult.stderr || appsResult.error}`);
-const webApp = JSON.parse(appsResult.stdout).result.find((app) => app.platform === "WEB");
-if (!webApp) throw new Error("No Firebase web app found");
-const configResult = runFirebase(["apps:sdkconfig", "WEB", webApp.appId, "--json", "--account", FIREBASE_ACCOUNT]);
-if (configResult.status !== 0) throw new Error(`Could not read Firebase SDK config: ${configResult.stderr || configResult.error}`);
-const firebase = JSON.parse(configResult.stdout).result.sdkConfig;
-const viteCli = fileURLToPath(new URL("../node_modules/vite/bin/vite.js", import.meta.url));
-const server = spawn(process.execPath, [viteCli, "--host", "127.0.0.1", "--port", String(PORT)], {
-  stdio: ["ignore", "pipe", "pipe"],
-  env: {
-    ...process.env,
-    VITE_FIREBASE_API_KEY: firebase.apiKey,
-    VITE_FIREBASE_AUTH_DOMAIN: firebase.authDomain,
-    VITE_FIREBASE_PROJECT_ID: firebase.projectId,
-    VITE_FIREBASE_STORAGE_BUCKET: firebase.storageBucket,
-    VITE_FIREBASE_MESSAGING_SENDER_ID: firebase.messagingSenderId,
-    VITE_FIREBASE_APP_ID: firebase.appId,
-    VITE_FIREBASE_MEASUREMENT_ID: firebase.measurementId,
-  },
-});
-
-async function ready() {
-  for (let attempt = 0; attempt < 80; attempt += 1) {
-    try { if ((await fetch(BASE)).ok) return; } catch { /* Vite is starting. */ }
-    await sleep(250);
-  }
-  throw new Error("Vite did not start");
-}
-
 const viewports = [
   { name: "narrow", width: 320, height: 568 },
   { name: "mobile", width: 390, height: 844 },
@@ -60,16 +16,16 @@ const viewports = [
 const privateRoutes = ["/", "/character", "/game", "/codex", "/codex/documents", "/profile", "/status"];
 const publicRoutes = ["/", "/codex", "/codex/documents"];
 const privateExpected = {
-  "/": "Welcome",
-  "/character": "Hunters",
+  "/": "as hunter",
+  "/character": "Choose a hunter",
   "/game": "The Sunless Vault",
   "/codex": "Codex",
   "/codex/documents": "Source library",
   "/profile": "Profile",
-  "/status": "Between hunts",
+  "/status": "Exploration",
 };
 const publicExpected = {
-  "/": "Continue with Google",
+  "/": "Sign in with Google to play",
   "/codex": "Codex",
   "/codex/documents": "Source library",
 };
@@ -92,9 +48,11 @@ function watch(page, label) {
 
 async function auditPage(page, label, mobile) {
   const report = await page.evaluate(({ checkMobileFonts }) => {
-    const root = document.getElementById("root");
+    // A full-screen sheet is in a portal, with the underlying route hidden.
+    const root = document.querySelector('[role="dialog"][aria-label="Character sheet"]') ?? document.getElementById("root");
     const viewportWidth = document.documentElement.clientWidth;
     const visible = (element) => {
+      if (element.closest(".hunt-world[aria-hidden=true]")) return false;
       const style = getComputedStyle(element);
       const rect = element.getBoundingClientRect();
       return style.display !== "none" && style.visibility !== "hidden" && rect.width > 0 && rect.height > 0;
@@ -148,7 +106,7 @@ async function auditPage(page, label, mobile) {
 
 async function openPreviewHunter(page) {
   await page.goto(`${BASE}/character?preview=user.player`, { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: /Open Eileen the Crow/ }).click();
+  await page.getByRole("button", { name: /Edit Eileen the Crow/ }).click();
   await page.getByTestId("app-character-sheet").waitFor();
   await page.getByTestId("character-sheet").waitFor();
 }
@@ -158,24 +116,18 @@ async function auditCharacterPanels(page, viewport) {
   await capture(page, `${viewport.name}-character-home`);
   const root = page.getByTestId("character-sheet");
   const launches = [
-    { title: "Hunter & build", button: root.locator(".character-sheet-identity-profile") },
-    { title: "Abilities", button: root.getByRole("navigation", { name: "Character sheet sections" }).getByRole("button", { name: "Abilities", exact: true }) },
-    { title: "Skills", button: root.getByRole("navigation", { name: "Character sheet sections" }).getByRole("button", { name: "Skills", exact: true }) },
-    { title: "Class abilities", button: root.getByRole("navigation", { name: "Character sheet sections" }).getByRole("button", { name: "Class abilities", exact: true }) },
-    { title: "Armor Class", button: root.getByRole("region", { name: "At a glance" }).getByRole("button", { name: /AC/ }) },
-    { title: "Speed", button: root.getByRole("region", { name: "At a glance" }).getByRole("button", { name: /Speed/ }) },
-    { title: "Passive Perception", button: root.getByRole("region", { name: "At a glance" }).getByRole("button", { name: /Passive/ }) },
-    { title: "Initiative", button: root.getByRole("region", { name: "At a glance" }).getByRole("button", { name: /Initiative/ }) },
-    { title: "Inventory", button: root.getByRole("region", { name: "Current resources" }).getByRole("button", { name: /Inventory/ }) },
-    { title: "Notes", button: root.getByRole("navigation", { name: "Character sheet sections" }).getByRole("button", { name: "Notes", exact: true }) },
-    { title: "Equipment", button: root.getByRole("button", { name: "Open equipment slots", exact: true }) },
-    { title: "Health", button: root.getByRole("region", { name: "Current resources" }).getByRole("button", { name: /Hit points/ }) },
-    { title: "Sanity", button: root.getByRole("region", { name: "Current resources" }).getByRole("button", { name: /Sanity/ }) },
-    { title: "Insight & level", button: root.locator(".character-sheet-identity-progress button").first() },
-    { title: "Resources", button: root.getByRole("navigation", { name: "Character sheet sections" }).getByRole("button", { name: "Resources", exact: true }) },
+    ["Hunter & build", /Hunter & build/], ["Abilities", /^Abilities/],
+    ["Skills", /Skill details/], ["Class abilities", /Class abilities/],
+    ["Armor Class", /Armor class/], ["Speed", /Speed/], ["Passive Perception", /Passive/],
+    ["Initiative", /Initiative/], ["Inventory", /Inventory/], ["Notes", /^Notes/],
+    ["Equipment", /Open equipment slots/], ["Health", /Hit points/], ["Madness", /Madness/],
+    ["Insight & level", /Insight & level/], ["Resources", /Resources/],
   ];
 
-  for (const launch of launches) {
+  for (const [title, name] of launches) {
+    await root.getByRole("navigation", { name: "Hunter sheet" })
+      .getByRole("button", { name: title === "Skills" ? "Skills" : "Hunter", exact: true }).click();
+    const launch = { title, button: root.getByRole("button", { name }) };
     await launch.button.click();
     const dialog = page.locator('.character-sheet-page-stack[role="dialog"]');
     await dialog.getByRole("heading", { name: launch.title, exact: true }).first().waitFor();
@@ -186,7 +138,7 @@ async function auditCharacterPanels(page, viewport) {
     await dialog.waitFor({ state: "detached" });
   }
 
-  await root.locator(".character-sheet-identity-progress button").first().click();
+  await root.locator(".ledger-progress").click();
   const progress = page.locator('.character-sheet-page-stack[data-panel="progress"]');
   const upgrade = progress.getByRole("button", { name: /Upgrade character/ });
   if (await upgrade.isEnabled()) {
@@ -199,20 +151,22 @@ async function auditCharacterPanels(page, viewport) {
   }
 }
 
-await ready();
-const browser = await chromium.launch({ headless: true });
 try {
   for (const viewport of viewports) {
-    const privateContext = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height } });
+    const privateContext = await newContext({ viewport: { width: viewport.width, height: viewport.height } });
     const privatePage = await privateContext.newPage();
     watch(privatePage, `private/${viewport.name}`);
     for (const route of privateRoutes) {
       await privatePage.goto(`${BASE}${route}?preview=user.player`, { waitUntil: "domcontentloaded" });
       await privatePage.getByText(privateExpected[route], { exact: route !== "/" }).first().waitFor();
+      if (route === "/status") {
+        await privatePage.getByRole("region", { name: "Shop" }).getByText(/The Grey Market/).waitFor();
+        await privatePage.getByRole("region", { name: "Party vitals" }).waitFor();
+      }
       if (route === "/profile") {
         await privatePage.getByText("Appearance", { exact: true }).waitFor();
         const profileCards = await privatePage.locator(".reading > .card > .eyebrow").allTextContents();
-        if (JSON.stringify(profileCards) !== JSON.stringify(["Your name", "Appearance", "App"])) {
+        if (JSON.stringify(profileCards) !== JSON.stringify(["Your name", "Appearance", "Haptics", "App"])) {
           errors.push(`${viewport.name} /profile: unexpected settings cards: ${JSON.stringify(profileCards)}`);
         }
       }
@@ -229,7 +183,7 @@ try {
     }
     await privateContext.close();
 
-    const publicContext = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height } });
+    const publicContext = await newContext({ viewport: { width: viewport.width, height: viewport.height } });
     const publicPage = await publicContext.newPage();
     watch(publicPage, `public/${viewport.name}`);
     for (const route of publicRoutes) {
@@ -244,6 +198,5 @@ try {
   if (errors.length > 0) throw new Error(`App audit found ${errors.length} issue(s):\n${[...new Set(errors)].join("\n")}`);
   console.log(`App edge audit passed: ${viewports.length} viewports, ${privateRoutes.length} authenticated routes, ${publicRoutes.length} public routes, and every Hunter panel on mobile + desktop.`);
 } finally {
-  await browser.close();
-  server.kill("SIGTERM");
+  await close();
 }

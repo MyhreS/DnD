@@ -1,0 +1,361 @@
+/* A brass binding with a garnet at the outer corners of each leaf. */
+.character-editor-modal .sheet-side {
+  --corner: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60' fill='none' stroke='%23c99a5c' stroke-width='.9'%3E%3Cpath d='M6 60V28L2 20l4-7 7-7 7-4 8 4h32M10 51V35Q10 10 35 10h16M6 27q11-13 18-9c4 2 3 7 0 7-2 0-2-3 0-3M27 6q-13 11-9 18c2 4 7 3 7 0'/%3E%3Cpath d='M0 0l13 6-7 7zM6 13l7-7 6 5-8 8z' fill='%23201813'/%3E%3Cpath d='M6 6l10 4-6 6z' fill='%23a63a2c' stroke='%23f3cf87'/%3E%3Cpath d='M6 32l2 6-2 7-2-7zM32 6l6-2 7 2-7 2zM18 18l9 7-2 2z' fill='%23f3cf87'/%3E%3C/svg%3E");
+  border-block: 1px solid;
+  border-image: linear-gradient(90deg, #b38955, #e6bf80 22%, #7d5b38 49%, #dfb977 80%, #8d663a) 1;
+}
+.character-editor-modal .sheet-side::before,
+.character-editor-modal .sheet-side::after {
+  content: "";
+  position: absolute;
+  --flourish: clamp(36px, 3.45vw, 54px);
+  inset: 0;
+  pointer-events: none;
+  background:
+    var(--corner) left top / var(--flourish) var(--flourish) no-repeat,
+    linear-gradient(#ab8150, #ad84524d 38%, #b18b5533 61%, #ac824f) calc(var(--flourish) * 0.09) center / 1px calc(100% - var(--flourish)) no-repeat,
+    linear-gradient(90deg, transparent 36px, #cc994861 20%, #dfab6263 80%, transparent) 50% calc(var(--flourish) * 0.09) / 100% 1px no-repeat;
+}
+.character-editor-modal .sheet-side::after {
+  transform: rotate(180deg);
+}
+.character-editor-modal .sheet-side:last-child::before {
+  transform: scaleX(-1);
+}
+.character-editor-modal .sheet-side:last-child::after {
+  transform: scaleY(-1);
+}
+
+/* The corner controls share the navigation's baseline without blocking it. */
+.hunter-controls {
+  position: fixed;
+  inset: env(safe-area-inset-top) 0 auto;
+  z-index: 30;
+  width: min(100%, 1900px);
+  height: var(--leaf-bar);
+  margin-inline: auto;
+  padding-inline: var(--leaf-inset);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+  color: #ffdf9e;
+}
+.hunter-controls span:not(:empty) {
+  position: absolute;
+  right: calc(var(--leaf-inset) + 58px);
+  font-size: 15px;
+  text-shadow: 0 1px 5px #000, 0 0 6px #000;
+}
+.hunter-controls button {
+  pointer-events: auto;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid #c99c61;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 75%, #442319, #17100e 65%);
+  color: inherit;
+  box-shadow: inset 0 0 0 3px #120d0b, inset 0 0 0 4px #b6894a7a, 0 3px 10px #000;
+}
+.hunter-controls button::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  transform: rotate(45deg);
+  border: 1px solid #d69e5b7d;
+}
+.hunter-controls button:is(:hover, [aria-expanded="true"], :focus-visible) {
+  color: #ffefc9;
+  background: #70251c;
+  box-shadow: 0 0 18px #ed8b3b5c, inset 0 0 0 3px #22120d;
+}
+.hunter-controls svg,
+.hunter-compass svg,
+.hunter-crest svg {
+  display: block;
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.55;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.hunter-options {
+  position: fixed;
+  inset: 0;
+  background: #05060a66;
+  z-index: 29;
+}
+.hunter-options > div {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + var(--leaf-bar));
+  right: calc(max(0px, 50% - 950px) + var(--leaf-inset));
+  background: #0a0c10f7;
+  border-block: 1px solid #bc955c;
+  box-shadow: 0 10px 32px #0009;
+}
+.hunter-options button {
+  display: block;
+  width: 100%;
+  padding: 14px 26px;
+  border: 0;
+  background: none;
+  font: 18px var(--font-body);
+  color: #ffe6af;
+  text-align: left;
+}
+.hunter-options button:last-child {
+  color: var(--app-danger);
+  border-top: 1px solid var(--app-line);
+}
+.hunter-options button:hover {
+  background: #c99c6121;
+}
+
+/* Engravings sit on a single rail. The set stone marks the open chapter. */
+.hunter-compass {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  z-index: 6;
+  position: relative;
+  background: linear-gradient(#07080bf5, #080a0fbd 65%, #07080b98);
+  border-bottom: 1px solid;
+  border-image: var(--hunter-rule) 1;
+}
+.character-editor-modal .hunter-compass {
+  margin-inline: calc(-1 * var(--leaf-inset));
+  padding: env(safe-area-inset-top) max(14%, calc(50% - 510px)) 0;
+  backdrop-filter: blur(4px);
+}
+.hunter-compass button {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: clamp(3px, 0.55dvh, 8px);
+  color: #dfcfb6;
+  text-shadow: 0 1px 5px #000;
+  font: 600 clamp(14px, 1.12vw, 19px)/1.18 var(--font-display);
+  letter-spacing: 0.045em;
+}
+.hunter-compass svg {
+  width: clamp(25px, 4.3dvh, 40px);
+  height: clamp(25px, 4.3dvh, 40px);
+  stroke-width: 1.42;
+  color: #dfb87e;
+  filter: drop-shadow(0 1px 2px #000);
+}
+.hunter-compass button:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  color: #ffe7b5;
+  background: radial-gradient(ellipse 70% 95% at 50% 100%, #d8984633, transparent);
+}
+.hunter-compass button:is(:hover, :focus-visible, [aria-pressed="true"]) svg {
+  color: #ffde96;
+  filter: drop-shadow(0 0 6px #e79a45bf);
+}
+.hunter-compass button[aria-pressed="true"]::before,
+.hunter-compass button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  height: 2px;
+  width: 100%;
+  background: var(--hunter-rule);
+}
+.hunter-compass button[aria-pressed="true"]::after {
+  width: 9px;
+  height: 9px;
+  bottom: -6px;
+  transform: rotate(45deg);
+  border: 1px solid #ffe2a6;
+  background: linear-gradient(135deg, #ffb066, #b32a1f 46%, #64110d 53%, #db5334);
+  box-shadow: 0 0 0 2px #2f130c, 0 0 12px #f6802c;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hunter-controls button::before,
+  .hunter-compass svg {
+    transition: transform 300ms ease-out, filter 260ms;
+  }
+  .hunter-controls button:hover::before {
+    transform: rotate(135deg);
+  }
+  .hunter-compass button:hover svg {
+    transform: translateY(-2px);
+  }
+}
+
+/* The hit target follows the full figure, clear of the editable name. */
+.hunter-stage {
+  grid-area: 2 / 2;
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  min-width: 0;
+  background: linear-gradient(0deg, #04060bfa, #05070b8f 14%, transparent 26%);
+}
+body:has(#root .artwork-panel[data-active] .hunter-render[data-painted]) .hunter-stage > .turn-hunter {
+  inset: 0 0 17dvh;
+}
+.hunter-stage .turn-hunter span {
+  padding: 2px 16px;
+  background: linear-gradient(90deg, transparent, #09090dc9 24%, #09090dc9 76%, transparent);
+  font-size: clamp(13px, 1.6dvh, 17px);
+  letter-spacing: 0.075em;
+}
+.hunter-stage .turn-hunter:focus-visible {
+  outline-offset: -4px;
+}
+.appsheet-character-profile {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  text-align: center;
+  padding: 0 3%;
+  margin-bottom: max(3.2dvh, env(safe-area-inset-bottom));
+  text-shadow: 0 2px 6px #000;
+}
+.hunter-crest {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: auto;
+  color: #f5cc87;
+  width: 94%;
+}
+.hunter-crest::before, .hunter-crest::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, transparent, currentColor);
+}
+.hunter-crest::after {
+  transform: scaleX(-1);
+}
+.hunter-crest svg {
+  width: 74px;
+  height: clamp(15px, 2dvh, 20px);
+  stroke-width: 1;
+  overflow: visible;
+}
+.appsheet-character-name {
+  display: block;
+  width: 100%;
+  margin: 2px 0 3px;
+  padding: 1px 0;
+  font: 600 clamp(21px, min(2.3vw, 4.2dvh), 45px)/1.24 var(--font-display);
+  color: #fff1d3;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  text-align: center;
+  text-overflow: ellipsis;
+  text-shadow: inherit;
+}
+.appsheet-character-name:disabled {
+  -webkit-text-fill-color: currentColor;
+  opacity: 1;
+}
+.appsheet-character-name:enabled:is(:hover, :focus) {
+  border-color: #e3b96bba;
+  background-color: #090b107d;
+}
+.appsheet-character-name:focus {
+  text-overflow: clip;
+}
+.appsheet-character-name::placeholder {
+  color: #ffdea5;
+}
+.appsheet-character-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  color: #f5d093;
+  font: 500 clamp(15px, 1.32vw, 21px)/1.15 var(--font-body);
+}
+.appsheet-character-meta span + span::before {
+  content: "·";
+  margin: 0 7px;
+  color: #deac68;
+}
+@media (max-width: 979px) {
+  .character-editor-modal.view-app {
+    --leaf-bar: 56px;
+    --leaf-inset: max(12px, env(safe-area-inset-right));
+  }
+  .hunter-controls {
+    padding-left: max(12px, env(safe-area-inset-left));
+    background: linear-gradient(#0304087d, transparent);
+  }
+  .hunter-controls span:not(:empty) {
+    background: #0a0c10bd;
+    padding: 2px 5px;
+  }
+  .hunter-stage {
+    height: var(--sheet-stage-height);
+    background: linear-gradient(0deg, #06080ef7, #080a0eb3 15%, transparent 34%);
+  }
+  body:has(#root .artwork-panel[data-active] .hunter-render[data-painted]) .hunter-stage > .turn-hunter {
+    inset: env(safe-area-inset-top) 0 77px;
+    justify-content: flex-end;
+    padding-right: 2vw;
+  }
+  .hunter-stage .turn-hunter span {
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    padding: 4px 10px;
+  }
+  .hunter-stage .appsheet-character-profile {
+    margin-bottom: 8px;
+  }
+  .appsheet-character-name {
+    font-size: clamp(20px, 5.6vw, 24px);
+    margin: 0;
+  }
+  .character-editor-modal .hunter-compass {
+    position: fixed;
+    inset: auto 0 0;
+    height: var(--sheet-nav-height);
+    margin: 0;
+    z-index: 12;
+    background: linear-gradient(#11131aec, #06080c);
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    border-width: 1px 0 0;
+    border-top-style: solid;
+  }
+  .character-editor-modal .hunter-compass button {
+    font: 600 clamp(12px, 3.48vw, 16px)/1 var(--font-body);
+    letter-spacing: 0;
+    gap: 5px;
+  }
+  .character-editor-modal .hunter-compass button[aria-pressed="true"]::before {
+    top: -1px;
+  }
+  .character-editor-modal .hunter-compass button[aria-pressed="true"]::after {
+    top: -4px;
+    width: 6px;
+    height: 6px;
+  }
+  .character-editor-modal .hunter-compass svg {
+    width: 24px;
+    height: 24px;
+  }
+}
+@media (min-width: 540px) and (max-width: 979px) and (max-height: 540px) {
+  .hunter-stage .appsheet-character-name {
+    font-size: clamp(16px, 2.5vw, 22px);
+  }
+  .hunter-stage .appsheet-character-meta {
+    font-size: 14px;
+  }
+  .hunter-stage .turn-hunter span {
+    padding-inline: 4px;
+  }
+}

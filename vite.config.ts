@@ -67,7 +67,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,svg,woff2}", "pwa-*.png", "apple-touch-icon.png", "favicon.svg"],
+        globPatterns: ["**/*.{js,css,html,svg,woff2}", "world/**/*.webp", "pwa-*.png", "apple-touch-icon.png", "favicon.svg"],
         // Don't precache the large handbook PDF or the iOS splash images.
         globIgnores: ["**/splash/**", "**/handbook/**"],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
