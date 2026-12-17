@@ -1,4 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
+import type { SavedWorld } from "@/api/savedCampaigns";
+import { CampaignDesk } from "@/features/campaignDesk/CampaignDesk";
+import { TableChat } from "@/features/campaignDesk/chat/TableChat";
+import { useTableChat } from "@/features/campaignDesk/chat/useTableChat";
+import { publicBattle } from "@/features/campaignDesk/lib/publicBattle";
+import { hasSavedBattle } from "@/features/game/lib/combatPresentation";
 import { useUrlState } from "@/hooks/common/useUrlState";
 import {
   addGameParticipant,
@@ -13,6 +20,7 @@ import {
   subscribeUserGames,
   type ActiveGameSeat,
 } from "@/api/games";
+import { hunterArt } from "@/world/hunterArt";
 import { getClass } from "@/data/classes";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { isPreviewActive, previewGame, previewParticipants } from "@/dev/preview";
@@ -24,7 +32,7 @@ import { PaperSheetModal } from "@/features/hunter/components/papersheet/PaperSh
 import { cardClassName } from "@/features/hunter/lib/papersheet";
 import { useCombatSync } from "@/features/play/hooks/useCombatSync";
 import { emptyEncounter } from "@/features/play/lib/turnTimer";
-import { useCombatStore } from "@/features/play/store/combatStore";
+import { useCombatStore, useSessionCombatants } from "@/features/play/store/combatStore";
 import type { EnemyStats, EnemyTemplate, Game, GameParticipant, HunterCard } from "@/types";
 import { EnemyEditorDialog } from "./EnemyEditorDialog";
 import { EnemyLibraryDialog } from "./EnemyLibraryDialog";
@@ -56,7 +64,8 @@ function historyDate(game: Game): string {
   return value ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(value)) : "Saved session";
 }
 
-export function GamePage() {
+export function GamePage({ world }: { world?: SavedWorld }) {
+  const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
   const member = useAuthStore((state) => state.member);
   const preview = isPreviewActive();
@@ -65,7 +74,7 @@ export function GamePage() {
   const switchInvitePreview = previewGameMode === "invite";
   const historyPreview = previewGameMode === "history";
   const { characters, error: charactersError } = useAllCharacters();
-  const enemyLibrary = useEnemyLibrary(user?.uid, preview);
+  const enemyLibrary = useEnemyLibrary(user?.uid, preview, world?.id);
   const otherCharacters = useMemo(
     () => (characters ?? []).filter((card) => card.ownerUid !== user?.uid),
     [characters, user?.uid],
@@ -103,7 +112,9 @@ export function GamePage() {
     if (!user) return;
     if (preview) {
       const timer = window.setTimeout(() => {
-        const game = emptyGamePreview ? null : previewGame();
+        const game = emptyGamePreview || (world && world.id !== "preview-world") ? null
+          : world ? { ...previewGame(), campaignId: null, worldId: world.id, worldName: world.name, dmUid: user.uid }
+          : previewGame();
         const request = game && switchInvitePreview ? {
           ...previewGame(),
           id: "preview-switch-request",
@@ -157,7 +168,7 @@ export function GamePage() {
       window.clearTimeout(retryTimer);
       unsubscribe();
     };
-  }, [emptyGamePreview, historyPreview, preview, switchInvitePreview, user, gamesRetry, setSelectedId]);
+  }, [emptyGamePreview, historyPreview, preview, switchInvitePreview, user, gamesRetry, setSelectedId, world]);
 
   useEffect(() => {
     if (preview) return;
@@ -167,9 +178,12 @@ export function GamePage() {
     );
   }, [preview]);
 
-  const selected = games.find((game) => game.id === selectedId) ?? null;
   const pendingInvitations = games.filter((game) => Boolean(user && game.invitedUids.includes(user.uid)));
   const joinedGames = games.filter((game) => Boolean(user && (game.dmUid === user.uid || game.participantUids.includes(user.uid))));
+  const sessions = world ? joinedGames.filter((game) => game.dmUid === user?.uid && game.worldId === world.id) : joinedGames;
+  const selected = sessions.find((game) => game.id === selectedId) ?? null;
+  const chat = useTableChat(selected, user?.uid ?? "", preview);
+  const canAdd = selected?.status === "active" && (selected.combat?.active || !hasSavedBattle(selected.combat ?? emptyEncounter()));
   const currentGames = joinedGames.filter((game) => game.status !== "ended");
   const activeGame = currentGames[0] ?? null;
   const history = joinedGames.filter((game) => game.status === "ended");
@@ -236,10 +250,10 @@ export function GamePage() {
     if (!combatActive) setDismissedBattleKey(null);
   }
 
-  useCombatSync(selectedId, !isSessionDm);
+  useCombatSync(selected?.id ?? null, !isSessionDm);
   const combatBusy = useCombatStore((state) => state.busy);
   const combatError = useCombatStore((state) => state.error);
-  const combatants = useCombatStore((state) => state.combatants);
+  const combatants = useSessionCombatants(selected?.id ?? null, !isSessionDm) ?? [];
   const addMonster = useCombatStore((state) => state.addMonster);
 
   async function perform(work: () => Promise<void>, message: string): Promise<boolean> {
@@ -250,7 +264,6 @@ export function GamePage() {
       await work();
       return true;
     } catch (reason) {
-      console.error(message, reason);
       setError(reason instanceof Error && reason.message ? reason.message : message);
       return false;
     } finally {
@@ -288,6 +301,7 @@ export function GamePage() {
     }
     const input = {
       campaignId: null,
+      worldId: world?.id ?? null,
       sessionId: null,
       title,
       dmUid: user.uid,
@@ -312,6 +326,9 @@ export function GamePage() {
         ...previewGame(),
         id,
         campaignId: null,
+        worldId: world?.id ?? null,
+        worldName: world?.name ?? null,
+        shop: undefined,
         title,
         dmUid: user.uid,
         dmName: input.dmName,
@@ -535,7 +552,7 @@ export function GamePage() {
         <EnemyLibraryDialog
           templates={enemyLibrary.templates}
           busy={enemyLibrary.busy || combatBusy || busy}
-          canAddToBattle={selected.status === "active"}
+          canAddToBattle={canAdd}
           onAdd={async (template) => { await addEnemyToBattle(template); }}
           onEdit={openEnemyEditor}
           onArchive={async (template, archived) => { await enemyLibrary.update(template, { archived }); }}
@@ -547,7 +564,7 @@ export function GamePage() {
         <EnemyEditorDialog
           template={editingEnemy === "new" ? null : editingEnemy}
           busy={enemyLibrary.busy || combatBusy || busy}
-          canAddToBattle={selected.status === "active"}
+          canAddToBattle={canAdd}
           onSave={saveEnemy}
           onClose={closeEnemyEditor}
         />
@@ -578,8 +595,7 @@ export function GamePage() {
     />
   ) : null;
 
-  if (!creating && selected && battleMode) {
-    return (
+  const page = !creating && selected && battleMode ? (
       <div className="game-page game-page-battle">
         {(error || charactersError || combatError || enemyLibrary.error) && <div className="banner-error" role="alert">{error || charactersError || combatError || enemyLibrary.error}</div>}
         {notice && <div className="game-notice" role="status">{notice}</div>}
@@ -610,10 +626,7 @@ export function GamePage() {
         {creatingItem && <CreateItemDialog gameId={selected.id} onClose={() => setCreatingItem(false)} />}
         {confirmationDialog}
       </div>
-    );
-  }
-
-  return (
+  ) : (
     <div className="game-page">
       {(error || charactersError || combatError || enemyLibrary.error) && <div className="banner-error" role="alert">{error || charactersError || combatError || enemyLibrary.error}</div>}
       {notice && <div className="game-notice" role="status">{notice}</div>}
@@ -636,7 +649,7 @@ export function GamePage() {
         />
       )}
 
-      {!creating && !selected && (
+      {!world && !creating && !selected && (
         <GamesMenu
           currentGames={currentGames}
           previousGames={history}
@@ -648,11 +661,14 @@ export function GamePage() {
           }}
           onOpen={(id) => {
             setError(null);
-            setSelectedId(id);
+            const session = sessions.find((item) => item.id === id);
+            if (session?.worldId && session.dmUid === user?.uid) {
+              navigate("/play/dm?" + new URLSearchParams({ world: session.worldId, session: id }));
+            } else setSelectedId(id);
           }}
           onCreate={() => {
             if (activeGame) {
-              setError("End your current game before creating another one.");
+              setError("End your current session before creating another one.");
               return;
             }
             setError(null);
@@ -663,8 +679,8 @@ export function GamePage() {
 
       {!creating && selected && (
         <div className={isSessionDm && selected.status === "lobby" ? "game-layout is-dm-waiting" : focusedPlayerSession ? "game-layout is-player-focus" : "game-layout"}>
-          <main className="game-table" aria-label={`${selected.title} session`}>
-              <button className="game-back-button" type="button" onClick={() => setSelectedId(null)}>← Games</button>
+          <section className="game-table" aria-label={`${selected.title} session`}>
+              <button className="game-back-button" type="button" onClick={() => setSelectedId(null)}>‹ {world ? "Sessions" : "Campaigns"}</button>
               {isSessionDm && selected.status === "lobby" ? (
                 <GameWaitingRoom
                   game={selected}
@@ -698,7 +714,20 @@ export function GamePage() {
                 </>
               ) : (
                 <>
-                  {ownCard && <section className="game-focus-panel game-own-hunter"><div><p className="eyebrow">Your Hunter</p><h3>{ownCard.name}</h3><span>{displayClass(ownParticipant!)} · Level {ownCard.level}</span></div><button className="btn btn-ghost" type="button" onClick={() => setOpenSheet(ownCard)}>Open sheet</button></section>}
+                  {selected.status === "active" && selected.combat?.active && (
+                    <button type="button" className="btn btn-primary" onClick={() => setDismissedBattleKey(null)}>
+                      Return to battle
+                    </button>
+                  )}
+                  {ownCard && <section className="game-focus-panel game-own-hunter">
+                    {hunterArt(ownCard.classId) && <img src={hunterArt(ownCard.classId)} alt="" />}
+                    <div>
+                      <p className="eyebrow">Your Hunter</p>
+                      <h3>{ownCard.name}</h3>
+                      <span>{displayClass(ownParticipant!)} · Level {ownCard.level}</span>
+                    </div>
+                    <button className="btn btn-ghost" type="button" onClick={() => setOpenSheet(ownCard)}>Open sheet</button>
+                  </section>}
                   {selected.status === "active" && <PlayerShopPanel game={selected} characterId={ownParticipant?.characterId} coins={ownCard?.coins ?? 0} live={!preview} />}
                   {selected.campaignId === null && selected.status === "active" && !preview && <SessionLootFeed game={selected} characterId={ownParticipant?.characterId} isDm={false} threats={combatants} />}
                   {selected.status === "lobby" && <section className="game-focus-panel"><p className="eyebrow">Waiting</p><h3>{selected.dmName} is preparing the session</h3></section>}
@@ -713,7 +742,6 @@ export function GamePage() {
                   isDm
                   disabled={combatBusy || busy}
                   enemyTemplates={enemyLibrary.templates}
-                  onAddEnemy={addEnemyToBattle}
                   onReturnToBattle={() => setDismissedBattleKey(null)}
                 />
               )}
@@ -722,7 +750,8 @@ export function GamePage() {
                 <SessionShopSection game={selected} disabled={busy} live={!preview} />
               )}
               </>}
-          </main>
+              {!world && <TableChat key={selected.id} game={selected} feed={chat} />}
+          </section>
         </div>
       )}
       {selected && managingPlayers && <ManagePlayersDialog game={selected} characters={otherCharacters.concat((characters ?? []).filter((card) => displayedParticipants.some((participant) => participant.characterId === card.id)))} participants={displayedParticipants} invitations={selected.inviteRoster} unavailableOwnerUids={unavailableForSelected} switchableOwnerUids={switchableForSelected} busy={busy} onAdd={addHunter} onRemove={removeHunter} onClose={() => setManagingPlayers(false)} />}
@@ -731,6 +760,21 @@ export function GamePage() {
       {openSheet && <PaperSheetModal card={openSheet} readOnly={openSheet.ownerUid !== user?.uid} onClose={() => setOpenSheet(null)} />}
       {confirmationDialog}
     </div>
+  );
+
+  if (!world || !user) return page;
+  return (
+    <CampaignDesk
+      scope={{ uid: user.uid, worldId: world.id, preview }} world={world}
+      selected={selected} sessions={sessions} occupied={!!activeGame} creating={creating}
+      error={error} loading={loading} library={enemyLibrary}
+      onAdd={canAdd ? addEnemyToBattle : undefined}
+      onOpen={(id) => { setError(null); setSelectedId(id); }}
+      onCreate={() => { setError(null); setCreating(true); }}
+      chat={chat} battle={publicBattle(selected, combatants, characters ?? [])}
+    >
+      {page}
+    </CampaignDesk>
   );
 }
 
@@ -773,8 +817,8 @@ function CreateSession({
     <form className="game-creator" onSubmit={submit}>
       <div className="game-creator-heading">
         <div>
-          <p className="eyebrow">New game</p>
-          <h2>Create game</h2>
+          <p className="eyebrow">Campaign</p>
+          <h2>Create session</h2>
         </div>
         <button className="game-text-button" type="button" onClick={onCancel}>Cancel</button>
       </div>
@@ -810,7 +854,7 @@ function CreateSession({
           ))}
         </div>
       )}
-      <button className="btn btn-primary" type="submit" disabled={busy || !title.trim()}>{busy ? "Creating…" : "Create game"}</button>
+      <button className="btn btn-primary" type="submit" disabled={busy || !title.trim()}>{busy ? "Creating…" : "Create session"}</button>
     </form>
   );
 }

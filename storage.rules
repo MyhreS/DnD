@@ -20,6 +20,30 @@ service firebase.storage {
       allow update, delete: if false;
     }
 
+    // Files are addressed by their Firestore document IDs, never their names.
+    match /users/{uid}/worlds/{worldId}/media/{mediaId} {
+      function ownsCampaignMedia() {
+        return isVerified() && request.auth.uid == uid
+          && worldId.matches('^[A-Za-z0-9]{20}$')
+          && mediaId.matches('^[A-Za-z0-9]{20}$');
+      }
+
+      // The object is created before the library entry. A failed metadata
+      // write must still allow the owner to remove the uploaded object.
+      allow get, delete: if ownsCampaignMedia();
+      allow create: if ownsCampaignMedia()
+        && resource == null
+        && request.resource.size > 0 && request.resource.size <= 250 * 1024 * 1024
+        && request.resource.metadata.keys().hasOnly([])
+        && request.resource.contentType in [
+          'image/jpeg', 'image/png', 'image/webp', 'image/gif',
+          'audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/x-wav',
+          'audio/mp4', 'audio/x-m4a', 'audio/ogg', 'audio/webm',
+          'video/mp4', 'video/webm', 'video/quicktime'
+        ];
+      allow list, update: if false;
+    }
+
     match /{allPaths=**} {
       allow read, write: if false;
     }

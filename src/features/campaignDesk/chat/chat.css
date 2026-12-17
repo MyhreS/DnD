@@ -1,0 +1,22 @@
+.table-chat {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow-wrap: anywhere;
+}
+.table-chat.desk-panel { width: min(100%, 840px); margin-inline: auto; }
+.table-chat :is(header, form) { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; }
+.table-chat :is(p, h2, ol) { margin: 0; }
+.table-chat header div, .table-chat form input { flex: 1 1 130px; min-width: 0; }
+.table-chat .btn { width: auto; }
+.table-chat form p { flex: 1 0 100%; }
+.table-chat ol { list-style: none; padding: 0 10px 0 0; overflow-y: auto; min-height: 70px; overscroll-behavior: contain; }
+.table-chat.game-focus-panel ol { max-height: min(42dvh, 340px); }
+.table-chat li { border-bottom: 1px solid var(--border); padding: 9px 0; }
+.table-chat li strong { color: var(--gold); }
+.table-chat li p { white-space: pre-wrap; }
+.table-chat time { color: var(--ink-faint); font-size: .86rem; margin-left: 12px; }
+@media (width < 980px) {
+  .table-chat ol { height: min(42dvh, 380px); }
+}

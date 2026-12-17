@@ -10,6 +10,9 @@ import { useAppEditStage } from "./appEditStageContext";
 import "./appsheet.css";
 import "./appsheet-details.css";
 import "../character-sheet/character-sheet.css";
+import "./book.css";
+import "./hunter.css";
+import "./ledger.css";
 
 export function AppCharacterSheet({
   data,
@@ -73,11 +76,9 @@ function StagedCharacterSheet({ model, creating, onCreationComplete, onBack, bac
     onApply={stage.stageChange}
   >
     <div className="character-app-sheet" data-testid="app-character-sheet">
-      <main className="appsheet-workspace">
-        {creating
-          ? <CharacterSheetCreationSheet model={stageModel} onBack={onBack} onComplete={() => onCreationComplete?.()} />
+      {creating
+          ? <div className="appsheet-workspace"><CharacterSheetCreationSheet model={stageModel} onBack={onBack} onComplete={() => onCreationComplete?.()} /></div>
           : <CharacterSheetHome model={stageModel} notesModel={model} panel={panel} onPanelChange={onPanelChange} onBack={onBack} backRef={backRef} saveMsg={saveMsg} />}
-      </main>
     </div>
   </CharacterAutomationProvider>;
 }

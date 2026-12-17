@@ -1,0 +1,323 @@
+/* The space between the two leaves belongs to the painted chapel. */
+:is(.character-editor-modal, .live-hunter).view-app {
+  --app-bg: #090c11;
+  --app-surface: #12141aeb;
+  --app-input: #07090f8c;
+  --app-line: #d4ad6d4d;
+  --app-text: #f9efdc;
+  --app-muted: #d2c5b0;
+  --app-faint: #baad98;
+  --app-warm: #f3ce8e;
+  --app-positive: #abd7b5;
+  --app-danger: #ffa295;
+  --hunter-rule: linear-gradient(90deg, transparent, #aa7947 18%, #f8daa0 50%, #aa7947 82%, transparent);
+  --leaf-gap: clamp(8px, 1.5dvh, 18px);
+  --leaf-inset: clamp(14px, 1.65vw, 32px);
+  --leaf-edge: clamp(12px, 1.85dvh, 32px);
+  --leaf-wing: clamp(322px, 32.5vw, 606px);
+  --leaf-bar: clamp(64px, 10.5dvh, 98px);
+  color: var(--app-text);
+  font: clamp(16px, 1.28vw, 19px)/1.28 var(--font-body);
+  padding: 0;
+}
+.character-editor-modal.character-sheet-modal.view-app {
+  background: #07080b08;
+  scroll-padding-block: 56px calc(88px + env(safe-area-inset-bottom));
+}
+.character-app-sheet,
+.appsheet-workspace,
+.sheet-chapter,
+.sheet-spread,
+.sheet-side {
+  min-width: 0;
+  min-height: 0;
+}
+.character-editor-modal.view-app .character-app-sheet {
+  display: grid;
+  grid-template-columns: var(--leaf-wing) minmax(0, 1fr) var(--leaf-wing);
+  grid-template-rows: calc(var(--leaf-bar) + env(safe-area-inset-top)) minmax(0, 1fr);
+  width: min(100%, 1900px);
+  height: 100dvh;
+  padding: 0 var(--leaf-inset);
+  margin: auto;
+}
+.character-editor-modal.view-app .hunter-compass {
+  grid-area: 1 / 1 / 2 / -1;
+}
+.character-editor-modal.view-app .appsheet-workspace {
+  grid-area: 2 / 1 / 3 / -1;
+  margin-block: var(--leaf-edge) max(var(--leaf-edge), env(safe-area-inset-bottom));
+}
+.sheet-chapter,
+.sheet-spread {
+  height: 100%;
+}
+.sheet-spread {
+  display: grid;
+  grid-template-columns: var(--leaf-wing) minmax(0, 1fr) var(--leaf-wing);
+  grid-template-rows: minmax(0, 1fr);
+}
+.sheet-side {
+  container: leaf / size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--leaf-gap);
+  position: relative;
+  padding: clamp(14px, 2.2dvh, 30px) clamp(15px, 3vw - 15px, 34px);
+  text-shadow: 0 1px 4px #000, 0 0 9px #060506a6;
+}
+.character-editor-modal.view-app .sheet-side {
+  background:
+    radial-gradient(ellipse 76% 34% at 50% 0, #b28a5321, transparent),
+    linear-gradient(110deg, #0a0c11e6, #090b10c7 60%, #0a0c10da);
+  backdrop-filter: blur(4px);
+  box-shadow: inset 0 0 42px #06070966, 0 8px 26px #0004;
+}
+.character-editor-modal.view-app .sheet-side:last-child {
+  grid-column: 3;
+}
+.character-editor-modal.view-app .sheet-sides {
+  display: none;
+}
+/* A fold may pass over either wing without ever covering the stage. */
+.character-editor-modal.view-app .appsheet-workspace > [data-turned] {
+  background: transparent;
+}
+.character-editor-modal [data-turned] .sheet-side {
+  background: linear-gradient(125deg, #191717, #090c10);
+}
+@media (min-width: 980px) {
+  .character-editor-modal.view-app .artwork-chapter {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, calc(100% - var(--leaf-wing)) 100%,
+      calc(100% - var(--leaf-wing)) 0, var(--leaf-wing) 0, var(--leaf-wing) 100%, 0 100%);
+  }
+  .leaf-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+.view-app .sheet-side :where(h2, h3, h4, p, ul, ol) {
+  margin: 0;
+}
+.sheet-side :where(h2, h3) {
+  color: var(--app-warm);
+}
+.leaf-title {
+  color: #ffdfa4;
+  font: 600 clamp(20px, 6cqw, 30px)/1.16 var(--font-display);
+  letter-spacing: 0.035em;
+  margin: 0;
+}
+.leaf-rule {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 600 clamp(14px, 4.2cqw, 18px)/1.15 var(--font-display);
+  color: var(--app-warm);
+  letter-spacing: 0.045em;
+  margin: 0;
+}
+.leaf-rule::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, #b18d55a6, transparent);
+}
+.leaf-list,
+.appsheet-change-list,
+.sheet-side textarea {
+  scrollbar-width: thin;
+  scrollbar-color: #ae8959 transparent;
+}
+.view-app .sheet-side :where(button, input, textarea) {
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+  border-radius: 0;
+}
+.view-app .sheet-side :where(button) {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.view-app .sheet-side :where(button, input, textarea):disabled {
+  cursor: default;
+}
+.view-app .sheet-side :where(button:disabled) {
+  opacity: 0.52;
+}
+.view-app .sheet-side :where(:focus-visible),
+.hunter-controls button:focus-visible,
+.hunter-options button:focus-visible {
+  outline: 2px solid #ffde94;
+  outline-offset: 2px;
+}
+.view-app :where(.leaf-list, .leaf-tabs, .hunter-compass) :focus-visible {
+  outline-offset: -2px;
+}
+.sheet-side :where(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea) {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 9px;
+  border: 1px solid var(--app-line);
+  border-bottom-color: #ba925dba;
+  background: var(--app-input);
+  font: 16px/1.25 var(--font-body);
+  color: var(--app-text);
+}
+.sheet-side :where(input, textarea)::placeholder {
+  color: var(--app-faint);
+  opacity: 1;
+}
+.sheet-side :where(input[type="checkbox"], input[type="radio"], input[type="range"]) {
+  accent-color: var(--app-warm);
+}
+.leaf-field,
+.appsheet-decision {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--app-muted);
+  font-weight: 500;
+  font-size: 0.94em;
+}
+.leaf-tabs {
+  display: flex;
+  align-items: stretch;
+  border-block: 1px solid var(--app-line);
+}
+.leaf-tabs > button {
+  flex: 1;
+  padding: 5px 3px;
+  min-height: 34px;
+  font: 600 clamp(14px, 4.2cqw, 17px)/1.1 var(--font-body);
+  color: var(--app-muted);
+  border-bottom: 2px solid transparent;
+}
+.leaf-tabs > button[aria-pressed="true"] {
+  color: #ffde9e;
+  border-bottom-color: #efc381;
+  background: linear-gradient(transparent, #cd8e372b);
+}
+.leaf-action {
+  min-height: 36px;
+  padding: 6px 12px;
+  color: var(--app-warm);
+  background: linear-gradient(90deg, #1c170f50, #9d71321f, #1c170f50);
+  border: 1px solid #c69b5d94;
+  font: 600 clamp(15px, 4.3cqw, 18px)/1.1 var(--font-body);
+}
+.leaf-action.primary {
+  background: linear-gradient(100deg, #461317, #822721, #491619);
+  border-color: #c79661;
+  color: #ffedcb;
+  box-shadow: inset 0 0 0 2px #220d10aa;
+}
+.leaf-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 9px;
+  min-height: 40px;
+  padding: 6px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--app-line);
+}
+.leaf-row:is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"]) {
+  color: #ffdf9d;
+  background: linear-gradient(90deg, #c58c3a40, #b38a4210);
+  box-shadow: inset 2px 0 #efc080;
+}
+@media (hover: hover) {
+  .leaf-action:enabled:hover {
+    border-color: var(--app-warm);
+    filter: brightness(1.28);
+  }
+  .leaf-tabs > button:enabled:hover,
+  .leaf-row:enabled:hover {
+    color: #ffedca;
+    background-color: #e7b6701f;
+  }
+}
+@container leaf (max-height: 400px) {
+  .leaf-title {
+    font-size: 18px;
+  }
+  .leaf-tabs > button, .leaf-action {
+    min-height: 30px;
+    padding-block: 3px;
+  }
+}
+@media (max-width: 979px) {
+  /* The painted figure lives outside the dialog. Share its frame with
+     the drag target so both move together when the device rotates. */
+  :root {
+    --sheet-nav-height: calc(63px + env(safe-area-inset-bottom));
+    --sheet-stage-width: 100%;
+    --sheet-stage-height: calc(clamp(min(270px, 68dvh), 43dvh, 480px) + env(safe-area-inset-top));
+  }
+  .view-app .sheet-side {
+    container-type: inline-size;
+    padding: 22px clamp(12px, 4.6vw, 30px);
+    gap: 14px;
+    font-size: 17px;
+  }
+  .character-editor-modal.view-app .character-app-sheet {
+    display: block;
+    height: auto;
+    padding: 0 0 var(--sheet-nav-height);
+  }
+  .character-editor-modal.view-app .appsheet-workspace {
+    margin: 0;
+  }
+  .character-editor-modal.view-app .sheet-side {
+    background-color: #080a10d9;
+  }
+  .character-editor-modal.view-app .sheet-spread {
+    display: flex;
+    flex-direction: column;
+    max-width: 630px;
+    margin: auto;
+    gap: 12px;
+  }
+  .sheet-spread, .sheet-chapter {
+    height: auto;
+  }
+  .leaf-title {
+    font-size: clamp(22px, 6.5cqw, 27px);
+  }
+  .leaf-action,
+  .leaf-row,
+  .leaf-tabs > button,
+  .sheet-side :where(input:not([type="checkbox"], [type="radio"], [type="range"])) {
+    min-height: 44px;
+  }
+}
+/* A short landscape screen has room for a portrait beside the page. */
+@media (min-width: 540px) and (max-width: 979px) and (max-height: 540px) {
+  :root {
+    --sheet-stage-width: 34vw;
+    --sheet-stage-height: calc(100dvh - var(--sheet-nav-height));
+  }
+  .character-editor-modal.view-app .character-app-sheet {
+    display: grid;
+    grid-template-columns: var(--sheet-stage-width) minmax(0, 1fr);
+    grid-template-rows: auto;
+    padding-right: env(safe-area-inset-right);
+  }
+  .character-editor-modal.view-app .hunter-stage {
+    grid-area: 1 / 1;
+    position: sticky;
+    top: 0;
+  }
+  .character-editor-modal.view-app .appsheet-workspace {
+    grid-area: 1 / 2;
+    margin-top: calc(var(--leaf-bar) + env(safe-area-inset-top));
+  }
+  .character-editor-modal.view-app .character-app-sheet .appsheet-edit-tray {
+    left: var(--sheet-stage-width);
+  }
+}

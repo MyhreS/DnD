@@ -1,15 +1,16 @@
 import { useHapticTaps } from "@/hooks/common/useHapticTaps";
 import { useThemedSelects } from "@/hooks/common/useThemedSelects";
 import { useAppHeight } from "@/hooks/common/useAppHeight";
-import { Suspense, lazy } from "react";
+import { World } from "@/world/World";
+import { usePrintedPage } from "@/world/artwork/page";
+import { useHunterCard } from "@/features/hunter/hooks/useHunterCard";
+import { Suspense, lazy, useState, type ReactNode } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { useAuthStore } from "@/features/auth/store/authStore";
 import { useCampaignSync } from "@/features/campaigns/hooks/useCampaignSync";
 import { useAuthInit } from "@/hooks/auth/useAuthInit";
 import { Splash } from "@/components/Splash";
 import { MainLayout } from "@/components/MainLayout";
-import { Landing } from "@/features/auth/components/Landing";
-import { PublicLayout } from "@/features/auth/components/PublicLayout";
 import { Onboarding } from "@/features/auth/components/Onboarding";
 import { MainMenu } from "@/features/campaigns/components/MainMenu";
 import { CharacterPage } from "@/features/hunter/components/CharacterPage";
@@ -27,6 +28,9 @@ const CodexDocumentsPage = lazy(() =>
 );
 const GamePage = lazy(() =>
   import("@/features/game/components/GamePage").then((m) => ({ default: m.GamePage })),
+);
+const CampaignRoute = lazy(() =>
+  import("@/features/campaignDesk/CampaignRoute").then((m) => ({ default: m.CampaignRoute })),
 );
 const StatusPage = lazy(() =>
   import("@/features/status/components/StatusPage").then((m) => ({ default: m.StatusPage })),
@@ -55,14 +59,26 @@ function LegacyCodexRedirect() {
   return <Navigate to={{ pathname: "/codex", search: next.toString() }} replace />;
 }
 
+// Keep the outgoing page mounted under the fold. A desk always follows
+// its live URL so leaving it tears down the TV and media immediately.
+function PageRoutes({ children }: { children: ReactNode }) {
+  const current = useLocation();
+  const printed = usePrintedPage((state) => state.page);
+  const leavingDesk = printed?.pathname === "/play/dm";
+  return <Routes location={leavingDesk ? current : printed ?? current}>{children}</Routes>;
+}
+
 function AuthedApp() {
+  useHunterCard();
   useCampaignSync();
   return (
     <Suspense fallback={<Splash />}>
-      <Routes>
+      <PageRoutes>
         {/* Main menu: account home, hunters, current sources, profile — no campaign. */}
+        <Route path="/" element={<MainMenu />} />
         <Route element={<MainLayout />}>
-          <Route path="/" element={<MainMenu />} />
+          <Route path="play/hunter" element={<CharacterPage />} />
+          <Route path="play/hunter/games" element={<GamePage />} />
           <Route path="character" element={<CharacterPage />} />
           <Route path="game" element={<GamePage />} />
           <Route path="game/:gameId/battle" element={<Navigate to="/game" replace />} />
@@ -72,18 +88,30 @@ function AuthedApp() {
           <Route path="rules" element={<LegacyCodexRedirect />} />
           <Route path="game-card" element={<LegacyCodexRedirect />} />
           <Route path="reference" element={<LegacyCodexRedirect />} />
-          <Route path="dm" element={<Navigate to="/game" replace />} />
+          <Route path="dm" element={<Navigate to="/play/dm" replace />} />
           <Route path="profile" element={<ProfilePage />} />
         </Route>
+        <Route path="play/dm" element={<CampaignRoute />} />
         {/* Chrome-less big-screen status board (its own full-bleed layout). */}
         <Route path="status" element={<StatusPage />} />
+        <Route path="play/dm/board" element={<StatusPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      </PageRoutes>
     </Suspense>
   );
 }
 
 export default function App() {
+  const [ready, setReady] = useState(false);
+  return (
+    <>
+      <World onReady={setReady} />
+      <RoutesForSession ready={ready} />
+    </>
+  );
+}
+
+function RoutesForSession({ ready }: { ready: boolean }) {
   useAuthInit();
   useHapticTaps();
   useThemedSelects();
@@ -91,7 +119,7 @@ export default function App() {
   const status = useAuthStore((s) => s.status);
   const needsOnboarding = useAuthStore((s) => s.needsOnboarding);
 
-  if (status === "loading" || status === "checking") {
+  if (!ready || status === "loading" || status === "checking") {
     return <Splash message={status === "checking" ? "Checking the ledger…" : undefined} />;
   }
 
@@ -99,9 +127,9 @@ export default function App() {
   if (status === "signedOut") {
     return (
       <Suspense fallback={<Splash />}>
-        <Routes>
-          <Route element={<PublicLayout />}>
-            <Route index element={<Landing />} />
+        <PageRoutes>
+          <Route path="/" element={<MainMenu />} />
+          <Route element={<MainLayout />}>
             <Route path="codex" element={<CodexPage />} />
             <Route path="codex/documents" element={<CodexDocumentsPage />} />
             <Route path="handbook" element={<LegacyCodexRedirect />} />
@@ -110,7 +138,7 @@ export default function App() {
             <Route path="reference" element={<LegacyCodexRedirect />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
-        </Routes>
+        </PageRoutes>
       </Suspense>
     );
   }

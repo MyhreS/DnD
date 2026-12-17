@@ -1,0 +1,57 @@
+import { useEffect, useLayoutEffect, useMemo, useSyncExternalStore } from "react";
+import type { CampaignScope } from "../../types";
+import { DisplaySession } from "../lib/session";
+
+export function useDisplaySession({ uid, worldId, preview }: CampaignScope, battleSource: string, chatSource: string) {
+  const session = useMemo(() => new DisplaySession({ uid, worldId, preview }), [uid, worldId, preview]);
+  const view = useSyncExternalStore(session.subscribe, session.snapshot);
+  const painting = view.scene === "handout" ? "archive"
+    : view.scene === "battle" || view.scene === "chat" ? "council" : null;
+  useTablePainting(view.host, painting);
+
+  useLayoutEffect(() => {
+    window.addEventListener("pagehide", session.close);
+    document.addEventListener("freeze", session.close);
+    document.addEventListener("visibilitychange", session.hide);
+    return () => {
+      window.removeEventListener("pagehide", session.close);
+      document.removeEventListener("freeze", session.close);
+      document.removeEventListener("visibilitychange", session.hide);
+      session.close();
+    };
+  }, [session]);
+
+  // Never swap in a different session or encounter without an explicit cue,
+  // even when both snapshots arrive together and there is no loading frame.
+  const stale = (view.scene === "battle" && view.source !== battleSource) ||
+    (view.scene === "chat" && view.source !== chatSource);
+  useLayoutEffect(() => {
+    if (stale) session.blackout();
+  }, [session, stale]);
+
+  return { session, view, stale };
+}
+
+/** The TV only consumes local blobs. Load the game's public artwork here so
+ * a blank popup never needs network access, cookies or the app's base URL. */
+function useTablePainting(host: HTMLElement | null, painting: "archive" | "council" | null) {
+  useEffect(() => {
+    if (!host || !painting) return;
+    const load = new AbortController();
+    let url: string | undefined;
+    void fetch(`/world/${painting}.webp`, {
+      signal: load.signal, credentials: "omit", referrerPolicy: "no-referrer",
+    }).then(async (response) => {
+      if (!response.ok) return;
+      const image = await response.blob();
+      if (load.signal.aborted || !host.isConnected) return;
+      url = URL.createObjectURL(image);
+      host.style.setProperty("--table-painting", `url("${url}")`);
+    }).catch(() => { /* The dark background also works offline. */ });
+    return () => {
+      load.abort();
+      host.style.removeProperty("--table-painting");
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [host, painting]);
+}

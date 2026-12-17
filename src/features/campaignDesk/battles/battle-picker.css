@@ -1,0 +1,63 @@
+dialog.cs-battle-picker {
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  color: var(--ink);
+  padding-block: calc(var(--safe-top, 0px) + 12px) max(12px, var(--safe-bottom, 0px));
+  padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+dialog.cs-battle-picker:not([open]) { display: none; }
+.cs-battle-picker::backdrop { background: transparent; }
+
+.cs-battle-picker .game-start-battle {
+  display: flex;
+  flex-direction: column;
+  max-height: min(100%, 840px);
+  min-width: 0;
+  background: color-mix(in srgb, var(--bg) 96%, transparent);
+}
+.cs-battle-picker .game-start-battle > header { margin-bottom: 8px; }
+.cs-battle-picker .game-start-battle p { margin: 0; line-height: 1.35; }
+.cs-battle-picker .game-start-battle .cs-battle-picker-count {
+  margin-block: clamp(8px, 2dvh, 18px);
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+.cs-battle-picker .game-start-battle > footer {
+  margin-top: clamp(10px, 2.4dvh, 22px);
+  flex-wrap: wrap;
+}
+.cs-battle-picker .game-start-battle .game-battle-picker {
+  min-height: 0;
+  max-height: none;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+.cs-battle-picker .game-battle-picker label { line-height: 1.3; }
+.cs-battle-picker .game-battle-picker label:has(:checked) { background: #ebc68612; color: var(--gold); }
+.cs-battle-picker .game-battle-picker label:has(:focus-visible) { outline: 2px solid var(--gold); outline-offset: -2px; }
+.cs-battle-picker .game-battle-picker label:has(:disabled) { cursor: default; }
+.cs-battle-picker .game-battle-picker small { color: var(--ink-dim); }
+.cs-battle-picker .game-battle-picker input { accent-color: var(--gold); width: 18px; height: 18px; }
+.cs-battle-picker .game-start-battle [role="alert"] { margin-top: 8px; color: #ffc2a6; }
+
+@media (max-width: 979px) {
+  .cs-battle-picker .game-start-battle { padding: 16px; }
+  .cs-battle-picker .game-start-battle h2 { font-size: clamp(1.2rem, 6vw, 1.7rem); }
+  .cs-battle-picker .game-start-battle :is(.btn, .game-dialog-close) { min-height: 44px; padding: 8px 12px; }
+  .cs-battle-picker .game-start-battle .game-dialog-close { flex: none; width: 44px; line-height: 1; }
+}
+
+@media (max-height: 430px) {
+  .cs-battle-picker .game-start-battle { padding-block: 10px; }
+  .cs-battle-picker .game-battle-picker label { padding-block: 7px; }
+  .cs-battle-picker .game-start-battle .muted { font-size: .96rem; }
+  .cs-battle-picker .game-start-battle .eyebrow { display: none; }
+  .cs-battle-picker .game-start-battle > header { align-items: center; margin-bottom: 0; }
+  .cs-battle-picker .game-start-battle h2 { font-size: 1.2rem; }
+}

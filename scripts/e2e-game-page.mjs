@@ -1,55 +1,7 @@
-import { spawn, spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { setTimeout as sleep } from "node:timers/promises";
-import { fileURLToPath } from "node:url";
-import { chromium, devices } from "playwright";
+import { devices } from "playwright";
+import { previewFixture } from "./preview-fixture.mjs";
 
-const PORT = 5199;
-const BASE = `http://127.0.0.1:${PORT}`;
-const FIREBASE_ACCOUNT = process.env.FIREBASE_ACCOUNT ?? "simonmyhre1@gmail.com";
-const firebaseExecutable = (() => {
-  if (process.platform !== "win32") return { command: "firebase", args: [] };
-  const located = spawnSync("where.exe", ["firebase.cmd"], { encoding: "utf8" });
-  const shim = located.stdout?.split(/\r?\n/).find(Boolean);
-  if (!shim) return { command: "firebase.cmd", args: [] };
-  const installDir = dirname(shim);
-  const runtime = join(installDir, "node.exe");
-  return {
-    command: existsSync(runtime) ? runtime : process.execPath,
-    args: [join(installDir, "node_modules", "firebase-tools", "lib", "bin", "firebase.js")],
-  };
-})();
-const runFirebase = (args) => spawnSync(firebaseExecutable.command, [...firebaseExecutable.args, ...args], { encoding: "utf8" });
-const appsResult = runFirebase(["apps:list", "--json", "--account", FIREBASE_ACCOUNT]);
-if (appsResult.status !== 0) throw new Error(`Could not read Firebase app config: ${appsResult.stderr || appsResult.error}`);
-const webApp = JSON.parse(appsResult.stdout).result.find((app) => app.platform === "WEB");
-if (!webApp) throw new Error("No Firebase web app found");
-const configResult = runFirebase(["apps:sdkconfig", "WEB", webApp.appId, "--json", "--account", FIREBASE_ACCOUNT]);
-if (configResult.status !== 0) throw new Error(`Could not read Firebase SDK config: ${configResult.stderr || configResult.error}`);
-const firebase = JSON.parse(configResult.stdout).result.sdkConfig;
-const viteCli = fileURLToPath(new URL("../node_modules/vite/bin/vite.js", import.meta.url));
-const server = spawn(process.execPath, [viteCli, "--host", "127.0.0.1", "--port", String(PORT)], {
-  stdio: ["ignore", "pipe", "pipe"],
-  env: {
-    ...process.env,
-    VITE_FIREBASE_API_KEY: firebase.apiKey,
-    VITE_FIREBASE_AUTH_DOMAIN: firebase.authDomain,
-    VITE_FIREBASE_PROJECT_ID: firebase.projectId,
-    VITE_FIREBASE_STORAGE_BUCKET: firebase.storageBucket,
-    VITE_FIREBASE_MESSAGING_SENDER_ID: firebase.messagingSenderId,
-    VITE_FIREBASE_APP_ID: firebase.appId,
-    VITE_FIREBASE_MEASUREMENT_ID: firebase.measurementId,
-  },
-});
-
-async function ready() {
-  for (let attempt = 0; attempt < 80; attempt += 1) {
-    try { if ((await fetch(BASE)).ok) return; } catch { /* Vite is starting. */ }
-    await sleep(250);
-  }
-  throw new Error("Vite did not start");
-}
+const { BASE, newContext, close } = await previewFixture(5199);
 
 function watch(page, errors) {
   page.on("pageerror", (error) => errors.push(String(error)));
@@ -96,12 +48,10 @@ async function assertDocumentScrolls(page, label) {
   }
 }
 
-const browser = await chromium.launch({ headless: true });
 const errors = [];
 try {
-  await ready();
 
-  const ownerContext = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const ownerContext = await newContext({ viewport: { width: 1440, height: 1000 } });
   await ownerContext.addInitScript(() => {
     localStorage.setItem("cs-theme", "dark");
   });
@@ -116,28 +66,26 @@ try {
   await desktopRequest.getByRole("button", { name: "Decline", exact: true }).click();
   await desktopRequest.waitFor({ state: "detached" });
   await owner.goto(`${BASE}/game?preview=user.player&game=empty`, { waitUntil: "domcontentloaded" });
-  await owner.getByRole("heading", { name: "Games", exact: true }).waitFor();
-  const primaryLinks = await owner.getByRole("navigation", { name: "Primary" }).getByRole("link").allTextContents();
-  const huntersIndex = primaryLinks.indexOf("Hunters");
-  if (huntersIndex < 0 || primaryLinks[huntersIndex + 1] !== "Games") {
-    throw new Error(`Games is not directly after Hunters in navigation: ${JSON.stringify(primaryLinks)}`);
-  }
-  if (primaryLinks.includes("Menu")) throw new Error(`Landing page remains in navigation: ${JSON.stringify(primaryLinks)}`);
-  if (primaryLinks.includes("DM")) throw new Error(`Legacy DM page remains in navigation: ${JSON.stringify(primaryLinks)}`);
-  await owner.getByRole("link", { name: "Catacombs & Starspawns", exact: true }).click();
+  await owner.getByRole("heading", { name: "Campaigns", exact: true }).waitFor();
+  await owner.getByRole("link", { name: "Back", exact: true }).click();
+  await owner.getByRole("heading", { name: "Choose a hunter" }).waitFor();
+  await owner.getByRole("link", { name: "Back", exact: true }).click();
   await owner.waitForURL(`${BASE}/`);
-  await owner.getByRole("heading", { name: /Welcome/ }).waitFor();
+  const menu = owner.getByRole("navigation", { name: "Main menu" });
+  await menu.getByRole("link", { name: /as hunter/i }).waitFor();
+  await menu.getByRole("link", { name: /as DM/i }).waitFor();
+  await menu.getByRole("link", { name: "Codex" }).waitFor();
   await owner.screenshot({ path: "screenshots/main-menu-desktop.png", fullPage: true });
   await owner.goto(`${BASE}/game?preview=user.player&game=empty`, { waitUntil: "domcontentloaded" });
-  await owner.getByRole("heading", { name: "Games", exact: true }).waitFor();
-  await owner.getByText("No current games.", { exact: true }).waitFor();
-  const createGameAction = owner.getByRole("button", { name: "Create game", exact: true });
+  await owner.getByRole("heading", { name: "Campaigns", exact: true }).waitFor();
+  await owner.getByText("No current campaigns.", { exact: true }).waitFor();
+  const createGameAction = owner.getByRole("button", { name: "Create session", exact: true });
   if (await createGameAction.evaluate((element) => element.classList.contains("btn") || element.classList.contains("btn-primary"))) {
-    throw new Error("Create game should be a quiet text action, not a primary button");
+    throw new Error("Create session should be a quiet text action, not a primary button");
   }
-  const currentGamesList = owner.getByRole("navigation", { name: "Current games" });
-  if (await currentGamesList.getByRole("button", { name: "Create game", exact: true }).count()) {
-    throw new Error("Create game should not be inside the games list");
+  const currentGamesList = owner.getByRole("navigation", { name: "Current campaigns" });
+  if (await currentGamesList.getByRole("button", { name: "Create session", exact: true }).count()) {
+    throw new Error("Create session should not be inside the games list");
   }
   const actionLayout = await owner.locator(".games-menu-actions").evaluate((container) => {
     const buttons = [...container.querySelectorAll("button")];
@@ -146,11 +94,11 @@ try {
       return { label: button.textContent?.trim(), x: box.x, y: box.y };
     });
   });
-  if (actionLayout.length !== 2 || actionLayout[0].label !== "Create game" || actionLayout[1].label !== "Previous"
+  if (actionLayout.length !== 2 || actionLayout[0].label !== "Create session" || actionLayout[1].label !== "Previous"
       || actionLayout[0].x >= actionLayout[1].x || Math.abs(actionLayout[0].y - actionLayout[1].y) > 2) {
-    throw new Error(`Create game should sit directly left of Previous: ${JSON.stringify(actionLayout)}`);
+    throw new Error(`Create session should sit directly left of Previous: ${JSON.stringify(actionLayout)}`);
   }
-  await owner.locator(".fade-in").evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
+  await owner.locator(".games-menu").evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
   await assertNoHorizontalOverflow(owner, "Desktop Games menu");
   await owner.screenshot({ path: "screenshots/games-menu-empty-desktop.png", fullPage: true });
 
@@ -173,10 +121,10 @@ try {
   await gascoigne.waitFor();
   await gascoigne.getByText("Preview Hunter · Bloodbound · Level 3", { exact: true }).waitFor();
   await gascoigne.click();
-  await owner.getByRole("button", { name: "Create game", exact: true }).click();
+  await owner.getByRole("button", { name: "Create session", exact: true }).click();
   await owner.getByRole("heading", { name: "Night of the Pale Moon" }).waitFor();
-  await owner.getByRole("button", { name: /Games$/ }).click();
-  const currentGames = owner.getByRole("navigation", { name: "Current games" });
+  await owner.getByRole("button", { name: /Campaigns$/ }).click();
+  const currentGames = owner.getByRole("navigation", { name: "Current campaigns" });
   const currentGameRow = currentGames.getByRole("button", { name: /Night of the Pale Moon/ });
   await currentGameRow.waitFor();
   // Games are cards in a grid, not list rows: each opens on its own.
@@ -186,7 +134,7 @@ try {
   if (await owner.getByText(/player ready|players ready|View party|Add players/).count()) {
     throw new Error("DM session body duplicates player management");
   }
-  if (await owner.getByRole("button", { name: "Create game", exact: true }).count()) {
+  if (await owner.getByRole("button", { name: "Create session", exact: true }).count()) {
     throw new Error("Session owner can create a second active session");
   }
 
@@ -355,18 +303,18 @@ try {
   await owner.getByRole("alertdialog", { name: "End session?" }).getByRole("button", { name: "End session" }).click();
   await owner.getByText("Session history", { exact: true }).waitFor();
   await owner.getByText("1 player attended", { exact: true }).waitFor();
-  await owner.getByRole("button", { name: /Games$/ }).click();
-  await owner.getByText("No current games.", { exact: true }).waitFor();
+  await owner.getByRole("button", { name: /Campaigns$/ }).click();
+  await owner.getByText("No current campaigns.", { exact: true }).waitFor();
   if (await owner.getByText("Night of the Pale Moon", { exact: true }).count()) {
-    throw new Error("Previous games should stay hidden in the current list");
+    throw new Error("Previous campaigns should stay hidden in the current list");
   }
-  await owner.getByRole("button", { name: "Show previous games", exact: true }).click();
-  await owner.getByRole("navigation", { name: "Previous games" }).getByRole("button", { name: /Night of the Pale Moon/ }).waitFor();
+  await owner.getByRole("button", { name: "Show previous campaigns", exact: true }).click();
+  await owner.getByRole("navigation", { name: "Previous campaigns" }).getByRole("button", { name: /Night of the Pale Moon/ }).waitFor();
   await owner.screenshot({ path: "screenshots/games-menu-previous-desktop.png", fullPage: true });
-  await owner.getByRole("button", { name: "Show current games", exact: true }).click();
-  await owner.getByRole("button", { name: "Create game", exact: true }).click();
+  await owner.getByRole("button", { name: "Show current campaigns", exact: true }).click();
+  await owner.getByRole("button", { name: "Create session", exact: true }).click();
   await owner.getByLabel("Session name").fill("Throwaway lobby");
-  await owner.getByRole("button", { name: "Create game", exact: true }).click();
+  await owner.getByRole("button", { name: "Create session", exact: true }).click();
   await owner.getByRole("heading", { name: "Throwaway lobby" }).waitFor();
   await owner.getByRole("region", { name: "Waiting room" }).getByText("No Hunters have joined yet.", { exact: true }).waitFor();
   await owner.getByRole("button", { name: "Discard session" }).waitFor();
@@ -374,15 +322,15 @@ try {
   const discardSessionDialog = owner.getByRole("alertdialog", { name: "Discard session?" });
   await discardSessionDialog.getByText("This unstarted session will be removed and will not appear in session history.", { exact: true }).waitFor();
   await discardSessionDialog.getByRole("button", { name: "Discard session" }).click();
-  await owner.getByRole("heading", { name: "Games", exact: true }).waitFor();
-  await owner.getByRole("button", { name: "Show previous games", exact: true }).click();
+  await owner.getByRole("heading", { name: "Campaigns", exact: true }).waitFor();
+  await owner.getByRole("button", { name: "Show previous campaigns", exact: true }).click();
   await owner.getByText("Night of the Pale Moon", { exact: true }).waitFor();
   if (await owner.getByText("Throwaway lobby", { exact: true }).count()) {
     throw new Error("Discarded lobby was retained in session history");
   }
   await owner.screenshot({ path: "screenshots/game-page-owner-history-desktop.png", fullPage: true });
 
-  const playerContext = await browser.newContext({ ...devices["iPhone 13"] });
+  const playerContext = await newContext({ ...devices["iPhone 13"] });
   await playerContext.addInitScript(() => {
     localStorage.setItem("cs-theme", "light");
   });
@@ -397,22 +345,28 @@ try {
   await player.getByRole("heading", { name: "The Ashen Cathedral", exact: true }).waitFor();
   await mobileRequest.waitFor({ state: "detached" });
   await player.goto(`${BASE}/game?preview=user.player`, { waitUntil: "domcontentloaded" });
-  await player.getByRole("heading", { name: "Games", exact: true }).waitFor();
-  await player.getByRole("navigation", { name: "Current games" }).getByRole("button", { name: /The Sunless Vault/ }).waitFor();
+  await player.getByRole("heading", { name: "Campaigns", exact: true }).waitFor();
+  await player.getByRole("navigation", { name: "Current campaigns" }).getByRole("button", { name: /The Sunless Vault/ }).waitFor();
   await player.waitForTimeout(400);
   await assertNoHorizontalOverflow(player, "Mobile current Games menu");
   await player.screenshot({ path: "screenshots/games-menu-current-mobile.png", fullPage: true });
-  const playerLinks = await player.getByRole("navigation", { name: "Primary" }).getByRole("link").allTextContents();
+  const playerLinks = await player.getByRole("banner").getByRole("link").allTextContents();
   if (playerLinks.includes("Menu")) throw new Error(`Landing page remains in mobile navigation: ${JSON.stringify(playerLinks)}`);
   if (playerLinks.includes("DM")) throw new Error(`Legacy DM page remains in player navigation: ${JSON.stringify(playerLinks)}`);
-  await player.getByRole("link", { name: "Catacombs & Starspawns", exact: true }).click();
+  await player.getByRole("link", { name: "Back", exact: true }).click();
+  await player.getByRole("heading", { name: "Choose a hunter" }).waitFor();
+  await player.getByRole("link", { name: "Back", exact: true }).click();
   await player.waitForURL(`${BASE}/`);
-  await player.getByRole("heading", { name: /Welcome/ }).waitFor();
+  await player.getByRole("navigation", { name: "Main menu" }).waitFor();
   await player.screenshot({ path: "screenshots/main-menu-mobile.png", fullPage: true });
   await player.goto(`${BASE}/game?preview=user.player&game=history`, { waitUntil: "domcontentloaded" });
-  await player.getByRole("heading", { name: "Games", exact: true }).waitFor();
-  await player.getByRole("navigation", { name: "Current games" }).getByRole("button", { name: /The Sunless Vault/ }).click();
+  await player.getByRole("heading", { name: "Campaigns", exact: true }).waitFor();
+  await player.getByRole("navigation", { name: "Current campaigns" }).getByRole("button", { name: /The Sunless Vault/ }).click();
   await player.getByRole("heading", { name: "The Sunless Vault", exact: true }).waitFor();
+  const liveBattle = player.getByTestId("session-battle-screen");
+  await liveBattle.getByRole("button", { name: "Session", exact: true }).click();
+  await player.getByRole("button", { name: "Return to battle", exact: true }).click();
+  await liveBattle.getByRole("button", { name: "Session", exact: true }).click();
   await player.getByText("Your Hunter", { exact: true }).waitFor();
   if (await player.getByRole("region", { name: "Session notes" }).count()) {
     throw new Error("The player game page still duplicates notes from the Hunter sheet");
@@ -427,9 +381,9 @@ try {
   }
   if (await player.getByText("Cleric Beast", { exact: true }).count()) throw new Error("Normal player session page exposes the encounter roster");
   if (await player.getByText("Players", { exact: true }).count()) throw new Error("Normal player session page exposes the party roster");
-  await player.getByRole("button", { name: /Games$/ }).click();
-  await player.getByRole("button", { name: "Show previous games", exact: true }).click();
-  await player.getByRole("navigation", { name: "Previous games" }).getByRole("button", { name: /The Old Cathedral/ }).waitFor();
+  await player.getByRole("button", { name: /Campaigns$/ }).click();
+  await player.getByRole("button", { name: "Show previous campaigns", exact: true }).click();
+  await player.getByRole("navigation", { name: "Previous campaigns" }).getByRole("button", { name: /The Old Cathedral/ }).waitFor();
   await assertNoHorizontalOverflow(player, "Mobile previous Games menu");
   await player.screenshot({ path: "screenshots/games-menu-previous-mobile.png", fullPage: true });
   await player.getByText("The Old Cathedral", { exact: true }).click();
@@ -441,7 +395,7 @@ try {
   await player.screenshot({ path: "screenshots/game-page-player-mobile.png", fullPage: true });
 
   await player.goto(`${BASE}/dm?preview=user.player`, { waitUntil: "domcontentloaded" });
-  await player.waitForURL(/\/game(?:\?|$)/);
+  await player.waitForURL(/\/play\/dm(?:\?|$)/);
   await player.goto(`${BASE}/profile?preview=user.player`, { waitUntil: "domcontentloaded" });
   await player.getByText("Profile", { exact: true }).waitFor();
   const profileText = await player.locator("main").innerText();
@@ -454,6 +408,5 @@ try {
   if (errors.length) throw new Error(`Browser errors:\n${errors.join("\n")}`);
   console.log("Games page E2E passed: compact menus, scrollable active sessions, progressive session controls, battle flow, saved history, player visibility, and responsive layout.");
 } finally {
-  await browser.close();
-  server.kill("SIGTERM");
+  await close();
 }

@@ -1,5 +1,11 @@
 # Attribution
 
+## Illustrated book and hunters
+
+The four background paintings and six new costume turnarounds were generated
+for C&S with OpenAI image generation. The atmospheric animation and the
+skinned hunter meshes are built in this repository.
+
 ## Creature art
 
 The mascot creature figures (`src/data/creatureArt.ts`, source SVGs in

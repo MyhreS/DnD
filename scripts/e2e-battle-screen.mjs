@@ -1,18 +1,13 @@
-import { spawn } from "node:child_process";
+import { previewFixture, requireEmulators } from "./preview-fixture.mjs";
 import { setTimeout as sleep } from "node:timers/promises";
-import { initializeApp as initializeAdmin, cert } from "firebase-admin/app";
+import { initializeApp as initializeAdmin } from "firebase-admin/app";
 import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { getFirestore as getAdminFirestore } from "firebase-admin/firestore";
 import { chromium } from "playwright";
 
 const PORT = 5201;
-const BASE = `http://127.0.0.1:${PORT}`;
-const serviceAccount = process.env.AGENT_TEST_SA;
-const projectId = process.env.VITE_FIREBASE_PROJECT_ID ?? process.env.GCLOUD_PROJECT ?? "dandd-ea955";
-
-const admin = initializeAdmin(serviceAccount
-  ? { credential: cert(JSON.parse(serviceAccount)), projectId }
-  : { projectId }, "battle-e2e");
+const projectId = requireEmulators();
+const admin = initializeAdmin({ projectId }, "battle-screen-e2e");
 const auth = getAdminAuth(admin);
 const db = getAdminFirestore(admin);
 const dmUid = "battle-e2e-dm";
@@ -31,8 +26,8 @@ function unsignedCustomToken(uid) {
   const now = Math.floor(Date.now() / 1000);
   const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
   return `${encode({ alg: "RS256", typ: "JWT" })}.${encode({
-    iss: "emulator-test@dandd-ea955.iam.gserviceaccount.com",
-    sub: "emulator-test@dandd-ea955.iam.gserviceaccount.com",
+    iss: "emulator-test@demo-campaign-desk.iam.gserviceaccount.com",
+    sub: "emulator-test@demo-campaign-desk.iam.gserviceaccount.com",
     aud: "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit",
     iat: now,
     exp: now + 3600,
@@ -144,10 +139,7 @@ await Promise.all([
   db.doc(`activeGameSeats/${dmUid}`).set({ uid: dmUid, gameId, role: "dm", reservedAt: Date.now() }),
   db.doc(`activeGameSeats/${playerUid}`).set({ uid: playerUid, gameId, role: "player", reservedAt: Date.now() }),
 ]);
-const [dmToken, playerToken] = serviceAccount ? await Promise.all([
-  auth.createCustomToken(dmUid),
-  auth.createCustomToken(playerUid),
-]) : [unsignedCustomToken(dmUid), unsignedCustomToken(playerUid)];
+const [dmToken, playerToken] = [unsignedCustomToken(dmUid), unsignedCustomToken(playerUid)];
 
 async function idTokenFor(customToken) {
   const response = await fetch("http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=emulator-api-key", {
@@ -172,29 +164,9 @@ async function verifyEnemyLibraryRules() {
 
 await verifyEnemyLibraryRules();
 
-const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", String(PORT)], {
-  stdio: ["ignore", "pipe", "pipe"],
-  env: {
-    ...process.env,
-    VITE_FIREBASE_EMULATORS: "1",
-    VITE_FIREBASE_API_KEY: process.env.VITE_FIREBASE_API_KEY ?? "emulator-api-key",
-    VITE_FIREBASE_PROJECT_ID: projectId,
-    VITE_FIREBASE_AUTH_DOMAIN: process.env.VITE_FIREBASE_AUTH_DOMAIN ?? `${projectId}.firebaseapp.com`,
-    VITE_FIREBASE_APP_ID: process.env.VITE_FIREBASE_APP_ID ?? "1:123:web:emulator",
-  },
-});
-
-async function ready() {
-  for (let attempt = 0; attempt < 80; attempt += 1) {
-    try { if ((await fetch(BASE)).ok) return; } catch { /* starting */ }
-    await sleep(250);
-  }
-  throw new Error("Vite did not start.");
-}
-
 async function signIn(page, token) {
   await page.goto(`${BASE}/?testToken=${encodeURIComponent(token)}`, { waitUntil: "domcontentloaded" });
-  await page.getByRole("navigation", { name: "Primary" }).waitFor();
+  await page.getByRole("navigation", { name: "Main menu" }).waitFor();
 }
 
 function watch(page, errors) {
@@ -215,11 +187,10 @@ async function openCombatantOptions(card, combatantName, visibleAction) {
   await action.waitFor();
 }
 
-const browser = await chromium.launch({ headless: true });
+const { BASE, newContext, close } = await previewFixture(PORT, chromium, true);
 const errors = [];
 try {
-  await ready();
-  const dmContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const dmContext = await newContext({ viewport: { width: 1280, height: 900 } });
   const dmPage = await dmContext.newPage();
   watch(dmPage, errors);
   await signIn(dmPage, dmToken);
@@ -227,7 +198,7 @@ try {
   await dmPage.getByRole("button", { name: /The Ashen Hunt/ }).click();
   await dmPage.getByRole("heading", { name: "The Ashen Hunt" }).waitFor();
 
-  const playerContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const playerContext = await newContext({ viewport: { width: 1440, height: 900 } });
   const playerPage = await playerContext.newPage();
   watch(playerPage, errors);
   await signIn(playerPage, playerToken);
@@ -310,9 +281,10 @@ try {
   await enemyControl.getByRole("button", { name: "Show HP" }).click();
   await enemyDisplay.getByText("5", { exact: true }).waitFor();
   await enemyDisplay.getByText("damage", { exact: true }).waitFor();
-  await openCombatantOptions(enemyControl, "Moon Beast", "Show stats");
-  await enemyControl.getByRole("button", { name: "Show stats" }).click();
+  await openCombatantOptions(enemyControl, "Moon Beast", "Show AC");
+  await enemyControl.getByRole("button", { name: "Show AC" }).click();
   await enemyDisplay.locator(".battle-ac").getByText("14", { exact: true }).waitFor();
+  if ((await enemyDisplay.innerText()).includes("Howls")) throw new Error("Showing AC also revealed a private enemy note.");
   await openCombatantOptions(enemyControl, "Moon Beast", "Reset stats");
   await enemyControl.getByRole("button", { name: "Reset stats", exact: true }).click();
   await enemyControl.getByLabel("Moon Beast damage taken 0").waitFor();
@@ -574,8 +546,7 @@ try {
   await dmContext.close();
   await playerContext.close();
 } finally {
-  await browser.close();
-  server.kill("SIGTERM");
+  await close();
   await Promise.allSettled([
     db.recursiveDelete(db.doc(`games/${gameId}`)),
     db.doc(`characters/${characterId}`).delete(),

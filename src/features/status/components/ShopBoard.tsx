@@ -6,11 +6,11 @@ import { lineItem } from "@/features/play/lib/shop";
 export function ShopBoard({ shop }: { shop: ShopState }) {
   if (!shop.open || shop.lines.length === 0) return null;
   return (
-    <div style={{ marginBottom: 28 }}>
+    <section className="party-shop" aria-label="Shop">
       <p className="eyebrow" style={{ fontSize: "1.05rem", marginBottom: 12 }}>
         Shop{shop.name ? ` · ${shop.name}` : ""} · {shop.lines.length} for sale
       </p>
-      <div
+      <div className="desktop-list" tabIndex={0}
         style={{
           display: "grid",
           gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 360px), 1fr))",
@@ -20,7 +20,7 @@ export function ShopBoard({ shop }: { shop: ShopState }) {
       >
         {shop.lines.map((line) => <ShopRow key={line.id} line={line} />)}
       </div>
-    </div>
+    </section>
   );
 }
 

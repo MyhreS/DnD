@@ -31,7 +31,7 @@ const gamesCol = collection(db, "games");
 const activeSeatsCol = collection(db, "activeGameSeats");
 
 const createStandaloneSessionFn = httpsCallable<
-  { title: string; dmName: string; hunterIds: string[] },
+  { title: string; dmName: string; hunterIds: string[]; worldId: string | null },
   { gameId: string }
 >(functions, "createStandaloneGameSession");
 const addStandaloneParticipantFn = httpsCallable<
@@ -92,6 +92,8 @@ function toParticipant(data: Record<string, unknown>, fallbackUid = ""): GamePar
 function toGame(id: string, data: Record<string, unknown>): Game {
   return {
     id,
+    worldId: typeof data.worldId === "string" ? data.worldId : null,
+    worldName: typeof data.worldName === "string" ? data.worldName : null,
     campaignId: (data.campaignId as string | null) ?? null,
     sessionId: (data.sessionId as string | null) ?? null,
     title: (data.title as string) ?? "Game",
@@ -126,17 +128,19 @@ function toGame(id: string, data: Record<string, unknown>): Game {
 }
 
 /** Sessions visible to a user: ones they run plus ones a DM invited them to.
- * Two simple queries avoid a composite index; their snapshots are merged and
+ * Three simple queries avoid a composite index; their snapshots are merged and
  * de-duplicated on the client. */
 export function subscribeUserGames(
   uid: string,
   cb: (games: Game[]) => void,
   onError?: (err: unknown) => void,
 ): () => void {
-  let owned: Game[] = [];
-  let invited: Game[] = [];
-  let pending: Game[] = [];
+  let owned: Game[] | undefined;
+  let invited: Game[] | undefined;
+  let pending: Game[] | undefined;
   const emit = () => {
+    // A bookmark for a joined campaign may arrive in the second snapshot.
+    if (!owned || !invited || !pending) return;
     const merged = new Map<string, Game>();
     [...owned, ...invited, ...pending].forEach((game) => merged.set(game.id, game));
     cb([...merged.values()].sort((a, b) => b.createdAt - a.createdAt));
@@ -146,11 +150,11 @@ export function subscribeUserGames(
     onError?.(err);
   };
   const unsubs = [
-    onSnapshot(query(gamesCol, where("dmUid", "==", uid), limit(50)), (snap) => {
+    onSnapshot(query(gamesCol, where("dmUid", "==", uid)), (snap) => {
       owned = snap.docs.map((item) => toGame(item.id, item.data()));
       emit();
     }, fail),
-    onSnapshot(query(gamesCol, where("participantUids", "array-contains", uid), limit(50)), (snap) => {
+    onSnapshot(query(gamesCol, where("participantUids", "array-contains", uid)), (snap) => {
       invited = snap.docs.map((item) => toGame(item.id, item.data()));
       emit();
     }, fail),
@@ -204,6 +208,7 @@ export function subscribeGames(
 }
 
 export interface CreateGameInput {
+  worldId?: string | null;
   campaignId: string | null;
   sessionId: string | null;
   title: string;
@@ -250,6 +255,7 @@ export async function createGameSession(input: CreateGameInput, hunters: HunterC
       title: input.title.trim().slice(0, 80),
       dmName: input.dmName,
       hunterIds: unique.map((hunter) => hunter.id),
+      worldId: input.worldId ?? null,
     });
     return result.data.gameId;
   } catch (error) {

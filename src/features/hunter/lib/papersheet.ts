@@ -1,4 +1,4 @@
-import { getClass } from "@/data/classes";
+import { CLASSES, getClass } from "@/data/classes";
 import type { HunterCard, SheetData } from "@/types";
 import { calculatedSheetFields } from "./characterAutomation";
 
@@ -16,6 +16,12 @@ export function sheetMirror(sheet: SheetData): Pick<HunterCard, "name" | "level"
 export function sheetClassName(sheet: SheetData | undefined): string {
   const v = sheet?.["class"];
   return typeof v === "string" ? v.trim() : "";
+}
+
+/** Legacy sheets may have a written class without a structured ID. */
+export function portraitClass(card: Pick<HunterCard, "sheet" | "classId">) {
+  const name = sheetClassName(card.sheet).toLowerCase().replace(/^hunter\s+/, "");
+  return getClass(card.classId) ?? CLASSES.find((klass) => klass.name.toLowerCase() === name);
 }
 
 /** Prefer the current structured class; use the saved class line only as a

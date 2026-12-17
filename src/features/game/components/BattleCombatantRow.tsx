@@ -88,9 +88,9 @@ export function BattleCombatantRow({
         />
         )}
       </header>
-      {/* Players keep their own Hunter's HP; the DM manages enemies only. Never
-          locked while a save is in flight: tap Damage/Heal as often as needed. */}
-      <BattleHealthCell name={combatant.name} vitals={vitals} canManage={canManage && monster} disabled={false} dead={dead} onDamage={health.damageBy} onHeal={health.healBy} onSetTemp={health.setTemp} />
+      {/* HP edits queue without locking the row. A turn change or end-of-battle
+          action locks it briefly while those edits finish saving. */}
+      <BattleHealthCell name={combatant.name} vitals={vitals} canManage={canManage && monster} disabled={disabled} dead={dead} onDamage={health.damageBy} onHeal={health.healBy} onSetTemp={health.setTemp} />
       {hunterCard && <BattleHunterState card={hunterCard} />}
       <div className="battle-stats">
         <BattleStepper

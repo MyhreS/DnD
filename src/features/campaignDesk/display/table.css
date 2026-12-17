@@ -1,0 +1,155 @@
+/* Only injected into the blank presentation document. */
+:root {
+  color-scheme: dark;
+  background: #000;
+  color: #fff4df;
+  font: 500 clamp(18px, min(2.55vw, 4.45dvh), 108px)/1.19 "EB Garamond", "Iowan Old Style", Georgia, serif;
+  --gold: #f4cf8b;
+  --rule: #d9ad6769;
+  --display: Cinzel, "Palatino Linotype", Palatino, Georgia, serif;
+}
+* { box-sizing: border-box; }
+body, h1, p { margin: 0; }
+body { overflow: hidden; }
+:fullscreen { cursor: none; }
+body > :is(img, video), .table-scene {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+body > audio { display: none; }
+.table-scene {
+  display: grid;
+  padding: 6dvh 8vw;
+  background:
+    linear-gradient(100deg, #03070ce8, #0c1019bc 56%, #06080dd9),
+    #080b10 var(--table-painting, none) center / cover no-repeat;
+  text-shadow: 0 2px 5px #000;
+  overflow-wrap: anywhere;
+}
+.table-scene::before {
+  content: "";
+  position: absolute;
+  inset: 3dvh 2vw;
+  border-block: 1px solid var(--rule);
+  pointer-events: none;
+}
+.table-battle, .table-chat { grid-template-rows: auto minmax(0, 1fr); }
+.table-scene h1, .table-battle header strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  font: 600 1.4rem/1.13 var(--display);
+}
+.table-battle header, .table-chat h1 {
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 2.8dvh;
+}
+.table-battle header {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 4vw;
+}
+.table-battle header span {
+  display: block;
+  margin-bottom: 0.18rem;
+  font: 600 0.69rem/1.2 var(--display);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--gold);
+}
+.table-battle header div + div { text-align: right; }
+.table-battle header strong { color: var(--gold); }
+.table-scene section {
+  position: relative;
+  overflow: auto;
+  scrollbar-width: none;
+  pointer-events: auto;
+}
+.table-turn {
+  display: grid;
+  grid-template-columns: 2.7rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1vw;
+  padding: 0.33rem 1vw 0.33rem 0;
+  border-bottom: 1px solid #d9ad673b;
+  border-inline-start: 0.11rem solid transparent;
+}
+.table-turn[aria-current] {
+  color: var(--gold);
+  background: linear-gradient(95deg, #a36b2466, #b47d322b);
+  border-inline-start-color: var(--gold);
+}
+.table-initiative { text-align: center; font-variant-numeric: tabular-nums; }
+.table-turn small {
+  display: block;
+  font-size: 0.82rem;
+  color: #f7d6b3;
+}
+.table-vitals {
+  display: flex;
+  justify-content: end;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.table-chat h1 { color: var(--gold); text-align: center; }
+.table-chat section > div {
+  display: grid;
+  grid-template-columns: minmax(0, 24%) minmax(0, 1fr);
+  gap: 2vw;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid #d9ad674f;
+}
+.table-chat strong { color: var(--gold); font: 600 0.87rem/1.4 var(--display); }
+.table-chat p { white-space: pre-wrap; }
+.table-handout {
+  place-items: center;
+  background-image: radial-gradient(ellipse, #080b10d9, #070a0f99), var(--table-painting, none);
+}
+.table-handout > div {
+  width: min(80vw, 132dvh);
+  max-height: 68dvh;
+  overflow: hidden;
+  columns: 1;
+  column-gap: 0;
+  column-fill: auto;
+  white-space: pre-wrap;
+  line-height: 1.38;
+  text-wrap: pretty;
+}
+.table-handout [data-short] {
+  font: 500 1.55rem/1.3 var(--display);
+  text-align: center;
+  text-wrap: balance;
+}
+.table-handout::after {
+  content: "";
+  position: absolute;
+  inset: 9dvh auto auto 50%;
+  width: 0.36rem;
+  aspect-ratio: 1;
+  transform: translateX(-50%) rotate(45deg);
+  background: var(--gold);
+  box-shadow: 0 0 0 0.11rem #131414, 0 0 0 0.14rem var(--gold);
+}
+@media (orientation: portrait) {
+  .table-scene { padding-inline: 5vw; font-size: 1.1rem; }
+  .table-battle header { display: grid; grid-template-columns: auto; gap: 1dvh; }
+  .table-battle header div + div { text-align: left; }
+  .table-vitals { flex-direction: column; text-align: end; }
+  .table-turn { grid-template-columns: 2rem minmax(0, 1fr) auto; }
+  .table-chat section > div { display: block; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .table-scene, .table-turn[aria-current], .table-chat section > div:last-child {
+    animation: light 280ms ease-out;
+  }
+  @keyframes light { from { opacity: 0.25; } }
+}

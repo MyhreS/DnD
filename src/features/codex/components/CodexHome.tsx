@@ -12,7 +12,7 @@ export function CodexHome({ onBrowse }: { onBrowse: (group: string) => void }) {
       <div className="codex-section-heading">
         <h2 id="codex-browse-title">Browse</h2>
       </div>
-      <div className="codex-collection-list">
+      <div className="codex-collection-list desktop-list">
         {CODEX_GROUPS.filter((item) => item !== "Source Notes").map((item) => (
           <button className="codex-collection-item" type="button" key={item} onClick={() => onBrowse(item)}>
             <span>{item}</span>

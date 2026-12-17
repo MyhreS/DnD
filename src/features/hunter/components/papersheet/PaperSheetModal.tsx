@@ -62,7 +62,7 @@ export function PaperSheetModal({ card, onClose, readOnly = false, create = fals
   const backRef = usePaperSheetFocus(handleBack);
 
   return createPortal(
-    <div className="papersheet-modal character-editor-modal character-sheet-modal" role="dialog" aria-modal="true" aria-label="Character sheet">
+    <div className={`papersheet-modal character-editor-modal character-sheet-modal${creating ? "" : " view-app"}`} role="dialog" aria-modal="true" aria-label="Character sheet">
       <AppCharacterSheet
         data={data}
         setField={setField}

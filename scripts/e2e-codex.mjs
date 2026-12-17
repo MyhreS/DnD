@@ -1,55 +1,8 @@
-import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { setTimeout as sleep } from "node:timers/promises";
-import { fileURLToPath } from "node:url";
-import { chromium, devices } from "playwright";
+import { devices } from "playwright";
+import { previewFixture } from "./preview-fixture.mjs";
 
-const PORT = 5198;
-const BASE = process.env.BASE ?? `http://127.0.0.1:${PORT}`;
-let server = null;
-const FIREBASE_ACCOUNT = process.env.FIREBASE_ACCOUNT ?? "simonmyhre1@gmail.com";
-const firebaseExecutable = (() => {
-  if (process.platform !== "win32") return { command: "firebase", args: [] };
-  const shim = spawnSync("where.exe", ["firebase.cmd"], { encoding: "utf8" }).stdout?.split(/\r?\n/).find(Boolean);
-  if (!shim) return { command: "firebase.cmd", args: [] };
-  const installDir = dirname(shim);
-  const runtime = join(installDir, "node.exe");
-  return { command: existsSync(runtime) ? runtime : process.execPath, args: [join(installDir, "node_modules", "firebase-tools", "lib", "bin", "firebase.js")] };
-})();
-const runFirebase = (args) => spawnSync(firebaseExecutable.command, [...firebaseExecutable.args, ...args], { encoding: "utf8" });
+const { BASE, newContext, close } = await previewFixture(5208);
 
-if (!process.env.BASE) {
-  const appsResult = runFirebase(["apps:list", "--json", "--account", FIREBASE_ACCOUNT]);
-  if (appsResult.status !== 0) throw new Error(`Could not read Firebase app config: ${appsResult.stderr}`);
-  const webApp = JSON.parse(appsResult.stdout).result.find((app) => app.platform === "WEB");
-  if (!webApp) throw new Error("No Firebase web app found");
-  const configResult = runFirebase(["apps:sdkconfig", "WEB", webApp.appId, "--json", "--account", FIREBASE_ACCOUNT]);
-  if (configResult.status !== 0) throw new Error(`Could not read Firebase SDK config: ${configResult.stderr}`);
-  const firebase = JSON.parse(configResult.stdout).result.sdkConfig;
-  const viteCli = fileURLToPath(new URL("../node_modules/vite/bin/vite.js", import.meta.url));
-  server = spawn(process.execPath, [viteCli, "--host", "127.0.0.1", "--port", String(PORT)], {
-    stdio: ["ignore", "pipe", "pipe"],
-    env: {
-      ...process.env,
-      VITE_FIREBASE_API_KEY: firebase.apiKey,
-      VITE_FIREBASE_AUTH_DOMAIN: firebase.authDomain,
-      VITE_FIREBASE_PROJECT_ID: firebase.projectId,
-      VITE_FIREBASE_STORAGE_BUCKET: firebase.storageBucket,
-      VITE_FIREBASE_MESSAGING_SENDER_ID: firebase.messagingSenderId,
-      VITE_FIREBASE_APP_ID: firebase.appId,
-      VITE_FIREBASE_MEASUREMENT_ID: firebase.measurementId,
-    },
-  });
-  for (let attempt = 0; attempt < 80; attempt += 1) {
-    try { if ((await fetch(BASE)).ok) break; } catch { /* Vite is starting. */ }
-    if (attempt === 79) throw new Error("Vite did not start");
-    await sleep(250);
-  }
-}
-
-mkdirSync("screenshots", { recursive: true });
-const browser = await chromium.launch();
 const errors = [];
 
 function watch(page) {
@@ -71,7 +24,7 @@ async function assertNoHorizontalOverflow(page, label) {
 }
 
 try {
-  const desktop = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  const desktop = await (await newContext({ viewport: { width: 1440, height: 1000 } })).newPage();
   watch(desktop);
   await desktop.goto(`${BASE}/codex`, { waitUntil: "domcontentloaded" });
   await desktop.getByRole("heading", { name: "Codex", exact: true }).waitFor();
@@ -103,14 +56,15 @@ try {
   const search = desktop.getByLabel("Search every rule and reference");
   await search.fill("Eldritch Rebuke");
   const rebuke = desktop.getByTestId("codex-topic").filter({ hasText: "Eldritch Rebuke" }).first();
-  await rebuke.getByText("2d10 Fire damage", { exact: false }).waitFor();
+  await rebuke.waitFor();
+  await desktop.locator("#codex-reader").getByText("2d10 Fire damage", { exact: false }).first().waitFor();
   await search.fill("Grit");
   await desktop.getByTestId("codex-topic").filter({ hasText: "Abilities & Skills" }).first().waitFor();
   await search.fill("Old One Vessel");
   await desktop.getByTestId("codex-empty").waitFor();
   await desktop.screenshot({ path: "screenshots/codex-search-desktop.png", fullPage: true });
 
-  const mobileContext = await browser.newContext({ ...devices["iPhone 13"] });
+  const mobileContext = await newContext({ ...devices["iPhone 13"] });
   const mobile = await mobileContext.newPage();
   watch(mobile);
   await mobile.goto(`${BASE}/codex/documents`, { waitUntil: "domcontentloaded" });
@@ -131,6 +85,5 @@ try {
   if (errors.length) throw new Error(`Browser errors:\n${errors.join("\n")}`);
   console.log("Current-source Codex E2E passed: four public documents, hidden-source exclusion, and desktop/mobile search verified.");
 } finally {
-  await browser.close();
-  server?.kill("SIGTERM");
+  await close();
 }

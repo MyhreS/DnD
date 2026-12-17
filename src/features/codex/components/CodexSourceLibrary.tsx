@@ -16,7 +16,7 @@ const DOCUMENT_SOURCES = [...CODEX_SOURCES].sort((left, right) =>
 export function SourceLibrary() {
   return (
     <section className="codex-sources codex-sources-page" aria-label="Source documents">
-      <div className="codex-source-list">
+      <div className="codex-source-list desktop-list">
         {DOCUMENT_SOURCES.map((item, index) => (
           <article data-testid="codex-document" key={item.id}>
             <div>
@@ -29,7 +29,7 @@ export function SourceLibrary() {
               </small>
             </div>
             <div className="codex-source-actions">
-              <Link to={`/codex?source=${encodeURIComponent(item.id)}`}>Search in Codex</Link>
+              <Link state={{ from: "/codex/documents" }} to={`/codex?source=${encodeURIComponent(item.id)}`}>Search in Codex</Link>
               {item.downloads.map((download) => (
                 <a download href={download.publicPath} key={download.publicPath}>Download {download.label}</a>
               ))}

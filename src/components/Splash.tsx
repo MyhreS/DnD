@@ -1,11 +1,11 @@
-import { Sigil } from "./icons";
+import { APP_NAME } from "@/config";
 
-export function Splash({ message = "Lighting the lantern…" }: { message?: string }) {
+export function Splash({ message = "Opening the book" }: { message?: string }) {
   return (
-    <div className="splash">
-      <Sigil width={64} height={64} />
-      <div className="spinner" aria-hidden />
-      <p className="muted">{message}</p>
+    <div className="splash book-opening" role="status">
+      <img src="/world/title.webp" alt={APP_NAME} />
+      <span aria-hidden="true" />
+      {message}
     </div>
   );
 }

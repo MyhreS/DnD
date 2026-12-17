@@ -31,6 +31,7 @@ export function GameCard({ game, onOpen }: { game: Game; onOpen: () => void }) {
       </span>
       <span className="game-card-body">
         <span className={`game-card-status is-${status.tone}`}><i aria-hidden="true" />{status.label}</span>
+        {game.worldName && <span className="game-card-world">{game.worldName}</span>}
         <strong className="game-card-title">{game.title}</strong>
         <span className="game-card-meta">
           <span className="game-card-hunters" aria-label={`${hunters.length} Hunter${hunters.length === 1 ? "" : "s"}`}>

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { emptyEncounter } from "@/features/play/lib/turnTimer";
-import { initiativeOrder, useCombatStore } from "@/features/play/store/combatStore";
+import { initiativeOrder, useCombatStore, useSessionCombatants } from "@/features/play/store/combatStore";
 import type { EnemyTemplate, Game, GameParticipant, HunterCard } from "@/types";
 import { encounterCombatants, hasSavedBattle, participantInitiative } from "../lib/combatPresentation";
 import { StartBattleDialog } from "./StartBattleDialog";
@@ -12,7 +12,6 @@ export function SessionCombatSection({
   isDm,
   disabled,
   enemyTemplates,
-  onAddEnemy,
   onReturnToBattle,
 }: {
   game: Game;
@@ -21,51 +20,45 @@ export function SessionCombatSection({
   isDm: boolean;
   disabled: boolean;
   enemyTemplates: EnemyTemplate[];
-  onAddEnemy: (template: EnemyTemplate, encounterId?: number) => Promise<boolean>;
   onReturnToBattle: () => void;
 }) {
-  const allCombatants = useCombatStore((state) => state.combatants);
+  const allCombatants = useSessionCombatants(game.id);
   const startSessionEncounter = useCombatStore((state) => state.startSessionEncounter);
-  const startNewSessionEncounter = useCombatStore((state) => state.startNewSessionEncounter);
+  const loaded = allCombatants !== null;
+  const busy = useCombatStore(state => state.busy);
   const encounter = game.combat ?? emptyEncounter();
-  const combatants = useMemo(() => encounterCombatants(allCombatants, encounter), [allCombatants, encounter]);
-  const order = useMemo(() => initiativeOrder(combatants), [combatants]);
-  const cardsById = useMemo(() => new Map(characters.map((card) => [card.id, card])), [characters]);
-  const [battleMode, setBattleMode] = useState<"start" | "resume" | "new" | null>(null);
-
-  async function startBattle(selectedEnemies: EnemyTemplate[]) {
-    const pcs = participants.flatMap((participant) => {
-      if (!participant.characterId) return [];
-      const card = cardsById.get(participant.characterId);
-      return [{
-        characterId: participant.characterId,
-        name: participant.name,
-        dexMod: participantInitiative(card),
-      }];
-    });
-    const encounterId = battleMode === "new" ? encounter.encounterId + 1 : encounter.encounterId;
-    for (const template of selectedEnemies) {
-      const added = await onAddEnemy(template, encounterId);
-      if (!added) return;
-    }
-    const latestCombatants = useCombatStore.getState().combatants;
-    const currentEncounter = { ...encounter, encounterId };
-    const started = battleMode === "new"
-      ? await startNewSessionEncounter(game.id, pcs, encounterCombatants(latestCombatants, currentEncounter), encounterId)
-      : await startSessionEncounter(game.id, pcs, encounterCombatants(latestCombatants, encounter), encounter);
-    if (started) setBattleMode(null);
-  }
-
-  const canStart = participants.some((participant) => participant.characterId)
-    || combatants.length > 0
-    || enemyTemplates.some((template) => !template.archived);
+  const combatants = useMemo(() => encounterCombatants(allCombatants ?? [], encounter), [allCombatants, encounter]);
+  const cardsById = useMemo(() => new Map(characters.map(card => [card.id, card])), [characters]);
+  const [picker, setPicker] = useState<string | null>(null);
+  const context = JSON.stringify([game.id, encounter.encounterId, encounter.revision, encounter.round, encounter.turnId]);
   const hasPreviousBattle = hasSavedBattle(encounter);
-  const hunterCount = participants.filter((participant) => participant.characterId).length;
+  const prepared = hasPreviousBattle ? [] : combatants;
+  const pcs = participants.flatMap(participant => participant.characterId ? [{
+    characterId: participant.characterId,
+    name: participant.name,
+    dexMod: participantInitiative(cardsById.get(participant.characterId)),
+  }] : []);
+  const hunters = new Set(pcs.map(pc => pc.characterId));
+  for (const row of prepared) {
+    if (row.kind === "pc" && row.characterId) hunters.add(row.characterId);
+  }
+  const blocked = disabled || busy || !loaded || game.status !== "active";
+  const canStart = hunters.size > 0 || prepared.length > 0 || enemyTemplates.some(template => !template.archived);
+  const count = combatants.length;
   const battleCopy = encounter.active
-    ? `Round ${encounter.round} · ${order.length} combatant${order.length === 1 ? "" : "s"}`
+    ? `Round ${encounter.round} · ${count} combatant${count === 1 ? "" : "s"}`
     : hasPreviousBattle
-      ? `${order.length} combatant${order.length === 1 ? "" : "s"} saved`
-      : `${hunterCount} Hunter${hunterCount === 1 ? "" : "s"} ready`;
+      ? `Round ${Math.max(1, encounter.round)} · ${count} combatant${count === 1 ? "" : "s"} saved`
+      : `${hunters.size} Hunter${hunters.size === 1 ? "" : "s"} ready`;
+
+  async function startBattle(mode: "start" | "resume" | "new", enemies: EnemyTemplate[]) {
+    if (blocked) return false;
+    const started = await startSessionEncounter(game.id, {
+      mode, encounter, combatantIds: combatants.map(row => row.id), pcs, enemies,
+    });
+    if (started) setPicker(null);
+    return started;
+  }
 
   return (
     <section className={`game-combat-stage${encounter.active ? " is-live" : ""}`} aria-labelledby="combat-heading">
@@ -81,20 +74,22 @@ export function SessionCombatSection({
         {encounter.active ? (
           <button className="btn btn-primary" type="button" disabled={disabled} onClick={onReturnToBattle}>Return to battle</button>
         ) : hasPreviousBattle ? (<>
-          <button className="btn btn-primary" type="button" disabled={disabled || !canStart} onClick={() => setBattleMode("resume")}>Resume battle</button>
-          <button className="game-text-button" type="button" disabled={disabled} onClick={() => setBattleMode("new")}>New battle</button>
+          <button className="btn btn-primary" type="button" disabled={blocked || (!count && !pcs.length)} data-haptic onClick={() => void startBattle("resume", [])}>Resume battle</button>
+          <button className="game-text-button" type="button" disabled={blocked} data-haptic onClick={() => setPicker(context)}>New battle</button>
         </>) : (
-          <button className="btn btn-primary" type="button" disabled={disabled || !canStart} onClick={() => setBattleMode("start")}>Start battle</button>
+          <button className="btn btn-primary" type="button" disabled={blocked || !canStart} data-haptic onClick={() => setPicker(context)}>Start battle</button>
         )}
       </div>}
-      {battleMode && (
+      {isDm && !encounter.active && picker === context && (
         <StartBattleDialog
           templates={enemyTemplates}
-          preparedCount={combatants.length}
-          mode={battleMode}
-          busy={disabled}
-          onStart={startBattle}
-          onClose={() => setBattleMode(null)}
+          prepared={prepared}
+          replacing={hasPreviousBattle}
+          hunterCount={hunters.size}
+          busy={busy}
+          disabled={blocked}
+          onStart={enemies => startBattle(hasPreviousBattle ? "new" : "start", enemies)}
+          onClose={() => setPicker(null)}
         />
       )}
     </section>
@@ -116,9 +111,9 @@ export function SessionCombatControls({
   canCreateItem: boolean;
   onEndBattle: () => void;
 }) {
-  const allCombatants = useCombatStore((state) => state.combatants);
+  const allCombatants = useSessionCombatants(game.id);
   const nextTurn = useCombatStore((state) => state.nextTurn);
-  const combatants = useMemo(() => encounterCombatants(allCombatants, game.combat ?? emptyEncounter()), [allCombatants, game.combat]);
+  const combatants = useMemo(() => encounterCombatants(allCombatants ?? [], game.combat ?? emptyEncounter()), [allCombatants, game.combat]);
   const order = useMemo(() => initiativeOrder(combatants), [combatants]);
   const [menuOpen, setMenuOpen] = useState(false);
 

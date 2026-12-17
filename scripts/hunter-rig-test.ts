@@ -1,0 +1,155 @@
+import { traceWindowShadow } from "./trace-window";
+import { tileSize, columns, rows, tileCount, shadowFloor, windowLight } from "../src/world/windowShadow";
+import sharp from "sharp";
+import assert from "node:assert/strict";
+import { Texture, Vector2, Vector3 } from "three";
+import { buildHunter } from "../src/world/rig";
+import { CLASSES } from "../src/data/classes";
+
+for (const { id } of CLASSES) {
+  const rig = buildHunter(id, new Texture());
+  const { mesh } = rig;
+  const { skinIndex, skinWeight, position } = mesh.geometry.attributes;
+  const bones = mesh.skeleton.bones;
+  const sheet = await sharp(`public/world/hunters/${id}.webp`).metadata();
+  assert(sheet.hasAlpha && (sheet.width ?? 0) >= 1500 && (sheet.height ?? 0) >= 1000, id + " missing costume views");
+  const baked = await sharp(`public/world/hunters/${id}-shadow.webp`)
+    .greyscale()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  assert.equal(baked.info.width, columns * tileSize);
+  assert.equal(baked.info.height, rows * tileSize);
+  assert.equal(baked.info.channels, 1);
+
+  const floor = shadowFloor();
+  const { shadowOffset, position: ground } = floor.geometry.attributes;
+  const head = mesh.skeleton.getBoneByName("Head")!;
+  // Isolate one bone before the idle animation starts. Convert the inverse
+  // UV lookup back to a displacement in metres on the XZ plane.
+  const headShift = () => {
+    floor.update(mesh);
+    const peak = new Vector2();
+    const delta = new Vector2();
+    for (let i = 0; i < shadowOffset.count; i++) {
+      delta.set(-shadowOffset.getX(i), shadowOffset.getY(i)).multiplyScalar(floor.geometry.parameters.width);
+      if (Math.hypot(ground.getX(i), ground.getY(i)) < 1.5)
+        assert(delta.length() < 1e-6, id + " head motion shifted the lower shadow");
+      if (delta.lengthSq() > peak.lengthSq()) peak.copy(delta);
+    }
+    return peak;
+  };
+
+  // The last tile interpolates back to the first. Check a fresh trace
+  // at both ends of that seam and at a side view against the shipped file.
+  for (const step of [0, tileCount / 4, tileCount - 1]) {
+    mesh.rotation.y = (step * Math.PI * 2) / tileCount;
+    const shadow = traceWindowShadow(mesh);
+    const x = (step % columns) * tileSize,
+      y = Math.floor(step / columns) * tileSize;
+    let delta = 0;
+    for (let row = 0; row < tileSize; row++)
+      for (let col = 0; col < tileSize; col++) {
+        const stored = baked.data[(row + y) * baked.info.width + x + col];
+        const ray = shadow.image.data![4 * (row * tileSize + col) + 3];
+        delta += Math.abs(stored - ray);
+      }
+    assert(delta / tileSize ** 2 < 0.05, id + " stale shadow tile " + step);
+    shadow.dispose();
+
+    assert(headShift().length() < 1e-6, id + " turning displaced the bind pose");
+    const yaw = mesh.rotation.y;
+    const height = head.getWorldPosition(new Vector3()).y;
+    const magnification = windowLight[1] / (windowLight[1] - height);
+    head.position.x += 10;
+    const expected = new Vector2(Math.cos(yaw), -Math.sin(yaw)).multiplyScalar(10 * mesh.scale.x * magnification);
+    assert(headShift().distanceTo(expected) < 0.003, id + " incorrectly scaled or rotated head shadow");
+    head.position.x -= 10;
+    head.position.y += 10;
+    const lift = headShift();
+    assert(lift.x > 0 && lift.y > 0, id + " raising the head should project away from the window");
+    head.position.y -= 10;
+  }
+  mesh.rotation.y = 0;
+  const { projections } = mesh.geometry.attributes;
+  assert.equal(projections.count, position.count);
+  assert(position.count >= 18000, id + " low-detail geometry");
+  const used = new Set<number>();
+  const rest: Vector3[] = [];
+  mesh.updateMatrixWorld(true);
+  for (let i = 0; i < position.count; i++) {
+    let total = 0;
+    for (let j = 0; j < 4; j++) {
+      const uv = projections.getComponent(i, j);
+      assert(uv >= 0 && uv <= 1, id + " outside texture sheet");
+      const weight = skinWeight.getComponent(i, j);
+      const index = skinIndex.getComponent(i, j);
+      assert(weight >= 0 && bones[index]);
+      if (weight > 0) used.add(index);
+      total += weight;
+    }
+    assert(Math.abs(total - 1) < 1e-5);
+    rest.push(mesh.getVertexPosition(i, new Vector3()));
+  }
+  assert.equal(rig.soles.length, 2);
+  assert(Math.abs(Math.min(...rest.map((v) => v.y))) < 1e-6, id + " must touch the floor");
+  for (const sole of rig.soles) {
+    const points = rest.filter((v) => Math.abs(v.y) < 1e-6 && Math.sign(v.x) === Math.sign(sole.x));
+    assert(points.length >= 32, id + " missing sole");
+    for (const v of points) {
+      const radius = Math.hypot((v.x - sole.x) / sole.width, (v.z - sole.z) / sole.length);
+      assert(Math.abs(radius - 0.5) < 1e-5, id + " contact shadow misaligned");
+    }
+  }
+  assert.equal(used.size, bones.length);
+  assert(bones.length >= 54);
+  assert.equal(new Set(bones.map((b) => b.name)).size, bones.length);
+  // At every point of the entrance one foot carries the weight. Test
+  // actual skinned vertices so an accidental ankle rotation is visible.
+  const contact = rest.flatMap((v, i) => (Math.abs(v.y) < 1e-6 ? [i] : []));
+  for (let step = 0; step <= 30; step++) {
+    rig.animate(1, step / 30);
+    mesh.updateMatrixWorld(true);
+    const low = Math.min(...contact.map((i) => mesh.getVertexPosition(i, new Vector3()).y));
+    assert(Math.abs(low) < 0.05, id + " lost contact at " + step + ": " + low);
+  }
+  rig.animate(1);
+  mesh.updateMatrixWorld(true);
+  let moving = 0;
+  rest.forEach((v, i) => {
+    const distance = v.distanceTo(mesh.getVertexPosition(i, new Vector3()));
+    assert(Number.isFinite(distance));
+    if (v.y < 4) assert(distance < 0.001, id + " feet slipped");
+    if (distance > 0.01) moving++;
+  });
+  assert(moving > rest.length / 2);
+  console.log(id, bones.length, "joints,", position.count, "weighted vertices");
+  const shadow = traceWindowShadow(mesh);
+  const alpha = shadow.image.data!.filter((_, i) => i % 4 === 3);
+  assert(alpha.some((a) => a > 150) && alpha.some((a) => a > 0 && a < 150), id + " missing core or penumbra");
+  const size = shadow.image.width;
+  for (const sole of rig.soles) {
+    const x = Math.floor(((3 + sole.x * mesh.scale.x) * size) / 6);
+    const y = Math.floor(((3 - sole.z * mesh.scale.x) * size) / 6);
+    assert(alpha[y * size + x] > 150, id + " missing contact");
+  }
+  mesh.rotation.y = 1.25;
+  const turned = traceWindowShadow(mesh);
+  assert.notDeepEqual(shadow.image.data, turned.image.data);
+  // At the last-to-first tile blend, returning to the reduced-motion pose
+  // should reproduce the same field even after a whole revolution.
+  mesh.rotation.y = -Math.PI / tileCount;
+  rig.animate(0);
+  floor.update(mesh);
+  const still = shadowOffset.array.slice();
+  rig.animate(2.93);
+  floor.update(mesh);
+  assert(shadowOffset.array.some((v, i) => Math.abs(v - still[i]) > 0.001), id + " motionless idle shadow");
+  mesh.rotation.y += 2 * Math.PI;
+  rig.animate(0);
+  floor.update(mesh);
+  assert(shadowOffset.array.every((v, i) => Math.abs(v - still[i]) < 1e-7), id + " shadow drift at turn seam");
+  floor.geometry.dispose();
+  turned.dispose();
+  shadow.dispose();
+  rig.dispose();
+}

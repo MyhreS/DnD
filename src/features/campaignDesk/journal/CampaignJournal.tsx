@@ -1,0 +1,85 @@
+import { useState } from "react";
+import type { CampaignScope } from "../types";
+import { JournalDialog, type JournalAction } from "./components/JournalDialog";
+import { JournalEditor } from "./components/JournalEditor";
+import { JournalIndex, JournalWelcome } from "./components/JournalIndex";
+import { useJournal, useJournalPosition } from "./hooks/useJournal";
+import { newestFirst, type EntryKind } from "./lib/entries";
+import { hasConflict, journalPages } from "./store/journal";
+import "./journal.css";
+
+interface JournalProps {
+  scope: CampaignScope;
+  onPresent: (text: string) => void;
+}
+
+export function CampaignJournal(props: JournalProps) {
+  const { uid, worldId, preview } = props.scope;
+  return <JournalBook key={JSON.stringify([preview, uid, worldId])} {...props} />;
+}
+
+function JournalBook({ scope, onPresent }: JournalProps) {
+  const { journal, state, retry } = useJournal(scope);
+  const [query, setQuery] = useState("");
+  const [action, setAction] = useState<JournalAction | null>(null);
+  const entries = journalPages(state);
+  const selected = entries.find(item => item.id === state.selected);
+  const active = selected ?? entries[0];
+  const dirty = active && state.drafts.has(active.id);
+  const reading = !!selected && state.reading;
+  const spread = useJournalPosition(selected, reading);
+
+  function start(kind: EntryKind) {
+    setQuery("");
+    journal.start(kind);
+  }
+
+  const startActions = {
+    busy: !!state.busy, start, onImport: () => setAction({ type: "import" }),
+  };
+  if (state.phase !== "ready") {
+    return (
+      <section className="cj-book cj-wait desk-panel" aria-label="Campaign journal">
+        {state.phase === "loading" ? <p role="status">Opening the journal…</p> : (
+          <>
+            <p role="alert">Couldn’t open this journal. Check your connection and try again.</p>
+            <button type="button" className="btn btn-ghost" onClick={retry}>Try again</button>
+          </>
+        )}
+      </section>
+    );
+  }
+
+  return (
+    <section className="cj-book desk-panel" aria-label="Campaign journal">
+      {state.error && <p role="alert">{state.error}</p>}
+      {state.incomplete && <p role="alert">Some entries couldn’t be read. Exports will omit them.</p>}
+      {!active ? <JournalWelcome {...startActions} /> : (
+        <div className="cj-spread" ref={spread} data-reading={reading}>
+          <JournalIndex {...startActions} entries={entries} drafts={state.drafts}
+            active={active} query={query} setQuery={setQuery} open={journal.open} importing={state.busy === "import"}
+            canExport={!!state.saved.size || !!active.notes.trim()}
+            onExport={() => setAction({
+              type: "export", entries: [...state.saved.values()].sort(newestFirst), current: active,
+            })} />
+          <JournalEditor key={active.id} entry={active} journal={journal}
+            preview={scope.preview} draft={dirty} conflict={hasConflict(state, active.id)}
+            busy={state.busy} onPresent={onPresent}
+            onRemove={() => setAction({ type: dirty ? "discard" : "delete", entry: active })} />
+        </div>
+      )}
+      {action && (
+        <JournalDialog action={action} cancel={() => setAction(null)}
+          onRemove={entry => {
+            setAction(null);
+            void journal.remove(entry);
+          }}
+          onImport={items => {
+            setAction(null);
+            setQuery("");
+            void journal.add(items);
+          }} />
+      )}
+    </section>
+  );
+}

@@ -1,3 +1,4 @@
+import { isPreviewActive } from "@/dev/preview";
 import { initializeApp, type FirebaseOptions } from "firebase/app";
 import {
   initializeAuth,
@@ -35,7 +36,7 @@ export const app = initializeApp(firebaseConfig);
 // in and never re-prompt. IndexedDB first, with a localStorage fallback.
 export const auth = initializeAuth(app, {
   persistence: [indexedDBLocalPersistence, browserLocalPersistence],
-  popupRedirectResolver: browserPopupRedirectResolver,
+  ...(!import.meta.env.DEV || !isPreviewActive() ? { popupRedirectResolver: browserPopupRedirectResolver } : {}),
 });
 // Auto-detect long-polling. The default WebChannel streaming transport can hang
 // ~10–15s on the first load on networks (mobile/iOS, proxies) that block it
@@ -60,7 +61,7 @@ googleProvider.setCustomParameters({ prompt: "select_account" });
 // Analytics is optional and only works in supported (browser, https) contexts.
 analyticsSupported()
   .then((ok) => {
-    if (ok && firebaseConfig.measurementId) getAnalytics(app);
+    if (ok && !isPreviewActive() && firebaseConfig.measurementId) getAnalytics(app);
   })
   .catch(() => {
     /* analytics is best-effort; ignore failures */

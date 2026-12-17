@@ -1,0 +1,349 @@
+#root:has(> .hunt-world .artwork-world[data-moving]) > :not(.hunt-world),
+body:has(.artwork-world[data-moving]) :is(.character-editor-modal, .game-dialog-backdrop) {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Fade the panels themselves. Opacity on a wrapper would cut off the
+     painting behind its children's backdrop filters until the last frame. */
+  body:has(.artwork-world:not([data-moving])) :is(
+    .title-screen,
+    .realm-header,
+    .realm-body > :not(.hunter-lobby, .game-page),
+    .hunter-lobby > *,
+    .game-page > :is(.world-library, .game-layout),
+    .game-page-battle,
+    .game-dialog-backdrop,
+    .character-editor-modal :is(.hunter-controls, .hunter-stage, .hunter-compass, .sheet-side)
+  ) {
+    animation: enter-hall 560ms ease-out;
+  }
+  /* The sheet's faint tint belongs to the wrapper. Fade just its color. */
+  body:has(.artwork-world[data-moving]) .character-editor-modal {
+    background-color: transparent;
+  }
+  body:has(.artwork-world:not([data-moving])) .character-editor-modal {
+    transition: background-color 560ms ease-out;
+  }
+}
+.storm-rain {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .storm-rain {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    opacity: 0.64;
+  }
+  .storm-rain i {
+    position: absolute;
+    inset: -432px -22vh 0;
+    transform: skewX(-14deg);
+    animation: driven-rain 0.83s linear infinite;
+  }
+  .storm-rain i + i {
+    animation-duration: 0.47s;
+    opacity: 0.73;
+  }
+}
+@keyframes driven-rain {
+  to {
+    transform: skewX(-14deg) translate3d(0, 432px, 0);
+  }
+}
+
+.artwork-world {
+  position: absolute;
+  inset: 0;
+  background: #0b0d12;
+  overflow: hidden;
+}
+/* Only the inked surfaces are clipped. Clipping or fading the realm
+   itself would cut its translucent panels off from the painting. */
+#root:has(> .hunt-world .artwork-world[data-moving]) > :is(.realm, .title-screen)[data-ink] {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: none;
+  animation: none;
+}
+#root:has(> .hunt-world .artwork-world[data-moving]) > .title-screen[data-ink],
+.realm[data-ink] [data-ink-panel] {
+  opacity: var(--ink-density, 1);
+  clip-path: var(--ink-clip);
+}
+.realm[data-ink="backward"]::after {
+  content: "";
+  position: fixed;
+  inset: -50dvh 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(90deg, #100805b0, #14090661 26%, #12060800 81%);
+  opacity: var(--ink-alpha);
+  transform-origin: 0 50dvh;
+  transform: translateX(var(--ink-edge)) var(--ink-shadow);
+}
+/* A quick Back can catch Live games partway through its entrance. Keep
+   that animation running while the corner lifts to avoid a flash. */
+@media (prefers-reduced-motion: no-preference) {
+  #root:has(> .hunt-world .artwork-world[data-direction="backward"])
+    > .realm:has(.hunter-lobby) :is(.realm-header, .hunter-lobby > *) {
+    animation: var(--ink-enter, enter-hall 560ms ease-out);
+  }
+}
+.artwork-panel,
+.artwork-leaf {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.artwork-panel {
+  --focus: 50%;
+  --anchor: 50%;
+  background: #0b0d12;
+  overflow: hidden;
+  isolation: isolate;
+}
+.artwork-panel:not([data-active]) {
+  visibility: hidden;
+}
+.artwork-panel[data-front] {
+  z-index: 1;
+}
+.artwork-panel[data-place="citadel"] {
+  --focus: 69%;
+  --anchor: 20%;
+}
+.artwork-panel:is([data-place="chapel"], [data-place="sheet"]) {
+  --focus: 28%;
+  --anchor: 62%;
+  --boots: 84.5%;
+  --actor: 28%;
+  --cast: 27cqh;
+}
+.artwork-panel[data-place="archive"] {
+  --focus: 43%;
+  --anchor: 40%;
+}
+.artwork-panel[data-place="council"] {
+  --focus: 28%;
+}
+.artwork-paint {
+  position: absolute;
+  width: max(100cqw, 177.6833cqh);
+  aspect-ratio: 1672/941;
+  left: var(--focus);
+  top: var(--anchor);
+  translate: calc(-1 * var(--focus)) calc(-1 * var(--anchor));
+  transform-origin: var(--focus) var(--anchor);
+  overflow: hidden;
+}
+.artwork-paint img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  translate: none;
+  mask-image: none;
+}
+.artwork-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, #08040547, transparent 3%, transparent 97%, #0503034d),
+    radial-gradient(ellipse at 50% 44%, transparent 50%, #05040752);
+  box-shadow: inset 0 0 20px #02030673;
+}
+.artwork-leaf {
+  z-index: 3;
+  pointer-events: none;
+}
+.artwork-world:not([data-moving]) .artwork-leaf {
+  visibility: hidden;
+}
+.artwork-panel:has(.artwork-portrait)::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  width: var(--cast);
+  height: calc(var(--cast) * 0.18);
+  left: var(--actor);
+  top: var(--boots);
+  translate: -50% -48%;
+  background: radial-gradient(ellipse closest-side, #08070896, #09081049 44%, transparent);
+}
+.artwork-panel .hunter-render {
+  z-index: 2;
+}
+/* Place the portrait on the leaf, including while its rig is loading or
+   when WebGL is unavailable. Both versions share a ground contact. */
+.artwork-portrait {
+  position: absolute;
+  z-index: 1;
+  width: 100%;
+  height: var(--figure, 75cqh);
+  left: var(--actor);
+  top: var(--boots);
+  translate: -50% -99%;
+  background: center / contain no-repeat;
+  filter: drop-shadow(0 6px 6px #0b0705ad);
+}
+.artwork-portrait:has(+ .hunter-render[data-painted]),
+body:has(.artwork-panel[data-active] .artwork-portrait) .hunter-stage > .hunter-portrait {
+  visibility: hidden;
+}
+.artwork-panel[data-place="sheet"] {
+  --actor: 50%;
+  --figure: min(65dvh, 60vw);
+  --boots: 78dvh;
+  --cast: calc(var(--figure) * 0.39);
+  background:
+    linear-gradient(#090b1180, #05070bb0),
+    url("/world/chapel.webp") left center / cover;
+}
+.artwork-panel[data-place="sheet"] .hunter-render {
+  /* 80% of the canvas is the figure. Its ground contact is at 88%. */
+  height: calc(var(--figure) * 1.25);
+  top: calc(var(--boots) - var(--figure) * 1.1);
+}
+.artwork-panel[data-place="sheet"] .artwork-paint {
+  width: max(116cqw, 197cqh);
+  left: var(--actor);
+  top: var(--boots);
+  translate: -29% -75%;
+  mask-image: linear-gradient(90deg, transparent, #000 12%);
+}
+.artwork-panel:not([data-active]) .storm-rain {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .artwork-panel[data-place="citadel"] .storm-rain {
+    opacity: 0.46;
+  }
+}
+/* Keep the pivot fixed and interpolate both crops on the fold's clock. */
+.artwork-panel[data-place="archive"] .artwork-paint {
+  transform-origin: 86% 56%;
+  --crop: 0.18;
+}
+.artwork-panel[data-place="council"] .artwork-paint {
+  transform-origin: 42% 77%;
+  --crop: 0.16;
+}
+.artwork-world[data-from-depth="2"] [data-place="archive"] .artwork-paint,
+.artwork-world:is([data-from-depth="2"], [data-from-depth="3"], [data-from-depth="4"])
+  [data-place="council"]
+  .artwork-paint {
+  --start-crop: var(--crop);
+}
+.artwork-world[data-depth="2"] [data-place="archive"] .artwork-paint,
+.artwork-world:is([data-depth="2"], [data-depth="3"], [data-depth="4"])
+  [data-place="council"]
+  .artwork-paint {
+  --end-crop: var(--crop);
+}
+.artwork-panel:is([data-place="archive"], [data-place="council"]) .artwork-paint {
+  transform: scale(
+    calc(1 + var(--start-crop, 0) * (1 - var(--turn, 1)) + var(--end-crop, 0) * var(--turn, 1))
+  );
+}
+@media (max-width: 979px) {
+  .artwork-panel[data-place="chapel"] {
+    --boots: calc(var(--roster-height) + 70px + var(--safe-top));
+    --figure: var(--roster-height);
+    --actor: 50%;
+    --cast: calc(var(--roster-height) * 0.39);
+    background:
+      linear-gradient(#0c0d120a, #0a0d10a6),
+      url("/world/chapel.webp") 37% 100% / auto 154%;
+  }
+  .artwork-panel[data-place="chapel"] .artwork-paint {
+    /* In landscape the plate can be wider than the stage is tall.
+       Align the floor to the boots before clamping the left crop. */
+    --frame: max(100cqw, calc(var(--boots) * 2.25));
+    width: var(--frame);
+    left: min(0px, calc(50cqw - var(--frame) * 0.3));
+    top: var(--boots);
+    translate: 0 -79%;
+    mask-image: linear-gradient(#000 83%, transparent);
+  }
+  .artwork-panel[data-place="chapel"] .hunter-render {
+    top: calc(58px + var(--safe-top));
+    height: calc(var(--roster-height) + 120px);
+  }
+}
+@media (max-width: 979px) {
+  .artwork-panel[data-place="sheet"] {
+    --actor: calc(var(--sheet-stage-width) * 0.5);
+    --figure: calc(var(--sheet-stage-height) - var(--safe-top) - 100px);
+    --boots: calc(var(--sheet-stage-height) - 80px);
+    background:
+      linear-gradient(#0c0d1217, #0a0d10ad),
+      url("/world/chapel.webp") 37% bottom / auto 245%;
+  }
+  .artwork-panel[data-place="sheet"] .hunter-render {
+    left: calc(var(--actor) - 50%);
+  }
+  .artwork-panel[data-place="sheet"] .artwork-paint {
+    width: max(176cqw, calc(var(--boots) * 2.5));
+    mask-image: linear-gradient(#000 80%, transparent);
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .artwork-panel[data-place="citadel"] {
+    background:
+      linear-gradient(#060709a1, #0b111700, #05070bdc),
+      url("/world/citadel.webp") 42% 20% / cover;
+  }
+  .artwork-panel[data-place="citadel"] .artwork-paint {
+    top: 51%;
+    left: 50%;
+    width: max(119cqh, 172cqw);
+    translate: -68.5% -50%;
+    mask-image: linear-gradient(transparent, #000 14%, #000 79%, transparent);
+  }
+}
+.artwork-light {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+@media (max-aspect-ratio: 1/1) {
+  .artwork-panel[data-place="council"] {
+    --focus: 12%;
+  }
+}
+
+/* Keep a chapter turn local to the content, even in the compact live
+   sheet alongside the session list. The active controls never move. */
+.appsheet-workspace:has(> .artwork-chapter) {
+  position: relative;
+}
+.appsheet-workspace > [data-turned] {
+  display: block !important;
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: inherit;
+  background: linear-gradient(125deg, #121316, #070a0e);
+  pointer-events: none;
+}
+.artwork-chapter {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  z-index: 3;
+  pointer-events: none;
+}
+.artwork-chapter:not([data-direction]) {
+  display: none;
+}

@@ -160,6 +160,104 @@ service cloud.firestore {
     match /users/{uid} {
       allow read, write: if isUser() && request.auth.uid == uid;
 
+      // A saved campaign is the DM's private preparation space. Session
+      // membership never grants access to a campaign or its subcollections.
+      match /worlds/{worldId} {
+        function ownerOfSavedWorld() {
+          return isUser() && request.auth.uid == uid
+            && exists(/databases/$(database)/documents/users/$(uid)/worlds/$(worldId));
+        }
+        allow read: if isUser() && request.auth.uid == uid;
+        allow create: if isUser() && request.auth.uid == uid
+          && worldId.matches("^[A-Za-z0-9]{20}$")
+          && request.resource.data.keys().hasOnly(["name", "createdAt"])
+          && request.resource.data.name is string && request.resource.data.name.size() <= 80
+          && request.resource.data.name.matches(".*\\S.*")
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+
+        // The journal is private even when it contains a player-facing handout.
+        match /entries/{entryId} {
+          function validJournalEntry() {
+            let entry = request.resource.data;
+            let fields = ["title", "kind", "notes", "handout", "pinned", "createdAt", "updatedAt"];
+            return entry.keys().hasAll(fields) && entry.keys().hasOnly(fields)
+              && entry.title is string && entry.title.size() > 0 && entry.title.size() <= 120
+              && entry.title.matches(".*\\S.*") && !entry.title.matches(".*\\t.*")
+              && entry.kind in ["plan", "scene", "npc", "location", "lore", "note"]
+              && entry.notes is string && entry.notes.size() <= 160000
+              && entry.handout is string && entry.handout.size() <= 2000
+              && entry.pinned is bool
+              && entry.createdAt is timestamp && entry.updatedAt == request.time;
+          }
+          allow read, delete: if ownerOfSavedWorld();
+          allow create: if ownerOfSavedWorld() && validJournalEntry()
+            && request.resource.data.createdAt == request.time;
+          allow update: if ownerOfSavedWorld() && validJournalEntry()
+            && request.resource.data.createdAt == resource.data.createdAt;
+        }
+
+        // Enemy records and DM tactics belong only to this campaign's owner.
+        match /enemies/{enemyId} {
+          function validEnemy() {
+            let data = request.resource.data;
+            let required = [
+              "name", "initiative", "ac", "maxHp", "note", "revealHp",
+              "revealStats", "archived", "createdAt", "updatedAt"
+            ];
+            let tactics = data.get("tactics", null);
+            return data.keys().hasAll(required)
+              && data.keys().hasOnly(required.concat(["tactics"]))
+              && data.name is string && data.name.size() <= 80 && data.name.matches(".*\\S.*")
+              && data.initiative is int && data.initiative >= -99 && data.initiative <= 99
+              && (data.ac == null || (data.ac is int && data.ac >= 0 && data.ac <= 99))
+              && (data.maxHp == null || (data.maxHp is int && data.maxHp >= 1 && data.maxHp <= 9999))
+              && (data.note == null || (data.note is string && data.note.size() <= 240))
+              && (tactics == null || (tactics is string && tactics.size() <= 4000))
+              && data.revealHp is bool && data.revealStats is bool && data.archived is bool
+              && data.createdAt is timestamp && data.updatedAt == request.time;
+          }
+
+          allow read: if ownerOfSavedWorld();
+          allow create: if ownerOfSavedWorld() && validEnemy()
+            && request.resource.data.archived == false && request.resource.data.createdAt == request.time;
+          allow update: if ownerOfSavedWorld() && validEnemy()
+            && request.resource.data.createdAt == resource.data.createdAt;
+          allow delete: if false;
+        }
+
+        // The DM's private library. Only the display controller can present a
+        // chosen file to the table. A player never needs access to this list.
+        match /media/{mediaId} {
+          function validCampaignMedia() {
+            let item = request.resource.data;
+            let fields = ["title", "kind", "contentType", "size", "createdAt"];
+            return mediaId.matches("^[A-Za-z0-9]{20}$")
+              && item.keys().hasAll(fields) && item.keys().hasOnly(fields)
+              && item.title is string && item.title.size() > 0 && item.title.size() <= 120
+              && item.title.matches(".*\\S.*")
+              && item.size is int && item.size > 0 && item.size <= 250 * 1024 * 1024
+              && item.createdAt is timestamp
+              && ((item.kind == "image" && item.contentType in [
+                    "image/jpeg", "image/png", "image/webp", "image/gif"
+                  ])
+                || (item.kind == "audio" && item.contentType in [
+                    "audio/mpeg", "audio/mp3", "audio/wav", "audio/x-wav",
+                    "audio/mp4", "audio/x-m4a", "audio/ogg", "audio/webm"
+                  ])
+                || (item.kind == "video" && item.contentType in [
+                    "video/mp4", "video/webm", "video/quicktime"
+                  ]));
+          }
+
+          allow read, delete: if ownerOfSavedWorld();
+          allow create: if ownerOfSavedWorld() && validCampaignMedia()
+            && request.resource.data.createdAt == request.time;
+          allow update: if ownerOfSavedWorld() && validCampaignMedia()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["title"]);
+        }
+      }
+
       // A DM's reusable enemy library. Archived entries stay recoverable.
       match /enemies/{enemyId} {
         allow read, create, update: if isUser() && request.auth.uid == uid;
@@ -316,6 +414,20 @@ service cloud.firestore {
             || (gameCampaignId(gameId) != null && isCampaignDM(gameCampaignId(gameId))));
       }
 
+      // Table chat has its own feed. Only joined players and the DM may
+      // participate. Display names come from the roster, never the sender.
+      match /chat/{messageId} {
+        allow read: if canReadGame(gameId);
+        allow create: if canReadGame(gameId) && isGameOpen(gameId)
+          && request.resource.data.keys().hasOnly(["authorUid", "text", "createdAt"])
+          && request.resource.data.authorUid == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() <= 1000
+          && request.resource.data.text.matches("(?s).*\\S.*")
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+
       // Shared session log. Entries are attributed and immutable, so any
       // session member can contribute without rewriting another player's note.
       match /notes/{noteId} {
@@ -331,6 +443,31 @@ service cloud.firestore {
           && request.resource.data.body.size() > 0
           && request.resource.data.body.size() <= 2000
           && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+
+      // Completed encounters never enter the player projection. A DM may
+      // archive one or more legacy rosters only while replacing a saved
+      // encounter in the same commit. The snapshots are immutable.
+      match /battles/{battleId} {
+        function validBattleArchive() {
+          let before = gameData(gameId);
+          let after = getAfter(/databases/$(database)/documents/games/$(gameId)).data;
+          let snapshot = request.resource.data;
+          return before.status == "active" && after.status == "active"
+            && before.combat.get("active", false) == false
+            && after.combat.active == true && after.combat.round == 1
+            && after.combat.encounterId > before.combat.get("encounterId", 0)
+            && snapshot.keys().hasOnly(["combat", "combatants", "archivedAt"])
+            && snapshot.archivedAt == request.time
+            && snapshot.combatants is list && snapshot.combat is map
+            && snapshot.combat.active == false
+            && snapshot.combat.encounterId is int && snapshot.combat.encounterId >= 0
+            && snapshot.combat.encounterId < after.combat.encounterId
+            && battleId == string(snapshot.combat.encounterId);
+        }
+        allow read: if isGameDM(gameId);
+        allow create: if isGameDM(gameId) && validBattleArchive();
         allow update, delete: if false;
       }
 

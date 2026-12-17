@@ -1,0 +1,496 @@
+.hunt-world {
+  --safe-top: env(safe-area-inset-top, 0px);
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  z-index: -1;
+  pointer-events: none;
+  container-type: size;
+  overflow: hidden;
+  background: #090d12;
+}
+@media (orientation: portrait) {
+  #root > :is(.title-screen, .book-opening, .hunt-world) {
+    min-height: max(100dvh, var(--iphone-screen-height, 0px));
+  }
+}
+body:has(.view-app.character-editor-modal) > .game-dialog-backdrop,
+body:has(.view-app.character-editor-modal) #root > :not(.hunt-world) {
+  visibility: hidden;
+}
+@media print {
+  .hunt-world {
+    display: none;
+  }
+}
+.hunter-roster {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 14px;
+  margin-top: 24px;
+}
+.hunter-slot {
+  display: grid;
+  grid-template-columns: 30% 1fr auto;
+  align-items: center;
+  gap: 16px;
+  overflow: hidden;
+  background: linear-gradient(105deg, #0a0d1033, #0b0c104d);
+  border: 1px solid #856a45;
+  padding: 0 18px 0 0;
+  text-align: left;
+  color: #faecd7;
+  font: 16px var(--font-body);
+  cursor: pointer;
+}
+.hunter-slot:hover,
+.hunter-slot:focus-visible {
+  border-color: #ffd892;
+  box-shadow: inset 0 0 28px #d8953822;
+}
+.hunter-slot b {
+  display: block;
+  font: 600 20px/1.3 var(--font-display);
+  margin: 5px 0;
+  overflow-wrap: anywhere;
+}
+.hunter-slot small {
+  color: #eac580;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 12px;
+}
+.hunter-slot > span:last-child {
+  color: #eac580;
+  font-size: 30px;
+}
+
+.roster-panel {
+  width: min(48%, 490px);
+  margin: 12vh 0 0 auto;
+  padding: 22px;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  border-top: 1px solid var(--gold);
+}
+@media (max-width: 979px) {
+  .roster-panel {
+    width: 100%;
+    padding: 14px;
+  }
+}
+.live-choices {
+  display: grid;
+  gap: 16px;
+}
+.live-choices a {
+  color: var(--gold);
+}
+.hunter-slot {
+  min-height: 126px;
+}
+.hunter-slot svg {
+  justify-self: center;
+}
+.hunter-portrait {
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 12px 10px #000b);
+}
+.hunter-portrait {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 77%;
+  top: 3%;
+  z-index: -1;
+}
+.hunter-slot img {
+  height: 120px;
+  width: 100%;
+  object-fit: cover;
+  object-position: 50% top;
+}
+.class-gallery img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  object-position: top;
+}
+.roster-panel,
+.world-library {
+  background: var(--veil);
+  backdrop-filter: blur(2px);
+}
+@media (max-width: 979px) {
+  .hunter-portrait {
+    height: 75%;
+    top: 0;
+  }
+}
+
+.title-screen {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: clamp(25px, 9vh, 120px);
+  padding: max(20px, env(safe-area-inset-top)) 5vw max(36px, env(safe-area-inset-bottom));
+  background:
+    linear-gradient(90deg, #040609da, #070a0f69 29%, transparent 60%),
+    linear-gradient(0deg, #05070ad9, transparent 32%);
+  color: #f7edd8;
+}
+.title-screen h1 {
+  margin: 0;
+}
+.title-screen h1 img {
+  display: block;
+  width: clamp(270px, 28vw, 570px);
+  filter: drop-shadow(0 4px 8px #000);
+}
+.title-screen nav {
+  display: grid;
+  width: clamp(270px, 28vw, 570px);
+  padding: 13px 0;
+  position: relative;
+}
+.title-screen nav::before,
+.title-screen nav::after {
+  content: "";
+  height: 1px;
+  position: absolute;
+  inset: 0 0 auto;
+  background: linear-gradient(90deg, #e6ad65, #8e2825 32%, transparent);
+}
+.title-screen nav::after {
+  top: auto;
+  bottom: 0;
+}
+.title-screen nav :is(button, a),
+.title-profile {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 9px 8px;
+  min-height: 50px;
+  background: transparent;
+  border: none;
+  font: 600 clamp(24px, 2.1vw, 38px)/1.2 var(--font-body);
+  color: #fff1cf;
+  text-shadow:
+    0 2px 6px black,
+    0 1px 3px black;
+  text-decoration: none;
+  cursor: pointer;
+}
+.title-screen small {
+  font-size: 0.78em;
+}
+.title-screen svg {
+  width: 1.05em;
+  color: #e6ac58;
+  filter: drop-shadow(0 2px 2px black);
+}
+.title-screen .title-profile {
+  position: absolute;
+  top: max(18px, env(safe-area-inset-top));
+  right: 3vw;
+  border: 1px solid #ca9859;
+  border-radius: 50%;
+  background: #0a080acc;
+  width: 42px;
+  min-height: 42px;
+  justify-content: center;
+  padding: 0;
+  font: 24px serif;
+}
+.title-screen nav button:disabled {
+  cursor: not-allowed;
+  color: #c2bbaf;
+}
+.title-screen nav button:disabled svg {
+  color: #a69988;
+}
+.title-screen nav .title-login {
+  font-size: 19px;
+  color: #ffda95;
+  border-top: 1px solid #9e704a77;
+  margin-top: 10px;
+}
+.title-screen nav :is(a, button:enabled):is(:hover, :focus-visible) {
+  color: white;
+  background: linear-gradient(90deg, #92352480, transparent);
+  text-shadow: 0 0 18px #ffbc62;
+}
+@media (max-width: 680px) {
+  .title-screen {
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(#08080b9e, transparent 44%, #030407ec 87%);
+    padding: 10dvh 7vw max(8dvh, env(safe-area-inset-bottom));
+  }
+  .title-screen h1 img {
+    width: min(76vw, 340px, 42dvh);
+  }
+  .title-screen nav {
+    width: min(100%, 360px);
+  }
+  .title-screen nav :is(a, button) {
+    justify-content: center;
+    text-align: center;
+  }
+  .title-screen nav::before,
+  .title-screen nav::after {
+    background: linear-gradient(90deg, transparent, #a03e2b 23%, #f0bb71 50%, #a03e2b 77%, transparent);
+  }
+  .title-screen nav :is(a, button:enabled):is(:hover, :focus-visible) {
+    background: linear-gradient(90deg, transparent, #92352480, transparent);
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .title-screen {
+    padding-block: 12px;
+    gap: 12px;
+  }
+  .title-screen h1 img {
+    width: 28vh;
+  }
+  .title-screen nav :is(button, a) {
+    font-size: 18px;
+    min-height: 36px;
+    padding-block: 6px;
+  }
+}
+.turn-hunter {
+  display: none;
+}
+body:has(.artwork-panel[data-active] .hunter-render[data-painted]) .hunter-stage > .hunter-portrait,
+.hunter-render[data-model] + .hunter-portrait {
+  visibility: hidden;
+}
+body:has(.artwork-panel[data-active] .hunter-render[data-painted])
+  :is(#root > .turn-hunter, .hunter-stage > .turn-hunter),
+.hunter-render[data-model] ~ .turn-hunter {
+  display: flex;
+  position: absolute;
+  inset: 0 0 22%;
+  justify-content: center;
+  align-items: flex-end;
+  color: #ebd3ab;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  font: 14px var(--font-body);
+  text-shadow: 0 1px 4px black;
+}
+.turn-hunter:active {
+  cursor: grabbing;
+}
+.turn-hunter span {
+  background: #09090bb5;
+  padding: 4px 12px;
+  pointer-events: none;
+}
+body:has(.artwork-panel[data-active] .hunter-render[data-painted]) #root > .turn-hunter {
+  position: fixed;
+  inset: 11dvh auto 8dvh 6vw;
+  width: 44vw;
+}
+@media (max-width: 979px) {
+  body:has(.artwork-panel[data-active] .hunter-render[data-painted]) #root > .turn-hunter {
+    inset: calc(70px + env(safe-area-inset-top)) 0 auto;
+    width: 100%;
+    height: calc(var(--roster-height) + 32px);
+    justify-content: flex-end;
+    padding-right: 5vw;
+  }
+}
+
+.hunter-render {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hunter-render:not([data-model]) {
+  visibility: hidden;
+}
+@media (max-width: 979px) {
+  :root {
+    /* Leave space for the header, turn hint, one hunter and the create button. */
+    --roster-height: clamp(
+      156px,
+      100dvh - 448px - env(safe-area-inset-top) - env(safe-area-inset-bottom),
+      min(52dvh, 110vw)
+    );
+  }
+}
+@keyframes enter-hall {
+  from {
+    opacity: 0;
+  }
+}
+/* Aged brass seals and a garnet set into the menu's rule. */
+.title-screen {
+  gap: clamp(20px, 6vh, 80px);
+  background:
+    linear-gradient(90deg, #020306ec, #05060a99 26%, transparent 51%),
+    radial-gradient(ellipse at 70% 40%, transparent 44%, #030508ba 99%);
+}
+.title-screen nav {
+  padding: 24px 0 19px;
+  background: radial-gradient(ellipse at 23% 56%, #080809a8, transparent 72%);
+}
+.title-screen nav::before {
+  display: none;
+}
+.title-screen nav::after {
+  background: linear-gradient(90deg, transparent, #9b6c38 20%, #e1b778 50%, #9b6c38 80%, transparent);
+}
+.title-screen .crest-line {
+  position: absolute;
+  width: 100%;
+  top: 0;
+  transform: translateY(-50%);
+  color: #d1a567;
+}
+.title-screen nav :is(a, button):not(.title-login) {
+  position: relative;
+  gap: 19px;
+  min-height: clamp(58px, 7.6vh, 86px);
+  font-family: var(--font-display);
+  letter-spacing: 0.025em;
+  padding: 6px 12px;
+  transition:
+    color 0.3s,
+    text-shadow 0.3s;
+}
+.title-screen small {
+  font: 500 0.72em var(--font-body);
+  letter-spacing: 0.015em;
+  color: #f1d5a6;
+}
+.title-screen .order-seal {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 1.48em;
+  height: 1.48em;
+  background: radial-gradient(circle, #511e15, #140a09 57%, #7b4f29 61%, #21140c 67%);
+  border: 1px solid #c69854;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px #180f09,
+    0 0 0 3px #895a30,
+    0 3px 12px #000;
+}
+.order-seal::before {
+  content: "";
+  position: absolute;
+  inset: 8%;
+  transform: rotate(45deg);
+  border: 1px solid #c99751;
+  box-shadow: inset 0 0 4px #0008;
+}
+.title-screen .order-seal svg {
+  color: #ffce80;
+  width: 0.96em;
+  z-index: 1;
+}
+.title-screen nav :is(a, button:enabled):is(:hover, :focus-visible) .order-seal {
+  box-shadow:
+    0 0 0 2px #38130d,
+    0 0 0 3px #edc475,
+    0 0 24px #f66726aa;
+}
+@media (max-width: 680px) {
+  .title-screen {
+    background: linear-gradient(#04050870, transparent 39%, transparent 57%, #040509ca 73%, #020305ed 95%);
+    padding-block: max(6dvh, env(safe-area-inset-top)) max(5dvh, env(safe-area-inset-bottom));
+  }
+  .title-screen nav {
+    padding: 15px 0 9px;
+  }
+  .title-screen nav :is(a, button):not(.title-login) {
+    justify-content: start;
+    padding-left: max(9%, calc(50% - 113px));
+    min-height: 54px;
+  }
+  .title-screen nav .title-login {
+    font-size: 17px;
+  }
+}
+@media (max-height: 650px) {
+  .title-screen nav :is(a, button):not(.title-login) {
+    min-height: 44px;
+    font-size: 20px;
+  }
+  .title-screen nav {
+    padding-block: 10px;
+  }
+  .title-screen {
+    gap: 16px;
+  }
+}
+@media (max-width: 680px) and (orientation: landscape) {
+  .title-screen {
+    align-items: flex-start;
+    justify-content: center;
+    padding: 12px max(5vw, env(safe-area-inset-left));
+    background: linear-gradient(90deg, #03050aeb, transparent 66%);
+  }
+  .title-screen h1 img {
+    width: min(36vw, 32dvh);
+  }
+  .title-screen nav {
+    width: min(48vw, 270px);
+  }
+  .title-screen nav :is(a, button):not(.title-login) {
+    padding-left: 8px;
+  }
+}
+
+/* Let the inlaid metal catch a narrow, occasional glint of window light.
+   The lettering is masked to its own silhouette, including the openwork. */
+.title-screen h1 {
+  position: relative;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .title-screen h1::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    mask: url("/world/title.webp") center / contain no-repeat;
+    background: linear-gradient(
+        103deg,
+        transparent 43%,
+        #ffdf9533 47%,
+        #fffadd87 49%,
+        #ffe6b92b 51%,
+        transparent 57%
+      )
+      100% center / 300% 100%;
+    mix-blend-mode: screen;
+    animation: catch-light 14s linear infinite;
+  }
+  @keyframes catch-light {
+    from,
+    7% {
+      background-position: 100% center;
+    }
+    26%,
+    to {
+      background-position: 0 center;
+    }
+  }
+  .title-screen .order-seal::before {
+    transition: transform 650ms cubic-bezier(0.14, 0.8, 0.28, 1);
+  }
+  .title-screen nav :is(a, button:enabled):is(:hover, :focus-visible) .order-seal::before {
+    transform: rotate(135deg);
+  }
+}

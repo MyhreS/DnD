@@ -14,7 +14,7 @@ export function Onboarding() {
   const [lastName, setLastName] = useState(guess.slice(1).join(" "));
 
   return (
-    <div className="splash" style={{ minHeight: "100dvh" }}>
+    <div className="splash onboarding" style={{ minHeight: "100dvh" }}>
       <Sigil width={72} height={72} />
       <div className="center" style={{ maxWidth: 360 }}>
         <p className="eyebrow">Welcome, hunter</p>
@@ -45,7 +45,7 @@ export function Onboarding() {
             onChange={(e) => setLastName(e.target.value)}
           />
         </div>
-        {error && <div className="banner banner-error" style={{ marginBottom: 10 }}>{error}</div>}
+        {error && <div className="banner banner-error" role="alert" style={{ marginBottom: 10 }}>{error}</div>}
         <AsyncButton
           className="btn-primary"
           pendingText="Saving…"

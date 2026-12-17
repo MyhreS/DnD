@@ -66,7 +66,7 @@ export function EnemyEditorDialog({
         <fieldset className="game-visibility-options">
           <legend>Player visibility</legend>
           <label className="game-check"><input type="checkbox" checked={hideHp} onChange={(event) => setHideHp(event.target.checked)} /><span>Hide exact HP from players</span></label>
-          <label className="game-check"><input type="checkbox" checked={revealStats} onChange={(event) => setRevealStats(event.target.checked)} /><span>Show AC and notes to players</span></label>
+          <label className="game-check"><input type="checkbox" checked={revealStats} onChange={(event) => setRevealStats(event.target.checked)} /><span>Show AC to players</span></label>
         </fieldset>
         {canAddToBattle && <label className="game-check"><input type="checkbox" checked={addToBattle} onChange={(event) => setAddToBattle(event.target.checked)} /><span>Add to the current battle after saving</span></label>}
         <footer><button className="btn btn-ghost" type="button" onClick={onClose}>Cancel</button>{canAddToBattle && !template && <button className="btn btn-ghost" type="button" disabled={busy || !name.trim()} onClick={() => void addOnce()}>Add to battle only</button>}<button className="btn btn-primary" type="submit" disabled={busy || !name.trim()}>Save enemy</button></footer>
