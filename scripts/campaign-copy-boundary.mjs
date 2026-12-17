@@ -211,9 +211,14 @@ export async function testCopy({ db, auth, call, google, prefix, gm, admin, play
   await auth.updateUser(owner.uid, { emailVerified: true, disabled: true });
   await unavailable(await open("/api/book/state"));
   await auth.updateUser(owner.uid, { disabled: false });
-  await campaignLinkBrowser({ db, owner, player, title, origin, marker, signedOut: async () => {
-    assert.notEqual((await grant(owner).get()).get("sessionVersion"), ownerGrant.sessionVersion);
+  assert.equal((await open("/book/")).status, 200);
+  await campaignLinkBrowser({ db, owner, player, title, origin, marker, signedOut: async isOwner => {
+    const changed = (await grant(owner).get()).get("sessionVersion") !== ownerGrant.sessionVersion;
+    assert.equal(changed, isOwner, "Logout should revoke only the caller's private session");
+    if (!isOwner) { assert.equal((await open("/book/")).status, 200); return; }
     await unavailable(await open("/book/"));
+    await unavailable(await open("/api/book/state"));
+    await unavailable(await open("/app/"));
   } });
   await grant(owner).update({ sessionVersion: "fixture-revoked" });
   await unavailable(await open("/book/"));

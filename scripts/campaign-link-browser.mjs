@@ -88,20 +88,34 @@ export async function campaignLinkBrowser({ db, owner, player, title, origin, ma
       await page.getByRole("button", { name: "Create campaign" }).click();
       await page.getByRole("heading", { name: "Different realm" }).waitFor();
       assert.equal(await link.count(), 0);
-      await page.getByRole("link", { name: /Campaigns/ }).click();
-      await page.getByRole("link", { name: "Back" }).click();
-      await page.getByRole("link", { name: "Settings" }).click();
-      await page.getByRole("button", { name: "Log out", exact: true }).click();
-      await page.getByRole("button", { name: /Sign in with Google/ }).waitFor();
-      await signedOut();
     }
+    await page.getByRole("link", { name: /Campaigns/ }).click();
+    await page.getByRole("link", { name: "Back" }).click();
+    await page.getByRole("link", { name: "Settings" }).click();
+    await page.waitForURL(BASE + "/profile");
+    // No custom claim. The app must still revoke the separate session
+    // after losing all in-memory state and loading Settings directly.
+    await page.reload();
+    const logout = page.getByRole("button", { name: "Log out", exact: true });
+    if (isOwner) {
+      const url = "**/revokePrivateWorkspaceSessions";
+      const fail = route => route.abort("internetdisconnected");
+      await context.route(url, fail);
+      await logout.click();
+      await page.getByRole("alert").filter({ hasText: "Could not log out" }).waitFor();
+      assert.ok(await logout.isEnabled(), "Failed lock must offer a retry without discarding the sign-in");
+      await context.unroute(url, fail);
+    }
+    await logout.click();
+    await page.getByRole("button", { name: /Sign in with Google/ }).waitFor();
+    await signedOut(isOwner);
     assert.deepEqual(errors, []);
     await context.close();
   }
   try {
     await play(player, false);
     await play(owner, true);
-    console.log("Demo Google sign-in, DM library, same-name isolation, separate windows, offline control and main-app sign-out passed.");
+    console.log("Demo Google sign-in, campaign isolation, separate windows, offline clearing, logout after reload and lock retry passed.");
   } finally {
     await close();
   }

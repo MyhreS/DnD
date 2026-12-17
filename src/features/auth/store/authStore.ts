@@ -1,4 +1,4 @@
-import { lockWorkspaceSessions, shouldLockWorkspace } from "@/api/secureWorkspace";
+import { lockWorkspaceSessions } from "@/api/secureWorkspace";
 import { clearCampaignDrafts } from "@/features/campaignDesk/journal/store/journal";
 import { create } from "zustand";
 import {
@@ -158,9 +158,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   signOut: async () => {
-    if (auth.currentUser && await shouldLockWorkspace(auth.currentUser)) {
-      try { await lockWorkspaceSessions(); } catch { throw new Error("Could not lock your private workspace. Check your connection and try again."); }
-    }
+    await lockWorkspaceSessions();
     await fbSignOut(auth);
     set({
       user: null,

@@ -1,6 +1,5 @@
 import { httpsCallable } from "firebase/functions";
 import { auth, functions } from "@/lib/firebase";
-import { rememberWorkspaceUser } from "./secureWorkspace";
 
 export interface CampaignCompanion {
   worldId: string;
@@ -18,6 +17,5 @@ export async function getCampaignCompanion(uid: string): Promise<CampaignCompani
   const { data } = await resolve();
   if (!data.available || auth.currentUser !== user || !/^[A-Za-z0-9]{20}$/.test(data.worldId)
     || !/^https:\/\/[a-z0-9.-]+\.(web|run)\.app\/#campaign$/.test(data.url)) return null;
-  rememberWorkspaceUser(user);
   return { worldId: data.worldId, url: data.url, ready: data.ready === true };
 }
