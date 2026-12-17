@@ -1,33 +1,3 @@
-#root:has(> .hunt-world .artwork-world[data-moving]) > :not(.hunt-world),
-body:has(.artwork-world[data-moving]) :is(.character-editor-modal, .game-dialog-backdrop) {
-  visibility: hidden;
-  opacity: 0;
-  pointer-events: none;
-  transition: none;
-}
-@media (prefers-reduced-motion: no-preference) {
-  /* Fade the panels themselves. Opacity on a wrapper would cut off the
-     painting behind its children's backdrop filters until the last frame. */
-  body:has(.artwork-world:not([data-moving])) :is(
-    .title-screen,
-    .realm-header,
-    .realm-body > :not(.hunter-lobby, .game-page),
-    .hunter-lobby > *,
-    .game-page > :is(.world-library, .game-layout, .live-hunter),
-    .game-page-battle,
-    .game-dialog-backdrop,
-    .character-editor-modal :is(.hunter-controls, .hunter-stage, .hunter-compass, .sheet-side)
-  ) {
-    animation: enter-hall 560ms ease-out;
-  }
-  /* The sheet's faint tint belongs to the wrapper. Fade just its color. */
-  body:has(.artwork-world[data-moving]) .character-editor-modal {
-    background-color: transparent;
-  }
-  body:has(.artwork-world:not([data-moving])) .character-editor-modal {
-    transition: background-color 560ms ease-out;
-  }
-}
 .storm-rain {
   opacity: 0;
 }
@@ -55,52 +25,23 @@ body:has(.artwork-world[data-moving]) :is(.character-editor-modal, .game-dialog-
   }
 }
 
+/* Each painting has its own place in the document's stacking order.
+   The outgoing one carries its ink above the new page, including portaled
+   sheets. The new controls keep sampling their own painting throughout. */
 .artwork-world {
   position: absolute;
   inset: 0;
-  background: #0b0d12;
-  overflow: hidden;
-}
-/* Only the inked surfaces are clipped. Clipping or fading the realm
-   itself would cut its translucent panels off from the painting. */
-#root:has(> .hunt-world .artwork-world[data-moving]) > :is(.realm, .title-screen)[data-ink] {
-  visibility: visible;
-  opacity: 1;
-  pointer-events: none;
-  animation: none;
-}
-#root:has(> .hunt-world .artwork-world[data-moving]) > .title-screen[data-ink],
-.realm[data-ink] [data-ink-panel] {
-  opacity: var(--ink-density, 1);
-  clip-path: var(--ink-clip);
-}
-.realm[data-ink="backward"]::after {
-  content: "";
-  position: fixed;
-  inset: -50dvh 0;
-  z-index: 1;
-  pointer-events: none;
-  background: linear-gradient(90deg, #100805b0, #14090661 26%, #12060800 81%);
-  opacity: var(--ink-alpha);
-  transform-origin: 0 50dvh;
-  transform: translateX(var(--ink-edge)) var(--ink-shadow);
-}
-/* A quick Back can catch Live games partway through its entrance. Keep
-   that animation running while the corner lifts to avoid a flash. */
-@media (prefers-reduced-motion: no-preference) {
-  #root:has(> .hunt-world .artwork-world[data-direction="backward"])
-    > .realm:has(.hunter-lobby) :is(.realm-header, .hunter-lobby > *) {
-    animation: var(--ink-enter, enter-hall 560ms ease-out);
-  }
 }
 .artwork-panel,
 .artwork-leaf {
-  position: absolute;
+  position: fixed;
   inset: 0;
   width: 100%;
-  height: 100%;
+  height: 100dvh;
 }
 .artwork-panel {
+  z-index: -1;
+  container-type: size;
   --focus: 50%;
   --anchor: 50%;
   background: #0b0d12;
@@ -111,7 +52,15 @@ body:has(.artwork-world[data-moving]) :is(.character-editor-modal, .game-dialog-
   visibility: hidden;
 }
 .artwork-panel[data-front] {
-  z-index: 1;
+  z-index: 140;
+}
+.artwork-panel > [data-ink] {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+}
+.artwork-world:not([data-moving]) .artwork-leaf {
+  visibility: hidden;
 }
 .artwork-panel[data-place="citadel"] {
   --focus: 69%;
@@ -160,11 +109,8 @@ body:has(.artwork-world[data-moving]) :is(.character-editor-modal, .game-dialog-
   box-shadow: inset 0 0 20px #02030673;
 }
 .artwork-leaf {
-  z-index: 3;
+  z-index: 150;
   pointer-events: none;
-}
-.artwork-world:not([data-moving]) .artwork-leaf {
-  visibility: hidden;
 }
 .artwork-panel:has(.artwork-portrait)::before {
   content: "";

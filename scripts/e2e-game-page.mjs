@@ -148,11 +148,29 @@ try {
   if (await owner.getByRole("region", { name: "Session notes" }).count()) {
     throw new Error("Session notes remain on the game page instead of the Hunter sheet");
   }
+  // A session sheet closes without changing the URL. The departing page
+  // should still carry that party member's name and matching portrait.
+  await owner.emulateMedia({ reducedMotion: "no-preference" });
   await waitingRoom.getByRole("button", { name: "Open Gascoigne character sheet", exact: true }).click();
   const waitingRoomSheet = owner.getByRole("dialog", { name: "Character sheet" });
   await waitingRoomSheet.waitFor();
+  await owner.locator('.artwork-world[data-room="sheet"]:not([data-moving])').evaluate((stage) => {
+    const hunter = stage.querySelector('[data-place="sheet"] .hunter-render').dataset.hunter;
+    const observer = new MutationObserver(() => {
+      observer.disconnect();
+      const front = stage.querySelector("[data-front]");
+      window.sheetReturn = stage.dataset.direction === "backward" &&
+        front?.querySelector(".hunter-render")?.dataset.hunter === hunter &&
+        front.querySelector("[data-ink] .hunter-stage h1")?.textContent === "Gascoigne" &&
+        document.querySelector("#root > .campaign-desk")?.checkVisibility({ visibilityProperty: true });
+    });
+    observer.observe(stage, { attributeFilter: ["data-direction"] });
+  });
   await waitingRoomSheet.getByRole("button", { name: /Back/ }).click();
   await waitingRoomSheet.waitFor({ state: "hidden" });
+  await owner.locator('.artwork-world[data-room="council"]:not([data-moving])').waitFor();
+  if (!await owner.evaluate(() => window.sheetReturn)) throw new Error("Session sheet lost its contents during Back");
+  await owner.emulateMedia({ reducedMotion: "reduce" });
   await managePlayersButton.click();
   const managePlayers = owner.getByRole("dialog", { name: "Manage players" });
   await managePlayers.getByText("Preview Hunter · Bloodbound · Level 3", { exact: true }).waitFor();
