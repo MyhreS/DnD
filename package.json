@@ -48,6 +48,8 @@
     "migrate:character-sheets": "bun scripts/migrate-character-sheets.ts",
     "migrate:battle-view": "doppler run -- bun scripts/migrate-battle-view.ts",
     "export:characters": "doppler run -- bun scripts/export-characters.ts",
+    "export:private-workspace": "doppler run -- bun scripts/export-private-workspace.ts",
+    "view:private-workspace": "bun scripts/view-private-workspace.ts",
     "migrate:stored-characters": "doppler run -- bun scripts/migrate-stored-characters.ts",
     "test:stored-character-migration": "bun scripts/migrate-stored-characters-test.ts",
     "migrate:enemy-library": "doppler run -- bun scripts/migrate-enemy-library.ts",
