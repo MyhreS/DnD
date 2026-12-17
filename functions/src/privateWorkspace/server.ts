@@ -6,8 +6,7 @@ import { runtime } from "./runtime";
 import { validReference } from "./state";
 import { publicEntry, gatePolicy } from "./entry";
 import { SESSION_MS } from "./policy";
-import { clientAddress, networkAttempt } from "./limits";
-import { companion } from "./companion";
+import { networkAttempt } from "./limits";
 const cookieOptions = { httpOnly: true, secure: true, sameSite: "strict" as const, path: "/", maxAge: SESSION_MS };
 export const privateWorkspace = onRequest({ region: "europe-west1", memory: "512MiB", maxInstances: 5, concurrency: 2, cors: false }, async (req, res) => {
   res.set({ "Cache-Control": "private, no-store, max-age=0", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex, nofollow, noarchive", "Cross-Origin-Opener-Policy": "same-origin", "Permissions-Policy": "camera=(), microphone=(), geolocation=()", "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'self'" });
@@ -21,7 +20,9 @@ export const privateWorkspace = onRequest({ region: "europe-west1", memory: "512
     if (Object.keys(req.query).length) throw new Error("Unavailable");
     if (!["GET", "HEAD"].includes(req.method) && req.get("Origin") !== config.origin) throw new Error("Unavailable");
     if (["/api/profile", "/api/unlock"].includes(req.path)) {
-      await networkAttempt(config, clientAddress(req));
+      // The emulator forwards requests over IPC without a network peer. Production never uses this fixture key.
+      const isolatedDemo = process.env.FUNCTIONS_EMULATOR === "true" && process.env.GCLOUD_PROJECT?.startsWith("demo-");
+      await networkAttempt(config, isolatedDemo ? "emulator-loopback" : req.ip || req.socket.remoteAddress);
     }
     if (req.path === "/api/profile" && req.method === "GET") {
       const { token } = await bearer(req.get("Authorization"));
@@ -39,11 +40,7 @@ export const privateWorkspace = onRequest({ region: "europe-west1", memory: "512
       await forget(req.get("Cookie"));
       res.clearCookie("__session", { httpOnly: true, secure: true, sameSite: "strict", path: "/" }).json({ ok: true }); return;
     }
-    const identity = await session(req.get("Cookie"));
-    if (req.path === "/continue" || req.path.startsWith("/api/book/") || req.path.startsWith("/book/")) {
-      await companion(req, res, config, identity);
-      return;
-    }
+    await session(req.get("Cookie"));
     if (req.path === "/api/session" && req.method === "GET") { res.json({ ok: true }); return; }
     if (req.path === "/api/state" && req.method === "GET") {
       const data = (await db().doc("privateWorkspaceData/reference").get()).data();

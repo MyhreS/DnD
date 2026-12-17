@@ -1,7 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { CampaignCompanion } from "./CampaignCompanion";
-import type { CampaignCompanion as Companion } from "@/api/campaignCompanion";
 import type { SavedWorld } from "@/api/savedCampaigns";
 import type { EnemyTemplate, Game } from "@/types";
 import { BattlesChapter } from "./battles/BattlesChapter";
@@ -22,7 +20,6 @@ type Chapter = typeof chapters[number];
 interface Props {
   scope: CampaignScope;
   world: SavedWorld;
-  companion?: Companion | null;
   selected: Game | null;
   sessions: Game[];
   occupied: boolean;
@@ -67,11 +64,7 @@ export function CampaignDesk(props: Props) {
   return (
     <div className="campaign-desk">
       <header className="desk-bar">
-        <div className="desk-library-links">
-          <Link to="/play/dm" title={props.world.name}>‹ Campaigns</Link>
-          {props.companion && (chapter !== "Sessions" || selected || props.creating) &&
-            <CampaignCompanion entry={props.companion} compact />}
-        </div>
+        <Link to="/play/dm" title={props.world.name}>‹ Campaigns</Link>
         <nav aria-label="Campaign chapters">
           {chapters.map((item) => (
             <button key={item} type="button" onClick={() => turn(item)} aria-current={chapter === item ? "page" : undefined}>
@@ -124,7 +117,7 @@ export function CampaignDesk(props: Props) {
   );
 }
 
-function Sessions({ world, companion, sessions, occupied, loading, onCreate, onOpen, error, turn }: Props & { turn: (chapter: Chapter) => void }) {
+function Sessions({ world, sessions, occupied, loading, onCreate, onOpen, error, turn }: Props & { turn: (chapter: Chapter) => void }) {
   const [query, setQuery] = useState("");
   const matches = sessions.filter((session) => session.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   return (
@@ -133,7 +126,6 @@ function Sessions({ world, companion, sessions, occupied, loading, onCreate, onO
         <div><p className="eyebrow">Sessions</p><h1>{world.name}</h1></div>
         {!occupied && <button type="button" className="btn btn-primary" onClick={onCreate} disabled={loading}>New session</button>}
       </header>
-      {companion && <CampaignCompanion entry={companion} />}
       {error && <p role="alert">{error}</p>}
       {occupied && !sessions.some((session) => session.status !== "ended") &&
         <p>Finish your <Link to="/game">current session</Link> before starting one here.</p>}

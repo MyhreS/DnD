@@ -1,5 +1,5 @@
 import './private-workspace-runtime-test.mjs';
-import {testCopy} from './campaign-copy-boundary.mjs';
+import {workspaceSignoutBrowser} from './workspace-signout-browser.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
@@ -73,7 +73,25 @@ for(const user of [undefined,gm,admin,player]){
  }
  const list=await fetch(`${firestoreBase}/privateWorkspaceGrants`,{headers});assert.equal(list.status,403);
 }
-await testCopy({db,auth,call,google,prefix,gm,admin,player,password,origin,firestoreBase});
+// An old tab or stale setup flag cannot link the two workspaces. Even an
+// unlocked account gets no route to create a copy or start a background job.
+await db.doc('privateCampaignSetup/current').set({enabled:true,title:'The quiet shore'});
+for (const user of [gm,admin,player]) {
+  const result=await callable('getCampaignCompanion',user);
+  assert.match(result.headers.get('cache-control'),/no-store/);
+  assert.deepEqual(await result.json(),{result:{available:false}});
+}
+for (const route of ['/continue','/book/','/api/book/state','/api/book/page']) {
+  assert.equal((await call(route,{cookie:gm.cookie})).status,404);
+}
+for (const action of ['copy','prepare']) {
+  const result=await call('/api/book/'+action,{cookie:gm.cookie,method:'POST',
+    headers:{'X-Workspace-Action':action},body:action==='copy'?{confirm:true}:{}});
+  assert.equal(result.status,404);
+}
+assert.doesNotMatch(await (await call('/runtime.js',{cookie:gm.cookie})).text(),/\/api\/book\//);
+assert.deepEqual(await (await call('/api/state',{cookie:gm.cookie})).json(),{revision:1,state:reference});
+assert.equal((await db.doc('privateCampaignBooks/current').get()).exists,false);
 const customToken=await auth.createCustomToken(gm.uid);
 const customResponse=await fetch(`http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=fake`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:customToken,returnSecureToken:true})});
 const custom=await customResponse.json();assert.equal((await call('/api/profile',{user:{idToken:custom.idToken}})).status,404,'Custom/test tokens must be denied');
@@ -87,5 +105,10 @@ assert.equal((await call('/app/',{cookie:gm.cookie})).status,404,'Lock must inva
 const again=await call('/api/unlock',{user:gm,method:'POST',body:{password}});assert.equal(again.status,200);gm.cookie=again.headers.get('set-cookie').split(';')[0];
 await auth.updateUser(admin.uid,{emailVerified:false});assert.equal((await call('/app/',{cookie:admin.cookie})).status,404);await auth.updateUser(admin.uid,{emailVerified:true});
 await auth.updateUser(admin.uid,{disabled:true});assert.equal((await call('/app/',{cookie:admin.cookie})).status,404);
-await callable('revokePrivateWorkspaceSessions',gm);assert.equal((await call('/app/',{cookie:gm.cookie})).status,404,'Main-app sign-out revokes private sessions');
+await workspaceSignoutBrowser({db,owner:gm,player,origin,signedOut:async isOwner=>{
+  assert.equal((await call('/app/',{cookie:gm.cookie})).status,isOwner?404:200,'Sign-out revokes only the caller’s private session');
+}});
+assert.equal((await db.doc('privateCampaignBooks/current').get()).exists,false);
+assert.equal((await db.collection('privateCampaignBooks').listDocuments()).length,0);
+assert.deepEqual((await db.doc('privateWorkspaceData/reference').get()).get('state'),reference);
 console.log('Protected workspace emulator checks passed: two approved roles, password requirement, unrelated game owner/admin denial, direct files/data, custom tokens, disabled accounts and session revocation.');

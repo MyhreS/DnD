@@ -1,7 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 const root = resolve(__dirname, "../../secure-entry");
-export const campaignBackdrop = () => readFile(resolve(root, "council.webp"));
 export async function publicEntry(path: string) {
   const file = path === "/" ? "index.html" : path.slice(1);
   if (file !== "index.html" && !/^assets\/[A-Za-z0-9_-]+\.(js|css)$/.test(file)) return null;
