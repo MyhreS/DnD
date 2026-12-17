@@ -5,7 +5,7 @@ import { preload } from "react-dom";
 import { useLocation } from "react-router-dom";
 import { useFocus } from "./useHunterScene";
 import { usePlayerStore } from "@/features/hunter/store/playerStore";
-import { portraitClass } from "@/features/hunter/lib/papersheet";
+import { portraitLook } from "@/features/hunter/lib/papersheet";
 import "./world.css";
 
 export function World({ onReady }: { onReady: (value: boolean) => void }) {
@@ -13,8 +13,8 @@ export function World({ onReady }: { onReady: (value: boolean) => void }) {
   const params = new URLSearchParams(search);
   const path = pathname === "/character" ? "/play/hunter" : pathname === "/game" ? "/play/hunter/games" : pathname;
   const view = params.has("session") ? "/session" : params.has("world") ? "/world" : path;
-  const classId = useFocus((s) => s.classId);
-  const roster = usePlayerStore((s) => s.card ? portraitClass(s.card)?.id : undefined);
+  const appearanceId = useFocus((s) => s.appearanceId);
+  const roster = usePlayerStore((s) => s.card ? portraitLook(s.card)?.id : undefined);
   // Warm only the selected hunter while the paintings decode. Standalone
   // installs can subsequently load every costume from the offline cache.
   if (roster) {
@@ -25,7 +25,7 @@ export function World({ onReady }: { onReady: (value: boolean) => void }) {
       preload(portrait, { as: "image" });
     }
   }
-  const editing = classId !== null;
+  const editing = appearanceId !== null;
   const hunter = editing || view === "/play/hunter";
   const place = hunter
     ? "chapel"
@@ -38,7 +38,7 @@ export function World({ onReady }: { onReady: (value: boolean) => void }) {
   return (
     <>
       <div className="hunt-world" data-path={editing ? "/sheet" : view} aria-hidden="true">
-        <ArtworkWorld room={room} model={classId || roster} onReady={onReady} />
+        <ArtworkWorld room={room} model={appearanceId || roster} onReady={onReady} />
       </div>
       {view === "/play/hunter" && roster && !editing && <TurnHunter key={roster} />}
     </>

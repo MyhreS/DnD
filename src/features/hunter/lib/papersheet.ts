@@ -1,3 +1,4 @@
+import { hunterLook } from "@/world/hunterArt";
 import { CLASSES, getClass } from "@/data/classes";
 import type { HunterCard, SheetData } from "@/types";
 import { calculatedSheetFields } from "./characterAutomation";
@@ -22,6 +23,10 @@ export function sheetClassName(sheet: SheetData | undefined): string {
 export function portraitClass(card: Pick<HunterCard, "sheet" | "classId">) {
   const name = sheetClassName(card.sheet).toLowerCase().replace(/^hunter\s+/, "");
   return getClass(card.classId) ?? CLASSES.find((klass) => klass.name.toLowerCase() === name);
+}
+
+export function portraitLook(card: Pick<HunterCard, "sheet" | "classId" | "appearanceId">) {
+  return hunterLook(portraitClass(card)?.id, card.appearanceId);
 }
 
 /** Prefer the current structured class; use the saved class line only as a

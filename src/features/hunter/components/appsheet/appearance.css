@@ -1,0 +1,256 @@
+/* The player browses the same standing figure as on the sheet. Portraits
+   are the small fronts only. Load a full turnaround for the chosen look. */
+.look-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  gap: 9px;
+  padding: 6px 14px;
+  font: 600 15px/1.2 var(--font-display);
+  color: #f5d398;
+  border-radius: 0;
+  background: transparent;
+  border: 1px solid #d7af674f;
+}
+.look-trigger svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.look-trigger:hover { background: #d2a65e1e; color: #fff3d4; }
+.look-dialog {
+  width: min(96vw, 1460px);
+  height: min(92dvh, 910px);
+  max-width: 100%;
+  max-height: 100dvh;
+  margin: auto;
+  padding: 0;
+  background: #090b10;
+  color: #fbecd4;
+  border: 1px solid #d7ab63a6;
+  overflow: hidden;
+  font: 17px/1.3 var(--font-body);
+  color-scheme: dark;
+}
+.look-dialog::backdrop { background: #020308cc; backdrop-filter: blur(4px); }
+.look-book {
+  display: grid;
+  height: 100%;
+  grid-template-columns: minmax(0, 35fr) minmax(0, 65fr);
+  grid-template-rows: minmax(0, 1fr);
+  background: linear-gradient(110deg, transparent 8%, #070b12bd 34%, #0b0e14f7 60%),
+    url("/world/chapel.webp") 29% center / auto 110% no-repeat;
+}
+.look-stand {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background: linear-gradient(0deg, #06080b 1%, transparent 32%);
+}
+.look-stand .hunter-render, .look-stand .look-front {
+  position: absolute;
+  inset: -2% 0 auto;
+  display: block;
+  width: 100%;
+  height: 97%;
+  pointer-events: none;
+}
+.look-stand .look-front {
+  top: 6%;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 77%;
+  width: 175%;
+  max-width: none;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 8px #0009);
+}
+.look-stand .hunter-render[data-painted] + .look-front { visibility: hidden; }
+.look-stand .hunter-render:not([data-painted]) ~ .turn-hunter { display: none; }
+.look-stand .hunter-render[data-model] ~ .turn-hunter { inset: 0 0 10%; }
+.look-stand strong {
+  position: absolute;
+  inset: auto 0 3%;
+  text-align: center;
+  color: #ffe3ad;
+  font: 600 clamp(20px, 2.1vw, 32px)/1.1 var(--font-display);
+  text-shadow: 0 2px 8px #000;
+}
+.look-book section {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 0;
+  min-width: 0;
+  padding: clamp(12px, 3dvh, 40px) clamp(14px, 2vw, 36px) clamp(10px, 2dvh, 24px);
+}
+.look-book h2 {
+  font: 600 clamp(24px, 2.6vw, 38px)/1.1 var(--font-display);
+  color: #ffe3af;
+  margin: 0 0 0.22em;
+}
+.look-book p { color: #d4c5b1; margin: 0; }
+.look-book button {
+  color: #e5ceb1;
+  border: 1px solid transparent;
+  border-radius: 0;
+  background: none;
+  font: 600 16px/1.2 var(--font-body);
+  cursor: pointer;
+}
+.look-book button:hover, .look-book button:focus-visible { color: #ffe9bd; background: #be97551a; }
+.look-book button[aria-pressed="true"] {
+  color: #ffe4a5;
+  border-color: #e3bb78;
+  background: linear-gradient(#ab82461f, #9b723132);
+}
+.look-choices {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(min-content, 1fr));
+  align-content: start;
+  gap: 6px;
+  margin-block: clamp(8px, 2dvh, 20px);
+  padding-block: 6px;
+  border-block: 1px solid #d1aa644a;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.look-choices button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 1px 8px;
+  font-size: clamp(13px, 1.04vw, 16px);
+  letter-spacing: -.02em;
+  text-wrap: balance;
+  line-height: 1.1;
+}
+.look-detail {
+  display: block;
+  width: 100%;
+  height: clamp(88px, 18dvh, 185px);
+  overflow: hidden;
+  mask-image: linear-gradient(black 73%, transparent);
+}
+.look-detail img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  transform-origin: center top;
+  transform: scale(2.48);
+  pointer-events: none;
+}
+.look-choices button > span:not(.look-detail) { min-height: 1.12em; }
+.look-choices small {
+  color: #c2b197;
+  font-weight: 400;
+  font-size: 14px;
+}
+.look-choices [aria-pressed="true"]::before {
+  content: "✓";
+  position: absolute;
+  top: 3px;
+  right: 5px;
+  color: #ffe4a5;
+  background: #151313bf;
+  padding: 1px 4px;
+  z-index: 1;
+}
+.look-book footer {
+  display: flex;
+  justify-content: end;
+  align-items: center;
+  gap: clamp(6px, 1vw, 16px);
+}
+.look-book footer button { min-height: 44px; padding-inline: clamp(7px, 1vw, 18px); }
+.look-book footer button:first-child { margin-right: auto; }
+.look-book footer button:last-child {
+  color: #fff2da;
+  border-color: #d29a62;
+  background: linear-gradient(#883829, #54160f);
+}
+.look-book footer button:last-child:hover { background: #993b2d; }
+@media (max-width: 1179px) {
+  .look-choices { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: auto; }
+  .look-detail { height: clamp(86px, 14dvh, 140px); }
+  .look-choices button { font-size: 14px; }
+}
+@media (max-width: 979px) {
+  .look-dialog { height: 100dvh; width: 100vw; border: none; }
+  .look-book { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  .look-choices { grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); }
+  .look-book section { padding: 8px 10px; }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .look-book {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 34dvh minmax(0, 1fr);
+    background: url("/world/chapel.webp") 26% top / auto 43dvh no-repeat;
+  }
+  .look-stand { background: linear-gradient(0deg, #090b10, transparent 30%); }
+  .look-stand .hunter-render[data-model] ~ .turn-hunter { justify-content: flex-end; padding-right: 4px; }
+  .look-stand .turn-hunter span { font-size: 12px; padding-inline: 5px; }
+  .look-book section { background: #090b10; }
+  .look-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .look-choices button { font-size: clamp(13px, 3.72vw, 17px); }
+  .look-detail { height: clamp(80px, 25vw, 115px); }
+  .look-book footer { gap: 3px; }
+  .look-book footer button { padding-inline: 5px; font-size: clamp(14px, 4vw, 16px); }
+  .look-book p { font-size: 16px; }
+}
+
+/* The close-up has the same projection as the camera in scene.ts, so a
+   slow texture download still shows the right crop of the chosen hunter. */
+.look-stand { container-type: size; }
+.look-stand[data-detail] .hunter-render { inset: 0; height: 100%; }
+.look-stand[data-detail] .look-front {
+  top: 3.5%;
+  width: min(226cqh, 400cqw);
+  height: min(226cqh, 400cqw);
+}
+.look-stand[data-detail]::after {
+  content: "";
+  position: absolute;
+  inset: 59% 0 0;
+  pointer-events: none;
+  background: linear-gradient(transparent, #06090d96 63%, #07090ced);
+}
+.look-stand .turn-hunter, .look-stand strong { z-index: 1; }
+.look-stand .look-zoom {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  z-index: 2;
+  right: 12px;
+  top: 12px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #dfb877aa;
+  color: #fbe2b4;
+  background: #0b0e14c4;
+  border-radius: 50%;
+}
+.look-stand .look-zoom:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  background: #36251fe0;
+  color: #ffe9b5;
+  border-color: #eebc78;
+}
+.look-zoom svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}

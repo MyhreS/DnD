@@ -27,6 +27,8 @@ async function completeBruteCreation(viewport, suffix) {
   await page.goto(`${BASE}/character?preview=user.player`, { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "Choose a hunter", exact: true }).waitFor({ timeout: 20_000 });
   await page.getByRole("button", { name: "Create hunter", exact: true }).click();
+  await page.locator('.artwork-world[data-room="sheet"]:not([data-moving])').waitFor();
+  await page.locator("body > .creating-hunter:not([inert])").waitFor();
   const next = page.getByRole("button", { name: "Next", exact: true });
   await page.getByRole("heading", { name: "Create hunter", exact: true }).waitFor();
   if (await page.getByTestId("character-sheet").count()) {
@@ -35,14 +37,18 @@ async function completeBruteCreation(viewport, suffix) {
 
   await page.getByRole("heading", { name: "Name your hunter", exact: true }).waitFor();
   if (!await next.isDisabled()) throw new Error("A new hunter could skip their name");
-  await page.waitForTimeout(400);
   await page.screenshot({ path: `screenshots/creation-name-${suffix}.png`, fullPage: true });
+  await page.getByRole("button", { name: "Change appearance" }).click();
+  const picker = page.getByRole("dialog", { name: "Hunter appearance" });
+  await picker.getByRole("button", { name: "Ironwright Brute" }).click();
+  await picker.getByRole("button", { name: "Use appearance" }).click();
   await page.getByLabel("Hunter name", { exact: true }).fill(`Brute ${suffix}`);
   await next.click();
 
   await page.getByRole("heading", { name: "Choose class", exact: true }).waitFor();
   if (!await next.isDisabled()) throw new Error("A new hunter could skip the required class decision");
   await page.locator(".character-sheet-upgrade-select select").selectOption("brute");
+  await page.screenshot({ path: `screenshots/creation-class-${suffix}.png`, fullPage: true, animations: "disabled" });
   if (await next.isDisabled()) throw new Error("The class step stayed blocked after selecting Hunter Brute");
   await next.click();
 
@@ -132,6 +138,7 @@ async function completeBruteCreation(viewport, suffix) {
   await page.getByRole("heading", { name: "Armor & carrying", exact: true }).waitFor();
   await page.getByText("Carried weight", { exact: true }).waitFor();
   await page.getByText("Load effect", { exact: true }).waitFor();
+  await page.locator('.character-sheet-creation-equipment .character-sheet-figure[src="/world/ironwright.webp"]').first().waitFor();
   const creationEquipmentSummary = page.locator(".character-sheet-creation-equipment .character-sheet-equipment-summary");
   const creationSummaryPosition = await creationEquipmentSummary.evaluate((element) => getComputedStyle(element).position);
   if (creationSummaryPosition !== "static") {
@@ -166,6 +173,7 @@ async function completeBruteCreation(viewport, suffix) {
 
   await page.getByRole("heading", { name: "Review your hunter", exact: true }).waitFor();
   await page.getByText("Ready to create", { exact: true }).waitFor();
+  await page.locator(".character-sheet-upgrade-review-values").getByText("Ironwright", { exact: true }).waitFor();
   const save = creationLayer.getByRole("button", { name: "Create hunter", exact: true });
   if (await save.isDisabled()) throw new Error("The completed creation flow could not create the hunter");
   if (await page.getByRole("region", { name: "Required decisions", exact: true }).count()) {
@@ -176,6 +184,7 @@ async function completeBruteCreation(viewport, suffix) {
   await save.click();
   const sheet = page.getByTestId("character-sheet");
   await sheet.waitFor();
+  await page.locator('.artwork-panel[data-active] canvas[data-hunter="ironwright"]').waitFor({ state: "attached" });
 
   await sheet.getByRole("button", { name: /Hunter & build/ }).click();
   await page.getByRole("heading", { name: "Hunter & build", exact: true }).waitFor();
@@ -311,6 +320,8 @@ async function inspectExpertiseGuidance(viewport, suffix) {
   await page.goto(`${BASE}/character?preview=user.player`, { waitUntil: "domcontentloaded" });
   await page.getByRole("heading", { name: "Choose a hunter", exact: true }).waitFor({ timeout: 20_000 });
   await page.getByRole("button", { name: "Create hunter", exact: true }).click();
+  await page.locator('.artwork-world[data-room="sheet"]:not([data-moving])').waitFor();
+  await page.locator("body > .creating-hunter:not([inert])").waitFor();
   const next = page.getByRole("button", { name: "Next", exact: true });
 
   await page.getByLabel("Hunter name", { exact: true }).fill(`Stalker ${suffix}`);

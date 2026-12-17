@@ -1,11 +1,11 @@
 import { hunterArt } from "@/world/hunterArt";
 import type { HunterCard } from "@/types";
-import { cardClassName, portraitClass, characterVitals } from "../lib/papersheet";
+import { cardClassName, portraitLook, characterVitals } from "../lib/papersheet";
 import { Sigil } from "@/components/icons";
 
 export function HunterListCard({ card, onOpen }: { card: HunterCard; onOpen: () => void }) {
   const stats = characterVitals(card);
-  const portrait = portraitClass(card);
+  const portrait = portraitLook(card);
   const hp = stats.hpCur ?? card.currentHp ?? stats.hpMax;
   return (
     <button

@@ -566,6 +566,8 @@ export interface HunterCard {
   ownerName: string;
   name: string;
   classId: string;
+  /** Optional cosmetic choice. Null and older sheets follow the class. */
+  appearanceId?: string | null;
   /** Chosen subclass id (from the class's subclasses), or null. */
   subclassId?: string | null;
   /** @deprecated Background display NAME, denormalised from the catalog. Read

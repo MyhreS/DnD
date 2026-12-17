@@ -1,3 +1,4 @@
+import { HunterAppearance } from "../appsheet/HunterAppearance";
 import { BACKGROUNDS } from "@/data/backgrounds";
 import { TOOL_DETAILS, TOOL_PROFICIENCIES } from "@/data/characterOptions";
 import { CLASSES } from "@/data/classes";
@@ -7,7 +8,7 @@ import type { AppSheetModel } from "../appsheet/appSheetShared";
 import { AppPanel, AutoReason } from "../appsheet/appSheetShared";
 import { sheetText } from "../appsheet/appSheetValues";
 import { useCharacterAutomation } from "../papersheet/characterAutomationContext";
-export function CharacterSheetHunter({ model }: { model: AppSheetModel }) {
+export function CharacterSheetHunter({ model, directModel }: { model: AppSheetModel; directModel: AppSheetModel }) {
   const automation = useCharacterAutomation();
   const { card, klass, result } = automation;
   const name = sheetText(model.data, "name") || card.name;
@@ -17,6 +18,7 @@ export function CharacterSheetHunter({ model }: { model: AppSheetModel }) {
 
   return <div className="character-sheet-hunter-build">
     <label className="character-sheet-hunter-name"><span>Hunter name</span><input value={name} disabled={model.readOnly} placeholder="Unnamed hunter" onChange={(event) => model.setFields({ name: event.target.value }, { name: event.target.value })} /></label>
+    <HunterAppearance model={directModel} />
     <div className="character-sheet-hunter-build-grid">
       <div className="character-sheet-hunter-build-value"><span>Actual player</span><strong>{card.ownerName || "Unknown player"}</strong><small>The player recorded on this hunter.</small></div>
       <div className="character-sheet-hunter-build-value"><span>Size</span><strong>Medium</strong><small>The size printed on the supplied character sheet.</small></div>

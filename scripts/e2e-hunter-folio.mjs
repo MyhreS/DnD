@@ -119,7 +119,7 @@ try {
   await button(book, "Open equipment slots").click();
   const figure = detail.locator(".character-sheet-paper-doll .character-sheet-figure");
   await figure.evaluate((img) => img.decode());
-  assert.match(await figure.getAttribute("src"), /scout\.webp$/);
+  assert.match(await figure.getAttribute("src"), /wayfinder\.webp$/);
   await checkSlots(page, ".character-sheet-equip-slot", 6);
   await detail.getByRole("tab", { name: "Armor", exact: true }).press("ArrowRight");
   await detail.getByRole("heading", { name: "Add-on armor" }).waitFor();

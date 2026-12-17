@@ -1,0 +1,231 @@
+/* The left page belongs to the chapel. Its figure remains mounted through
+   the whole draft. Only the right leaf turns as the decisions change. */
+body:has(.creating-hunter) {
+  --creation-width: max(37vw, calc(50vw - 292px));
+  --creation-height: 100dvh;
+  --creation-top: max(54px, calc(env(safe-area-inset-top) + 44px));
+}
+body:has(.creating-hunter) .artwork-panel[data-place="sheet"] {
+  --actor: calc(var(--creation-width) * .5);
+  --figure: min(calc(var(--creation-height) - 216px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 65vw, 75dvh);
+  --boots: calc(var(--creation-height) - 158px - env(safe-area-inset-bottom));
+}
+body:has(.creating-hunter) .artwork-panel[data-place="sheet"] .hunter-render {
+  left: calc(var(--actor) - 50%);
+}
+body:has(.creating-hunter) .artwork-panel[data-place="sheet"] .artwork-paint {
+  /* Keep the chapel above the boot line even on tall tablets. */
+  width: max(118vw, 192dvh, calc(var(--boots) * 2.38));
+}
+.creating-hunter.character-editor-modal .character-sheet-page-stack {
+  background: linear-gradient(0deg, #08090bd6, transparent 28%);
+  backdrop-filter: none;
+}
+.creating-hunter [data-page-id="create-hunter"] {
+  display: grid;
+  grid-template-columns: var(--creation-width) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  padding-left: 0;
+}
+.creating-hunter [data-page-id="create-hunter"] > .character-sheet-page-shell {
+  margin-left: 0;
+  width: min(100%, 1100px);
+  background:
+    radial-gradient(ellipse 100% 55% at 85% 8%, #82553426, transparent 80%),
+    linear-gradient(120deg, #080b10db 10%, #0d1219cf 64%, #06080cee);
+  backdrop-filter: blur(4px);
+  box-shadow: inset 0 0 0 4px #07080c7a, inset 0 0 0 5px #cfa96944, 0 10px 55px #03060ae0;
+}
+.creating-hunter [data-page-id="create-hunter"] .character-sheet-page-header {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  padding: clamp(14px, 2.7dvh, 34px) 12px;
+  border: 0;
+}
+.creating-hunter [data-page-id="create-hunter"] .character-sheet-page-heading h2 {
+  font: 600 clamp(15px, 1.35vw, 22px)/1.2 var(--font-display);
+  letter-spacing: .16em;
+  color: var(--app-warm);
+}
+.creating-hunter [data-page-id="create-hunter"] .character-sheet-page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+}
+.creating-hunter [data-page-id="create-hunter"] .character-sheet-page-heading::before,
+.creating-hunter [data-page-id="create-hunter"] .character-sheet-page-heading::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: 1px solid #d7ac72;
+  background: #79271c;
+  transform: rotate(45deg);
+}
+.creating-hunter [data-page-id="create-hunter"] .character-sheet-page-header-balance { display: none; }
+.creating-hunter [data-page-id="create-hunter"] .character-sheet-header-tools {
+  position: fixed;
+  left: calc(0px - var(--creation-width) + max(14px, env(safe-area-inset-left)));
+  top: 0;
+}
+.creating-hunter [data-page-id="create-hunter"] .character-sheet-back {
+  min-height: 44px;
+  color: #ffdfab;
+  background: linear-gradient(90deg, #070a10c4, #070a103d);
+  border: none;
+  text-shadow: 0 1px 4px #000;
+  font: 600 16px var(--font-display);
+}
+.creating-hunter [data-page-id="create-hunter"] .character-sheet-page-content {
+  padding: 0 clamp(22px, 3vw, 64px);
+  scrollbar-gutter: auto;
+}
+.creation-stage {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  text-align: center;
+  color: #fae6bf;
+  text-shadow: 0 2px 5px #000, 0 0 7px #000;
+}
+body:has(.artwork-panel[data-active] .hunter-render[data-painted]) .creation-stage > .turn-hunter {
+  display: flex;
+  position: absolute;
+  justify-content: center;
+  align-items: flex-end;
+  inset: var(--creation-top) 0 114px;
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+  font: 15px/1.1 var(--font-body);
+}
+.creation-stage .turn-hunter span {
+  padding: 3px 20px;
+  background: linear-gradient(90deg, transparent, #090a0bcf 22%, #090a0bcf 78%, transparent);
+  letter-spacing: .04em;
+}
+.creation-caption {
+  display: grid;
+  justify-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  width: 92%;
+}
+.creation-caption strong {
+  font: 600 clamp(21px, min(2.4vw, 3.8dvh), 40px)/1.12 var(--font-display);
+  max-width: 100%;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.creation-caption small { color: #eadabe; font: 17px/1.15 var(--font-body); }
+.creation-caption .look-trigger {
+  margin-top: 3px;
+  background: #090a0f96;
+  border: 0;
+  border-block: 1px solid;
+  border-image: var(--hunter-rule) 1;
+}
+.creation-caption .look-trigger:hover { background: #391e12ab; }
+.creating-hunter .character-sheet-upgrade-step-header {
+  grid-template-columns: auto minmax(40px, 1fr);
+  gap: clamp(9px, 2.1dvh, 25px) 14px;
+  padding: 0 0 clamp(9px, 2dvh, 24px);
+  border: none;
+}
+.creating-hunter .character-sheet-upgrade-step-header > span {
+  font: 600 14px/1 var(--font-display);
+  letter-spacing: .075em;
+}
+.creating-hunter .character-sheet-upgrade-step-header i {
+  height: 1px;
+  background: #d7ab6347;
+  overflow: visible;
+}
+.creating-hunter .character-sheet-upgrade-step-header i b {
+  position: relative;
+  background: #ebc175;
+  box-shadow: 0 0 10px #ca9042a3;
+}
+.creating-hunter .character-sheet-upgrade-step-header b::after {
+  content: "";
+  position: absolute;
+  inset: -4px -4px auto auto;
+  transform: rotate(45deg);
+  width: 9px;
+  height: 9px;
+  background: #9c3624;
+  border: 1px solid #f5cf83;
+}
+.creating-hunter .character-sheet-upgrade-step-header h3 {
+  color: #fff0cf;
+  font: 600 clamp(24px, min(3vw, 5.2dvh), 49px)/1.17 var(--font-display);
+}
+.creating-hunter .character-sheet-upgrade-step {
+  min-width: 0;
+  container: creation-step / inline-size;
+  scrollbar-width: thin;
+  scrollbar-color: #b88a4c82 transparent;
+  scrollbar-gutter: auto;
+  padding: 0 4px 12px;
+  font: clamp(16px, 1.25vw, 19px)/1.35 var(--font-body);
+  overflow-wrap: anywhere;
+}
+.creating-hunter .character-sheet-upgrade-step p {
+  color: #dfd2be;
+  font: inherit;
+  line-height: 1.4;
+}
+.creating-hunter .character-sheet-upgrade-select > span {
+  color: #e9c990;
+  font: 600 15px/1.24 var(--font-display);
+  letter-spacing: .04em;
+}
+.creating-hunter .character-sheet-upgrade-select select {
+  min-height: 46px;
+  color: var(--app-text);
+  background-color: var(--app-input);
+  border: 1px solid #cca36580;
+  border-radius: 0;
+  font: 19px/1.2 var(--font-body);
+}
+.creating-hunter .character-sheet-upgrade-actions {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding: clamp(10px, 2.3dvh, 28px) 0;
+  border-top: 1px solid;
+  border-image: var(--hunter-rule) 1;
+}
+.creating-hunter .character-sheet-upgrade-actions span {
+  font: clamp(15px, 1.3vw, 18px)/1.1 var(--font-body);
+  color: var(--app-muted);
+  text-align: center;
+}
+.creating-hunter .character-sheet-upgrade-actions button {
+  border-radius: 0;
+  color: #fff1d1;
+  background: linear-gradient(#8c3225, #4e150f);
+  min-height: 46px;
+  min-width: clamp(95px, 10vw, 180px);
+  border: 1px solid #ca9154;
+  box-shadow: inset 0 0 0 3px #48130c, inset 0 0 0 4px #e2ba7d69;
+  font: 600 clamp(15px, 1.3vw, 19px)/1.1 var(--font-display);
+  padding: 8px 16px;
+}
+.creating-hunter .character-sheet-upgrade-actions button:hover:enabled { background: #8c2a1d; }
+.creating-hunter .character-sheet-upgrade-actions .back {
+  color: var(--app-warm);
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+.creating-hunter .character-sheet-upgrade-actions .back:hover:enabled { background: #c89c5021; }
+.creating-hunter .character-sheet-upgrade-actions button:disabled { opacity: .53; }
+.creating-hunter .character-sheet-upgrade-actions .back:disabled { visibility: hidden; }

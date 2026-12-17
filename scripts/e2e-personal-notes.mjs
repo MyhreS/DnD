@@ -1,6 +1,7 @@
 // Personal notes save on their own as the player types: no "Review changes"
 // bar, nothing to press, and a staged edit elsewhere on the sheet can never
 // write an older copy of the notes back. Runs against the emulators.
+import assert from "node:assert/strict";
 import { previewFixture, requireEmulators } from "./preview-fixture.mjs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { initializeApp as initializeAdmin } from "firebase-admin/app";
@@ -15,6 +16,7 @@ const auth = getAdminAuth(admin);
 const db = getAdminFirestore(admin);
 const playerUid = "notes-e2e-player";
 const characterId = "notes-e2e-hunter";
+const legacyRef = db.doc("characters/appearance-e2e-legacy");
 
 function unsignedCustomToken(uid) {
   const now = Math.floor(Date.now() / 1000);
@@ -66,8 +68,18 @@ try {
   };
   const tray = page.getByText("Review changes");
 
-  // 1. Typing saves on its own; no review bar appears.
+  // Direct edits to a saved portrait must never recalculate a legacy sheet.
   await openNotes();
+  const before = await savedNotes();
+  await page.getByRole("button", { name: "Change appearance", exact: true }).click();
+  const appearance = page.getByRole("dialog", { name: "Hunter appearance" });
+  await appearance.getByRole("button", { name: "Greyfang Bloodbound" }).click();
+  await appearance.getByRole("button", { name: "Use appearance" }).click();
+  await waitFor(async () => (await savedNotes())?.appearanceId === "greyfang", "The new appearance was not saved.");
+  const changed = await savedNotes();
+  assert.deepEqual(changed, { ...before, updatedAt: changed.updatedAt, appearanceId: "greyfang" });
+
+  // 1. Typing saves on its own. No review bar appears.
   if (await notes.inputValue() !== "Old note.") throw new Error(`Existing notes did not load: ${await notes.inputValue()}`);
   await notes.fill("");
   await notes.click();
@@ -98,9 +110,32 @@ try {
   await openNotes();
   if (await notes.inputValue() !== "The bell tolls at midnight. Bring silver.") throw new Error("Notes did not survive reopening the sheet.");
 
+  await page.locator('.artwork-panel[data-active] canvas[data-hunter="greyfang"]').waitFor({ state: "attached" });
+  assert.equal((await savedNotes()).appearanceId, "greyfang", "A later edit lost the hunter appearance");
+  // The original builder stored structured choices without a paper sheet.
+  // Choosing and resetting a look must leave those exact records intact.
+  const legacy = { ...before, id: legacyRef.id, name: "Pilgrim of Dawn", classId: "bloodbound" };
+  delete legacy.sheet;
+  await legacyRef.set(legacy);
+  const openLegacy = async () => {
+    await page.goto(BASE + "/character");
+    await page.getByRole("button", { name: /Edit Pilgrim of Dawn/ }).click();
+    await page.getByRole("button", { name: "Change appearance", exact: true }).click();
+  };
+  for (const [label, id] of [["Red Tusk Bloodbound", "redtusk"], ["Class default", null]]) {
+    await openLegacy();
+    const checked = id ? "Crimson Duke Bloodbound" : "Red Tusk Bloodbound";
+    await appearance.getByRole("button", { name: checked, pressed: true }).waitFor();
+    await appearance.getByRole("button", { name: label }).click();
+    await appearance.getByRole("button", { name: "Use appearance" }).click();
+    await waitFor(async () => (await legacyRef.get()).data()?.appearanceId === id, "Legacy appearance did not save");
+    const saved = (await legacyRef.get()).data();
+    assert.deepEqual(saved, { ...legacy, appearanceId: id, updatedAt: saved.updatedAt });
+  }
+  console.log("Appearance edits preserved both handwritten and sheet-less hunters.");
   if (errors.length) throw new Error(`Browser errors:\n${errors.join("\n")}`);
   console.log("Personal notes E2E passed: autosave while typing, no review bar, never overwritten by another sheet edit, persists.");
 } finally {
   await close();
-  await Promise.allSettled([db.doc(`characters/${characterId}`).delete(), db.recursiveDelete(db.doc(`users/${playerUid}`)), auth.deleteUser(playerUid)]);
+  await Promise.allSettled([legacyRef.delete(), db.doc(`characters/${characterId}`).delete(), db.recursiveDelete(db.doc(`users/${playerUid}`)), auth.deleteUser(playerUid)]);
 }

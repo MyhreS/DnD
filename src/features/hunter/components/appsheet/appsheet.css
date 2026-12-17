@@ -1045,7 +1045,7 @@
   text-align: right;
 }
 
-.character-app-sheet button:where(:not(.hunter-book *, .sheet-sections *)):not(.appsheet-stepper button):not(.character-sheet-back):not(.sheet-explain-value) {
+.character-app-sheet button:where(:not(.hunter-book *, .sheet-sections *, .look-trigger, .creation-classes *, .creating-hunter .character-sheet-upgrade-actions *)):not(.appsheet-stepper button):not(.character-sheet-back):not(.sheet-explain-value) {
   width: auto;
   padding: 9px 13px;
   border: 0;
@@ -1056,7 +1056,7 @@
   cursor: pointer;
 }
 
-.character-app-sheet button:where(:not(.hunter-book *, .sheet-sections *)):not(.appsheet-stepper button):not(.character-sheet-back):not(.sheet-explain-value):hover:not(:disabled) {
+.character-app-sheet button:where(:not(.hunter-book *, .sheet-sections *, .look-trigger, .creation-classes *, .creating-hunter .character-sheet-upgrade-actions *)):not(.appsheet-stepper button):not(.character-sheet-back):not(.sheet-explain-value):hover:not(:disabled) {
   background: var(--app-action-hover);
 }
 

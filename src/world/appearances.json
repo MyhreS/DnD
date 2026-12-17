@@ -1,0 +1,16 @@
+[
+  { "id": "warden", "name": "Gatekeeper", "classId": "warden", "center": 295 },
+  { "id": "bellknight", "name": "Bell Knight", "classId": "warden", "center": 277 },
+  { "id": "wayfinder", "name": "Wayfinder", "classId": "scout", "center": 336 },
+  { "id": "scout", "name": "Falconer", "classId": "scout", "center": 347 },
+  { "id": "brute", "name": "Veteran", "classId": "brute", "center": 292 },
+  { "id": "ironwright", "name": "Ironwright", "classId": "brute", "center": 283 },
+  { "id": "deepcaller", "name": "Lamplighter", "classId": "deepcaller", "center": 315 },
+  { "id": "tidereader", "name": "Tide Reader", "classId": "deepcaller", "center": 281 },
+  { "id": "stalker", "name": "Shade", "classId": "stalker", "center": 321 },
+  { "id": "rook", "name": "Rook", "classId": "stalker", "center": 307 },
+  { "id": "crimson", "name": "Crimson Duke", "classId": "bloodbound", "center": 304 },
+  { "id": "greyfang", "name": "Greyfang", "classId": "bloodbound", "center": 297 },
+  { "id": "redtusk", "name": "Red Tusk", "classId": "bloodbound", "center": 279 },
+  { "id": "bloodbound", "name": "Countess", "classId": "bloodbound", "center": 340 }
+]

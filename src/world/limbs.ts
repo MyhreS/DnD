@@ -3,15 +3,16 @@ import type { Joint, Tailor } from "./tailor";
 
 export function legs({ joint, loft }: Tailor, fit: Costume, id: string, root: Joint, s: number) {
   const { hip, knee, ankle, sole } = fit;
-  const knight = id === "warden",
-    brute = id === "brute";
+  const pattern = fit.pattern ?? id;
+  const knight = pattern === "warden",
+    brute = pattern === "brute";
   const side = s < 0 ? "Right" : "Left";
   const thigh = joint(side + "Thigh", root, s * hip, 420);
   const shin = joint(side + "Shin", thigh, s * knee, 668, 12);
   const foot = joint(side + "Foot", shin, s * ankle, 898);
   const toe = joint(side + "Toe", foot, s * ankle, 956, 64);
   const leg = [thigh, shin, foot, toe];
-  const r = brute ? 60 : knight ? 49 : 39;
+  const r = brute ? 60 : knight || id === "redtusk" ? 49 : 39;
   const x = s * knee,
     y = s * ankle;
   const mid = (x + y) / 2;
@@ -88,7 +89,7 @@ export function legs({ joint, loft }: Tailor, fit: Costume, id: string, root: Jo
   }
   const tip = s * (ankle + (brute ? 9 : 5));
   const length = brute ? 90 : knight ? 83 : 72;
-  const offset = id === "bloodbound" ? -17 : 0;
+  const offset = fit.shoeOffset ?? (id === "bloodbound" ? -17 : 0);
   const z = length - 43;
   loft(
     [foot, toe],
@@ -109,29 +110,40 @@ export function legs({ joint, loft }: Tailor, fit: Costume, id: string, root: Jo
   return { thigh, shin, ankle: foot, sole: { x: tip, z, width: sole * 2, length: length * 2 } };
 }
 
-export function arms({ joint, loft }: Tailor, fit: Costume, id: string, chest: Joint, s: number) {
+export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: string, chest: Joint, s: number) {
   const { shoulder, elbow, wrist } = fit;
-  const knight = id === "warden",
-    brute = id === "brute",
-    mage = id === "deepcaller";
-  const blood = id === "bloodbound",
-    hood = id === "stalker";
+  const pattern = fit.pattern ?? id;
+  const knight = pattern === "warden",
+    brute = pattern === "brute",
+    mage = pattern === "deepcaller";
+  const blood = pattern === "bloodbound",
+    hood = pattern === "stalker";
   const gauntlet = knight || hood || brute;
   const side = s < 0 ? "Right" : "Left";
   const x = shoulder * s,
     e = elbow * s,
     w = wrist * s;
-  const h = mage && s < 0 ? 465 : brute ? 456 : 481;
+  const h = fit.handY ?? (mage && s < 0 ? 465 : brute ? 456 : 481);
+  // Fit the wrist to the hand in the profile. Keep both the joints and the
+  // fabric on that same line so the cuff follows the hand during the stride.
+  const setback = (y: number) =>
+    (55 - (fit.handZ ?? 55)) * Math.max(0, Math.min(1, (y - 272) / (h - 272)));
+  const joint: Tailor["joint"] = (name, parent, x, y, z = 0) => attach(name, parent, x, y, z - setback(y));
+  const loft: Tailor["loft"] = (bones, rows, options) => {
+    if (!fit.pattern) return sew(bones, rows, options);
+    sew(bones, rows.map(([y, x, r, d, z = 0]) => [y, x, r, d, z - setback(y)]),
+      { ...options, layer: "sleeve" });
+  };
   const clavicle = joint(side + "Clavicle", chest, 0.57 * x, 169);
   const upper = joint(side + "UpperArm", clavicle, x, 202);
   const lower = joint(side + "Forearm", upper, e, 345);
   const hand = joint(side + "Hand", lower, w, h, 41);
   const arm = [clavicle, upper, lower, hand];
-  const r = brute ? 49 : knight || mage ? 40 : 31;
-  const d = gauntlet || mage ? 30 : 22;
+  const r = brute || id === "redtusk" ? 49 : knight || mage ? 40 : 31;
+  const d = id === "ironwright" ? 36 : gauntlet || mage || id === "redtusk" ? 30 : 22;
   const metal = knight ? 0.77 : brute ? 0.55 : 0.19;
-  const sideOffset = mage && s < 0 ? 20 : 0;
-  const layer = brute && s < 0 ? "plate" : undefined;
+  const sideOffset = id === "deepcaller" && s < 0 ? 20 : 0;
+  const layer = id === "brute" && s < 0 ? "plate" : undefined;
   loft(
     arm,
     [
@@ -177,18 +189,19 @@ export function arms({ joint, loft }: Tailor, fit: Costume, id: string, chest: J
       );
     }
   } else {
-    const layers = knight || (brute && s < 0) ? 3 : 1;
+    const layers = knight || id === "ironwright" || (brute && s < 0) ? 3 : 1;
     const width = brute ? 65 : knight ? 51 : blood ? 35 : 34;
-    if (!brute || s < 0)
+    if (id !== "brute" || s < 0)
       for (let i = 0; i < layers; i++) {
         const y = knight || brute ? 231 + 28 * i : 250;
         const a = x + s * i * 9;
         const reach = width - i * 6;
+        const inset = id === "ironwright";
         loft(
           [upper],
           [
-            [y - 85, a - s * 27, 10, 11],
-            [y - 66, a - s * 12, reach * 0.63, 39],
+            [y - (inset ? 65 : 85), a - s * (inset ? 45 : 27), 10, 11],
+            [y - (inset ? 55 : 66), a - s * (inset ? 24 : 12), reach * 0.63, 39],
             [y - 43, a, reach * 0.91, 57],
             [y - 12, a, reach, 61],
             [y - 7, a, reach + 3, 65],
@@ -224,7 +237,7 @@ export function arms({ joint, loft }: Tailor, fit: Costume, id: string, chest: J
     );
   }
   const z = 55;
-  const handWidth = gauntlet ? 26 : 20;
+  const handWidth = id === "ironwright" ? 34 : gauntlet || id === "redtusk" ? 26 : 20;
   loft(
     [hand],
     [
@@ -264,7 +277,7 @@ export function arms({ joint, loft }: Tailor, fit: Costume, id: string, chest: J
     );
   }
   let lamp: Joint | undefined;
-  if (mage && s < 0) {
+  if (id === "deepcaller" && s < 0) {
     lamp = joint("Lantern", hand, w, 532, z);
     loft(
       [lamp],

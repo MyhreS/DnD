@@ -1,6 +1,6 @@
 import sharp from "sharp";
 import { Texture } from "three";
-import { CLASSES } from "../src/data/classes";
+import appearances from "../src/world/appearances.json";
 import { buildHunter } from "../src/world/rig";
 import { columns, rows, tileCount, tileSize } from "../src/world/windowShadow";
 import { traceWindowShadow } from "./trace-window";
@@ -9,7 +9,8 @@ import { traceWindowShadow } from "./trace-window";
 // offline and let the game sample neighbouring angles as the figure turns.
 const width = columns * tileSize;
 const height = rows * tileSize;
-for (const { id } of CLASSES) {
+for (const { id } of appearances) {
+  if (process.argv.length > 2 && !process.argv.slice(2).includes(id)) continue;
   const actor = buildHunter(id, new Texture());
   const atlas = Buffer.alloc(width * height);
   for (let step = 0; step < tileCount; step++) {

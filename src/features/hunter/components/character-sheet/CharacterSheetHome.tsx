@@ -46,7 +46,7 @@ const PANELS: Record<CharacterSheetPanel, { title: string }> = {
   rites: { title: "Rites & Whispers" },
   upgrade: { title: "Upgrade character" },
 };
-export function CharacterSheetHome({ model, notesModel, panel, onPanelChange, onBack, backRef, saveMsg }: { model: AppSheetModel; notesModel: AppSheetModel; panel: CharacterSheetPanel | null; onPanelChange: (panel: CharacterSheetPanel | null) => void; onBack: () => void; backRef: RefObject<HTMLButtonElement | null>; saveMsg: string }) {
+export function CharacterSheetHome({ model, directModel, panel, onPanelChange, onBack, backRef, saveMsg }: { model: AppSheetModel; directModel: AppSheetModel; panel: CharacterSheetPanel | null; onPanelChange: (panel: CharacterSheetPanel | null) => void; onBack: () => void; backRef: RefObject<HTMLButtonElement | null>; saveMsg: string }) {
   const stage = useAppEditStage();
   const compact = useContext(CompactSheet);
   const [confirmExit, setConfirmExit] = useState(false);
@@ -73,7 +73,7 @@ export function CharacterSheetHome({ model, notesModel, panel, onPanelChange, on
   return <>
     {completedUpgrade > 0 && <span key={completedUpgrade} className="character-sheet-upgrade-complete" role="status">Upgrade complete</span>}
     {celebration && <CharacterSheetUpgradeCelebration summary={celebration} onClose={() => setCelebration(null)} />}
-    <HunterBook model={model} notesModel={notesModel} backRef={backRef} onBack={onBack} saveMsg={saveMsg}
+    <HunterBook model={model} directModel={directModel} backRef={backRef} onBack={onBack} saveMsg={saveMsg}
       open={onPanelChange} panel={pageDefinition ? panel : null} insight={insight} upgradePending={upgradePending}
       prompt={showAction && <CharacterSheetActionNeeded
         newLevel={earned > stage.savedCard.level ? earned : null}
@@ -92,7 +92,7 @@ export function CharacterSheetHome({ model, notesModel, panel, onPanelChange, on
           id: panel,
           title: pageDefinition.title,
           content: <AppAutoReasonsHidden>
-            {panel === "profile" && <CharacterSheetHunter model={model} />}
+            {panel === "profile" && <CharacterSheetHunter model={model} directModel={directModel} />}
             {panel === "abilities" && <AppAbilitiesSection model={model} view="abilities" />}
             {panel === "skills" && <AppAbilitiesSection model={model} view="skills" />}
             {panel === "classAbilities" && <CharacterSheetClassAbilities />}
@@ -101,7 +101,7 @@ export function CharacterSheetHome({ model, notesModel, panel, onPanelChange, on
             {panel === "passive" && <CharacterSheetDerivedStat model={model} kind="passive" />}
             {panel === "initiative" && <CharacterSheetDerivedStat model={model} kind="initiative" />}
             {panel === "inventory" && <AppGearSection model={model} hideGoldSummary manageEquipmentSeparately />}
-            {panel === "notes" && <CharacterSheetNotes model={notesModel} saveMsg={saveMsg} />}
+            {panel === "notes" && <CharacterSheetNotes model={directModel} saveMsg={saveMsg} />}
             {panel === "equipment" && <CharacterSheetEquipment model={model} />}
             {panel === "health" && <CharacterSheetHealth model={model} />}
             {panel === "sanity" && <CharacterSheetSanity model={model} />}

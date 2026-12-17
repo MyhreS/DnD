@@ -1,15 +1,22 @@
+import { rookMask } from "./rookMask";
+import { travellerHat } from "./travellerHat";
+import { humanHead } from "./humanHead";
+import { sculpt } from "./sculpt";
 import type { Costume } from "./costume";
 import type { Joint, Ring, Tailor } from "./tailor";
 
-export function headwear({ loft, joint }: Tailor, fit: Costume, id: string, head: Joint, neck: Joint) {
+export function headwear(cut: Tailor, fit: Costume, id: string, head: Joint, neck: Joint) {
+  const { loft, joint } = cut;
   const skull = [head];
+  const pattern = fit.pattern ?? id;
+  if (fit.pattern) sculpt(cut, id, head);
   const jaw = fit.jaw,
     top = fit.hair;
-  const helmet = id === "warden",
-    hood = id === "stalker";
-  const mage = id === "deepcaller",
-    brute = id === "brute";
-  const r = helmet ? 47 : hood ? 62 : mage ? 52 : brute ? 46 : 40;
+  const helmet = pattern === "warden",
+    hood = pattern === "stalker";
+  const mage = pattern === "deepcaller",
+    brute = pattern === "brute";
+  const r = fit.headRadius ?? (helmet ? 47 : hood ? 62 : mage ? 52 : brute ? 46 : 40);
   loft(
     [neck],
     [
@@ -18,7 +25,21 @@ export function headwear({ loft, joint }: Tailor, fit: Costume, id: string, head
       [176, 0, 45, 43],
       [207, 0, 47, 48],
     ],
+    fit.pattern ? {
+      metal: 0,
+      texel(p, a) {
+        if (id === "rook") return [336 + Math.sin(4 * a) * 4, 124 + (p.y - 98) * 0.38];
+        const y = Math.max(118, p.y * fit.floor / 1000);
+        const u = fit.side - Math.max(-21, Math.min(21, p.z));
+        return [u, y];
+      },
+    } : {},
   );
+  if (id === "redtusk" || id === "greyfang") return;
+  if (id === "rook") {
+    rookMask(cut, head);
+    return;
+  }
   if (helmet) {
     // Two overlapping lames below the crown. The brow, cheek plates and
     // bridge stand proud of the eye slits, even in profile.
@@ -94,7 +115,7 @@ export function headwear({ loft, joint }: Tailor, fit: Costume, id: string, head
       ],
       { metal: 0.91, sides: 12 },
     );
-  } else {
+  } else if (!humanHead(cut, fit, id, head)) {
     const z = hood ? 26 : mage || brute ? 10 : 4;
     const face = (u: number) => top + (jaw - top) * u;
     const rings: Ring[] = [
@@ -234,7 +255,8 @@ export function headwear({ loft, joint }: Tailor, fit: Costume, id: string, head
       }
     }
   }
-  if (id !== "scout") return;
+  if (pattern !== "scout") return;
+  if (id === "wayfinder") return travellerHat(cut, head);
   // A dished, cocked brim rather than a flat disc.
   loft(skull, [
     [16, 0, 25, 30, -5],

@@ -1,6 +1,14 @@
+import { fittings } from "./fittings";
+
 // Measurements in the full-resolution costume sheets. The three poses
 // share a vertical axis, but the profile and rear are individually fitted.
 export type Costume = {
+  pattern?: string;
+  headRadius?: number;
+  handY?: number;
+  handZ?: number;
+  belt?: number;
+  shoeOffset?: number;
   face: number;
   side: number;
   back: number;
@@ -23,6 +31,7 @@ export type Costume = {
 };
 
 const costumes: Record<string, Costume> = {
+  ...fittings,
   warden: {
     face: 293,
     side: 777,

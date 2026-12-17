@@ -18,7 +18,7 @@ export function buildHunter(id: string, map: T.Texture) {
   const hat = headwear(cut, fit, id, head, neck);
   const gait = [-1, 1].map((s) => legs(cut, fit, id, root, s));
   const sleeves = [-1, 1].map((s) => arms(cut, fit, id, chest, s));
-  const mesh = cut.finish(brocade(map));
+  const mesh = cut.finish(brocade(map, !!fit.pattern, id));
   return {
     mesh,
     soles: gait.map((leg) => leg.sole),
@@ -60,7 +60,7 @@ export function buildHunter(id: string, map: T.Texture) {
       tail.bone.rotation.y = 0.026 * Math.sin(t * 0.83);
       if (hat) {
         hat.plume.bone.rotation.z = 0.022 * Math.sin(t * 2.3);
-        hat.braid.bone.rotation.z = 0.026 * Math.sin(t * 1.31);
+        if (hat.braid) hat.braid.bone.rotation.z = 0.026 * Math.sin(t * 1.31);
       }
       for (const { s, clavicle, upper, lower, hand, digits, lamp } of sleeves) {
         clavicle.bone.rotation.z = s * 0.004 * breath;

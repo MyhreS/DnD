@@ -14,6 +14,7 @@ export function createWorld(canvas: HTMLCanvasElement) {
   const stage = makeStage(scene, canvas, wake);
   let active = true,
     editor = false,
+    detail = false,
     frame = 0,
     previous = 0,
     disposed = false;
@@ -27,8 +28,11 @@ export function createWorld(canvas: HTMLCanvasElement) {
     // Both editor canvases frame the figure from 8% to 88%. CSS places
     // that same frame around the portrait, including in the Live games column.
     const figure = editor ? 0.8 * h : mobile ? h - 120 : 0.75 * h;
-    const floor = editor ? 0.88 * h : mobile ? h - 108 : 0.845 * h;
-    const units = 2.25 / Math.max(1, Math.min(figure, w * 1.75));
+    // In the gallery, move the camera to the upper body instead of enlarging
+    // the rendered canvas. Keep tall crests and turned muzzles in the frame.
+    const span = detail ? Math.min(2.26 * h, 4 * w) : Math.min(figure, w * 1.75);
+    const floor = detail ? span + 0.035 * h : editor ? 0.88 * h : mobile ? h - 108 : 0.845 * h;
+    const units = 2.25 / Math.max(1, span);
     Object.assign(camera, {
       left: -w * x * units,
       right: w * (1 - x) * units,
@@ -70,9 +74,10 @@ export function createWorld(canvas: HTMLCanvasElement) {
       if (active) wake();
     },
     rotate: stage.rotate,
-    visit(classId: string, editing: boolean) {
+    visit(appearanceId: string, editing: boolean, closeUp = false) {
       editor = editing;
-      stage.show(classId);
+      detail = closeUp;
+      stage.show(appearanceId);
       refresh();
     },
     dispose() {

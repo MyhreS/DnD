@@ -5,9 +5,10 @@ export type Joint = { index: number; bone: T.Bone; x: number; y: number; z: numb
 export type Ring = [y: number, x: number, radius: number, depth: number, z?: number];
 
 type Cut = {
-  layer?: "mantle" | "robe" | "face" | "hair" | "plate" | "lamp";
+  layer?: "mantle" | "robe" | "face" | "hair" | "plate" | "lamp" | "ivory" | "muzzle" | "sleeve";
   sides?: number;
   gap?: number;
+  aperture?: (row: number) => number;
   folds?: number;
   metal?: number;
   dye?: number;
@@ -16,12 +17,17 @@ type Cut = {
   // Relative preference for the frontal artwork on detail pieces like chains.
   detail?: number;
   shape?: (v: T.Vector3, angle: number, row: number) => void;
+  // A surface hidden in every full-length view can borrow a measured
+  // fabric swatch, in atlas pixels, without projecting the wearer onto it.
+  texel?: (v: T.Vector3, angle: number, row: number) => [number, number] | [number, number, number, number];
 };
 
 // Work in the artist's coordinates (Y down, +Z toward the viewer). Build
 // one indexed, skinned mesh. Every part keeps its three UV projections
 // through deformation, including the separately posed fingers and hems.
 export function tailor(fit: Costume, id: string) {
+  const layers = { face: 1, hair: 2, lamp: 3, mantle: 4, ivory: 5, muzzle: id === "redtusk" ? 6 : 7, sleeve: 8, robe: 0, plate: 0 };
+  const [width, height] = fit.pattern ? [1536, 1024] : [1561, 1008];
   const joints: Joint[] = [];
   const positions: number[] = [],
     materials: number[] = [],
@@ -43,12 +49,13 @@ export function tailor(fit: Costume, id: string) {
   }
 
   function loft(chain: Joint[], rings: Ring[], cut: Cut = {}) {
-    const n = cut.sides ?? 52,
-      gap = cut.gap ?? 0;
-    const steps = gap ? n + 1 : n;
+    const n = cut.sides ?? 52;
+    const open = !!(cut.aperture || cut.gap);
+    const steps = open ? n + 1 : n;
     const start = positions.length / 3;
     const dye = new T.Color(cut.dye ?? fit.dye);
     rings.forEach(([y, x, radius, depth, z = 0], row) => {
+      const gap = cut.aperture?.(row) ?? cut.gap ?? 0;
       let a = chain[0],
         b = a,
         blend = 0;
@@ -75,32 +82,50 @@ export function tailor(fit: Costume, id: string) {
         positions.push(point.x, 1000 - point.y, point.z);
         const cloth = cut.layer === "mantle" || cut.layer === "robe";
         const lantern = id === "deepcaller" && cloth && point.y > 465 && point.x < -100;
-        const face = cut.layer === "face";
-        const profile = fit.side - point.z + (cut.sideOffset ?? 0);
+        // Keep the scroll beside the Tide Reader's sleeve, off the cuff.
+        const underScroll = id === "tidereader" && cut.layer === "sleeve"
+          ? T.MathUtils.smoothstep(point.y, 300, 370) * (1 - T.MathUtils.smoothstep(point.y, 470, 505)) : 0;
+        const profile = fit.side - point.z + (cut.sideOffset ?? 0) + underScroll * (26 + point.z * 0.41);
         const plate = fit.face + x - ((point.z - z) * radius * 0.82) / depth;
-        const ink = fit.face + point.x;
         const rear = fit.back - point.x * (cut.rearWidth ?? 1);
         // Never transfer a hanging lantern or a hand to the garment
         // *under* it. Borrow the same embroidered panel on the other side.
-        let lining = 0;
-        if (cut.layer === "mantle") {
+        let lining = 0, underHand = 0;
+        if (fit.handY !== undefined && cut.layer !== "sleeve") {
+          // The profile of the coat is hidden by the arm. Reconstruct the
+          // obscured strip from the front and back at the same height.
+          const fromShoulder = T.MathUtils.smoothstep(point.y, 245, 323);
+          const aboveFingers = 1 - T.MathUtils.smoothstep(point.y, fit.handY + 93, fit.handY + 133);
+          lining = fromShoulder * aboveFingers;
+          if (cloth) {
+            const outer = T.MathUtils.smoothstep(Math.abs(point.x), fit.wrist - 60, fit.wrist - 34);
+            underHand = outer * aboveFingers * T.MathUtils.smoothstep(point.y, fit.handY - 104, fit.handY - 43);
+          }
+        } else if (cut.layer === "mantle") {
           const underSleeve = 1 - T.MathUtils.smoothstep(point.y, 535, 611);
           const underWrist = 1 - T.MathUtils.smoothstep(Math.abs(point.x), fit.wrist + 18, fit.wrist + 42);
           lining = underSleeve * underWrist * T.MathUtils.smoothstep(point.y, 218, 302);
         }
-        views.push(
-          (lantern ? fit.face - point.x : ink) / 1561,
-          (cut.layer === "plate" ? plate : profile) / 1561,
-          (lantern ? fit.back + point.x * 0.91 : rear) / 1561,
-          1 - (point.y * fit.floor) / 1008000,
+        const texel = cut.texel?.(point, angle, row);
+        if (texel?.length === 4) {
+          const [u, v, w, y] = texel;
+          views.push(u / width, v / width, w / width, 1 - y / height);
+        } else if (texel) {
+          const [x, y] = texel;
+          views.push(x / width, x / width, x / width, 1 - y / height);
+        } else views.push(
+          (lantern ? fit.face - point.x : fit.face + point.x) / width,
+          (cut.layer === "plate" ? plate : profile) / width,
+          (lantern ? fit.back + point.x * 0.91 : rear) / width,
+          1 - (point.y * fit.floor) / (1000 * height),
         );
         surfaces.push(
           front,
           cut.detail ?? 0,
-          face ? 1 : cut.layer === "hair" ? 2 : cut.layer === "lamp" ? 3 : cut.layer === "mantle" ? 4 : 0,
+          cut.layer ? layers[cut.layer] : 0,
           lining,
         );
-        liningUv.push((fit.back - point.x * 0.49) / 1561);
+        liningUv.push((fit.back - (fit.pattern ? point.z * 0.74 : point.x * 0.49)) / width, underHand);
         materials.push(dye.r, dye.g, dye.b, cut.metal ?? 0.13);
         bones.push(a.index, b.index, 0, 0);
         weights.push(1 - blend, blend, 0, 0);
@@ -111,7 +136,7 @@ export function tailor(fit: Costume, id: string) {
         }
       }
     });
-    if (!gap) {
+    if (!open) {
       const end = start + (rings.length - 1) * steps;
       for (let k = 1; k < n - 1; k++) {
         triangles.push(start, start + k + 1, start + k, end, end + k, end + k + 1);
@@ -128,7 +153,7 @@ export function tailor(fit: Costume, id: string) {
       ["skinWeight", weights, 4],
       ["projections", views, 4],
       ["facet", surfaces, 4],
-      ["liningUV", liningUv, 1],
+      ["liningUV", liningUv, 2],
     ] as const)
       geo.setAttribute(name, new T.Float32BufferAttribute(values, size));
     geo.setAttribute("skinIndex", new T.Uint16BufferAttribute(bones, 4));

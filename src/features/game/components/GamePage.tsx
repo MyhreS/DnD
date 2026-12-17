@@ -31,7 +31,7 @@ import { useEnemyLibrary } from "@/features/game/hooks/useEnemyLibrary";
 import { templateStats } from "@/features/game/lib/enemies";
 import { useAuthStore } from "@/features/auth/store/authStore";
 import { PaperSheetModal } from "@/features/hunter/components/papersheet/PaperSheetModal";
-import { cardClassName } from "@/features/hunter/lib/papersheet";
+import { cardClassName, portraitLook } from "@/features/hunter/lib/papersheet";
 import { useCombatSync } from "@/features/play/hooks/useCombatSync";
 import { emptyEncounter } from "@/features/play/lib/turnTimer";
 import { useCombatStore, useSessionCombatants } from "@/features/play/store/combatStore";
@@ -224,6 +224,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
     : participants;
   const ownParticipant = displayedParticipants.find((participant) => participant.uid === user?.uid);
   const ownCard = ownParticipant?.characterId ? charactersById.get(ownParticipant.characterId) : undefined;
+  const portrait = ownCard && hunterArt(portraitLook(ownCard)?.id);
   const focusedPlayerSession = Boolean(selected && !isSessionDm && selected.status !== "ended");
 
   useEffect(() => {
@@ -750,7 +751,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
                     </button>
                   )}
                   {ownCard && <section className="game-focus-panel game-own-hunter">
-                    {hunterArt(ownCard.classId) && <img src={hunterArt(ownCard.classId)} alt="" />}
+                    {portrait && <img src={portrait} alt="" />}
                     <div>
                       <p className="eyebrow">Your Hunter</p>
                       <h3>{ownCard.name}</h3>

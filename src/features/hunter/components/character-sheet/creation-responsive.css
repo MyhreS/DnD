@@ -1,0 +1,85 @@
+@media (max-height: 680px) {
+  .creating-hunter .creating-name .character-sheet-upgrade-step-header h3 { padding-top: 1dvh; }
+  .creation-ornament { margin: 12px auto; }
+  .creating-hunter .character-sheet-creation-name { padding-top: 0; }
+  .creating-hunter .character-sheet-upgrade-select { padding-block: 6px; }
+  .creating-hunter [data-page-id="create-hunter"] .character-sheet-page-header { padding-block: 13px; }
+  .creating-hunter .character-sheet-upgrade-actions { padding-block: 10px; }
+}
+@media (max-width: 979px) {
+  .creating-hunter [data-page-id="create-hunter"] .character-sheet-page-content { padding: 0 18px; }
+  .creating-hunter .character-sheet-upgrade-actions button { min-width: 0; padding-inline: 10px; }
+  .creating-hunter .character-sheet-upgrade-step-header h3 { font-size: clamp(21px, 4vw, 28px); }
+  .creating-hunter .character-sheet-upgrade-step p { font-size: 17px; }
+  .creating-hunter .character-sheet-upgrade-select select { font-size: 17px; }
+  .creating-hunter .character-sheet-creation-name input { min-height: 47px; }
+  .creation-classes b { font: 600 16px/1.1 var(--font-body); }
+  .creation-classes small { font-size: 13px; }
+  .creation-caption strong { font-size: 22px; }
+}
+@media (max-width: 819px) and (orientation: portrait) {
+  body:has(.creating-hunter) { --creation-width: 100vw; --creation-height: clamp(178px, 37dvh, 392px); }
+  body:has(.creating-hunter) .artwork-panel[data-place="sheet"] {
+    --figure: calc(var(--creation-height) - 70px - env(safe-area-inset-top));
+    --boots: calc(var(--creation-height) - 56px);
+  }
+  body:has(.creating-hunter) .artwork-panel[data-place="sheet"] .artwork-paint {
+    width: max(175vw, calc(var(--creation-height) * 2.6));
+  }
+  .creating-hunter [data-page-id="create-hunter"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: var(--creation-height) minmax(0, 1fr);
+    padding: 0 6px max(6px, env(safe-area-inset-bottom));
+  }
+  .creating-hunter [data-page-id="create-hunter"] .character-sheet-page-header { padding: 15px 8px 9px; }
+  .creating-hunter [data-page-id="create-hunter"] .character-sheet-header-tools {
+    top: calc(0px - var(--creation-height) + env(safe-area-inset-top) + 6px);
+    left: 4px;
+  }
+  .creating-hunter [data-page-id="create-hunter"] .character-sheet-back {
+    width: 44px;
+    min-height: 44px;
+    border-radius: 50%;
+  }
+  .creating-hunter .creation-caption { margin-bottom: 5px; }
+  .creating-hunter .creation-caption strong, .creating-hunter .creation-caption small { display: none; }
+  .creating-hunter .creation-caption .look-trigger { min-height: 44px; font-size: 14px; }
+  body:has(.artwork-panel[data-active] .hunter-render[data-painted]) .creation-stage > .turn-hunter {
+    inset: env(safe-area-inset-top) 0 56px;
+    justify-content: flex-end;
+  }
+  .creation-stage .turn-hunter span { font-size: 13px; padding-inline: 7px; }
+  .creating-hunter .character-sheet-upgrade-step-header { gap: 10px; padding-bottom: 10px; }
+  .creating-hunter .creating-name .character-sheet-upgrade-step-header h3 { padding-top: 6px; }
+  .creating-hunter .character-sheet-creation-name { padding: 0; }
+  .creating-hunter .character-sheet-upgrade-actions { gap: 6px; padding-block: 10px; }
+  .creating-hunter .character-sheet-upgrade-actions button { font-size: 14px; padding: 8px 11px; }
+  .creation-ornament { margin: 9px auto; }
+  .creation-outline { gap: 4px; font-size: 15px; }
+  .creation-outline li::before { font-size: 17px; }
+  /* Let longer choices use the whole phone, keeping the painted scene in view. */
+  .creating-hunter [data-page-id="create-hunter"]:not(:has(.creating-name, .creating-review)) {
+    grid-template-rows: 0 minmax(0, 1fr);
+    padding-top: max(6px, env(safe-area-inset-top));
+    --creation-height: 0px;
+  }
+  .creating-hunter [data-page-id="create-hunter"]:not(:has(.creating-name, .creating-review)) .creation-stage { visibility: hidden; }
+  .creating-hunter [data-page-id="create-hunter"]:not(:has(.creating-name, .creating-review)) .character-sheet-header-tools { top: 0; }
+  .creating-hunter [data-page-id="create-hunter"]:not(:has(.creating-name, .creating-review)) .character-sheet-page-header {
+    min-height: 54px;
+  }
+}
+@media (max-width: 700px) and (max-height: 640px) {
+  .creation-outline, .creation-ornament { display: none; }
+  .creating-hunter .character-sheet-upgrade-step-header h3 { font-size: 20px; }
+}
+
+@container creation-step (max-width: 327px) {
+  .creation-classes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .creation-classes button { grid-template-rows: 60px auto auto; }
+  .creating-hunter .character-sheet-upgrade-select select { min-width: 0; }
+}
+@media (max-width: 350px) {
+  .creating-hunter .character-sheet-upgrade-actions button { padding-inline: 8px; }
+  .creating-hunter .character-sheet-upgrade-actions span { font-size: 14px; }
+}
