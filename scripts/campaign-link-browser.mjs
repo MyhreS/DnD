@@ -91,7 +91,7 @@ export async function campaignLinkBrowser({ db, owner, player, title, origin, ma
       await page.getByRole("link", { name: /Campaigns/ }).click();
       await page.getByRole("link", { name: "Back" }).click();
       await page.getByRole("link", { name: "Settings" }).click();
-      await page.getByRole("button", { name: "Sign out" }).click();
+      await page.getByRole("button", { name: "Log out", exact: true }).click();
       await page.getByRole("button", { name: /Sign in with Google/ }).waitFor();
       await signedOut();
     }
