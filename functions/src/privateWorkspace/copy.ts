@@ -83,10 +83,10 @@ function checkImages(state: unknown, manifest: Manifest) {
   });
 }
 
-/** Only the dedicated origin, after Google, the existing password proof and
- * explicit consent, can advance this copy. Never modify or delete the source. */
+/** The protected origin can initialize the collection during either normal
+ * owner sign-in. Both paths require Google and the existing password proof. */
 export async function copyStep(identity: Owner, config: Settings, cookie: string | undefined) {
-  const destination = await campaign(identity);
+  const destination = await campaign(identity, true);
   if (destination.ready) return { ready: true, percent: 100 };
   const { uid } = identity.token;
   const root = releaseRoot(config.release);

@@ -8,6 +8,7 @@ import { publicEntry, gatePolicy } from "./entry";
 import { SESSION_MS } from "./policy";
 import { clientAddress, networkAttempt } from "./limits";
 import { companion } from "./companion";
+import { onOriginalOpen } from "./prepare";
 const cookieOptions = { httpOnly: true, secure: true, sameSite: "strict" as const, path: "/", maxAge: SESSION_MS };
 export const privateWorkspace = onRequest({ region: "europe-west1", memory: "512MiB", maxInstances: 5, concurrency: 2, cors: false }, async (req, res) => {
   res.set({ "Cache-Control": "private, no-store, max-age=0", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex, nofollow, noarchive", "Cross-Origin-Opener-Policy": "same-origin", "Permissions-Policy": "camera=(), microphone=(), geolocation=()", "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'self'" });
@@ -67,7 +68,10 @@ export const privateWorkspace = onRequest({ region: "europe-west1", memory: "512
       res.json({ revision }); return;
     }
     if (!["GET", "HEAD"].includes(req.method)) throw new Error("Unavailable");
-    if (req.path === "/runtime.js") { res.type("application/javascript").send(req.method === "HEAD" ? "" : runtime); return; }
+    if (req.path === "/runtime.js") {
+      res.type("application/javascript").send(req.method === "HEAD" ? "" : runtime + await onOriginalOpen(identity));
+      return;
+    }
     const file = await resource(config, req.path);
     res.type(file.type).send(req.method === "HEAD" ? "" : file.body);
   } catch {

@@ -36,7 +36,7 @@ export async function testCopy({ db, auth, call, google, prefix, gm, admin, play
     assert.equal((await response.text()) === "Not available.", true);
     assert.match(response.headers.get("cache-control"), /private, no-store/);
   };
-  const copy = cookie => call("/api/book/copy", { cookie, method: "POST", body: { confirm: true }, headers: { "X-Workspace-Action": "copy" } });
+  const copy = cookie => call("/api/book/prepare", { cookie, method: "POST", body: {}, headers: { "X-Workspace-Action": "prepare" } });
   const absent = { available: false };
   const owner = await google(ownerEmail);
   const superadmin = await google("simonmyhre1@gmail.com");
@@ -53,14 +53,36 @@ export async function testCopy({ db, auth, call, google, prefix, gm, admin, play
     assert.deepEqual(await access(owner), absent);
   }
   await grant(owner).set(ownerGrant);
+  const unlocked = await call("/api/unlock", { user: owner, method: "POST", body: { password, create: true } });
+  assert.equal(unlocked.status, 200);
+  const cookie = unlocked.headers.get("set-cookie").split(";")[0];
+  const open = path => call(path, { cookie });
   await setup.update({ enabled: false });
   assert.deepEqual(await access(owner), absent);
+  assert.ok(!(await (await open("/runtime.js")).text()).includes("/api/book/prepare"));
+  await unavailable(await copy(cookie));
   await setup.update({ enabled: true });
   assert.deepEqual(await access(owner, { worldId: "forged" }), absent);
   assert.equal((await book.get()).exists, false);
+  // An existing private login can initialize the campaign before the first
+  // DM menu visit. No role, URL or operation is selected in the browser.
+  for (const actor of [gm, admin]) {
+    const script = await (await call("/runtime.js", { cookie: actor.cookie })).text();
+    assert.ok(!script.includes("/api/book/prepare"));
+  }
+  await campaignCopyBrowser({ call, origin, cookie, title, marker, original: true });
+  const installed = await book.get();
+  assert.equal(installed.get("ready"), true);
+  assert.equal(installed.get("uid"), owner.uid);
+  assert.ok(!(await (await open("/runtime.js")).text()).includes("/api/book/prepare"));
+  assert.deepEqual((await sourceState.get()).data(), oldState);
+  // Reset just the demo collection to rehearse a second first login through
+  // the new desk. Keep the existing world and verify that it gets reused.
+  await db.recursiveDelete(book);
   const [first, again] = await Promise.all([access(owner), access(owner)]);
   assert.equal(first.available, true);
-  assert.equal(first.ready, false);
+  assert.equal(first.worldId, installed.get("worldId"));
+  assert.deepEqual(Object.keys(first).sort(), ["available", "url", "worldId"]);
   assert.equal(first.url, origin + "/#campaign");
   assert.equal(first.worldId, again.worldId);
   const worlds = db.doc("users/" + owner.uid).collection("worlds");
@@ -76,20 +98,19 @@ export async function testCopy({ db, auth, call, google, prefix, gm, admin, play
   const custom = await response.json();
   assert.deepEqual(await access({ idToken: custom.idToken }), absent);
   for (const path of paths) await unavailable(await call(path, { user: owner }));
-  const unlocked = await call("/api/unlock", { user: owner, method: "POST", body: { password, create: true } });
-  assert.equal(unlocked.status, 200);
-  const cookie = unlocked.headers.get("set-cookie").split(";")[0];
-  const open = path => call(path, { cookie });
-  const consent = await open("/continue");
-  assert.equal(consent.status, 200);
-  const html = await consent.text();
-  assert.ok(!contains(html) && html.includes("&lt;made-up&gt; &amp; ink") && html.includes("Copy and verify"));
-  assert.match(consent.headers.get("content-security-policy"), /frame-ancestors 'none'/);
+  const collection = await open("/continue");
+  assert.equal(collection.status, 200);
+  const html = await collection.text();
+  assert.ok(!contains(html) && html.includes("&lt;made-up&gt; &amp; ink") && html.includes("<progress"));
+  assert.doesNotMatch(html, /Copy and verify|Bring over|id="copy"/);
+  assert.match(collection.headers.get("content-security-policy"), /frame-ancestors 'none'/);
   for (const path of ["/book/", "/api/book/state"]) await unavailable(await open(path));
-  for (const options of [{ headers: {} }, { headers: { Origin: "https://other.example", "X-Workspace-Action": "copy" } },
-    { headers: { "X-Workspace-Action": "copy" }, body: { release: "spoofed" } }]) {
-    await unavailable(await call("/api/book/copy", { cookie, method: "POST", body: { confirm: true }, ...options }));
+  for (const options of [{ headers: {} }, { headers: { Origin: "https://other.example", "X-Workspace-Action": "prepare" } },
+    { headers: { "X-Workspace-Action": "prepare" }, body: { release: "spoofed" } },
+    { headers: { "X-Workspace-Action": "prepare" }, body: { confirm: true } }]) {
+    await unavailable(await call("/api/book/prepare", { cookie, method: "POST", body: {}, ...options }));
   }
+  await unavailable(await call("/api/book/copy", { cookie, method: "POST", body: { confirm: true }, headers: { "X-Workspace-Action": "copy" } }));
   // Build a synthetic release with previous-release reuse, multiple blocks,
   // relative and absolute URLs, reference edits and more than one page.
   const releaseRoot = id => db.collection("privateWorkspaceReleases").doc(id);
@@ -101,7 +122,9 @@ export async function testCopy({ db, auth, call, google, prefix, gm, admin, play
     "view/index.html": ["text/html", "<html><head></head><body></body></html>"],
     [imagePath]: ["image/png", image],
   };
-  for (let i = 0; i < 14; i++) resources["data" + i + ".json"] = ["application/json", JSON.stringify({ id: i })];
+  // Three batches. Resume the first checkpoint in the real browser and
+  // verify that it advances through every remaining batch without a click.
+  for (let i = 0; i < 26; i++) resources["data" + i + ".json"] = ["application/json", JSON.stringify({ id: i })];
   const manifest = {};
   const blobs = [];
   const reused = hash("independent-older-source");
@@ -150,7 +173,7 @@ export async function testCopy({ db, auth, call, google, prefix, gm, admin, play
     assert.equal(result.status, 200);
     assert.deepEqual(await result.json(), { ready: true, percent: 100 });
   } });
-  assert.equal((await access(owner)).ready, true);
+  assert.equal((await book.get()).get("ready"), true);
   const entry = await open("/book/");
   assert.equal(entry.status, 200);
   assert.match(entry.headers.get("cache-control"), /private, no-store/);
@@ -202,7 +225,7 @@ export async function testCopy({ db, auth, call, google, prefix, gm, admin, play
   const runtime = await (await open("/api/book/runtime")).text();
   assert.ok(runtime.includes("/api/book/session") && runtime.includes("/api/book/state") && runtime.includes("/book/view/"));
   const page = await (await open("/api/book/page")).text();
-  runInNewContext(page, { document: { querySelector: () => null } });
+  runInNewContext(page, { location: { pathname: "/continue" }, document: { querySelector: () => null } });
   await setup.update({ enabled: false });
   await unavailable(await open("/book/"));
   await setup.update({ enabled: true });

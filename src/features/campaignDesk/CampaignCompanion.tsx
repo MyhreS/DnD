@@ -12,7 +12,7 @@ function openBesideDesk(event: MouseEvent<HTMLAnchorElement>) {
 }
 
 export function CampaignCompanion({ entry, compact = false }: { entry: Entry; compact?: boolean }) {
-  const label = entry.ready ? "Private collection" : "Bring over my workspace";
+  const label = "Private collection";
   return (
     <a className={compact ? "desk-book-link" : "desk-companion"} href={entry.url} rel="noreferrer noopener" target="_blank"
       aria-label={label} title={label + " (opens separately)"} onClick={openBesideDesk}>
@@ -20,7 +20,7 @@ export function CampaignCompanion({ entry, compact = false }: { entry: Entry; co
         <path d="M8 4h17v24H8a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4ZM4 24q0-4 4-4h17M10 4v16M17 7l4 5-4 5-4-5Z" />
       </svg>
       {!compact && <span><strong>{label}</strong>
-        <small>{entry.ready ? "Open the verified copy of your tools and material." : "Unlock the original to copy your tools and material here."}</small>
+        <small>Open your plans, monsters and campaign tools.</small>
       </span>}
       {!compact && <span aria-hidden="true">↗</span>}
     </a>

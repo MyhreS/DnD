@@ -4,7 +4,6 @@ import { auth, functions } from "@/lib/firebase";
 export interface CampaignCompanion {
   worldId: string;
   url: string;
-  ready: boolean;
 }
 
 type Response = { available: false } | ({ available: true } & CampaignCompanion);
@@ -17,5 +16,5 @@ export async function getCampaignCompanion(uid: string): Promise<CampaignCompani
   const { data } = await resolve();
   if (!data.available || auth.currentUser !== user || !/^[A-Za-z0-9]{20}$/.test(data.worldId)
     || !/^https:\/\/[a-z0-9.-]+\.(web|run)\.app\/#campaign$/.test(data.url)) return null;
-  return { worldId: data.worldId, url: data.url, ready: data.ready === true };
+  return { worldId: data.worldId, url: data.url };
 }

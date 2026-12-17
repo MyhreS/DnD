@@ -1,13 +1,12 @@
 // Only returned by the authenticated controller on the dedicated origin.
 export function companionPage(title: string, ready: boolean) {
   const name = title.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-  const start = ready ? `<p>The copy has been verified. You can keep working here independently of the original.</p>
+  const start = ready ? `<p>Your plans, monsters and campaign tools are ready. Edits here stay in this campaign.</p>
     <a class="action" href="/book/">Open campaign tools</a>
     <button id="index" class="link" type="button">Browse saved reference edits</button>` :
-    `<p>Copy your tools, files and saved edits into this campaign. The original will stay intact. Changes you make in one workspace will stay there.</p>
-    <p class="secondary">We’ll check every file before opening your copy. You can resume here if the connection drops.</p>
-    <button id="copy" class="action" type="button">Copy and verify</button>
-    <progress max="100" value="0" hidden></progress>`;
+    `<p>Opening your private collection…</p>
+    <p class="secondary">We’re checking your files and saved edits. Your original workspace stays intact.</p>
+    <progress aria-label="Preparing collection" max="100" value="0"></progress>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
     <title>Private campaign</title><style>
@@ -23,7 +22,7 @@ export function companionPage(title: string, ready: boolean) {
     a,button,input{color:inherit;font:inherit;min-height:48px}a,button{cursor:pointer}input{width:100%;padding:6px 12px;background:#080b10;border:1px solid #806642}
     .action{display:block;width:100%;text-align:center;text-decoration:none;background:linear-gradient(110deg,#42151a,#802824,#441315);
       color:#fff1d8;border:1px solid #af8252;box-shadow:inset 0 0 0 3px #190d1199;padding:10px 12px;margin-top:24px}
-    .link{width:100%;color:#ebc686;background:transparent;border:none;margin-top:12px}.action:disabled{opacity:.65;cursor:progress}
+    .link{width:100%;color:#ebc686;background:transparent;border:none;margin-top:12px}
     progress{accent-color:#ebc686;width:100%;margin-top:16px}summary{cursor:pointer;color:#ebc686;padding-block:12px}
     section{margin-top:20px}details{border-bottom:1px solid #af82526b}details p{white-space:pre-wrap}details img{display:block;max-width:100%;max-height:60vh}
     :focus-visible{outline:2px solid #ebc686;outline-offset:3px}p[role=status]:empty{display:none}
@@ -36,25 +35,7 @@ export function companionPage(title: string, ready: boolean) {
 
 // No HTML parsing, navigation or arbitrary URLs derived from a reference edit.
 export const companionScript = `(()=>{
-  const find=s=>document.querySelector(s),status=find('[role=status]'),copy=find('#copy'),index=find('#index');
-  const progress=find('progress');
-  if(copy)copy.onclick=async()=>{
-    if(copy.disabled)return;
-    copy.disabled=true;progress.hidden=false;status.textContent='Copying and checking files…';
-    try{
-      for(;;){
-        const r=await fetch('/api/book/copy',{method:'POST',cache:'no-store',body:JSON.stringify({confirm:true}),
-          headers:{'X-Workspace-Action':'copy','Content-Type':'application/json'}});
-        if(!r.ok)throw Error();
-        const result=await r.json();
-        progress.value=result.percent;
-        if(result.ready){location.replace('/continue');return;}
-      }
-    }catch{
-      status.textContent='The copy could not be verified. Your original is intact. Reopen the campaign or try again.';
-      copy.textContent='Resume verification';copy.disabled=false;
-    }
-  };
+  const find=s=>document.querySelector(s),status=find('[role=status]'),index=find('#index');
   if(!index)return;
   const node=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e;};
   index.onclick=async()=>{

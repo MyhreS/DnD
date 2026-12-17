@@ -8,6 +8,7 @@ import { campaignBackdrop } from "./entry";
 import { entryAt, parseManifest, verifiedPayload } from "./files";
 import { privatePath } from "./policy";
 import { bookAttempt } from "./limits";
+import { prepareLibrary } from "./prepare";
 import { runtime } from "./runtime";
 import { imagePaths, validReference } from "./state";
 
@@ -83,9 +84,9 @@ export async function companion(req: Request, res: Response, config: Settings, i
     "frame-ancestors 'none'", "base-uri 'none'", "form-action 'none'",
   ].join("; "));
   if (req.method === "POST" || req.method === "PUT") await bookAttempt(config, identity.token.uid, req);
-  if (req.path === "/api/book/copy" && req.method === "POST") {
-    if (req.get("X-Workspace-Action") !== "copy" || !req.is("application/json") || req.rawBody.length > 64 ||
-      req.body?.confirm !== true || Object.keys(req.body).length !== 1) throw unavailable();
+  if (req.path === "/api/book/prepare" && req.method === "POST") {
+    if (req.get("X-Workspace-Action") !== "prepare" || !req.is("application/json") ||
+      req.rawBody.length !== 2 || req.rawBody.toString() !== "{}") throw unavailable();
     res.json(await copyStep(identity, config, req.get("Cookie")));
     return;
   }
@@ -94,7 +95,7 @@ export async function companion(req: Request, res: Response, config: Settings, i
     if (req.path === "/continue") { res.type("html").send(companionPage(target.title, target.ready)); return; }
     if (req.path === "/api/book/art") { res.type("image/webp").send(await campaignBackdrop()); return; }
     if (req.path === "/api/book/runtime") { res.type("application/javascript").send(scopeCode(runtime)); return; }
-    if (req.path === "/api/book/page") { res.type("application/javascript").send(companionScript); return; }
+    if (req.path === "/api/book/page") { res.type("application/javascript").send(prepareLibrary + companionScript); return; }
     if (req.path === "/api/book/session") { res.json({ ok: true }); return; }
   }
   if (!target.ready) throw unavailable();

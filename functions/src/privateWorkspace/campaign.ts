@@ -78,6 +78,6 @@ export const getCampaignCompanion = onCall({ region: "europe-west1" }, async req
     if (owner.token.uid !== request.auth.uid) return absent;
     const config = await settings();
     const target = await campaign(owner, true);
-    return { available: true as const, worldId: target.id, url: config.origin + "/#campaign", ready: target.ready };
+    return { available: true as const, worldId: target.id, url: config.origin + "/#campaign" };
   } catch { return absent; }
 });

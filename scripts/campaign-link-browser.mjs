@@ -39,6 +39,7 @@ export async function campaignLinkBrowser({ db, owner, player, title, origin, ma
     await page.getByRole("button", { name: "New session" }).waitFor();
     const link = page.getByRole("link", { name: /Private collection/ });
     assert.ok(!(await page.content()).includes(marker));
+    assert.doesNotMatch(await page.locator("body").innerText(), /Bring over my workspace|Copy and verify|Resume verification/);
     if (!isOwner) {
       assert.equal(await link.count(), 0);
       assert.ok(!(await page.content()).includes(origin));
