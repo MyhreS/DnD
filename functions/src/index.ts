@@ -1,4 +1,5 @@
 export { privateWorkspace } from "./privateWorkspace/server";
+export { getCampaignCompanion } from "./privateWorkspace/campaign";
 export { getPrivateWorkspaceAccess, revokePrivateWorkspaceSessions } from "./privateWorkspace/access";
 import { getApps, initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";

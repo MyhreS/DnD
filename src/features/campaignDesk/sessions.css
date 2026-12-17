@@ -117,3 +117,19 @@
   .desk-session .battle-track { margin-top: 6px; }
   .desk-session .battle-card { gap: 10px; padding: 12px; }
 }
+.desk-companion {
+  display: flex;
+  align-items: center;
+  padding: 12px 6px;
+  gap: 14px;
+  color: var(--gold);
+  border-block: 1px solid var(--border-strong);
+  background: linear-gradient(110deg, #ae75301c, transparent);
+}
+.desk-companion :is(svg, span:last-child) { flex: none; }
+.desk-library-links { display: flex; align-items: center; }
+.desk-library-links .desk-book-link { width: 44px; }
+.desk-book-link svg { width: 23px; }
+.desk-companion span:nth-child(2) { flex: 1; }
+.desk-companion:hover, .desk-companion:focus-visible { background: #ae753033; }
+@media (width < 410px) { .desk-companion svg { display: none; } }

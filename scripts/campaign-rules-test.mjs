@@ -117,6 +117,15 @@ async function run() {
     await denied(deleteObject(actor.file(media.path)));
     await denied(upload(actor, doc(collection(dm.db, path + "/media")).path));
   }
+  for (const actor of [dm, other, player, pending, guest]) {
+    const key = "privateCampaignBooks/current";
+    await denied(actor.get(key));
+    await denied(actor.list("privateCampaignBooks"));
+    await denied(setDoc(actor.at(key), { ready: true }));
+    await denied(getBytes(actor.file(key + "/resource")));
+    await denied(upload(actor, key + "/resource"));
+    await denied(listAll(actor.file(key)));
+  }
   console.log("Unrelated, player, unverified and signed-out access denied.");
 
   const create = (actor, campaign = worldId) => actor.call("createStandaloneGameSession", {

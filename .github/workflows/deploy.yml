@@ -103,7 +103,10 @@ jobs:
       - name: Test protected workspace boundary
         run: |
           node scripts/check-public-workspace-artifacts.mjs
+          bunx playwright install --with-deps --only-shell chromium
           npm --prefix functions run build
+          printf '%s\n' 'GMAIL_APP_PASSWORD=unused-demo-placeholder' > functions/.secret.local
+          trap 'rm -f functions/.secret.local' EXIT
           bunx firebase-tools@15.34.0 emulators:exec --project demo-protected --only auth,firestore,functions "node scripts/private-workspace-emulator-test.mjs"
 
       - name: Verify saved campaigns and the illustrated app

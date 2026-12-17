@@ -17,9 +17,10 @@ export async function previewFixture(port, engine = chromium, emulators = false)
   mkdirSync("screenshots", { recursive: true });
   let server;
   if (!local) {
+    const project = emulators && process.env.GCLOUD_PROJECT === "demo-protected" ? "demo-protected" : "demo-campaign-desk";
     Object.assign(process.env, {
-      VITE_FIREBASE_API_KEY: "demo", VITE_FIREBASE_PROJECT_ID: "demo-campaign-desk",
-      VITE_FIREBASE_AUTH_DOMAIN: "localhost", VITE_FIREBASE_STORAGE_BUCKET: "demo-campaign-desk.appspot.com",
+      VITE_FIREBASE_API_KEY: "demo", VITE_FIREBASE_PROJECT_ID: project,
+      VITE_FIREBASE_AUTH_DOMAIN: "localhost", VITE_FIREBASE_STORAGE_BUCKET: project + ".appspot.com",
       VITE_FIREBASE_APP_ID: "demo", VITE_FIREBASE_MEASUREMENT_ID: "", VITE_FIREBASE_EMULATORS: "1",
     });
     server = await createServer({ server: { host: "127.0.0.1", port, strictPort: true }, logLevel: "error" });

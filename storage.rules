@@ -20,6 +20,9 @@ service firebase.storage {
       allow update, delete: if false;
     }
 
+    // No private book, mirror, export or thumbnail is served from Storage.
+    match /privateCampaignBooks/{path=**} { allow read, write: if false; }
+
     // Files are addressed by their Firestore document IDs, never their names.
     match /users/{uid}/worlds/{worldId}/media/{mediaId} {
       function ownsCampaignMedia() {
