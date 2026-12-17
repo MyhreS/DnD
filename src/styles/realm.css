@@ -411,15 +411,3 @@ body .book-opening {
   background: #06080d9e;
   padding: 10px 16px;
 }
-:root[data-theme="light"] .realm-body :is(.codex-page,.account-panel,.game-layout,.roster-panel,.games-menu),
-:root[data-theme="light"] .realm-body .hunter-choice :is(button,.hunter-slot) {
-  background: #fff7e7ed;
-  color: var(--ink);
-  text-shadow: none;
-}
-:root[data-theme="light"] .realm-body :is(.page-title,.codex-heading h1) {
-  color: #5f3219;
-  text-shadow: none;
-}
-:root[data-theme="light"] .realm-header { background: linear-gradient(#fff7e7f7, #fff7e7aa, transparent); text-shadow: none; }
-:root[data-theme="light"] .realm-header a { color: #5d3417; }

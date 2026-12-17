@@ -24,6 +24,11 @@ async function fits(page, label) {
       const dy = el.scrollHeight - el.clientHeight;
       if (dx > 2 || (desktop && dy > 2)) result.push([el.className, dx, dy]);
     }
+    const name = document.querySelector(".hunter-stage input.appsheet-character-name");
+    if (name && desktop && name.scrollWidth > name.clientWidth + 1) result.push("truncated sample hunter name");
+    const hint = document.querySelector(".hunter-stage .turn-hunter span")?.getBoundingClientRect();
+    const crest = document.querySelector(".hunter-stage .hunter-crest")?.getBoundingClientRect();
+    if (hint?.width && crest && hint.bottom > crest.top + 1) result.push("rotation hint overlaps title");
     const left = document.querySelector(".live-hunter")?.getBoundingClientRect();
     const right = document.querySelector(".hunter-lobby")?.getBoundingClientRect();
     if (left && right && (desktop ? left.right > right.left : left.top < right.bottom - 1)) result.push("overlapping columns");
@@ -32,12 +37,37 @@ async function fits(page, label) {
   assert.deepEqual(issues, [], label + " — " + JSON.stringify(issues));
 }
 
+async function resize(page, width, height) {
+  await page.setViewportSize({ width, height });
+  // appHeight updates on the next animation frame after a resize.
+  await page.waitForFunction(() => parseFloat(document.documentElement.style.getPropertyValue("--app-height")) === innerHeight);
+}
+
+async function checkSlots(page, selector, count) {
+  for (const [width, height] of sizes) {
+    await resize(page, width, height);
+    const rects = await page.locator(selector).evaluateAll((slots) => slots.map((slot) => slot.getBoundingClientRect().toJSON()));
+    assert.equal(rects.length, count);
+    for (const [index, current] of rects.entries()) {
+      assert.ok(current.width > 0 && current.height > 0 && current.left >= 0 && current.right <= width,
+        `${selector} ${index} outside ${width} × ${height}`);
+      for (const other of rects.slice(index + 1)) {
+        const x = Math.min(current.right, other.right) - Math.max(current.left, other.left);
+        const y = Math.min(current.bottom, other.bottom) - Math.max(current.top, other.top);
+        assert.ok(x < 1 || y < 1, `${selector} overlaps at ${width} × ${height}`);
+      }
+    }
+    await fits(page, `${selector} at ${width} × ${height}`);
+  }
+  await resize(page, 1280, 720);
+}
+
 async function checkChapters(page, compact) {
   const book = page.getByTestId("character-sheet");
   const menu = book.getByRole("navigation", { name: "Hunter sheet" });
   const sides = book.getByRole("group", { name: "Page sections" });
   for (const [width, height] of sizes) {
-    await page.setViewportSize({ width, height });
+    await resize(page, width, height);
     for (const name of chapters) {
       const tab = button(menu, name);
       await tab.click();
@@ -54,7 +84,7 @@ async function checkChapters(page, compact) {
       }
     }
   }
-  await page.setViewportSize({ width: 1280, height: 720 });
+  await resize(page, 1280, 720);
   await button(menu, "Hunter").click();
   if (compact) await button(sides, "Vitals").click();
 }
@@ -82,10 +112,12 @@ try {
   const figure = detail.locator(".character-sheet-paper-doll .character-sheet-figure");
   await figure.evaluate((img) => img.decode());
   assert.match(await figure.getAttribute("src"), /scout\.webp$/);
+  await checkSlots(page, ".character-sheet-equip-slot", 6);
   await detail.getByRole("tab", { name: "Armor", exact: true }).press("ArrowRight");
   await detail.getByRole("heading", { name: "Add-on armor" }).waitFor();
   await detail.getByRole("tab", { name: "Carrying" }).click();
   await detail.locator(".character-sheet-carry-stage").waitFor();
+  await checkSlots(page, ".character-sheet-carry-point", 5);
   await back();
   await button(book, "Inventory").click();
   const gold = detail.locator(".inventory-gold-card");

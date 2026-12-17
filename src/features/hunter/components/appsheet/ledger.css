@@ -26,19 +26,6 @@
 .hunter-book .hunter-compass button { padding: 0; border: 0; background-color: transparent; }
 .hunter-book .appsheet-character-profile { display: block; }
 .hunter-book .appsheet-character-meta { justify-content: center; padding-bottom: 2px; }
-.hunter-book .appsheet-character-name {
-  width: 100%;
-  padding: 0;
-  min-height: 0;
-  text-align: center;
-  font: 600 clamp(20px, min(2.25vw, 4.1dvh), 40px)/1.24 var(--font-display);
-  color: #ffebc4;
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  text-shadow: 0 2px 6px #000;
-  text-overflow: ellipsis;
-}
 .hunter-book .hunter-stage .appsheet-character-name:focus { outline: 1px solid #deb168; }
 .character-editor-modal.view-app .hunter-book .appsheet-workspace { height: auto; }
 .hunter-book .sheet-side {

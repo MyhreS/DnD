@@ -37,7 +37,7 @@
   grid-template-columns: var(--leaf-wing) minmax(0, 1fr) var(--leaf-wing);
   grid-template-rows: calc(var(--leaf-bar) + env(safe-area-inset-top)) minmax(0, 1fr);
   width: min(100%, 1900px);
-  height: 100dvh;
+  height: 100%;
   padding: 0 var(--leaf-inset);
   margin: auto;
 }

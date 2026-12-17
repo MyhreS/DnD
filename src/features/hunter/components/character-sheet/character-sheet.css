@@ -21,10 +21,6 @@
   --character-sheet-page-safe-area: var(--character-sheet-page-bottom);
 }
 
-:root[data-theme="light"] {
-  --character-sheet-page-bottom: #ded4c5;
-}
-
 /* The viewport gutter can be opaque. Keep body transparent over the fixed chapel. */
 :root.character-sheet-page-safe-area {
   background-color: var(--character-sheet-page-safe-area);
@@ -69,39 +65,6 @@
   padding: calc(max(10px, env(safe-area-inset-top)) + var(--app-top-gap)) clamp(8px, 2vw, 24px) var(--character-sheet-desktop-bottom-gutter);
   background: radial-gradient(circle at 50% 34%, #191c22 0, #0c0d11 52%, #07080a 100%);
   color-scheme: dark;
-}
-
-:root[data-theme="light"] .character-editor-modal.character-sheet-modal {
-  --app-bg: #eee8dc;
-  --app-surface: #fffdf8;
-  --app-surface-hover: #f2ece1;
-  --app-input: #fffdf8;
-  --app-line: #c6bba8;
-  --app-text: #211b13;
-  --app-muted: #645b4c;
-  --app-faint: #837868;
-  --app-accent: #9e191f;
-  --app-positive: #3c7148;
-  --app-warm: #80651f;
-  --app-subtle: rgba(60, 45, 20, .05);
-  --app-subtle-hover: rgba(60, 45, 20, .09);
-  --app-control: #eee7da;
-  --app-control-hover: #e4dac8;
-  --app-danger-bg: #f8e8e5;
-  --app-danger: #9f312a;
-  --app-positive-bg: #e8f0e7;
-  --app-secondary: #e9e3d7;
-  --app-token-bg: rgba(154, 123, 46, .12);
-  --app-token-text: #6f5618;
-  --app-tray: #fffdf8;
-  --app-tray-item: #f1ece1;
-  --app-cancel: #ded7ca;
-  --app-action: #8f2f2b;
-  --app-action-hover: #a33832;
-  --app-action-text: #fffdf8;
-  --app-apply: #41714e;
-  background: radial-gradient(circle at 50% 34%, #fffdf7 0, #eee7da 62%, #ded4c5 100%);
-  color-scheme: light;
 }
 
 .character-sheet-modal > .character-app-sheet { flex: 1; width: min(1180px, 100%); min-height: 0; }
@@ -164,13 +127,11 @@
 .character-sheet-inventory-shortcut small { color: var(--app-muted); font-size: var(--sheet-fs-10); }
 
 .character-sheet-page-stack { position: fixed; z-index: 20; inset: 0; overflow: hidden; background: radial-gradient(circle at 50% 34%, #191c22 0, #0c0d11 52%, var(--character-sheet-page-bottom) 100%); color: var(--app-text); }
-:root[data-theme="light"] .character-sheet-page-stack { background: radial-gradient(circle at 50% 34%, #fffdf7 0, #eee7da 62%, var(--character-sheet-page-bottom) 100%); }
 .character-sheet-page-layer { position: absolute; isolation: isolate; inset: 0; padding: calc(max(10px, env(safe-area-inset-top)) + var(--app-top-gap)) clamp(8px, 2vw, 24px) var(--character-sheet-desktop-bottom-gutter); }
 .character-sheet-page-layer.is-covered { pointer-events: none; }
 .character-sheet-page-layout { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; min-height: 0; }
 .character-sheet-page-layout-content { min-height: 0; }
 .character-sheet-page-shell { width: 100%; background: radial-gradient(circle at 50% 34%, #191c22 0, #0c0d11 52%, var(--character-sheet-page-bottom) 100%); }
-:root[data-theme="light"] .character-sheet-page-shell { background: radial-gradient(circle at 50% 34%, #fffdf7 0, #eee7da 62%, var(--character-sheet-page-bottom) 100%); }
 .character-sheet-page-layer .character-sheet-page-shell { animation: character-sheet-page-in .34s cubic-bezier(.22, .8, .26, 1); }
 .character-sheet-page-layer.is-exiting .character-sheet-page-shell { animation: character-sheet-page-out .28s cubic-bezier(.4, 0, .7, .2) forwards; }
 .character-sheet-page-header { width: min(1180px, 100%); margin-inline: auto; }
@@ -296,25 +257,40 @@
 .character-sheet-status-toggle b { color: var(--app-text); font-size: var(--sheet-fs-13); }
 .character-sheet-status-toggle small { color: var(--app-faint); font: var(--sheet-fs-12)/1.3 "Alegreya", serif; }
 
-.character-sheet-level-summary { display: grid; grid-template-columns: minmax(120px, .45fr) minmax(130px, .5fr) minmax(0, 1.55fr); align-items: stretch; border-top: 1px solid var(--app-line); border-bottom: 1px solid var(--app-line); }
+.character-sheet-progress-page { width: min(100%, 960px); margin: auto; gap: clamp(16px, 4dvh, 36px); }
+.character-sheet-progress-page .hunter-seal { width: clamp(86px, 15dvh, 135px); }
+.character-sheet-progress-page .hunter-seal > span { font-size: clamp(11px, 1.65dvh, 16px); }
+.character-sheet-progress-page .hunter-seal b { font-size: clamp(24px, 4.5dvh, 41px); }
+.character-sheet-level-summary > div:first-child { justify-items: center; }
+.character-sheet-level-summary { display: grid; grid-template-columns: minmax(140px, .45fr) minmax(130px, .5fr) minmax(0, 1.55fr); align-items: stretch; border-top: 1px solid var(--app-line); border-bottom: 1px solid var(--app-line); }
 .character-sheet-level-summary > div { display: grid; align-content: center; gap: 4px; min-width: 0; padding: 16px 18px; }
 .character-sheet-level-summary > div:first-child, .character-sheet-level-summary > .character-sheet-proficiency { border-right: 1px solid var(--app-line); }
 .character-sheet-level-summary strong { color: var(--app-warm); font: 600 42px/1 "Cinzel", serif; }
 .character-sheet-level-summary > div:first-child > span, .character-sheet-proficiency > span { color: var(--app-faint); font: var(--sheet-fs-12)/1.25 "Alegreya", serif; }
 .character-sheet-insight-progress > span { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
 .character-sheet-insight-progress b { color: var(--app-text); font: 600 var(--sheet-fs-16)/1.2 "Cinzel", serif; }
-.character-sheet-insight-progress i { height: 9px; overflow: hidden; margin-top: 7px; border-radius: 999px; background: var(--app-line); }
+.character-sheet-insight-progress i { height: 9px; overflow: hidden; margin-top: 7px; border: 1px solid #9f7e51a6; background: #060709; }
 .character-sheet-insight-progress i span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #796235, var(--app-warm)); transition: width .22s ease; }
 .character-sheet-progress-page > .character-sheet-resource { width: min(420px, 100%); }
-.character-sheet-upgrade-launch { display: grid !important; justify-self: end; gap: 4px; min-width: min(320px, 100%); padding: 13px 18px !important; border: 1px solid var(--app-line) !important; border-radius: 10px !important; background: var(--app-secondary) !important; color: var(--app-muted) !important; text-align: left; }
-.character-sheet-upgrade-launch.pending { border-color: color-mix(in srgb, var(--app-warm), transparent 18%) !important; background: color-mix(in srgb, var(--app-surface), var(--app-warm) 12%) !important; color: var(--app-text) !important; animation: character-sheet-upgrade-glow 1.8s ease-in-out infinite; }
+.character-sheet-upgrade-launch { display: grid !important; justify-self: end; gap: 6px; min-width: min(320px, 100%); padding: 18px 20px !important; border: 1px solid var(--app-line) !important; border-radius: 2px !important; background: var(--app-surface) !important; color: var(--app-muted) !important; text-align: left; }
+.character-sheet-upgrade-launch.pending {
+  border-color: #c49858ad !important;
+  background: linear-gradient(100deg, #584129ae, #a9743633) !important;
+  color: #ffe2af !important;
+  box-shadow: inset 0 0 0 3px #0e0d0a88;
+}
+.character-sheet-upgrade-launch.pending:is(:hover, :focus-visible) {
+  border-color: var(--app-warm) !important;
+  background: linear-gradient(100deg, #76502ce3, #b185424a) !important;
+}
+.character-sheet-upgrade-launch b { font: 600 var(--sheet-fs-16)/1.2 var(--font-display); }
 .character-sheet-upgrade-launch small { color: var(--app-faint); font: var(--sheet-fs-12)/1.3 "Alegreya", serif; }
 
 @media (min-width: 701px) {
   .character-sheet-progress-page { grid-template-columns: minmax(260px, 420px) minmax(240px, 1fr); align-items: start; column-gap: clamp(24px, 5vw, 64px); }
   .character-sheet-level-summary { grid-column: 1 / -1; }
   .character-sheet-progress-page > .character-sheet-resource { width: 100%; }
-  .character-sheet-progress-page > .character-sheet-upgrade-launch { align-self: center; justify-self: start; }
+  .character-sheet-progress-page > .character-sheet-upgrade-launch { align-self: center; justify-self: stretch; }
 }
 
 .character-sheet-page-stack[data-panel="upgrade"] .character-sheet-page-heading h2 { font-size: var(--sheet-fs-17); }
@@ -733,36 +709,7 @@
   .character-sheet-page-shell, .character-sheet-upgrade-pending, .character-sheet-upgrade-launch, .character-sheet-upgrade-complete { animation: none !important; }
 }
 
-
-/* --- Action needed: an unfinished level upgrade, impossible to miss --- */
-.character-sheet-action-needed {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 14px;
-  margin: 0 clamp(6px, 2vw, 22px);
-  padding: 14px 16px;
-  border: 2px solid var(--app-warm);
-  border-radius: 16px;
-  background: linear-gradient(120deg, color-mix(in srgb, var(--app-warm), transparent 72%), color-mix(in srgb, var(--app-surface), var(--app-warm) 8%));
-  box-shadow: 0 0 0 0 color-mix(in srgb, var(--app-warm), transparent 40%);
-  color: var(--app-text);
-  animation: character-sheet-action-pulse 2.2s ease-in-out infinite;
-}
-.character-sheet-action-icon { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 50%; background: var(--app-warm); color: #12100c; font: 800 22px/1 "Alegreya Sans SC", sans-serif; }
-.character-sheet-action-needed > div { min-width: 0; }
-.character-sheet-action-needed small { display: block; color: var(--app-warm); font: 800 var(--sheet-fs-12)/1.2 "Alegreya Sans SC", sans-serif; letter-spacing: .14em; text-transform: uppercase; }
-.character-sheet-action-needed strong { display: block; margin-top: 2px; font: 600 var(--sheet-fs-18)/1.25 "Cinzel", serif; }
-.character-sheet-action-needed p { margin: 4px 0 0; color: var(--app-muted); font: var(--sheet-fs-14)/1.35 "Alegreya", serif; }
-.character-sheet-action-needed button { min-height: 44px; padding: 0 18px !important; border: 0 !important; border-radius: 12px !important; background: var(--app-warm) !important; color: #12100c !important; font: 800 var(--sheet-fs-14)/1 "Alegreya Sans SC", sans-serif !important; letter-spacing: .06em; white-space: nowrap; cursor: pointer; }
 @keyframes character-sheet-action-pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--app-warm), transparent 82%); } }
-@media (max-width: 560px) {
-  .character-sheet-action-needed { grid-template-columns: auto minmax(0, 1fr); padding: 12px 14px; }
-  .character-sheet-action-needed button { grid-column: 1 / -1; width: 100%; }
-  .character-sheet-action-needed p { display: none; }
-}
-.character-sheet-progress-page > .character-sheet-action-needed { grid-column: 1 / -1; margin: 0; }
-.character-sheet-progress-page > .character-sheet-action-needed p { display: block; }
 
 /* --- Level history --- */
 .character-sheet-level-history { grid-column: 1 / -1; display: grid; gap: 10px; }
@@ -785,7 +732,6 @@
 .character-sheet-level-features details { border-top: 1px solid color-mix(in srgb, var(--app-line), transparent 40%); }
 .character-sheet-level-features summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font: 600 var(--sheet-fs-15)/1.3 "Alegreya", serif; }
 .character-sheet-level-features p { margin: 0 0 12px; color: var(--app-muted); font: var(--sheet-fs-14)/1.5 "Alegreya", serif; white-space: pre-line; }
-@media (prefers-reduced-motion: reduce) { .character-sheet-action-needed { animation: none; } }
 
 /* --- Upgrade step: what to do on this page --- */
 .character-sheet-upgrade-todo { display: grid; gap: 10px; margin: 0 0 18px; padding: 14px 16px; border: 2px solid var(--app-warm); border-radius: 14px; background: color-mix(in srgb, var(--app-surface), var(--app-warm) 12%); animation: character-sheet-action-pulse 2.2s ease-in-out infinite; }
@@ -801,7 +747,7 @@
 .character-sheet-upgrade-todo li.is-done i { border-color: var(--app-positive); background: var(--app-positive); color: #0d120e; }
 @media (prefers-reduced-motion: reduce) { .character-sheet-upgrade-todo { animation: none; } }
 
-.character-sheet-history-launch { grid-column: 1 / -1; display: grid !important; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 64px; padding: 12px 16px !important; border: 1px solid var(--app-line) !important; border-radius: 14px !important; background: var(--app-surface) !important; color: var(--app-text) !important; text-align: left; cursor: pointer; }
+.character-sheet-history-launch { grid-column: 1 / -1; display: grid !important; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 64px; padding: 12px 16px !important; border: 1px solid var(--app-line) !important; border-radius: 2px !important; background: var(--app-surface) !important; color: var(--app-text) !important; text-align: left; cursor: pointer; }
 .character-sheet-history-launch b { display: block; font: 600 var(--sheet-fs-16)/1.2 "Cinzel", serif; }
 .character-sheet-history-launch small { display: block; margin-top: 3px; color: var(--app-faint); font: var(--sheet-fs-14)/1.35 "Alegreya", serif; }
 .character-sheet-history-launch i { color: var(--app-warm); font-size: 20px; font-style: normal; }
@@ -855,30 +801,6 @@
 .character-editor-modal.character-sheet-modal {
   bottom: auto;
   height: var(--app-height, 100dvh);
-}
-
-/* Put the level-up banner away for now (it also hides itself after a minute). */
-.character-sheet-action-needed { position: relative; }
-.character-sheet-action-needed:has(.character-sheet-action-dismiss) { padding-right: 52px; }
-.character-sheet-action-needed button.character-sheet-action-dismiss {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  display: grid;
-  place-items: center;
-  width: 36px !important;
-  min-height: 36px;
-  height: 36px;
-  padding: 0 !important;
-  border: 1px solid color-mix(in srgb, var(--app-warm), transparent 55%) !important;
-  border-radius: 50% !important;
-  background: transparent !important;
-  color: var(--app-warm) !important;
-  font: 400 22px/1 sans-serif;
-  grid-column: auto;
-}
-@media (max-width: 560px) {
-  .character-sheet-action-needed button.character-sheet-action-dismiss { width: 36px !important; grid-column: auto; }
 }
 
 /* Tap any calculated value to see how it is worked out. */

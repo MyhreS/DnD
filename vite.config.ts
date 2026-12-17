@@ -37,7 +37,7 @@ export default defineConfig({
       includeAssets: ["favicon.svg", "apple-touch-icon.png"],
       manifest: {
         name: "Catacombs & Starspawns",
-        short_name: "C&S Hunters",
+        short_name: "C&S",
         description:
           "Companion app for our Catacombs & Starspawns campaign — hunters, live play and the Codex.",
         theme_color: "#0a0a0c",
