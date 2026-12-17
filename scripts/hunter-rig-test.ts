@@ -101,7 +101,10 @@ for (const { id, classId } of appearances) {
     head.position.y -= 10;
   }
   mesh.rotation.y = 0;
-  const { projections, liningUV } = mesh.geometry.attributes;
+  const { projections, liningUV, facet } = mesh.geometry.attributes;
+  // Bounds of the crescent and ruby in the profile paintings. Profile
+  // samples on either shoulder must use the lining or miss the clasp.
+  const clasp = id === "greyfang" ? [691, 704, 181, 198] : id === "redtusk" ? [645, 658, 201, 218] : null;
   assert.equal(liningUV.itemSize, 2);
   assert.equal(liningUV.count, position.count);
   assert.equal(projections.count, position.count);
@@ -112,6 +115,12 @@ for (const { id, classId } of appearances) {
   for (let i = 0; i < position.count; i++) {
     assert(liningUV.getX(i) >= 0 && liningUV.getX(i) <= 1, id + " lining outside texture sheet");
     assert(liningUV.getY(i) >= 0 && liningUV.getY(i) <= 1, id + " invalid cuff blend");
+    if (clasp && Math.abs(position.getX(i)) > 40 && facet.getW(i) < 1) {
+      const [left, right, top, bottom] = clasp;
+      const x = projections.getY(i) * sheet.width!;
+      const y = (1 - projections.getW(i)) * sheet.height!;
+      assert(x < left || x > right || y < top || y > bottom, id + " clasp repeated on shoulder");
+    }
     let total = 0;
     for (let j = 0; j < 4; j++) {
       const uv = projections.getComponent(i, j);

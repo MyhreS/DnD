@@ -1,5 +1,5 @@
 import type { Costume } from "./costume";
-import type { Joint, Tailor } from "./tailor";
+import type { Joint, Ring, Tailor } from "./tailor";
 
 export function legs({ joint, loft }: Tailor, fit: Costume, id: string, root: Joint, s: number) {
   const { hip, knee, ankle, sole } = fit;
@@ -124,10 +124,15 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
     e = elbow * s,
     w = wrist * s;
   const h = fit.handY ?? (mage && s < 0 ? 465 : brute ? 456 : 481);
+  const boar = id === "redtusk";
   // Fit the wrist to the hand in the profile. Keep both the joints and the
   // fabric on that same line so the cuff follows the hand during the stride.
-  const setback = (y: number) =>
-    (55 - (fit.handZ ?? 55)) * Math.max(0, Math.min(1, (y - 272) / (h - 272)));
+  const setback = (y: number) => {
+    const u = Math.max(0, Math.min(1, (y - 272) / (h - 272)));
+    // The puffed sleeve sits behind Red Tusk's lapel. His elbow stays
+    // back in the resting pose as his hand reaches forward at the hip.
+    return (55 - (fit.handZ ?? 55)) * u + (boar ? 41 * (1 - u) : 0);
+  };
   const joint: Tailor["joint"] = (name, parent, x, y, z = 0) => attach(name, parent, x, y, z - setback(y));
   const loft: Tailor["loft"] = (bones, rows, options) => {
     if (!fit.pattern) return sew(bones, rows, options);
@@ -139,29 +144,46 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
   const lower = joint(side + "Forearm", upper, e, 345);
   const hand = joint(side + "Hand", lower, w, h, 41);
   const arm = [clavicle, upper, lower, hand];
-  const r = brute || id === "redtusk" ? 49 : knight || mage ? 40 : 31;
-  const d = id === "ironwright" ? 36 : gauntlet || mage || id === "redtusk" ? 30 : 22;
+  const r = brute || boar ? 49 : knight || mage ? 40 : 31;
+  const d = id === "ironwright" ? 36 : gauntlet || mage || boar ? 30 : 22;
   const metal = knight ? 0.77 : brute ? 0.55 : 0.19;
   const sideOffset = id === "deepcaller" && s < 0 ? 20 : 0;
   const layer = id === "brute" && s < 0 ? "plate" : undefined;
+  const sleeve: Ring[] = boar ? [
+    [166, x * 0.8, 17, 27], [176, x * 0.9, 31, 45], [193, x, 41, 57],
+    [209, x, 47, 62], [237, x + s * 6, 47, 64], [272, 0.6 * x + 0.4 * e, 45, 59],
+    [304, e * 0.94, 49, 58, 2], [318, e * 0.97, 51, 59, 3],
+    [328, e, 53, 61, 4], [331, e, 55, 63, 5], [337, e, 55, 64, 6],
+    [346, e, 53, 62, 7], [349, e, 48, 59, 7], [352, e, 40, 48, 8],
+    [361, e, 37, 44, 9],
+  ] : [
+    [170, x, 16, 20],
+    [183, x, r * 0.81, 41],
+    [206, x, r, 55],
+    [236, x + s * 5, r, 53],
+    [272, 0.6 * x + 0.4 * e, r * 0.91, 46, -2],
+    [310, e * 0.95, r * 0.79, 39],
+    [337, e, r * 0.77, 37, 3],
+    [355, e, r * 0.84, 37, 7],
+  ];
   loft(
     arm,
     [
-      [170, x, 16, 20],
-      [183, x, r * 0.81, 41],
-      [206, x, r, 55],
-      [236, x + s * 5, r, 53],
-      [272, 0.6 * x + 0.4 * e, r * 0.91, 46, -2],
-      [310, e * 0.95, r * 0.79, 39],
-      [337, e, r * 0.77, 37, 3],
-      [355, e, r * 0.84, 37, 7],
+      ...sleeve,
       [379, e * 0.6 + w * 0.4, r * 0.84, 38, 14],
       [404, e * 0.3 + w * 0.7, d + 2, 33, 24],
       [446, w, d - 3, 28, 35],
       [h, w, d - 6, 25, 42],
       [h + 14, w, d - 7, 22, 45],
     ],
-    { layer, folds: 0.046, metal: knight ? 0.51 : 0.08, sideOffset },
+    {
+      layer, folds: 0.046, metal: knight ? 0.51 : 0.08, sideOffset,
+      shape: boar ? (p, a, row) => {
+        const rim = Math.max(0, Math.min(1, (p.y - 298) / 28, (375 - p.y) / 25));
+        p.y += rim * (5 - 15 * s * Math.sin(a) - 8 * Math.cos(a) ** 2);
+        if (row >= 9 && row <= 12) p.y += 1.6 * Math.sin(31 * a + row / 2);
+      } : undefined,
+    },
   );
   if (mage) {
     for (const [level, outer] of [
@@ -191,7 +213,7 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
   } else {
     const layers = knight || id === "ironwright" || (brute && s < 0) ? 3 : 1;
     const width = brute ? 65 : knight ? 51 : blood ? 35 : 34;
-    if (id !== "brute" || s < 0)
+    if (!boar && (id !== "brute" || s < 0))
       for (let i = 0; i < layers; i++) {
         const y = knight || brute ? 231 + 28 * i : 250;
         const a = x + s * i * 9;
@@ -237,7 +259,7 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
     );
   }
   const z = 55;
-  const handWidth = id === "ironwright" ? 34 : gauntlet || id === "redtusk" ? 26 : 20;
+  const handWidth = id === "ironwright" ? 34 : gauntlet || boar ? 26 : 20;
   loft(
     [hand],
     [

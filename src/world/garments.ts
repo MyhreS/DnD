@@ -1,3 +1,4 @@
+import { beastCoat, coatPanels } from "./beastCoat";
 import { tuckSleeves, raisedCollar, trimmings } from "./trimmings";
 import type { Costume } from "./costume";
 import type { Joint, Tailor, Ring } from "./tailor";
@@ -19,6 +20,7 @@ export function dress(cut: Tailor, fit: Costume, id: string, body: Joint[]) {
   // Shorten the taper for low belts so the hip seam always falls below it.
   const taperEnd = fit.pattern ? Math.min(belt + 38, belt + (451 - belt) * 0.43) : belt + 38;
   const hipLine = fit.pattern ? Math.max(421, belt + (451 - belt) * 0.75) : 421;
+  const beast = id === "greyfang" || id === "redtusk";
   const raised = id === "rook" || id === "tidereader";
   const cape = joint("Mantle", chest, 0, 172, -31);
   const skirt = joint("Train", cape, 0, 435, -68);
@@ -60,18 +62,21 @@ export function dress(cut: Tailor, fit: Costume, id: string, body: Joint[]) {
   });
 
   const width = shoulder * (brute ? 0.92 : 1.02);
+  const panels: Ring[] = beast ? coatPanels(fit, id === "greyfang", belt) : [
+    [raised ? 139 : 123, 0, 30, 35, 6],
+    [151, 0, shoulder * 0.58, depth * 0.67],
+    [182, 0, width * 0.89, depth * 0.8],
+    [205, 0, width, depth * 0.94],
+    [233, 0, width, depth * 1.02, 2],
+    [259, 0, width * 0.97, depth * 1.11, 6],
+    [283, 0, width * 0.9, depth, 6],
+    [319, 0, waist + 6, depth * 0.91, 5],
+    [belt, 0, waist, depth * 0.86, 2],
+  ];
   loft(
     body,
     [
-      [raised ? 139 : 123, 0, 30, 35, 6],
-      [151, 0, shoulder * 0.58, depth * 0.67],
-      [182, 0, width * 0.89, depth * 0.8],
-      [205, 0, width, depth * 0.94],
-      [233, 0, width, depth * 1.02, 2],
-      [259, 0, width * 0.97, depth * 1.11, 6],
-      [283, 0, width * 0.9, depth, 6],
-      [319, 0, waist + 6, depth * 0.91, 5],
-      [belt, 0, waist, depth * 0.86, 2],
+      ...panels,
       [taperEnd, 0, waist + 10, depth],
       [hipLine, 0, waist + 18, depth],
       [451, 0, waist + 16, depth * 0.88],
@@ -79,6 +84,7 @@ export function dress(cut: Tailor, fit: Costume, id: string, body: Joint[]) {
       [504, 0, waist * 0.5, depth * 0.47],
     ],
     {
+      linedBodice: beast,
       sides: 84, metal: brute ? 0.76 : knight ? 0.31 : 0.16, folds: mage ? 0.06 : 0.01,
       // Fabric beneath a mask or a long beard is only visible at an angle.
       texel: raised ? p => [fit.face + p.x, fit.side - p.z, fit.back - p.x,
@@ -87,8 +93,9 @@ export function dress(cut: Tailor, fit: Costume, id: string, body: Joint[]) {
   );
 
   // Rolled collar, cowl and folded layers over the shoulder.
-  const collar = id === "redtusk" ? 129 : blood ? 112 : 140;
+  const collar = blood ? 112 : 140;
   if (raised) raisedCollar(cut, chest, id);
+  else if (beast) beastCoat(cut, fit, chest, spine, id === "greyfang", belt);
   else loft(
     [chest],
     [
@@ -138,7 +145,7 @@ export function dress(cut: Tailor, fit: Costume, id: string, body: Joint[]) {
   }
 
   // Belt edge piping and individual buckle, scabbard and purse forms.
-  for (const [y, height, edge] of [
+  if (!beast) for (const [y, height, edge] of [
     [belt, 32, 7],
     [belt - 15, 4, 9],
     [belt + 15, 5, 10],
@@ -154,7 +161,7 @@ export function dress(cut: Tailor, fit: Costume, id: string, body: Joint[]) {
       { sides: 72, metal: 0.42 },
     );
   }
-  loft(
+  if (id !== "redtusk") loft(
     [spine],
     [
       [belt - 18, 3, 17, 6, depth + 9],
@@ -222,10 +229,10 @@ export function dress(cut: Tailor, fit: Costume, id: string, body: Joint[]) {
     });
   }
   // Gold filigree and the pendant have a raised edge facing the candlelight.
-  if (blood || id === "deepcaller" || scout || id === "brute") {
-    const y = id === "greyfang" ? 184 : blood ? 204 : mage ? 268 : scout ? 431 : 199;
+  if (!beast && (blood || id === "deepcaller" || scout || id === "brute")) {
+    const y = blood ? 204 : mage ? 268 : scout ? 431 : 199;
     const x = scout ? 84 : brute ? -90 : 0;
-    const inset = id === "greyfang" ? 22 : blood && fit.pattern ? 13 : 6;
+    const inset = blood && fit.pattern ? 13 : 6;
     const z = depth + (brute ? -29 : blood ? -inset : scout ? -2 : 9);
     const r = brute || scout ? 22 : 15;
     loft(
