@@ -1,8 +1,9 @@
 import './private-workspace-runtime-test.mjs';
+import {testCopy} from './campaign-copy-boundary.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
-if(!process.env.FIRESTORE_EMULATOR_HOST||!process.env.FIREBASE_AUTH_EMULATOR_HOST||!process.env.GCLOUD_PROJECT?.startsWith('demo-'))throw Error('Isolated demo emulators are required.');
+if(process.env.FIRESTORE_EMULATOR_HOST!=='127.0.0.1:8080'||process.env.FIREBASE_AUTH_EMULATOR_HOST!=='127.0.0.1:9099'||process.env.GCLOUD_PROJECT!=='demo-protected')throw Error('Isolated demo emulators are required.');
 const require=createRequire(new URL('../functions/package.json',import.meta.url));
 const {initializeApp}=require('firebase-admin/app');const {getAuth}=require('firebase-admin/auth');const {getFirestore}=require('firebase-admin/firestore');
 const project=process.env.GCLOUD_PROJECT;
@@ -14,7 +15,7 @@ const hash=value=>createHash('sha256').update(value).digest('hex');
 async function google(email){
  const googleToken=[Buffer.from(JSON.stringify({alg:'none',typ:'JWT'})).toString('base64url'),Buffer.from(JSON.stringify({sub:email,email,email_verified:true,name:'Synthetic fixture',iss:'https://accounts.google.com',aud:'fixture-client',iat:Math.floor(Date.now()/1000),exp:Math.floor(Date.now()/1000)+3600})).toString('base64url'),''].join('.');
  const r=await fetch(`http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=fake`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requestUri:'http://localhost',postBody:new URLSearchParams({providerId:'google.com',id_token:googleToken}).toString(),returnSecureToken:true})});
- const body=await r.json();assert.ok(r.ok,JSON.stringify(body));return {uid:body.localId,idToken:body.idToken};
+ const body=await r.json();assert.ok(r.ok,'Demo sign-in failed');return {uid:body.localId,idToken:body.idToken,email,googleToken};
 }
 async function call(path,{user,cookie,body,method='GET',headers={}}={}){
  return fetch(`${prefix}/privateWorkspace${path}`,{method,headers:{Origin:origin,...(user?{Authorization:`Bearer ${user.idToken}`} : {}),...(cookie?{Cookie:cookie}:{}),...(body?{'Content-Type':'application/json'}:{}),...headers},...(body?{body:JSON.stringify(body)}:{})});
@@ -28,7 +29,7 @@ await db.doc('privateWorkspaceSettings/current').set({enabled:true,origin,label:
 const gm=await google('gm@example.test'),admin=await google('admin@example.test'),player=await google('player@example.test');
 for(const [u,role] of [[gm,'gm'],[admin,'admin']])await db.doc(`privateWorkspaceGrants/${u.uid}`).set({uid:u.uid,email:`${role==='gm'?'gm':'admin'}@example.test`,role,enabled:true,sessionVersion:'fixture-session-version'});
 await db.doc('games/fixture-unrelated-game').set({dmUid:player.uid});
-await db.doc('allowlist/player@example.test').set({accessRole:'admin',playerType:'dm'});
+await db.doc('allowlist/player@example.test').set({accessRole:'admin',playerType:'dm',addedBy:'bootstrap'});
 assert.equal((await call('/app/')).status,404);
 const gate=await call('/');assert.equal(gate.status,200);assert.doesNotMatch(await gate.text(),/SYNTHETIC_PRIVATE_CANARY_7f19/);assert.match(gate.headers.get('content-security-policy'),/frame-ancestors 'none'/);
 for(const path of ['/api/session','/api/state','/runtime.js'])assert.equal((await call(path)).status,404);
@@ -72,6 +73,7 @@ for(const user of [undefined,gm,admin,player]){
  }
  const list=await fetch(`${firestoreBase}/privateWorkspaceGrants`,{headers});assert.equal(list.status,403);
 }
+await testCopy({db,auth,call,google,prefix,gm,admin,player,password,origin,firestoreBase});
 const customToken=await auth.createCustomToken(gm.uid);
 const customResponse=await fetch(`http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=fake`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:customToken,returnSecureToken:true})});
 const custom=await customResponse.json();assert.equal((await call('/api/profile',{user:{idToken:custom.idToken}})).status,404,'Custom/test tokens must be denied');

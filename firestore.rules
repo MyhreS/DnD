@@ -573,6 +573,11 @@ service cloud.firestore {
       allow delete: if isCampaignDM(resource.data.campaignId);
     }
 
+    // The authenticated service is the only reader and writer, including for
+    // the owner. The ordinary campaign library contains no copied material.
+    match /privateCampaignBooks/{document=**} { allow read, write: if false; }
+    match /privateCampaignSetup/{document=**} { allow read, write: if false; }
+
     // Lock everything else down by default.
     match /{document=**} {
       allow read, write: if false;
