@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Sigil } from "@/components/icons";
+import type { MediaQueue } from "../display/lib/queue";
 import type { CampaignMedia, CampaignScope, CueChannel, MediaKind } from "../types";
 import { useMediaLibrary } from "./hooks/useMediaLibrary";
 import { useMediaUpload } from "./hooks/useMediaUpload";
@@ -9,19 +10,21 @@ import { MediaPreview } from "./MediaPreview";
 import "./media.css";
 
 interface Props {
+  queue: MediaQueue;
   scope: CampaignScope;
   onCue: (media: CampaignMedia, channel: CueChannel) => void;
 }
 
 const filters = [["all", "All"], ["image", "Images"], ["audio", "Audio"], ["video", "Videos"], ["pdf", "PDFs"]] as const;
 
-export function MediaLibrary({ scope, onCue }: Props) {
+export function MediaLibrary(props: Props) {
+  const { scope } = props;
   // Never render even a single frame of the previous DM or campaign.
-  return <ScopedLibrary key={JSON.stringify([scope.uid, scope.worldId, scope.preview])} scope={scope} onCue={onCue} />;
+  return <ScopedLibrary key={JSON.stringify([scope.uid, scope.worldId, scope.preview])} {...props} />;
 }
 
-function ScopedLibrary({ scope, onCue }: Props) {
-  const { files, error, retry } = useMediaLibrary(scope);
+function ScopedLibrary({ scope, queue, onCue }: Props) {
+  const { files, error, retry } = useMediaLibrary(scope, queue.sync);
   const { upload, transfer, cancel, notice, dismiss } = useMediaUpload(scope);
   const [dragging, setDragging] = useState(false);
   const [query, setQuery] = useState("");
@@ -174,12 +177,12 @@ function ScopedLibrary({ scope, onCue }: Props) {
           </section>
           {selected ? (
             <MediaPreview key={selected.id} scope={scope} media={selected} folders={folders} onClose={close} onCue={onCue}
-              pending={!!saving} onPending={setSaving} />
+              onQueue={queue.add} pending={!!saving} onPending={setSaving} />
           ) : (
             <section className="desk-panel media-idle">
               <Sigil aria-hidden="true" width={46} height={46} />
               <h2>Private preview</h2>
-              <p>Choose a file to preview or send to the table.</p>
+              <p>Choose a file to preview, queue or send to the table.</p>
               {scope.preview && <p className="media-temporary">Preview files disappear on reload.</p>}
             </section>
           )}

@@ -5,7 +5,7 @@ import "../display.css";
 
 const sceneNames = {
   ready: "Ready",
-  blank: "Blank",
+  blackout: "Blackout",
   battle: "Battle",
   chat: "Table chat",
   handout: "Handout",
@@ -56,16 +56,14 @@ export function DisplayControls({ session, view, hasBattle, hasChat, showBattle,
               title={hasChat ? "Show table chat" : "Send a table message first"} aria-pressed={scene === "chat"}>
               Chat
             </button>
-            {host && scene === "blank" ? (
-              <button className="btn btn-ghost" type="button" onClick={session.ready}>
-                Ready screen
-              </button>
-            ) : (
-              <button className="btn btn-ghost" type="button" onClick={session.blackout} disabled={!host}
-                title="Clear the screen and stop video. Audio tracks keep playing.">
-                Blank
-              </button>
-            )}
+            <button className="btn btn-ghost" type="button" onClick={session.ready} disabled={!host}
+              title="Show the welcome screen and keep audio playing" aria-pressed={!!host && scene === "ready"}>
+              Blank
+            </button>
+            <button className="btn btn-ghost" type="button" onClick={session.blackout} disabled={!host}
+              title="Turn the screen black and keep audio playing" aria-pressed={!!host && scene === "blackout"}>
+              Blackout
+            </button>
           </div>
           <div className="desk-display-heading">
             <h3>Handout</h3>
@@ -91,7 +89,7 @@ export function DisplayControls({ session, view, hasBattle, hasChat, showBattle,
           <Playback name="Music" track={session.players.music} stop={() => session.stop("music")} />
           <Playback name="Ambience" track={session.players.ambience} stop={() => session.stop("ambience")} />
           <Playback name="Sound effect" track={session.players.effect} stop={() => session.stop("effect")} />
-          <Playback name="Video" track={session.players.screen} stop={session.blackout} />
+          <Playback name="Video" track={session.players.screen} stop={session.ready} />
         </section>
       </div>
     </section>

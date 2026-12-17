@@ -22,6 +22,12 @@ export function useDisplaySession({ uid, worldId, preview }: CampaignScope, batt
     };
   }, [session]);
 
+  // hide() conceals the host synchronously before the browser can freeze it.
+  // Reveal it only after React has replaced the old cue with public artwork.
+  useLayoutEffect(() => {
+    if (view.scene === "ready") view.host?.removeAttribute("hidden");
+  }, [view.host, view.scene]);
+
   // Never swap in a different session or encounter without an explicit cue,
   // even when both snapshots arrive together and there is no loading frame.
   const stale = (view.scene === "battle" && view.source !== battleSource) ||

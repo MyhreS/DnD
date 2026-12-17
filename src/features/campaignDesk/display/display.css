@@ -35,7 +35,10 @@
   font-size: clamp(0.85rem, 1.45vw, 1rem);
   letter-spacing: 0.01em;
 }
-.desk-share-actions .btn { flex: 1; }
+.desk-share-actions .btn { flex: 1 0 auto; width: auto; padding-inline: 4px; }
+@media (max-width: 430px) {
+  .desk-share-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .desk-display .btn-ghost:is(:hover:not(:disabled), [aria-pressed=true]) {
   color: var(--gold);
   border-color: var(--gold);

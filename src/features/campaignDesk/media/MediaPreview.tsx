@@ -4,6 +4,7 @@ import type { CampaignMedia, CampaignScope, CueChannel } from "../types";
 import { useMediaPreview } from "./hooks/useMediaPreview";
 import { mediaDetails, mediaErrorMessage, titleLimit } from "./lib/mediaFiles";
 import { PdfReader } from "./PdfReader";
+import { MediaActions } from "./MediaActions";
 import { MediaMark } from "./MediaMark";
 
 interface Props {
@@ -13,10 +14,11 @@ interface Props {
   pending: boolean;
   onPending: (file: CampaignMedia | null) => void;
   onClose: () => void;
+  onQueue: (media: CampaignMedia, channel: CueChannel) => void;
   onCue: (media: CampaignMedia, channel: CueChannel) => void;
 }
 
-export function MediaPreview({ scope, media, folders, onClose, onCue, pending, onPending }: Props) {
+export function MediaPreview({ scope, media, folders, onClose, onCue, onQueue, pending, onPending }: Props) {
   const { url, error: previewError, retry, unsupported, attach, pause } = useMediaPreview(scope, media);
   const [mode, setMode] = useState<"rename" | "delete" | null>(null);
   const [title, setTitle] = useState(media.title);
@@ -135,21 +137,8 @@ export function MediaPreview({ scope, media, folders, onClose, onCue, pending, o
           </div>
         </form>
       ) : media.kind !== "pdf" && (
-        <div className="media-actions">
-          {media.kind === "audio" ? (
-            <>
-              <button type="button" className="btn btn-primary" disabled={!playable}
-                onClick={() => cue("music")}>Play as music</button>
-              <button type="button" className="btn btn-ghost" disabled={!playable}
-                onClick={() => cue("ambience")}>Play as ambience</button>
-              <button type="button" className="btn btn-ghost" disabled={!playable}
-                onClick={() => cue("effect")}>Play as effect</button>
-            </>
-          ) : (
-            <button type="button" className="btn btn-primary" disabled={!playable}
-              onClick={() => cue("screen")}>Show on screen</button>
-          )}
-        </div>
+        <MediaActions audio={media.kind === "audio"} playable={playable} send={cue}
+          enqueue={channel => { pause(); onQueue(media, channel); }} />
       )}
     </section>
   );
