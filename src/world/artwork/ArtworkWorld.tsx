@@ -1,9 +1,11 @@
+import { useState } from "react";
 import type { Room } from "./page";
 import { Storm } from "../Storm";
 import { HunterCanvas } from "../WorldLayers";
 import { hunterArt } from "../hunterArt";
 import { useFolio } from "./hooks/useFolio";
 import { LivingPaint } from "./LivingPaint";
+import { TurningLeaf } from "./TurningLeaf";
 import "./artwork.css";
 
 const paintings = ["citadel", "chapel", "sheet", "council", "archive"] as const;
@@ -21,8 +23,12 @@ function Artwork({ place, active }: { place: Room; active: boolean }) {
 type Props = { room: Room; model?: string | null; onReady: (value: boolean) => void };
 
 export function ArtworkWorld({ room, model, onReady }: Props) {
-  const { stage, leaf, from, moving, direction, depth, liveGames } = useFolio(room, onReady);
-  const hunter = model && hunterArt(model) ? model : "warden";
+  const { stage, leaf, ink, id, sheet, from, moving, direction, depth, liveGames } = useFolio(room, onReady);
+  const selected = model && hunterArt(model) ? model : "warden";
+  // Closing a party member's sheet restores the player's own selection.
+  // Keep the departing figure with the name on that page until it folds.
+  const [settledHunter, setSettledHunter] = useState(selected);
+  if (!moving && settledHunter !== selected) setSettledHunter(selected);
   return (
     <div
       className="artwork-world"
@@ -33,8 +39,16 @@ export function ArtworkWorld({ room, model, onReady }: Props) {
       data-depth={depth}
       data-from-depth={moving ? from.depth : undefined}
     >
+      {moving && from.room === room && (
+        <div className="artwork-panel" data-place={room} data-active>
+          <Artwork place={room} active />
+          {room === "citadel" && <Storm />}
+        </div>
+      )}
       {paintings.map((place) => {
         const active = place === room || place === from.room;
+        const front = moving && place === from.room;
+        const hunter = front ? settledHunter : selected;
         const hall = place === "chapel" || place === "sheet";
         // Warm the selected rig while the player is on the title page.
         // Keep it paused behind the sheet and Live games so the return
@@ -49,7 +63,7 @@ export function ArtworkWorld({ room, model, onReady }: Props) {
             className="artwork-panel"
             data-place={place}
             data-active={active || undefined}
-            data-front={(moving && place === from.room) || undefined}
+            data-front={front || undefined}
           >
             <Artwork place={place} active={active} />
             {place === "citadel" && <Storm />}
@@ -61,10 +75,11 @@ export function ArtworkWorld({ room, model, onReady }: Props) {
                 <HunterCanvas active={active} model={hunter} editing={place === "sheet"} />
               </>
             )}
+            {front && <div data-ink={direction} ref={ink} inert />}
           </div>
         );
       })}
-      <canvas className="artwork-leaf" width="1" height="1" ref={leaf} />
+      <TurningLeaf page={id} room={room} sheet={sheet} ink={ink} leaf={leaf} />
     </div>
   );
 }

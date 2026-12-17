@@ -2,9 +2,8 @@ import { useHapticTaps } from "@/hooks/common/useHapticTaps";
 import { useThemedSelects } from "@/hooks/common/useThemedSelects";
 import { useAppHeight } from "@/hooks/common/useAppHeight";
 import { World } from "@/world/World";
-import { usePrintedPage } from "@/world/artwork/page";
 import { useHunterCard } from "@/features/hunter/hooks/useHunterCard";
-import { Suspense, lazy, useState, type ReactNode } from "react";
+import { Suspense, lazy, useState } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { useAuthStore } from "@/features/auth/store/authStore";
 import { useCampaignSync } from "@/features/campaigns/hooks/useCampaignSync";
@@ -59,21 +58,12 @@ function LegacyCodexRedirect() {
   return <Navigate to={{ pathname: "/codex", search: next.toString() }} replace />;
 }
 
-// Keep the outgoing page mounted under the fold. A desk always follows
-// its live URL so leaving it tears down the TV and media immediately.
-function PageRoutes({ children }: { children: ReactNode }) {
-  const current = useLocation();
-  const printed = usePrintedPage((state) => state.page);
-  const leavingDesk = printed?.pathname === "/play/dm";
-  return <Routes location={leavingDesk ? current : printed ?? current}>{children}</Routes>;
-}
-
 function AuthedApp() {
   useHunterCard();
   useCampaignSync();
   return (
     <Suspense fallback={<Splash />}>
-      <PageRoutes>
+      <Routes>
         {/* Main menu: account home, hunters, current sources, profile — no campaign. */}
         <Route path="/" element={<MainMenu />} />
         <Route element={<MainLayout />}>
@@ -96,7 +86,7 @@ function AuthedApp() {
         <Route path="status" element={<StatusPage />} />
         <Route path="play/dm/board" element={<StatusPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
-      </PageRoutes>
+      </Routes>
     </Suspense>
   );
 }
@@ -127,7 +117,7 @@ function RoutesForSession({ ready }: { ready: boolean }) {
   if (status === "signedOut") {
     return (
       <Suspense fallback={<Splash />}>
-        <PageRoutes>
+        <Routes>
           <Route path="/" element={<MainMenu />} />
           <Route element={<MainLayout />}>
             <Route path="codex" element={<CodexPage />} />
@@ -138,7 +128,7 @@ function RoutesForSession({ ready }: { ready: boolean }) {
             <Route path="reference" element={<LegacyCodexRedirect />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
-        </PageRoutes>
+        </Routes>
       </Suspense>
     );
   }

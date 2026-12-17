@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { create } from "zustand";
 
 export const useFocus = create<{
@@ -8,7 +8,7 @@ export const useFocus = create<{
 }>(() => ({ classId: null, turnFor: null, turn: 0 }));
 
 export function useHunterScene(classId: string | null) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (classId === null) return;
     useFocus.setState({ classId });
     return () => useFocus.setState({ classId: null });

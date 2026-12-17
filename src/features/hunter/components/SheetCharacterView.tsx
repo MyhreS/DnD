@@ -20,8 +20,8 @@ export function SheetCharacterView({
   const cls = cardClassName(card);
 
   function close() {
-    setOpen(false);
-    onDismiss?.();
+    if (onDismiss) onDismiss();
+    else setOpen(false);
   }
   return (
     <>

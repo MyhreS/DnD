@@ -51,39 +51,63 @@ try {
           if (!target.dataset.direction) continue;
           const chapter = target.classList.contains("artwork-chapter");
           const leaf = chapter ? target : target.querySelector(".artwork-leaf");
-          const menu = document.querySelector("#root > [data-ink]");
-          if (menu && (!menu.inert || !menu.style.getPropertyValue("--ink-edge"))) {
-            throw new Error("Departing menu was active or painted over the fold");
-          }
-          if (!chapter && target.dataset.room === "citadel" && !menu) {
-            throw new Error("Title vanished before the page turned");
-          }
+          // The destination must already be laid out at full opacity on
+          // frame one. Only the old page and the curl can cover it.
+          const arriving =
+            document.querySelector("body > .character-editor-modal.view-app") ??
+            document.querySelector("#root > :is(.title-screen, .realm, .campaign-desk)");
+          const panel = chapter
+            ? target.parentElement.querySelector(".sheet-chapter:not([hidden]) .sheet-side")
+            : arriving.querySelector(
+                ".roster-panel, .hunter-lobby, .character-editor-modal .hunter-compass, .desk-panel, .codex-page",
+              ) ?? arriving;
+          window.firstPanel = panel;
+          const front = target.querySelector("[data-front]");
+          const ink = front?.querySelector(":scope > [data-ink]");
+          const visible = panel.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+          const content = panel.matches(".hunter-compass") ? "Hunter sheet" :
+            panel.querySelector("h1")?.textContent || panel.querySelector("nav")?.ariaLabel;
           window.turns.push({
             direction: target.dataset.direction,
             moving: !!document.querySelector(".artwork-world[data-moving]"),
             painted: leaf.width > 1 && leaf.height > 1,
+            ready: visible && getComputedStyle(panel).opacity === "1",
+            content: chapter ? target.parentElement.dataset.chapter : content,
+            covered: chapter || (
+              arriving.inert && !!front.style.clipPath && ink?.inert && !!ink.firstElementChild &&
+              !ink.querySelector("[id], [name], audio, video, iframe") &&
+              Number(getComputedStyle(leaf).zIndex) > Number(getComputedStyle(front).zIndex)
+            ),
             old: document.querySelectorAll(".appsheet-workspace > [data-turned][inert]").length,
           });
         }
       }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["data-direction"] });
     });
-    const expectTurn = async (direction, chapter = false) => {
+    const expectTurn = async (direction, content, chapter = false) => {
       await page.waitForFunction(() => window.turns.length);
       assert.deepEqual(await page.evaluate(() => window.turns.shift()), {
         direction,
         moving: !chapter,
         painted: true,
+        ready: true,
+        content,
+        covered: true,
         old: chapter ? 1 : 0,
       });
     };
-    const turn = async (button, room, dir) => {
+    const turn = async (button, room, dir, content) => {
       await button.click();
-      await expectTurn(dir);
+      await expectTurn(dir, content);
       await settled.waitFor();
       assert.equal(await settled.getAttribute("data-room"), room);
       assert.equal(await active.count(), 1);
       assert.equal(await world.locator("[style*='clip-path']").count(), 0);
-      assert.equal(await page.locator("#root > [data-ink],#root > [inert]").count(), 0);
+      assert.equal(await page.locator("[data-ink], #root > [inert], body > .character-editor-modal[inert]").count(), 0);
+      assert.ok(await page.evaluate(() => {
+        const panel = window.firstPanel;
+        return panel.isConnected && getComputedStyle(panel).opacity === "1" &&
+          panel.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+      }), content + " was replaced or faded after the turn");
     };
     // Check the actual pixels. A mounted canvas can still be empty or have
     // a stopped animation after a page turn or a change to Reduce Motion.
@@ -108,7 +132,7 @@ try {
       assert.ok(changed, `The ${await settled.getAttribute("data-room")} painting is still`);
     };
     await expectLivingPaint();
-    await turn(page.getByRole("link", { name: /as hunter/i }), "chapel", "forward");
+    await turn(page.getByRole("link", { name: /as hunter/i }), "chapel", "forward", "Choose a hunter");
     await expectLivingPaint();
     const [plate, actor] = await Promise.all([
       active.locator(".artwork-paint").boundingBox(),
@@ -121,7 +145,7 @@ try {
     const rotation = page.getByRole("slider", { name: "Rotate hunter" });
     await rotation.press("ArrowRight");
     assert.equal(await rotation.getAttribute("aria-valuenow"), "15");
-    await turn(page.getByRole("button", { name: /^edit /i }).first(), "sheet", "forward");
+    await turn(page.getByRole("button", { name: /^edit /i }).first(), "sheet", "forward", "Hunter sheet");
     await active.locator(".hunter-render[data-painted]").waitFor();
     assert.ok(
       await page
@@ -139,21 +163,21 @@ try {
       ["Hunter", "backward"],
     ]) {
       await tab(name).click();
-      await expectTurn(direction, true);
+      await expectTurn(direction, name, true);
       await chapter.waitFor({ state: "hidden" });
       assert.equal(await page.locator("[data-turned]").count(), 0);
       assert.equal(await tab(name).getAttribute("aria-pressed"), "true");
     }
     await tab("Talents").click();
-    await expectTurn("forward", true);
+    await expectTurn("forward", "Talents", true);
     await tab("Hunter").click();
-    await expectTurn("backward", true);
+    await expectTurn("backward", "Hunter", true);
     await chapter.waitFor({ state: "hidden" });
     assert.equal(await page.locator("[data-turned],.appsheet-workspace > [inert]").count(), 0);
-    await turn(page.getByRole("button", { name: "Back", exact: true }), "chapel", "backward");
+    await turn(page.getByRole("button", { name: "Back", exact: true }), "chapel", "backward", "Choose a hunter");
     await active.locator(".hunter-render[data-painted]").waitFor();
     assert.equal(await rotation.getAttribute("aria-valuenow"), "15");
-    await turn(page.getByRole("button", { name: /^open /i }).first(), "council", "forward");
+    await turn(page.getByRole("button", { name: /^open /i }).first(), "council", "forward", "Campaigns");
     await page.getByRole("region", { name: "Live campaigns" }).waitFor();
     // Compare before and after the first DOM update, ahead of the first
     // animation frame. A change of transform origin used to move the room
@@ -176,23 +200,31 @@ try {
       });
       observer.observe(stage, { attributes: true, attributeFilter: ["data-direction"] });
     });
-    await turn(page.getByRole("link", { name: "Back", exact: true }), "chapel", "backward");
+    await turn(page.getByRole("link", { name: "Back", exact: true }), "chapel", "backward", "Choose a hunter");
     const returning = await page.evaluate(() => window.returnTurn);
     assert.ok(returning.jump < 0.5, `Council jumped ${returning.jump}px on Back`);
     assert.ok(returning.retained, "Live games vanished before the fold");
     assert.ok(returning.ready, "Hunter was missing at the start of the return turn");
     assert.equal(await rotation.getAttribute("aria-valuenow"), "15");
-    assert.equal(await page.locator("[data-ink-panel]").count(), 0);
     await page.getByRole("link", { name: "Back", exact: true }).click();
-    await expectTurn("backward");
+    await expectTurn("backward", "Main menu");
     await page.keyboard.press("Escape");
     await settled.waitFor();
     assert.equal(await page.locator("[data-ink]").count(), 0);
     assert.equal(await active.getAttribute("data-place"), "citadel");
-    await turn(page.getByRole("link", { name: /as DM/i }), "council", "forward");
+    await turn(page.getByRole("link", { name: /as DM/i }), "council", "forward", "Campaigns");
     await expectLivingPaint();
-    await turn(page.getByRole("link", { name: "Back", exact: true }), "citadel", "backward");
+    await turn(page.getByRole("link", { name: "Back", exact: true }), "citadel", "backward", "Main menu");
+    // First access loads a code-split route. Library navigation changes
+    // the text and framing while keeping the same painting.
+    await turn(page.getByRole("link", { name: "Codex" }), "archive", "forward", "Codex");
+    await turn(page.getByRole("link", { name: /Source library/ }), "archive", "forward", "Source library");
+    await turn(page.getByRole("link", { name: "Back", exact: true }), "archive", "backward", "Codex");
+    await page.getByRole("link", { name: "Back", exact: true }).click();
+    await expectTurn("backward", "Main menu");
     await page.emulateMedia({ reducedMotion: "reduce" });
+    await settled.waitFor();
+    assert.equal(await page.locator("[data-ink], #root > [inert]").count(), 0);
     await page.getByRole("link", { name: "Codex" }).click();
     await page.locator('.artwork-world[data-room="archive"]').waitFor();
     assert.equal(await moving.count(), 0);

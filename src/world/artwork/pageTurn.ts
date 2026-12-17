@@ -102,59 +102,12 @@ function drawVerso(
   p.stroke(contour);
 }
 
-// Each panel samples the painting through its own backdrop filter. Give
-// it the viewport's fold in local coordinates, including the outer shadow.
-function clipInk(menu: HTMLElement, direction: Direction, w: number, h: number) {
-  const wasInert = menu.inert;
-  const panels = menu.matches(".realm")
-    ? Array.from(
-        menu.querySelectorAll<HTMLElement>(
-          ":scope > :not(.realm-body), .realm-body > :not(.hunter-lobby, .game-page), " +
-            ".realm-body > :is(.hunter-lobby, .game-page) > *",
-        ),
-      )
-    : [menu];
-  const measure = () => {
-    const boxes = panels.map((panel) => panel.getBoundingClientRect());
-    panels.forEach((panel, i) => {
-      const { left, top } = boxes[i];
-      const side = (direction === "forward" ? 0 : w) - left;
-      panel.style.setProperty(
-        "--ink-clip",
-        `polygon(${side}px ${-top}px, calc(var(--ink-edge) - ${left}px) ${-top}px,
-          calc(var(--ink-foot) - ${left}px) ${h - top}px, ${side}px ${h - top}px)`,
-      );
-    });
-  };
-  menu.inert = true;
-  menu.dataset.ink = direction;
-  for (const panel of panels) panel.dataset.inkPanel = "";
-  measure();
-  window.addEventListener("scroll", measure);
-  return () => {
-    window.removeEventListener("scroll", measure);
-    for (const panel of panels) {
-      delete panel.dataset.inkPanel;
-      panel.style.removeProperty("--ink-clip");
-    }
-    delete menu.dataset.ink;
-    menu.style.removeProperty("--ink-edge");
-    menu.style.removeProperty("--ink-foot");
-    menu.style.removeProperty("--ink-density");
-    menu.style.removeProperty("--ink-shadow");
-    menu.style.removeProperty("--ink-alpha");
-    menu.style.removeProperty("--ink-enter");
-    menu.inert = wasInert;
-  };
-}
-
 // Both full-resolution paintings stay attached under the leaf, so even
 // a live hunter, moving mist and the altar lights remain in the scene.
 export function bookTurn(
   canvas: HTMLCanvasElement,
-  front: HTMLElement | null,
+  front: HTMLElement,
   direction: Direction,
-  menu: HTMLElement | null = null,
   room: Room = "sheet",
 ) {
   const ctx = canvas.getContext("2d");
@@ -167,7 +120,6 @@ export function bookTurn(
   canvas.width = Math.floor(w * scale);
   canvas.height = Math.floor(h * scale);
   const forward = direction === "forward";
-  let liftInk = menu && clipInk(menu, direction, w, h);
   return {
     draw(progress: number) {
       const eased = progress * progress * (3 - 2 * progress);
@@ -182,30 +134,8 @@ export function bookTurn(
       const alpha = Math.min(1, progress * 15, (1 - progress) * 15);
       const top = edge / c,
         bottom = (edge - h * s) / c;
-      if (menu && liftInk) {
-        if (forward && progress >= 0.5) {
-          liftInk();
-          liftInk = null;
-        } else if (forward) {
-          // The free edge is the reflection of the right margin about the fold.
-          const tip = (y: number) => ((2 * x + Math.PI * r) * c - w - 2 * y * s * c) / (c * c - s * s);
-          menu.style.setProperty("--ink-edge", `${Math.min(top, tip(0))}px`);
-          menu.style.setProperty("--ink-foot", `${Math.min(bottom, tip(h))}px`);
-          menu.style.setProperty("--ink-density", String(Math.min(1, (0.5 - progress) * 3.1)));
-        } else {
-          // The returning leaf casts a shadow over the ink as well as the painting.
-          menu.style.setProperty("--ink-edge", `${top}px`);
-          menu.style.setProperty("--ink-foot", `${bottom}px`);
-          menu.style.setProperty("--ink-shadow", `rotate(${angle}rad) scaleX(${r / w})`);
-          menu.style.setProperty("--ink-alpha", String(alpha));
-          // Reset the shared header's entrance behind the returning leaf.
-          if (top >= w) menu.style.setProperty("--ink-enter", "none");
-        }
-      }
-      if (front) {
-        const side = forward ? "0" : "100%";
-        front.style.clipPath = `polygon(${side} 0, ${top}px 0, ${bottom}px 100%, ${side} 100%)`;
-      }
+      const side = forward ? "0" : "100%";
+      front.style.clipPath = `polygon(${side} 0, ${top}px 0, ${bottom}px 100%, ${side} 100%)`;
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
       ctx.clearRect(0, 0, w, h);
       if (!alpha) return eased;
@@ -231,8 +161,7 @@ export function bookTurn(
       return eased;
     },
     dispose() {
-      liftInk?.();
-      if (front) front.style.removeProperty("clip-path");
+      front.style.removeProperty("clip-path");
       canvas.width = canvas.height = 1;
     },
   };

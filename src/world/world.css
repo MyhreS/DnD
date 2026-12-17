@@ -1,22 +1,20 @@
 .hunt-world {
   --safe-top: env(safe-area-inset-top, 0px);
-  position: fixed;
+  position: absolute;
   inset: 0;
   width: 100%;
   height: 100dvh;
-  z-index: -1;
   pointer-events: none;
-  container-type: size;
-  overflow: hidden;
-  background: #090d12;
 }
 @media (orientation: portrait) {
-  #root > :is(.title-screen, .book-opening, .hunt-world) {
+  #root > :is(.title-screen, .book-opening, .hunt-world),
+  .artwork-panel,
+  .artwork-leaf {
     min-height: max(100dvh, var(--iphone-screen-height, 0px));
   }
 }
-body:has(.view-app.character-editor-modal) > .game-dialog-backdrop,
-body:has(.view-app.character-editor-modal) #root > :not(.hunt-world) {
+body:has(> .view-app.character-editor-modal) > .game-dialog-backdrop,
+body:has(> .view-app.character-editor-modal) #root > :not(.hunt-world) {
   visibility: hidden;
 }
 @media print {
@@ -272,7 +270,7 @@ body:has(.artwork-panel[data-active] .hunter-render[data-painted]) .hunter-stage
   visibility: hidden;
 }
 body:has(.artwork-panel[data-active] .hunter-render[data-painted])
-  :is(#root > .turn-hunter, .hunter-stage > .turn-hunter),
+  :is(#root, [data-ink], .hunter-stage) > .turn-hunter,
 .hunter-render[data-model] ~ .turn-hunter {
   display: flex;
   position: absolute;
@@ -294,13 +292,13 @@ body:has(.artwork-panel[data-active] .hunter-render[data-painted])
   padding: 4px 12px;
   pointer-events: none;
 }
-body:has(.artwork-panel[data-active] .hunter-render[data-painted]) #root > .turn-hunter {
+body:has(.artwork-panel[data-active] .hunter-render[data-painted]) :is(#root, [data-ink]) > .turn-hunter {
   position: fixed;
   inset: 11dvh auto 8dvh 6vw;
   width: 44vw;
 }
 @media (max-width: 979px) {
-  body:has(.artwork-panel[data-active] .hunter-render[data-painted]) #root > .turn-hunter {
+  body:has(.artwork-panel[data-active] .hunter-render[data-painted]) :is(#root, [data-ink]) > .turn-hunter {
     inset: calc(70px + env(safe-area-inset-top)) 0 auto;
     width: 100%;
     height: calc(var(--roster-height) + 32px);
@@ -326,11 +324,6 @@ body:has(.artwork-panel[data-active] .hunter-render[data-painted]) #root > .turn
       100dvh - 448px - env(safe-area-inset-top) - env(safe-area-inset-bottom),
       min(52dvh, 110vw)
     );
-  }
-}
-@keyframes enter-hall {
-  from {
-    opacity: 0;
   }
 }
 /* Aged brass seals and a garnet set into the menu's rule. */
