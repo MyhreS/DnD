@@ -11,7 +11,7 @@ export function CharacterSheetCarryingGear({ model }: { model: AppSheetModel }) 
   const storage = card.equippedStorageIds ?? [];
   return <div className="character-sheet-carrying-gear">
     <div className="character-sheet-carry-stage">
-      <CharacterSheetFigure classId={card.classId} />
+      <CharacterSheetFigure />
       <CharacterSheetCarryPoint location="hand" units={units} readOnly={model.readOnly} />
       <CharacterSheetCarryPoint location="chest" units={units} readOnly={model.readOnly} />
       <CharacterSheetCarryPoint location="back" units={units} readOnly={model.readOnly} />

@@ -1,5 +1,4 @@
-/* The two pages surround the animated figure. Full-page detail editors keep
-   the current character rules and light/dark preferences. */
+/* Shared ink and typography for the illustrated chapters only. */
 .character-editor-modal.view-app.character-sheet-modal {
   padding: 0;
   background: #07080b08;
@@ -26,14 +25,14 @@
 }
 .hunter-book .hunter-compass button { padding: 0; border: 0; background-color: transparent; }
 .hunter-book .appsheet-character-profile { display: block; }
-.hunter-book .appsheet-character-meta { justify-content: center; padding-bottom: 0; }
+.hunter-book .appsheet-character-meta { justify-content: center; padding-bottom: 2px; }
 .hunter-book .hunter-stage .appsheet-character-name {
   width: 100%;
   padding: 0;
   min-height: 0;
   text-align: center;
-  font: 600 clamp(20px, 2.15vw, 40px)/1.24 var(--font-display);
-  color: #ffe6af;
+  font: 600 clamp(20px, min(2.25vw, 4.1dvh), 40px)/1.24 var(--font-display);
+  color: #ffebc4;
   background: transparent;
   border: none;
   box-shadow: none;
@@ -42,49 +41,267 @@
 }
 .hunter-book .hunter-stage .appsheet-character-name:focus { outline: 1px solid #deb168; }
 .character-editor-modal.view-app .hunter-book .appsheet-workspace { height: auto; }
-.hunter-book .sheet-side { overflow-wrap: anywhere; }
-.hunter-book .sheet-side button { display: flex; align-items: center; gap: 10px; color: var(--app-text); cursor: pointer; }
-.hunter-book .sheet-side :is(.ledger-action, .ledger-progress, .ledger-vital, .ledger-list button) {
-  padding: clamp(6px, 1dvh, 12px) 6px;
+.hunter-book .sheet-side {
+  --gold-ink: #efcd95;
+  --thin-rule: linear-gradient(90deg, transparent, #c89e5f66 15%, #e3c89888 50%, #c89e5f66 85%, transparent);
+  overflow-wrap: anywhere;
+}
+.hunter-book .leaf-title {
+  display: flex;
+  gap: .55em;
+  align-items: center;
+  color: #ffe5b8;
+  letter-spacing: .07em;
+  text-align: center;
+  line-height: 1.15;
+  font-size: clamp(21px, 7.2cqw, 33px);
+}
+.hunter-book .leaf-title::before, .hunter-book .leaf-title::after {
+  content: "";
+  flex: 1;
+  height: 14px;
+  min-width: 12px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 14' fill='none' stroke='%23ddaf70'%3E%3Cpath d='M0 7h14l6-3 5 3-5 3-6-3m11 0 6-5 6 5-6 5z'/%3E%3Cpath d='m28 7 3-2 3 2-3 2z' fill='%23ffe5af'/%3E%3C/svg%3E") center right / 38px 14px no-repeat,
+    linear-gradient(90deg, transparent, #ddaf70) left center / calc(100% - 38px) 1px no-repeat;
+}
+.hunter-book .leaf-title::after { transform: scaleX(-1); }
+.hunter-book .sheet-side button {
+  color: var(--app-text);
+  cursor: pointer;
+  text-shadow: inherit;
+}
+.hunter-book .sheet-side :is(.ledger-action, .ledger-list button) {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 4cqw, 18px);
+  padding: 6px 2.5%;
   width: 100%;
   text-align: left;
-  border-bottom: 1px solid var(--app-line);
+  border-radius: 0;
+  border-bottom: 1px solid;
+  border-image: var(--thin-rule) 1;
 }
-.hunter-book .sheet-side :is(.ledger-action, .ledger-list button):hover,
-.hunter-book .sheet-side :is(.ledger-vital, .ledger-number, .ledger-progress):hover {
-  background: linear-gradient(90deg, #d9964526, #b7834011);
+.ledger-action > svg {
+  width: clamp(19px, 6.5cqw, 27px);
+  height: auto;
+  color: var(--gold-ink);
+  flex: none;
+  stroke-width: 1.45;
 }
-.hunter-book .ledger-action svg { width: 22px; height: 22px; color: var(--app-warm); flex: none; }
-.hunter-book .ledger-action span:last-child { margin-left: auto; color: var(--app-warm); }
-.hunter-book .ledger-actions { display: grid; gap: 3px; align-content: center; flex: 1; }
-.hunter-book .ledger-progress { justify-content: space-around; }
-.hunter-book .ledger-progress span, .hunter-book .sheet-side .ledger-number {
+.ledger-action .ledger-arrow {
+  margin-left: auto;
+  opacity: .67;
+}
+.ledger-actions {
+  display: flex;
+  flex-direction: column;
+  margin-block: auto 0;
+  border-top: 1px solid;
+  border-image: var(--thin-rule) 1;
+}
+.hunter-book .sheet-side .ledger-action {
+  min-height: clamp(37px, 9cqh, 64px);
+  font: 500 clamp(17px, 5.7cqw, 24px)/1.2 var(--font-body);
+}
+.hunter-book .sheet-side :is(.ledger-action, .ledger-list button, .ledger-number, .ledger-vital, .ledger-progress):is(:hover, :focus-visible) {
+  color: #ffe3ac;
+  background: linear-gradient(90deg, transparent, #d5964524 15%, #d596451a 75%, transparent);
+}
+.ledger-action:is(:hover, :focus-visible) .ledger-arrow { opacity: 1; }
+
+/* A stone-set gauge and a distinct engraving identify each resource without colour. */
+.ledger-meters {
   display: grid;
-  gap: 3px;
-  text-align: center;
-  color: var(--app-muted);
-  font-size: .94em;
+  gap: clamp(6px, 2.6cqh, 24px);
+  margin-block: auto;
 }
-.hunter-book .ledger-progress b, .hunter-book .ledger-number b {
-  font: 600 clamp(20px, 6cqw, 32px)/1.15 var(--font-display);
-  color: #f8deb1;
-}
-.hunter-book .ledger-progress[data-ready] { background: linear-gradient(0deg, #b3803e24, transparent); border-color: #fab466; }
 .hunter-book .sheet-side .ledger-vital {
+  --ink: #ff9681;
+  --deep: #781a21;
+  --light: #f56443;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: clamp(4px, 1.25cqh, 10px) 4%;
+  padding: 3px 2%;
+  font: 600 clamp(14px, 5.2cqw, 22px)/1.15 var(--font-display);
+  text-align: left;
+}
+.hunter-book .sheet-side [data-vital="madness"] {
+  --ink: #ceb6fc;
+  --deep: #513777;
+  --light: #b395ee;
+}
+.ledger-vital .hunter-insignia {
+  grid-row: 1 / 3;
+  width: clamp(28px, 11.5cqw, 52px);
+  color: var(--ink);
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--deep), transparent 28%));
+}
+.ledger-vital b {
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: 1.13em;
+  text-align: right;
+}
+.ledger-vital b span { font-size: .87em; color: #dfd3c1; font-weight: 500; }
+.ledger-vital small { margin-left: .42em; display: inline-block; font-size: .72em; color: #ffe3a1; }
+.ledger-vital i {
+  grid-column: 2 / -1;
+  display: block;
+  position: relative;
+  height: clamp(8px, 1.7cqh, 13px);
+  box-shadow: 0 0 0 1px #b696637d, inset 0 0 0 1px #000, 0 2px 4px #000c;
+  background: #0a090d;
+  padding: 1px;
+}
+.ledger-vital i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#fff3, transparent 44%, #0004);
+}
+.ledger-vital i span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--deep), var(--light) 95%, var(--ink));
+  box-shadow: 0 0 9px color-mix(in srgb, var(--light) 33%, transparent);
+}
+
+/* Four readings share fine centre rules instead of separate framed tiles. */
+.ledger-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-block: .25em;
+  background: linear-gradient(transparent, #c89e5f7a, transparent) center / 1px 100% no-repeat;
+}
+.ledger-combat {
+  margin-block: auto;
+  background:
+    var(--thin-rule) center / 100% 1px no-repeat,
+    linear-gradient(transparent, #c89e5f7a, transparent) center / 1px 100% no-repeat;
+}
+.hunter-book .sheet-side .ledger-number {
+  display: grid;
+  place-content: center;
+  gap: 3px 9px;
+  min-height: clamp(52px, 13.2cqh, 100px);
+  text-align: center;
+  font-size: clamp(14px, 4.85cqw, 20px);
+  color: #e2d3bc;
+  line-height: 1.08;
+}
+.ledger-number .hunter-insignia {
+  width: clamp(22px, 8cqw, 32px);
+  align-self: center;
+  justify-self: end;
+  color: var(--gold-ink);
+}
+.ledger-number b {
+  color: #ffebc0;
+  font: 600 clamp(21px, 7.4cqw, 35px)/1.08 var(--font-display);
+}
+.ledger-number:has(svg) { grid-template-columns: auto auto; }
+.ledger-number:has(svg) b { grid-column: 2; justify-self: start; align-self: center; }
+.ledger-number span { grid-column: 1 / -1; justify-self: center; }
+
+/* The seal shows the saved level. The surrounding ring follows earned Insight. */
+.hunter-book .sheet-side .ledger-progress {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  padding: 1% 4%;
+  gap: clamp(4px, 1cqh, 10px) 7%;
+  margin-block: auto;
+}
+.hunter-seal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  width: clamp(78px, min(34cqw, 21cqh), 152px);
+  aspect-ratio: 1;
+  background: radial-gradient(circle, #7253384a, transparent 70%);
+}
+.hunter-seal svg {
+  position: absolute;
+  width: 100%;
+  inset: 0;
+  color: #d5ac70;
+  filter: drop-shadow(0 2px 3px #090403);
+}
+.ledger-progress[data-ready] .hunter-seal svg { filter: drop-shadow(0 0 5px #de8b3785); }
+.hunter-seal > span, .hunter-seal b { z-index: 1; }
+.hunter-seal > span {
+  font: 600 clamp(12px, min(4cqw, 2.9cqh), 16px)/1.18 var(--font-display);
+  letter-spacing: .04em;
+  color: #ebcb92;
+}
+.hunter-seal b {
+  color: #ffebbf;
+  font: 600 clamp(24px, min(10.5cqw, 6.5cqh), 49px)/1.04 var(--font-display);
+}
+.ledger-rank {
+  display: grid;
+  gap: clamp(8px, 2cqh, 18px);
+  font-size: clamp(16px, 5.65cqw, 24px);
+}
+.ledger-rank > span {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .5em;
+}
+.ledger-rank b { color: #ffdfa0; font: 600 1.14em/1.1 var(--font-display); }
+.ledger-next {
+  grid-column: 1 / -1;
+  font-size: clamp(15px, 5cqw, 20px);
+  color: #ebd5ad;
+}
+.ledger-upgrade {
   display: grid;
   grid-template-columns: 1fr auto;
-  font: 600 clamp(14px, 4.5cqw, 21px) var(--font-display);
+  align-items: center;
+  margin-block: auto;
+  position: relative;
+  background:
+    linear-gradient(90deg, transparent, #ae692d35 12%, #a3662633 80%, transparent),
+    radial-gradient(ellipse at 45% 100%, #faaa4836, transparent 72%);
+  border-block: 1px solid;
+  border-image: var(--thin-rule) 1;
 }
-.ledger-vital b { color: #ffe5b7; }
-.ledger-vital i { background: #020407; outline: 1px solid #bc995778; grid-column: 1 / -1; height: 7px; }
-.ledger-vital i span { display: block; background: linear-gradient(90deg, #76191c, #f1583a); height: 100%; }
-.ledger-vital + .ledger-vital i span { background: linear-gradient(90deg, #422671, #9a85e3); }
-.ledger-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.hunter-book .sheet-side .ledger-number {
-  padding: clamp(6px, 1.4dvh, 15px) 3px;
-  border: 1px solid var(--app-line);
-  background: radial-gradient(ellipse at bottom, #96664420, transparent);
+.hunter-book .ledger-upgrade > button:first-child {
+  display: flex;
+  justify-content: center;
+  gap: 6%;
+  align-items: center;
+  padding: clamp(6px, 1.7cqh, 17px) 0;
+  color: #ffe1a4;
 }
+.ledger-upgrade > button:first-child svg { width: clamp(25px, 10cqw, 42px); filter: drop-shadow(0 0 5px #f7ac5680); }
+.ledger-upgrade strong {
+  display: block;
+  font: 600 clamp(16px, 5.5cqw, 23px)/1.15 var(--font-display);
+  letter-spacing: .05em;
+}
+.ledger-upgrade small {
+  display: block;
+  margin-top: 2px;
+  text-align: left;
+  color: #edd6ae;
+  font: 500 clamp(14px, 4.8cqw, 19px)/1.1 var(--font-body);
+}
+.hunter-book .ledger-upgrade > button:last-child {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  min-height: 38px;
+  color: #deb781;
+}
+.ledger-upgrade > button:last-child svg { width: 17px; }
+.ledger-upgrade > button:is(:hover, :focus-visible) { background: radial-gradient(ellipse, #d7944533, transparent 75%); }
+.ledger-upgrade > button:is(:hover, :focus-visible) svg { color: #ffedc3; }
 .hunter-book .ledger-list { display: flex; flex-direction: column; gap: 8px; }
 .hunter-book .ledger-list button { justify-content: space-between; }
 .hunter-book .ledger-list article { padding-bottom: 12px; border-bottom: 1px solid var(--app-line); }
@@ -92,60 +309,22 @@
 .ledger-list p { white-space: pre-line; color: var(--app-muted); }
 .ledger-list small { display: block; color: var(--app-muted); }
 .ledger-list strong { color: var(--app-warm); white-space: nowrap; }
-.hunter-book .ledger-training .character-sheet-action-needed {
-  margin: 0;
-  width: 100%;
-  max-width: none;
-  grid-template-columns: 1fr;
-  padding: 12px 12px 10px;
-  border: 1px solid var(--app-line);
-  border-radius: 0;
-  background: linear-gradient(95deg, #b3864133, #49221930);
-  box-shadow: none;
-}
-.hunter-book .ledger-training .character-sheet-action-needed > div { padding-right: 28px; }
-.hunter-book .ledger-training .character-sheet-action-needed :is(p, .character-sheet-action-icon, small) { display: none; }
-.hunter-book .ledger-training .character-sheet-action-needed strong { font: 600 1rem var(--font-display); }
-.hunter-book .ledger-training .character-sheet-action-needed .character-sheet-action-dismiss {
-  top: 2px;
-  right: 2px;
-  display: grid;
-  place-content: center;
-  width: 32px;
-  height: 32px;
-  min-height: 0;
-}
-.hunter-book .ledger-training .character-sheet-action-needed button:not(.character-sheet-action-dismiss) {
-  grid-column: 1;
-  width: fit-content;
-  min-height: 28px;
-  padding: 2px 0;
-  font: 600 .95rem var(--font-display);
-  background: none;
-  border: none;
-  box-shadow: none;
-  color: #ffd694;
-}
-.hunter-book .ledger-training .character-sheet-action-needed button { color: var(--app-warm); }
-
-.hunter-book .sheet-side .ledger-notes { flex: 1; min-height: 160px; resize: none; line-height: 1.5; color: var(--app-text); }
+.hunter-book .sheet-side .ledger-notes { flex: 1; min-height: 100px; resize: none; line-height: 1.5; color: var(--app-text); }
 .character-editor-modal.view-app .character-sheet-page-stack { z-index: 40; }
+@media (prefers-reduced-motion: no-preference) {
+  .ledger-action .ledger-arrow { transition: translate .2s ease, opacity .2s; }
+  .ledger-action:hover .ledger-arrow { translate: 3px; }
+  .ledger-vital i span { transition: width .4s ease-out; }
+}
 @media (min-width: 980px) and (max-height: 650px) {
-  .hunter-book .sheet-side { gap: 6px; padding: 12px 15px; }
+  .hunter-book .sheet-side { gap: 6px; padding: 13px 17px; }
   .hunter-book .sheet-side .ledger-action { padding-block: 3px; }
-  .hunter-book .sheet-side .ledger-vital { gap: 6px; padding-block: 4px; }
-  .hunter-book .sheet-side .ledger-number { padding: 3px; gap: 1px; }
-  .hunter-book .ledger-grid { gap: 4px; }
-  .hunter-book .ledger-number b { font-size: 18px; }
 }
 @media (width < 980px) {
   .character-editor-modal.view-app.character-sheet-modal { overflow-y: auto; }
-  .hunter-book .sheet-side :is(.ledger-action, .ledger-list button) { min-height: 44px; }
+  .hunter-book .sheet-side :is(.ledger-action, .ledger-list button, .ledger-upgrade button) { min-height: 48px; }
   .hunter-book .sheet-side .ledger-notes { min-height: 45dvh; }
-}
-.hunter-book .sheet-side .ledger-list button, .hunter-book .sheet-side .ledger-action { border-radius: 0; }
-.hunter-book .sheet-side .ledger-vital { color: #f3dcb3; }
-@media (min-width: 980px) and (min-height: 651px) {
-  .hunter-book .sheet-side .ledger-action { min-height: clamp(42px, 6.5dvh, 68px); font-size: 1.08em; }
-  .hunter-book .ledger-grid { margin-block: clamp(4px, 2dvh, 28px); }
+  .ledger-meters { gap: 14px; }
+  .hunter-book .sheet-side .ledger-number { min-height: 74px; }
+  .hunter-book .sheet-side .ledger-action { font-size: 19px; }
 }

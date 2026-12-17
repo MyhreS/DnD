@@ -1,0 +1,249 @@
+/* A detail page opens over the chapel. Hide just the old page furniture,
+   leaving the model and its lighting mounted for a continuous return. */
+.hunter-book[inert] :is(.appsheet-workspace, .hunter-compass, .hunter-controls, .turn-hunter) { visibility: hidden; }
+.character-editor-modal.view-app .character-sheet-page-stack {
+  --app-bg: #0b0d13;
+  --app-surface: #14161bd4;
+  --app-surface-hover: #98704429;
+  --app-input: #090c11c4;
+  --app-warm: #eac688;
+  --app-text: #f6ecd9;
+  --app-faint: #bcae99;
+  --app-muted: #d6c6af;
+  --app-line: #c8a57052;
+  --app-control: #33291edb;
+  --app-control-hover: #76573494;
+  --app-secondary: #2f291f;
+  --app-action: #6f311e;
+  --app-action-hover: #8d4025;
+  background: #05080ba3;
+  backdrop-filter: blur(5px);
+  color-scheme: dark;
+}
+.view-app .character-sheet-page-layer {
+  padding-block: max(var(--leaf-edge), env(safe-area-inset-top)) max(var(--leaf-edge), env(safe-area-inset-bottom));
+  padding-inline: max(var(--leaf-inset), env(safe-area-inset-left)) max(var(--leaf-inset), env(safe-area-inset-right));
+}
+.view-app .character-sheet-page-shell {
+  width: min(100%, 1260px);
+  margin-inline: auto;
+  background: radial-gradient(ellipse 75% 25% at 50% 0, #ac784f26, transparent), linear-gradient(115deg, #090b10e8, #090e15b8 60%, #06070add);
+  border-block: 1px solid;
+  border-image: var(--hunter-rule) 1;
+  box-shadow: inset 0 0 0 4px #090a0b75, inset 0 0 0 5px #d9ac6429, 0 10px 55px #0009;
+}
+.view-app .character-sheet-page-layer.is-covered:not(.is-exiting) { visibility: hidden; }
+.view-app .character-sheet-page-header {
+  grid-template-columns: minmax(74px, 1fr) minmax(0, auto) minmax(74px, 1fr);
+  padding: clamp(10px, 1.6dvh, 20px) 18px;
+  border-image: var(--hunter-rule) 1;
+  color: var(--app-warm);
+}
+.view-app .character-sheet-page-heading h2 {
+  color: #ffe2af;
+  font-family: var(--font-display);
+  text-align: center;
+  letter-spacing: .04em;
+  text-shadow: 0 2px 6px #000;
+}
+.view-app .character-sheet-page-header-balance { width: auto; }
+.view-app .character-sheet-header-tools .character-sheet-back {
+  padding: 5px 8px;
+  gap: 5px;
+  font: 600 15px var(--font-display);
+  border-radius: 0;
+  cursor: pointer;
+}
+.view-app .character-sheet-page-content {
+  padding-block: clamp(12px, 2.8dvh, 30px);
+  scrollbar-width: thin;
+  scrollbar-color: #ac8955 transparent;
+  scrollbar-gutter: auto;
+}
+.view-app .character-sheet-page-content :is(h3, h4) { color: #efcd95; }
+.view-app .character-sheet-page-content :is(.character-sheet-action-needed, .character-sheet-equipment-summary,
+  .character-sheet-equipment-socket, .character-sheet-upgrade-launch, .character-sheet-armor-rules) {
+  border-radius: 0;
+}
+.view-app .character-sheet-page-content .character-sheet-action-needed {
+  background: linear-gradient(90deg, #ad74312d, #996f341f);
+  border: 1px solid var(--app-line);
+  box-shadow: none;
+}
+.character-app-sheet .sheet-sections {
+  display: flex;
+  justify-content: center;
+  gap: clamp(4px, 1.8vw, 24px);
+  border-block-end: 1px solid var(--app-line);
+}
+.character-app-sheet .sheet-sections button[role="tab"] {
+  flex: 1;
+  max-width: 14rem;
+  min-width: 0;
+  padding: 8px 2px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--app-muted);
+  font: 600 clamp(14px, 1.32vw, 18px)/1.1 var(--font-display);
+  cursor: pointer;
+}
+.character-app-sheet .sheet-sections button:is(:hover, [aria-selected="true"]) {
+  background: linear-gradient(transparent, #bd914c24);
+  color: var(--app-warm);
+  box-shadow: 0 2px #d5aa6a;
+}
+.sheet-section { min-height: 0; min-width: 0; }
+.view-app .character-sheet-equipment-summary { background: #0a0b1166; box-shadow: none; }
+.view-app .character-sheet-equipment-summary > span { padding: 7px 4px; }
+.character-sheet-paper-doll > img.character-sheet-figure, .character-sheet-carry-stage > img.character-sheet-figure {
+  inset: 1% 29%;
+  height: 98%;
+  object-position: center;
+}
+
+@media (min-width: 980px) {
+  /* Quick adjustments leave the standing figure in view. */
+  .character-editor-modal.view-app .character-sheet-page-stack:is([data-panel="health"], [data-panel="sanity"]) {
+    background: linear-gradient(90deg, #080a0e8c, transparent 48%, #080a0e57);
+    backdrop-filter: none;
+  }
+  .view-app .character-sheet-page-stack:is([data-panel="health"], [data-panel="sanity"]) .character-sheet-page-shell {
+    width: min(36vw, 575px);
+    margin-left: max(0px, calc(50% - 900px));
+  }
+  .view-app .character-sheet-vital-controls { grid-template-columns: 1fr; }
+  .view-app .character-sheet-vital-page { gap: 12px; }
+  .view-app .character-sheet-vital-summary { padding-block: 4px 12px; }
+  .view-app .character-sheet-vital-page .character-sheet-resource { padding-block: 6px 10px; }
+  .view-app .character-sheet-vital-page .appsheet-stepper { margin-block: 4px; }
+  .view-app :is(.character-sheet-resource-layout, .character-sheet-equipment) {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: clamp(6px, 1.65dvh, 18px);
+    height: 100%;
+  }
+  .view-app .character-sheet-equipment { grid-template-rows: auto auto minmax(0, 1fr); }
+  .view-app .sheet-section { overflow-y: auto; scrollbar-width: thin; scrollbar-color: #ae8959 transparent; }
+  .view-app :is(.character-sheet-paper-doll, .character-sheet-carrying-gear, .character-sheet-carry-stage) {
+    height: 100%;
+    min-height: 306px;
+    width: min(850px, 100%);
+    margin: auto;
+  }
+  .view-app .character-sheet-carrying-gear:has(.character-sheet-storage-racks) {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(265px, 1fr);
+    width: 100%;
+  }
+  .view-app .character-sheet-storage-racks { align-content: start; grid-auto-rows: max-content; overflow-y: auto; }
+  .view-app .character-sheet-equipment-socket { min-height: 50px; }
+  .view-app .character-sheet-resource-layout .character-sheet-resource-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .view-app .character-sheet-resource-layout .character-sheet-resource-group { padding-bottom: 0; border: none; }
+  .view-app .character-sheet-resource-layout .character-sheet-resource { padding: 5px; gap: 4px; }
+  .view-app .character-sheet-hunter-build {
+    width: 100%;
+    height: 100%;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 3% 6%;
+    align-content: start;
+  }
+  .view-app .character-sheet-hunter-build-grid {
+    grid-template-columns: 1fr;
+    gap: clamp(8px, 2.5dvh, 24px);
+    align-content: start;
+    overflow-y: auto;
+  }
+  .view-app .character-sheet-hunter-feats-tools {
+    grid-area: 1 / 2 / 3 / 3;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .view-app .character-sheet-hunter-feats-tools > .appsheet-panel { padding: 0; }
+}
+@media (max-width: 979px) {
+  .view-app .character-sheet-page-layer { padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom); }
+  .view-app .character-sheet-page-header {
+    grid-template-columns: auto minmax(0,1fr);
+    padding-inline: 12px;
+    gap: 9px;
+  }
+  .view-app .character-sheet-page-heading h2 { text-align: left; font-size: clamp(16px, 4.6vw, 22px); }
+  .view-app .character-sheet-page-header-balance { display: none; }
+  .character-app-sheet .sheet-sections { gap: 2px; }
+  .character-app-sheet .sheet-sections button[role="tab"] { min-height: 44px; font: 600 clamp(14px, 3.9vw, 18px)/1 var(--font-body); }
+}
+
+@media (min-width: 980px) {
+  /* Fixed summary and gold controls frame the one variable-length item list. */
+  .view-app [data-page-id="inventory"] .appsheet-section {
+    height: 100%;
+    margin-bottom: 0;
+  }
+  .view-app [data-page-id="inventory"] .appsheet-section > .appsheet-section-content {
+    display: grid !important;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100%;
+  }
+  .view-app [data-page-id="inventory"] .appsheet-gear-summary {
+    padding: 0 0 6px;
+    margin-bottom: 2px;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .view-app [data-page-id="inventory"] .appsheet-panel {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    min-height: 0;
+    padding: 8px 0 0;
+  }
+  .view-app [data-page-id="inventory"] .inventory-groups {
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #b68f55 transparent;
+    overscroll-behavior: contain;
+    align-content: start;
+    padding-right: 6px;
+  }
+  .view-app [data-page-id="inventory"] .inventory-gold-card {
+    padding-block: 6px;
+    border-radius: 0;
+    margin-top: 8px;
+  }
+  .view-app .character-sheet-derived-stat-page {
+    width: min(940px,100%);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(12px, 2.4dvh, 28px) 6%;
+    margin-block: clamp(4px, 3dvh, 42px);
+  }
+  .view-app .character-sheet-derived-breakdown { grid-area: 1 / 2 / 3 / 3; align-self: start; }
+  .view-app .character-sheet-derived-modifier { align-self: start; }
+  .view-app .character-sheet-derived-total { align-content: start; }
+  .view-app .character-sheet-hunter-build-grid { gap: clamp(8px, 1.7dvh, 24px); }
+  .view-app .character-sheet-hunter-build-value { gap: 4px; }
+  .view-app .character-sheet-armor-rule-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .view-app .character-sheet-armor-rule-list article { padding: 9px; }
+  .view-app .character-sheet-carrying-gear:has(.character-sheet-carrying-tip) {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .view-app .character-sheet-carry-stage { min-height: 0; }
+  .view-app:has(.character-sheet-page-stack[data-panel="health"], .character-sheet-page-stack[data-panel="sanity"]) .hunter-stage {
+    background: none;
+  }
+  .view-app:has(.character-sheet-page-stack[data-panel="health"], .character-sheet-page-stack[data-panel="sanity"]) .appsheet-character-profile {
+    background: radial-gradient(ellipse at center, #06080cee, transparent 73%);
+  }
+}
+@media (min-width: 980px) and (max-height: 700px) {
+  .view-app .character-sheet-progress-page { gap: 10px 20px; }
+  .view-app .character-sheet-progress-page .character-sheet-action-needed { padding: 10px 14px; }
+  .view-app .character-sheet-level-summary > div { padding: 8px 12px; }
+  .view-app .character-sheet-level-summary > div strong { font-size: 34px; }
+  .view-app .character-sheet-page-content { padding-block: 11px; }
+  .view-app .character-sheet-page-header { padding-block: 9px; }
+  .view-app .character-sheet-derived-stat-page { margin-block: 3px; }
+  .view-app .character-sheet-derived-breakdown > div { padding-block: 7px; }
+}

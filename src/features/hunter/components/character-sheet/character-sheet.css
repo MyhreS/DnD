@@ -25,12 +25,12 @@
   --character-sheet-page-bottom: #ded4c5;
 }
 
-:root.character-sheet-page-safe-area,
-:root.character-sheet-page-safe-area body,
-:root.character-sheet-page-safe-area body::before {
+/* The viewport gutter can be opaque. Keep body transparent over the fixed chapel. */
+:root.character-sheet-page-safe-area {
   background-color: var(--character-sheet-page-safe-area);
   background-image: none;
 }
+:root.character-sheet-page-safe-area body { background: transparent; }
 
 .character-editor-modal.character-sheet-modal {
   --character-sheet-desktop-bottom-gutter: 20px;
@@ -143,17 +143,7 @@
 .character-sheet-character > small { z-index: 1; display: flex; align-items: center; gap: 6px; color: var(--app-muted); font: 700 var(--sheet-fs-10)/1 "Alegreya Sans SC", sans-serif; letter-spacing: .1em; text-transform: uppercase; }
 .character-sheet-character > small svg { width: 16px; height: 16px; }
 .character-sheet-character > .character-sheet-figure { height: auto; aspect-ratio: 4 / 5; }
-.character-sheet-figure { z-index: 1; width: min(100%, 330px); height: 100%; min-height: 0; color: var(--app-warm); filter: drop-shadow(0 14px 18px rgba(0, 0, 0, .38)); }
-.character-sheet-figure > svg { width: 100%; height: 100%; }
-.character-sheet-figure svg [stroke="#211d17"] { stroke: currentColor; }
-.character-sheet-figure .cf-bob { animation: character-sheet-bob 4.2s ease-in-out infinite; transform-origin: 60px 140px; }
-.character-sheet-figure .cf-breathe { animation: character-sheet-breathe 3.6s ease-in-out infinite; transform-origin: 60px 75px; }
-.character-sheet-figure .cf-sway, .character-sheet-figure .cf-sway-b { animation: character-sheet-sway 3.8s ease-in-out infinite; transform-origin: 60px 80px; }
-.character-sheet-figure .cf-wave { animation: character-sheet-wave 3.2s ease-in-out infinite; transform-origin: 78px 50px; }
-@keyframes character-sheet-bob { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-2px) } }
-@keyframes character-sheet-breathe { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.018, 1.012) } }
-@keyframes character-sheet-sway { 0%, 100% { transform: rotate(-.7deg) } 50% { transform: rotate(.8deg) } }
-@keyframes character-sheet-wave { 0%, 100% { transform: rotate(-3deg) } 50% { transform: rotate(4deg) } }
+.character-sheet-figure { object-fit: contain; pointer-events: none; z-index: 1; width: min(100%, 330px); height: 100%; min-height: 0; color: var(--app-warm); filter: drop-shadow(0 14px 18px rgba(0, 0, 0, .38)); }
 
 .character-sheet-readouts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
 .character-sheet-readouts button { display: flex !important; align-items: baseline; justify-content: center; gap: 7px; min-height: 43px; padding: 6px !important; border: 1px solid var(--app-line) !important; border-radius: 7px !important; background: color-mix(in srgb, var(--app-surface), transparent 14%) !important; color: var(--app-text) !important; }
@@ -518,11 +508,6 @@
 .character-sheet-equipment-summary > span:last-child { border-right: 0; }
 .character-sheet-equipment-summary small { color: var(--app-muted); font-size: var(--sheet-fs-9); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
 .character-sheet-equipment-summary strong { color: var(--app-text); font: 600 clamp(13px, 2.2vw, 21px) "Cinzel", serif; text-align: center; }
-.character-sheet-equipment-layer { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border: 1px solid var(--app-line); border-radius: 12px; background: var(--app-input); }
-.character-sheet-equipment-layer button { display: grid; justify-items: center; gap: 2px; padding: 9px 12px !important; border: 0 !important; border-radius: 8px !important; background: transparent !important; color: var(--app-muted) !important; }
-.character-sheet-equipment-layer button[aria-selected="true"] { background: var(--app-surface-hover) !important; color: var(--app-text) !important; box-shadow: 0 2px 12px rgba(0, 0, 0, .2); }
-.character-sheet-equipment-layer span { font: 700 var(--sheet-fs-12) "Alegreya Sans SC", sans-serif; letter-spacing: .08em; text-transform: uppercase; }
-.character-sheet-equipment-layer small { color: var(--app-faint); font: var(--sheet-fs-12) "Alegreya", serif; }
 
 .character-sheet-paper-doll, .character-sheet-carry-stage { position: relative; width: min(680px, 100%); height: clamp(430px, 58vh, 610px); margin: 0 auto; border-radius: 48% 48% 18px 18px; background: radial-gradient(ellipse at center, color-mix(in srgb, var(--app-warm), transparent 91%), transparent 66%); }
 .character-sheet-paper-doll::before, .character-sheet-carry-stage::before { position: absolute; inset: 5% 22% 3%; border: 1px solid color-mix(in srgb, var(--app-warm), transparent 82%); border-radius: 50%; content: ""; }
@@ -629,13 +614,6 @@
 .character-sheet-slot-unique > button { justify-self: end; }
 
 .character-sheet-armor-rules { overflow: hidden; border: 1px solid var(--app-line); border-radius: 10px; background: color-mix(in srgb, var(--app-surface), transparent 12%); }
-.character-sheet-armor-rules > summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; cursor: pointer; list-style: none; }
-.character-sheet-armor-rules > summary::-webkit-details-marker { display: none; }
-.character-sheet-armor-rules > summary i { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border: 1px solid color-mix(in srgb, var(--app-warm), transparent 35%); border-radius: 50%; color: var(--app-warm); font: 700 var(--sheet-fs-14) "Cinzel", serif; font-style: normal; }
-.character-sheet-armor-rules > summary span { display: grid; gap: 1px; }
-.character-sheet-armor-rules > summary strong { color: var(--app-text); font-size: var(--sheet-fs-11); letter-spacing: .07em; text-transform: uppercase; }
-.character-sheet-armor-rules > summary small { color: var(--app-faint); font: var(--sheet-fs-12) "Alegreya", serif; }
-.character-sheet-armor-rules > summary::after { margin-left: auto; color: var(--app-muted); content: "+"; font-size: var(--sheet-fs-18); }
 .character-sheet-armor-rules[open] > summary::after { content: "−"; }
 .character-sheet-armor-rule-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--app-line); }
 .character-sheet-armor-rule-list article { min-width: 0; padding: 12px; border-bottom: 1px solid color-mix(in srgb, var(--app-line), transparent 28%); }

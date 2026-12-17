@@ -1,16 +1,11 @@
-import type { ComponentType } from "react";
-import { Bloodbound, Brute, Deepcaller, Scout, Stalker, Warden } from "../papersheet/classFigures";
+import { hunterArt } from "@/world/hunterArt";
+import { portraitClass } from "../../lib/papersheet";
+import { useCharacterAutomation } from "../papersheet/characterAutomationContext";
 
-const FIGURES: Record<string, ComponentType> = {
-  brute: Brute,
-  scout: Scout,
-  stalker: Stalker,
-  deepcaller: Deepcaller,
-  bloodbound: Bloodbound,
-  warden: Warden,
-};
-
-export function CharacterSheetFigure({ classId, ghost = false }: { classId: string; ghost?: boolean }) {
-  const Figure = FIGURES[classId] ?? Stalker;
-  return <div className={`character-sheet-figure${ghost ? " is-ghost" : ""}`} aria-hidden="true"><Figure /></div>;
+// Use the same full-length hunter on both equipment diagrams. The diagram
+// remains still while the player targets the surrounding gear slots.
+export function CharacterSheetFigure() {
+  const { card } = useCharacterAutomation();
+  const id = portraitClass(card)?.id ?? "warden";
+  return <img className="character-sheet-figure" src={hunterArt(id)} alt="" draggable={false} />;
 }

@@ -36,7 +36,7 @@ export function CharacterSheetArmorDoll({ model }: { model: AppSheetModel }) {
   }
 
   return <div className="character-sheet-paper-doll">
-    <CharacterSheetFigure classId={card.classId} />
+    <CharacterSheetFigure />
     {EXTRA_SLOTS.map(([subcategory, label]) => {
       const customExtras = (card.customItems ?? [])
         .filter((item) => item.category === "Armor" && item.armorCategory === "Extra" && item.armorSubcategory === subcategory)
