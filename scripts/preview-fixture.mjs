@@ -36,11 +36,16 @@ export async function previewFixture(port, engine = chromium, emulators = false)
     const context = await browser.newContext({ serviceWorkers: "block", reducedMotion: "reduce", ...options });
     context.setDefaultTimeout(12000);
     await context.route("**/*", (route) => {
-      const url = new URL(route.request().url());
+      const request = route.request();
+      const url = new URL(request.url());
       if (url.origin === new URL(BASE).origin || ["data:", "blob:"].includes(url.protocol)) return route.continue();
       if (emulators && url.hostname === "127.0.0.1" && ["9099", "8080", "5001", "9199"].includes(url.port)) return route.continue();
       if (url.hostname === "fonts.googleapis.com") return route.fulfill({ body: "", contentType: "text/css" });
       if (url.hostname === "apis.google.com" && url.pathname === "/js/api.js") return route.abort();
+      // Firestore WebChannel may probe connectivity as a listener closes.
+      // Keep the probe offline. Only its exact image and cache buster are expected.
+      if (emulators && request.method() === "GET" && request.resourceType() === "image"
+        && /^https?:\/\/www\.google\.com\/images\/cleardot\.gif\?zx=[a-z0-9]{2,14}$/.test(url.href)) return route.abort();
       outside.add(url.hostname);
       return route.abort();
     });

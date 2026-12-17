@@ -55,35 +55,37 @@ try {
   await page.goto(`${BASE}/?testToken=${encodeURIComponent(token)}`, { waitUntil: "domcontentloaded" });
   // The title screen also appears before sign-in, with disabled play buttons.
   await page.getByRole("navigation", { name: "Main menu" }).getByRole("link", { name: /as hunter/i }).waitFor();
+  const chapter = name => page.getByRole("navigation", { name: "Hunter sheet" })
+    .getByRole("button", { name, exact: true }).click();
+  const notes = page.getByRole("textbox", { name: "Personal journal", exact: true });
   const openNotes = async () => {
     await page.goto(`${BASE}/character`); await page.getByText("Journal Keeper").first().waitFor();
     await page.getByRole("button", { name: /Edit Journal Keeper/ }).first().click();
-    await page.getByRole("button", { name: /^Notes/i }).first().click();
-    return page.getByTestId("appsheet-notes");
+    await chapter("Journal");
+    await notes.waitFor();
   };
   const tray = page.getByText("Review changes");
 
   // 1. Typing saves on its own; no review bar appears.
-  let notes = await openNotes();
+  await openNotes();
   if (await notes.inputValue() !== "Old note.") throw new Error(`Existing notes did not load: ${await notes.inputValue()}`);
   await notes.fill("");
   await notes.click();
   await page.keyboard.type("The bell tolls at midnight.", { delay: 15 });
   if (await notes.inputValue() !== "The bell tolls at midnight.") throw new Error(`Typing did not show in the notes: ${await notes.inputValue()}`);
-  await page.getByText("Saving…").or(page.getByText("Saves automatically")).first().waitFor();
+  await page.getByRole("region", { name: "Personal journal" }).getByText(/^(…|Saved|Saves automatically)$/).waitFor();
   if (await tray.count()) throw new Error("Typing personal notes opened the Review changes bar.");
   await waitFor(async () => (await savedNotes())?.sheet?.pageNotes === "The bell tolls at midnight.", "Personal notes were not saved automatically.");
   if (await tray.count()) throw new Error("The Review changes bar appeared after notes saved.");
 
   // 2. A staged edit elsewhere never writes older notes back when applied.
-  await page.locator(".character-sheet-page-stack").last().getByRole("button", { name: /back/i }).first().click();
+  await chapter("Hunter");
   await page.getByRole("button", { name: /^Resources/i }).first().click();
   await page.getByRole("button", { name: "Increase Favors" }).click();
   await waitFor(async () => (await savedNotes())?.favors === 1, "A Favor change did not save on its own.");
   if (await tray.count()) throw new Error("A sheet edit opened the Review changes bar.");
   await page.locator(".character-sheet-page-stack").last().getByRole("button", { name: /back/i }).first().click();
-  await page.getByRole("button", { name: /^Notes/i }).first().click();
-  notes = page.getByTestId("appsheet-notes");
+  await chapter("Journal");
   await notes.click(); await page.keyboard.press("End");
   await page.keyboard.type(" Bring silver.", { delay: 15 });
   await waitFor(async () => (await savedNotes())?.sheet?.pageNotes === "The bell tolls at midnight. Bring silver.", "Notes typed during a review were not saved.");
@@ -93,7 +95,7 @@ try {
   if ((after?.favors ?? 0) !== 1) throw new Error("The staged Favor was not applied.");
 
   // 3. The notes are there after reopening.
-  notes = await openNotes();
+  await openNotes();
   if (await notes.inputValue() !== "The bell tolls at midnight. Bring silver.") throw new Error("Notes did not survive reopening the sheet.");
 
   if (errors.length) throw new Error(`Browser errors:\n${errors.join("\n")}`);
