@@ -24,6 +24,13 @@ export function HunterAppearance({ model, iconOnly = false }: { model: AppSheetM
     select(current && model.card.appearanceId === current.id ? current.id : "");
   }
 
+  function reset() {
+    select("");
+    // The class default leads the grid, even when the previous selection
+    // was on the last row of a phone gallery.
+    dialog.current?.querySelector(".look-choices")?.scrollTo({ top: 0 });
+  }
+
   function apply() {
     if (selection === null || model.readOnly) return;
     if (selection !== (model.card.appearanceId ?? "")) model.setFields({}, { appearanceId: selection || null });
@@ -47,7 +54,7 @@ export function HunterAppearance({ model, iconOnly = false }: { model: AppSheetM
           <section>
             <header>
               <h2>Appearance</h2>
-              <p>Choose any look. Your class and abilities stay the same.</p>
+              <p>Browse {looks.length} looks. Your class and abilities stay the same.</p>
             </header>
             <div className="look-choices" role="group" aria-label="Hunter looks">
               {looks.map(look => (
@@ -61,7 +68,7 @@ export function HunterAppearance({ model, iconOnly = false }: { model: AppSheetM
               ))}
             </div>
             <footer>
-              <button type="button" aria-pressed={selection === ""} onClick={() => select("")}>Class default</button>
+              <button type="button" aria-pressed={selection === ""} onClick={reset}>Class default</button>
               <button type="button" onClick={() => dialog.current?.close()}>Cancel</button>
               <button type="button" onClick={apply}>Use appearance</button>
             </footer>

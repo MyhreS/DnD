@@ -5,7 +5,7 @@ import { chromium, webkit } from "playwright";
 import { previewFixture } from "./preview-fixture.mjs";
 
 const sizes = [
-  [320, 568], [390, 844], [667, 375], [768, 1024], [819, 900], [820, 1000],
+  [320, 568], [360, 681], [402, 714], [390, 844], [667, 375], [768, 1024], [819, 900], [820, 1000],
   [979, 670], [980, 540], [1024, 600], [1280, 720], [1440, 900], [1920, 1080],
 ];
 const button = (scope, name) => scope.getByRole("button", { name, exact: true });
@@ -43,6 +43,10 @@ async function checkLayouts(page, label, capture) {
       }
       const list = root.querySelector(".look-choices, .character-sheet-upgrade-step");
       if (list.clientHeight < 70) problems.push("no usable space to scroll");
+      const outline = root.querySelector(".creation-outline");
+      if (outline?.offsetHeight && innerWidth <= 430 && innerHeight > innerWidth &&
+          outline.getBoundingClientRect().bottom > list.getBoundingClientRect().bottom - 4)
+        problems.push("creation outline clipped at the footer");
       return problems;
     });
     if (issues.length) failures.push({ width, height, issues });
@@ -70,6 +74,7 @@ async function existingHunter(page, capture, fallback) {
   await dialog.waitFor();
   const options = dialog.locator(".look-choices button");
   assert.equal(await options.count(), 14);
+  assert.match(await dialog.locator("header p").innerText(), /Browse 14 looks/);
   assert.equal(await button(dialog, "Class default").getAttribute("aria-pressed"), "true");
   assert.equal(await button(dialog, "Wayfinder Scout").getAttribute("aria-pressed"), "true");
   const images = await dialog.locator(".look-choices img").evaluateAll(async imgs => {
@@ -114,6 +119,11 @@ async function existingHunter(page, capture, fallback) {
   if (capture && !fallback) await shot(page, "portrait-redtusk");
   await zoom.click();
   assert.equal(await zoom.getAttribute("aria-pressed"), "false");
+  const grid = dialog.locator(".look-choices");
+  assert(await grid.evaluate(el => el.scrollTop > 0), "Expected the last row to scroll into view");
+  await button(dialog, "Class default").click();
+  assert.equal(await grid.evaluate(el => el.scrollTop), 0);
+  assert.equal(await button(dialog, "Wayfinder Scout").getAttribute("aria-pressed"), "true");
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "hidden" });

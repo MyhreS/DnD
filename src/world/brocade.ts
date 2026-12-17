@@ -117,7 +117,9 @@ export function brocade(sheet: T.Texture, fitted: boolean, id: string) {
           // A frontal projection must end at the temples. Wrapping the eye
           // around the back of the skull repeats it in three-quarter views.
           facing = mix(signedFace, yaw, 0.36 * smoothstep(0.94, 1., abs(yaw)));
-          seam = max(smoothstep(0.38, 0.88, profile), 1. - smoothstep(0.32, 0.68, abs(facing)));
+          seam = muzzle
+            ? max(1. - smoothstep(0.06, 0.32, abs(yaw)), 1. - smoothstep(0.49, 0.8, abs(facing)))
+            : max(smoothstep(0.38, 0.88, profile), 1. - smoothstep(0.32, 0.68, abs(facing)));
         }
         if (vLayer.x == 2.) {
           facing = -1.;
@@ -138,7 +140,7 @@ export function brocade(sheet: T.Texture, fitted: boolean, id: string) {
         vec3 albedo = mat3(front.rgb, side.rgb, rear.rgb) * blend;
         diffuseColor.rgb = mix(vGarment.rgb, albedo, 0.92 + 0.08 * coverage);
         // The teeth extend past the cheeks. Keep their enamel in profile.
-        if (vLayer.x == 5.) diffuseColor.rgb = mix(vGarment.rgb, albedo, 0.42);
+        if (vLayer.x == 5.) diffuseColor.rgb = mix(vGarment.rgb, albedo, 0.86);
         if (vLayer.x == 4.) {
           float lining = max(fitted ? 0. : vLayer.y, gl_FrontFacing ? 0. : 0.89);
           vec3 liningColour = texture2D(tailoring,vec2(vLayer.z,vSheet.w)).rgb;

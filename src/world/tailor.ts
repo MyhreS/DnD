@@ -9,6 +9,9 @@ type Cut = {
   sides?: number;
   gap?: number;
   aperture?: (row: number) => number;
+  // On fitted coats, the shoulder and the cravat share a silhouette.
+  // Continue the front and back panels underneath both of them.
+  linedBodice?: boolean;
   folds?: number;
   metal?: number;
   dye?: number;
@@ -85,7 +88,11 @@ export function tailor(fit: Costume, id: string) {
         // Keep the scroll beside the Tide Reader's sleeve, off the cuff.
         const underScroll = id === "tidereader" && cut.layer === "sleeve"
           ? T.MathUtils.smoothstep(point.y, 300, 370) * (1 - T.MathUtils.smoothstep(point.y, 470, 505)) : 0;
-        const profile = fit.side - point.z + (cut.sideOffset ?? 0) + underScroll * (26 + point.z * 0.41);
+        // Sample the fur behind Greyfang’s crescent on the moving sleeve.
+        const underClasp = id === "greyfang" && cut.layer === "sleeve"
+          ? T.MathUtils.smoothstep(point.y, 138, 175) * (1 - T.MathUtils.smoothstep(point.y, 195, 256)) : 0;
+        const profile = fit.side - point.z + (cut.sideOffset ?? 0) +
+          underScroll * (26 + point.z * 0.41) + underClasp * Math.max(0, point.z - 9) * 0.64;
         const plate = fit.face + x - ((point.z - z) * radius * 0.82) / depth;
         const rear = fit.back - point.x * (cut.rearWidth ?? 1);
         // Never transfer a hanging lantern or a hand to the garment
@@ -94,7 +101,10 @@ export function tailor(fit: Costume, id: string) {
         if (fit.handY !== undefined && cut.layer !== "sleeve") {
           // The profile of the coat is hidden by the arm. Reconstruct the
           // obscured strip from the front and back at the same height.
-          const fromShoulder = T.MathUtils.smoothstep(point.y, 245, 323);
+          const fromShoulder = Math.max(
+            cut.linedBodice ? T.MathUtils.smoothstep(point.z, 18, 39) : 0,
+            T.MathUtils.smoothstep(point.y, 245, 323),
+          );
           const aboveFingers = 1 - T.MathUtils.smoothstep(point.y, fit.handY + 93, fit.handY + 133);
           lining = fromShoulder * aboveFingers;
           if (cloth) {
@@ -125,7 +135,14 @@ export function tailor(fit: Costume, id: string) {
           cut.layer ? layers[cut.layer] : 0,
           lining,
         );
-        liningUv.push((fit.back - (fit.pattern ? point.z * 0.74 : point.x * 0.49)) / width, underHand);
+        // Follow the width of the lining round the back of a long coat.
+        // A depth-only lookup stretches a single thread across the hem.
+        let liningX = fit.pattern ? point.z * 0.74 : point.x * 0.49;
+        if (cut.layer === "mantle" && fit.pattern && front < 0) {
+          const panel = id === "redtusk" ? point.x * 0.46 - 96 : point.x * 0.74;
+          liningX = T.MathUtils.lerp(liningX, panel, T.MathUtils.smoothstep(-front, 0.21, 0.76));
+        }
+        liningUv.push((fit.back - liningX) / width, underHand);
         materials.push(dye.r, dye.g, dye.b, cut.metal ?? 0.13);
         bones.push(a.index, b.index, 0, 0);
         weights.push(1 - blend, blend, 0, 0);

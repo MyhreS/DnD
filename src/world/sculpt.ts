@@ -52,7 +52,23 @@ export function sculpt(cut: Tailor, id: string, head: Joint) {
         [120, side * 13, 2.3, 3.1, 61],
       ];
       for (const row of tusk) row[1] -= boar ? 2 : 5;
-      loft(skull, tusk, { sides: 32, metal: 0.18, layer: "ivory", dye: 0xe3c190 });
+      // Fit the painted highlight, worn base and dark gum line to each
+      // ring so that turning the head never projects a cheek onto a tusk.
+      const ivory = boar ? [
+        [247.2, 94, 0.3], [244.9, 98, 1.6], [243.1, 104, 3.6],
+        [243.7, 110, 4.5], [247.4, 115.5, 6.6], [247.7, 119, 6],
+        [247.7, 122, 4.3], [247.7, 124.5, 1.7],
+      ] : [
+        [277.7, 111.5, 0.3], [278, 113.5, 0.9], [278.7, 115.5, 1.3],
+        [279, 117, 1.3], [279.7, 119.5, 1.3],
+      ];
+      loft(skull, tusk, {
+        sides: 32, metal: 0.08, layer: "ivory", dye: 0xe3c190,
+        texel(_, angle, row) {
+          const [x, y, width] = ivory[row];
+          return [x - side * Math.sin(angle) * width, y];
+        },
+      });
     }
   }
   if (id === "ironwright") {

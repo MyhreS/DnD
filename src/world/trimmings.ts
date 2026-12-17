@@ -62,28 +62,7 @@ export function trimmings({ loft }: Tailor, fit: Costume, id: string, [chest, sp
     }
     buckle(58, 198, 69, 18, chest);
   }
-  if (id === "greyfang" || id === "redtusk") {
-    const wolf = id === "greyfang";
-    const width = wolf ? 176 : 108;
-    for (const layer of [0, 1]) {
-      const y = (wolf ? 241 : 180) - layer * 22;
-      const radius = width - layer * 20;
-      loft([chest], [
-        [wolf ? 121 : 98, 0, 49, 53, -8],
-        [y - 42, 0, radius * 0.81, depth, -14],
-        [y - 19, 0, radius * 0.94, depth + 12, -18],
-        [y, 0, radius, depth, -23],
-      ], {
-        sides: 148, gap: wolf ? 0.71 : 0.57, folds: 0.1,
-        shape(p, a, row) {
-          // Leave the forward edge below the tusks and clear of the jaw.
-          if (!wolf) p.y = Math.max(p.y, 98 + 40 * Math.max(0, Math.cos(a)));
-          p.y += (row / 3) ** 2 * (Math.sin(31 * a) * 9 - Math.cos(a) * 24 + Math.sin(17 * a) * 6);
-        },
-      });
-    }
-    if (!wolf) buckle(0, 383, 118, 31, spine);
-  }
+  if (id === "redtusk") buckle(0, 383, 109, 31, spine);
   if (id === "tidereader") {
     for (const side of [-1, 1]) buckle(side * 51, 207, 71, 14, chest);
     buckle(0, 296, 97, 36, chest);
