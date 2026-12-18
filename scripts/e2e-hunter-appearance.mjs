@@ -7,7 +7,7 @@ import { previewFixture } from "./preview-fixture.mjs";
 
 const sizes = [
   [320, 568], [360, 681], [402, 714], [390, 844], [667, 375], [768, 1024], [819, 900], [820, 1000],
-  [979, 670], [980, 540], [1024, 600], [1280, 720], [1440, 900], [1920, 1080],
+  [979, 670], [980, 540], [1024, 600], [1180, 1000], [1280, 720], [1372, 872], [1440, 900], [1920, 1080],
 ];
 const button = (scope, name) => scope.getByRole("button", { name, exact: true });
 const chooser = page => page.getByRole("dialog", { name: "Hunter appearance" });
@@ -41,6 +41,18 @@ async function checkLayouts(page, label, capture) {
       }
       for (const label of root.querySelectorAll(".creation-classes b")) {
         if (label.clientHeight > parseFloat(getComputedStyle(label).lineHeight) + 2) problems.push(label.textContent);
+      }
+      // Both filters must crop the original at layout size. Enlarging an
+      // already painted thumbnail loses the eyes and fine costume details.
+      for (const image of root.querySelectorAll(".look-detail img")) {
+        const frame = image.parentElement.getBoundingClientRect();
+        const portrait = image.getBoundingClientRect();
+        const center = portrait.left + portrait.width / 2;
+        if (!frame.height || portrait.width < Math.min(2 * frame.height, 3 * frame.width) ||
+            Math.abs(portrait.width - portrait.height) > 1 ||
+            Math.abs(image.offsetWidth - portrait.width) > 1 || Math.abs(portrait.top - frame.top) > 1 ||
+            Math.abs(center - frame.left - frame.width / 2) > frame.width * 0.2)
+          problems.push(["portrait crop", image.parentElement.dataset.look, frame.width, frame.height, portrait.width, portrait.height]);
       }
       const list = root.querySelector(".look-choices, .character-sheet-upgrade-step");
       if (list.clientHeight < 70) problems.push("no usable space to scroll");

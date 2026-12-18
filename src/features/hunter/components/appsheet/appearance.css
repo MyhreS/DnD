@@ -144,21 +144,23 @@
   line-height: 1.1;
 }
 .look-detail {
-  container-type: inline-size;
-  display: block;
+  container-type: size;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
   width: 100%;
   height: clamp(88px, 14dvh, 155px);
   overflow: hidden;
   mask-image: linear-gradient(black 73%, transparent);
 }
+/* Size the square original before painting. Scaling a small, masked image
+   afterwards can enlarge a low-resolution raster of the face in WebKit.
+   Frame the shoulders by width, keeping the head visible on short rows. */
 .look-detail img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center top;
-  transform-origin: center top;
-  transform: scale(2.48);
+  flex: none;
+  width: clamp(260cqh, 420cqw, 345cqh);
+  max-width: 460cqw;
+  height: auto;
   pointer-events: none;
 }
 .look-choices[data-magic] {
@@ -167,13 +169,10 @@
   grid-auto-rows: minmax(min-content, 1fr);
 }
 .look-choices[data-magic] .look-detail {
-  container-type: size;
   height: clamp(55px, 50cqh - 64px, 232px);
 }
 .look-choices[data-magic] .look-detail img {
-  margin-inline: auto;
-  max-width: 155cqh;
-  transform: scale(1.89);
+  width: clamp(250cqh, 220cqw, 355cqh);
 }
 .look-stand .turn-hunter .hunter-spell {
   position: absolute;
@@ -191,10 +190,10 @@
   .look-stand .turn-hunter .hunter-spell { font-size: 14px; padding-inline: 3px; }
   .look-stand .turn-hunter:has(.hunter-spell) span { font-size: 12px; padding-inline: 4px; }
 }
+/* Leave room for the eye on Gravehand's shoulder. */
 .look-detail[data-look="gravehand"] img {
-  max-height: 138cqw;
-  object-position: 58% top;
-  transform: translateX(-7%) scale(2.13);
+  width: min(380cqw, 295cqh);
+  margin-right: 30cqw;
 }
 .look-choices button > span:not(.look-detail) { min-height: 1.12em; }
 .look-choices small {
@@ -264,7 +263,6 @@
   .look-book p { font-size: 16px; }
   .look-filter button { padding-inline: 7px; }
   .look-stand .turn-hunter .hunter-spell { font-size: 14px; padding-inline: 8px; gap: 4px; }
-  .look-choices[data-magic] .look-detail img { transform: scale(2.28); }
 }
 @container (height < 307px) {
   .look-choices[data-magic] button { padding-block: 3px; gap: 1px; }
