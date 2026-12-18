@@ -1,11 +1,12 @@
 import { useId, useState, type ReactNode, type KeyboardEvent } from "react";
 
 /** Keep page state and input values when moving between adjacent sheets. */
-export function SheetSections({ label, sections }: {
+export function SheetSections({ label, sections, initial }: {
   label: string;
+  initial?: string;
   sections: Record<string, ReactNode>;
 }) {
-  const [active, setActive] = useState(0);
+  const [active, setActive] = useState(() => Math.max(0, Object.keys(sections).indexOf(initial ?? "")));
   const id = useId();
   const entries = Object.entries(sections);
   function select(event: KeyboardEvent<HTMLButtonElement>, index: number) {

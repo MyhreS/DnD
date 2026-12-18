@@ -1,39 +1,33 @@
-import type { HunterClass, SheetAutomationState } from "@/types";
 import { abilityChoice, classAbilitiesThroughLevel } from "../../lib/classAbilityChoices";
+import { ClassArt } from "../ClassArt";
+import { useCharacterAutomation } from "../papersheet/characterAutomationContext";
+import { SheetReader } from "../character-sheet/SheetReader";
+import { PendingNotice } from "./appSheetShared";
 
-/** Every class and path ability through the Hunter's level, each with what
- * this Hunter chose for it (or a flag when a choice is still open). */
-export function AppClassAbilities({ klass, subclassId, level, state }: {
-  klass: HunterClass;
-  subclassId?: string | null;
-  level: number;
-  state?: SheetAutomationState;
-}) {
-  const subclass = klass.subclasses.find((entry) => entry.id === subclassId);
-  const abilities = classAbilitiesThroughLevel(klass, subclassId, level);
-
-  return (
-    <div className="appsheet-feature-timeline" data-testid="appsheet-class-abilities">
-      {abilities.map((ability, index) => {
-        const choice = abilityChoice(ability, state, subclass);
-        const isPath = / subclass$/i.test(ability.name);
-        return (
-          <details key={`${ability.level}-${ability.name}-${index}`}>
-            <summary>
-              <span>Level {ability.level}</span>
-              <b>
-                {isPath ? (subclass ? `Path: ${subclass.name}` : "Path") : ability.name}
-                {choice && !isPath && (choice.missing
-                  ? <small className="appsheet-ability-choice is-missing">Not chosen yet</small>
-                  : <small className="appsheet-ability-choice">Your choice: {choice.picks.join(", ")}</small>)}
-                {isPath && !subclass && <small className="appsheet-ability-choice is-missing">Not chosen yet</small>}
-              </b>
-              {ability.source && <em>{ability.source}</em>}
-            </summary>
-            <p>{isPath && subclass ? `${subclass.tagline ? `${subclass.tagline}\n\n` : ""}${subclass.blurb}` : ability.text}</p>
-          </details>
-        );
-      })}
-    </div>
-  );
+export function AppClassAbilities({ entry }: { entry?: string }) {
+  const { card, klass, state } = useCharacterAutomation();
+  if (!klass) return <PendingNotice><b>Choose a class in Hunter</b><p>Your class abilities will appear here.</p></PendingNotice>;
+  const subclass = klass.subclasses.find(path => path.id === card.subclassId);
+  const abilities = classAbilitiesThroughLevel(klass, card.subclassId, card.level);
+  return <div className="class-abilities" data-testid="appsheet-class-abilities">
+    <SheetReader label="Class abilities" initial={entry} entries={abilities.map((ability, index) => {
+      const choice = abilityChoice(ability, state, subclass);
+      const isPath = / subclass$/i.test(ability.name);
+      const title = isPath ? subclass?.name || "Path" : ability.name;
+      const missing = isPath ? !subclass : choice?.missing;
+      const source = "Level " + ability.level + " · " + (ability.source || klass.name);
+      return {
+        id: String(index),
+        title,
+        summary: missing ? source + " · Choice pending" : source,
+        detail: <>
+          <ClassArt classId={klass.id} alt="" height={148} />
+          <header><small>{source}</small><h3>{title}</h3></header>
+          {missing ? <strong>Not chosen yet</strong>
+            : choice && !isPath && <strong>{choice.picks.join(", ")}</strong>}
+          {isPath && subclass ? <><em>{subclass.tagline}</em><p>{subclass.blurb}</p></> : <p>{ability.text}</p>}
+        </>,
+      };
+    })} />
+  </div>;
 }

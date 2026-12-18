@@ -1,0 +1,142 @@
+.character-sheet-upgrade-choice-page,
+.character-sheet-upgrade-detail,
+.character-sheet-upgrade-feat-detail,
+.character-sheet-upgrade-feature-page,
+.choice-and-rule {
+  display: grid;
+  align-content: start;
+  gap: clamp(10px, 2dvh, 22px);
+}
+.character-sheet-upgrade-detail,
+.character-sheet-upgrade-feat-detail {
+  padding-top: 12px;
+  border-top: 1px solid;
+  border-image: var(--line-fade) 1;
+}
+.character-sheet-upgrade-detail > b,
+.character-sheet-upgrade-feat-detail header b { font-size: 1.15em; color: var(--app-warm); }
+.character-sheet-upgrade-feat-detail header small { display: block; }
+.character-sheet-upgrade-subclass-features { display: grid; gap: 18px; }
+.character-sheet-upgrade-subclass-features section > span { display: grid; gap: 5px; margin-top: 12px; }
+.character-sheet-guided-choice-intro {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap-reverse;
+  gap: 8px 16px;
+}
+.character-sheet-guided-choice-intro > div { flex: 1 1 19em; }
+.character-sheet-guided-choice-intro > div small { display: block; margin-top: 5px; }
+.character-sheet-guided-choice-intro strong { color: var(--app-warm); }
+.character-sheet-guided-choice-intro strong.complete { color: var(--app-positive); }
+.character-sheet-guided-skill-list,
+.character-sheet-mastery-list,
+.character-sheet-guided-ability-list { display: grid; }
+.character-sheet-guided-skill, .character-sheet-mastery-option {
+  display: grid;
+  grid-template-columns: auto auto minmax(0,1fr);
+  padding: 14px 8px;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+}
+.character-sheet-guided-ability, .character-sheet-guided-skill,
+.character-sheet-mastery-option, .character-sheet-upgrade-feat-abilities [role=group] {
+  border-bottom: 1px solid;
+  border-image: var(--line-fade) 1;
+}
+:is(.character-sheet-guided-skill, .character-sheet-mastery-option):has(:disabled:not(:checked)) {
+  cursor: default;
+  color: var(--app-muted);
+}
+:is(.character-sheet-guided-skill, .character-sheet-mastery-option):has(:enabled):hover,
+:is(.character-sheet-guided-ability, .character-sheet-guided-skill, .character-sheet-mastery-option).selected {
+  background: var(--wash);
+  border-image: var(--hunter-rule) 1;
+}
+.character-sheet-guided-skill-copy, .character-sheet-mastery-copy {
+  display: grid;
+  gap: 5px;
+  color: var(--app-muted);
+  line-height: 1.22;
+}
+.character-sheet-guided-skill-title, .character-sheet-guided-skill-facts,
+.character-sheet-mastery-title, .character-sheet-guided-ability footer {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+}
+.character-sheet-guided-skill-title b, .character-sheet-mastery-title b,
+.character-sheet-guided-ability b { color: #fff0d6; font-size: 1.16em; }
+.character-sheet-guided-skill-facts, .character-sheet-guided-ability em, .character-sheet-mastery-effect strong {
+  color: var(--app-warm);
+  font-size: max(15px,.93em);
+}
+.character-sheet-mastery-effect strong { display: inline-block; margin-right: 9px; }
+.character-sheet-guided-ability { display: grid; gap: 10px 6%; padding: 16px 3px; }
+.character-sheet-guided-ability header,
+.character-sheet-upgrade-feat-abilities [role=group] {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.character-sheet-guided-ability header strong { color: var(--app-warm); font-size: 1.16em; }
+.character-sheet-guided-ability header strong i { font: italic .85em var(--font-body); color: var(--app-muted); }
+.character-sheet-guided-ability header small,
+.character-sheet-upgrade-feat-abilities small { display: block; }
+.character-sheet-background-bonus-buttons { display: flex; gap: 6px; align-items: stretch; }
+.character-sheet-background-bonus-buttons button {
+  flex: 1;
+  min-height: 44px;
+  min-width: 44px;
+  border: 1px solid var(--app-line);
+  padding-inline: 7px;
+  color: var(--app-muted);
+}
+.character-sheet-background-bonus-buttons button:enabled:hover { border-color: var(--app-warm); }
+.character-sheet-background-bonus-buttons [aria-pressed=true] {
+  border-color: #dea860;
+  background: linear-gradient(180deg,#72553563,#80511c57);
+  color: #ffdf9d;
+  box-shadow: inset 0 -2px #c99654;
+}
+.character-sheet-upgrade-feat-abilities > strong { color: var(--app-warm); }
+.character-sheet-upgrade-feat-abilities [role=group] { padding-block: 8px; }
+.character-sheet-upgrade-choice-page:has(> .appsheet-choice) { gap: 0; }
+.character-sheet-upgrade-choice-page:has(> .appsheet-choice) > p { padding-bottom: 12px; }
+@container creation-step (min-width: 680px) {
+  .character-sheet-guided-ability { grid-template-columns: minmax(0,1fr) 164px; align-items: center; }
+  .character-sheet-guided-ability footer { grid-column: 1/-1; }
+  .character-sheet-upgrade-choice-page:has(> .appsheet-choice) { grid-template-columns: repeat(2, minmax(0,1fr)); column-gap: 24px; }
+  .character-sheet-upgrade-choice-page:has(> .appsheet-choice) > p { grid-column: 1/-1; }
+  .choice-and-rule { grid-template-columns: minmax(0, 38%) minmax(0,1fr); gap: 5%; }
+  .choice-and-rule > .sheet-choices .sheet-choice-options { max-height: min(42dvh, 525px); }
+}
+@container creation-step (min-width: 795px) {
+  .character-sheet-guided-skill-list,
+  .character-sheet-mastery-list { grid-template-columns: repeat(2, minmax(0,1fr)); column-gap: 3%; }
+}
+@container creation-step (max-width: 460px) {
+  .character-sheet-guided-skill, .character-sheet-mastery-option { gap: 7px; padding-inline: 0; }
+  .character-sheet-guided-skill .ability-mark, .character-sheet-mastery-option .catalog-icon { width: 26px; height: 28px; }
+  .character-sheet-guided-ability header { gap: 7px; }
+  .character-sheet-guided-ability header small { display: none; }
+  .character-sheet-upgrade-feat-abilities [role=group] { gap: 5px; }
+}
+@container creation-step (max-width: 343px) {
+  .character-sheet-upgrade-feat-abilities [role=group] { grid-template-columns: auto minmax(0,1fr); }
+  .character-sheet-upgrade-feat-abilities .character-sheet-background-bonus-buttons { grid-column: 1 / -1; }
+}
+
+.feature-source { color: var(--app-muted); border-top: 1px solid var(--app-line); padding-top: 10px; }
+.character-sheet-upgrade-feature-page > div:first-child:has(> img) {
+  mask-image: linear-gradient(black 75%, transparent);
+}
+@container creation-step (max-width: 679px) {
+  .choice-and-rule:has(.character-sheet-upgrade-feat-detail) > .sheet-choices .sheet-choice-options {
+    max-height: clamp(100px, 18dvh, 160px);
+  }
+}

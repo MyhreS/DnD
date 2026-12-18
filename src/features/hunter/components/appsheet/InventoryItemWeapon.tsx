@@ -69,10 +69,10 @@ export function InventoryItemWeapon({ name, facts, custom }: { name: string; fac
     {propertyNames(facts.properties).length > 0 && <section className="item-detail-section">
       <h4>Properties</h4>
       <div className="item-detail-properties">
-        {propertyNames(facts.properties).map((property) => <details key={property}>
-          <summary>{property}</summary>
+        {propertyNames(facts.properties).map((property) => <section key={property}>
+          <b>{property}</b>
           <p>{WEAPON_PROPERTY_DESCRIPTIONS[property]}</p>
-        </details>)}
+        </section>)}
       </div>
     </section>}
 

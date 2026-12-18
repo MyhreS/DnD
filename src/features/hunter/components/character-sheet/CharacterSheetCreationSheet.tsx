@@ -1,5 +1,5 @@
 import { CreationArtwork } from "./CreationArtwork";
-import { AppAutoReasonsHidden, type AppSheetModel } from "../appsheet/appSheetShared";
+import type { AppSheetModel } from "../appsheet/appSheetShared";
 import { CharacterSheetPageStack } from "./CharacterSheetPageStack";
 import { CharacterSheetUpgrade } from "./CharacterSheetUpgrade";
 
@@ -19,9 +19,7 @@ export function CharacterSheetCreationSheet({
     root={{
       id: "create-hunter",
       title: "Create hunter",
-      content: <AppAutoReasonsHidden>
-        <CharacterSheetUpgrade model={model} creating onComplete={onComplete} />
-      </AppAutoReasonsHidden>,
+      content: <CharacterSheetUpgrade model={model} creating onComplete={onComplete} />,
     }}
   />;
 }

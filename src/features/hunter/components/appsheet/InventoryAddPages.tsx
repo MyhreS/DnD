@@ -1,3 +1,4 @@
+import { CatalogCategoryIcon } from "./CatalogIcons";
 import { useMemo, useState } from "react";
 import { ITEMS } from "@/data/items";
 import type { BloodvialPurity } from "@/types";
@@ -62,7 +63,7 @@ export function InventoryAddPageMenu() {
       eyebrow: "Add to inventory",
       content: <CatalogInventoryPage />,
     })}>
-      <b>Add from game catalogue</b><span>Choose an established weapon, tool, or piece of gear.</span>
+      <CatalogCategoryIcon category="All" /><b>Add from game catalogue</b><span>Choose an established weapon, tool, or piece of gear.</span>
     </button>
     <button type="button" aria-label="Record a unique item" onClick={() => navigation.pushPage({
       id: "inventory-add-unique",
@@ -70,7 +71,7 @@ export function InventoryAddPageMenu() {
       eyebrow: "Add to inventory",
       content: <UniqueInventoryPage />,
     })}>
-      <b>Record a unique item</b><span>Add a weapon or gear item found outside the game catalogue.</span>
+      <CatalogCategoryIcon category="Valuable" /><b>Record a unique item</b><span>Add a weapon or gear item found outside the game catalogue.</span>
     </button>
   </div>;
 }

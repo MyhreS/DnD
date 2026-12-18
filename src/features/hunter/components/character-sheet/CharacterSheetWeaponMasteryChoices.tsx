@@ -1,4 +1,5 @@
 import { WEAPON_FACTS, WEAPON_MASTERY_DESCRIPTIONS, weaponDamageLabel, weaponPropertyHelp } from "@/data/weapons";
+import { ItemEngraving } from "../appsheet/ItemEngraving";
 import { useCharacterAutomation } from "../papersheet/characterAutomationContext";
 import { ChoiceIntro } from "./CharacterSheetGuidedChoices";
 
@@ -36,7 +37,7 @@ export function CharacterSheetWeaponMasteryChoices() {
             disabled={disabled}
             onChange={() => automation.toggleMastery(weapon.name)}
           />
-          <span className="character-sheet-mastery-mark" aria-hidden="true" />
+          <ItemEngraving name={weapon.name} category="Weapon" />
           <span className="character-sheet-mastery-copy">
             <span className="character-sheet-mastery-title">
               <b>{weapon.name}</b>

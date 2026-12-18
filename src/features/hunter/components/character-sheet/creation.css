@@ -186,14 +186,6 @@ body:has(.artwork-panel[data-active] .hunter-render[data-painted]) .creation-sta
   font: 600 15px/1.24 var(--font-display);
   letter-spacing: .04em;
 }
-.creating-hunter .character-sheet-upgrade-select select {
-  min-height: 46px;
-  color: var(--app-text);
-  background-color: var(--app-input);
-  border: 1px solid #cca36580;
-  border-radius: 0;
-  font: 19px/1.2 var(--font-body);
-}
 .creating-hunter .character-sheet-upgrade-actions {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
