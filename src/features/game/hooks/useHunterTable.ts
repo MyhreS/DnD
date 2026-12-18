@@ -18,6 +18,17 @@ export function useTableFeed(gameId: string) {
 
 type Track = MediaCue & { stamp: number };
 
+export function useSharedScene(nonce?: string) {
+  const area = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const node = area.current;
+    if (!node || !nonce || document.querySelector("dialog[open]")) return;
+    if (document.activeElement?.matches("input,textarea,[contenteditable=true]")) return;
+    if (node.getBoundingClientRect().top < -12) node.scrollIntoView({ block: "start" });
+  }, [nonce]);
+  return area;
+}
+
 export function useTableFile(gameId: string, channel: CueChannel, cue: Track) {
   const [url, setUrl] = useState("");
   const [failed, setFailed] = useState(false);

@@ -17,7 +17,7 @@ export interface Presentation {
 }
 
 const waiting = { scene: "ready" as const, source: "", text: "", page: 0, pages: 1 };
-const autoplay = "Click the TV window to allow playback.";
+export const autoplay = "Click the TV window to allow playback.";
 const hidden = "Display cleared. Keep the DM tab visible, or use two windows on a computer.";
 
 export class DisplaySession extends Store<Presentation> {

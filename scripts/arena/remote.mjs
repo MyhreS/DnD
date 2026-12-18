@@ -67,6 +67,14 @@ export async function remote(dm, hunter, context, shot) {
   await tv.locator(".table-code").waitFor();
   await tv.locator("img").waitFor();
   await tv.waitForFunction(() => {
+    const audio = document.querySelector("audio");
+    return !!document.querySelector(".table-unlock") || (audio && !audio.paused && !audio.muted);
+  });
+  if (await button(tv, "Click for sound").isVisible()) {
+    await shot(tv, "tv-sound");
+    await click(tv, "Click for sound");
+  }
+  await tv.waitForFunction(() => {
     const el = document.querySelector("audio");
     return el && !el.paused && !el.muted && el.currentTime > .05;
   });

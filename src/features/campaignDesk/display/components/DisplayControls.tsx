@@ -102,7 +102,7 @@ function Composer({ session, showText }: Pick<ControlsProps, "session" | "showTe
   const [draft, setDraft] = useState(session.getDraft);
   return (
     <>
-      <textarea
+      <textarea maxLength={50000}
         aria-label="Handout text" autoComplete="off" value={draft} placeholder="Write a message for the table…"
         onChange={(event) => {
           setDraft(event.currentTarget.value);

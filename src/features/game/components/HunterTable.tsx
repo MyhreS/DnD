@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { channels, type MediaCue } from "@/api/tablePresentation";
 import type { CueChannel } from "@/features/campaignDesk/types";
-import { useTableFeed, useTableFile, useTablePlayback } from "../hooks/useHunterTable";
+import { useSharedScene, useTableFeed, useTableFile, useTablePlayback } from "../hooks/useHunterTable";
 import "./hunter-table.css";
 
 type Track = MediaCue & { stamp: number };
@@ -11,12 +11,13 @@ export function HunterTable({ gameId }: { gameId: string }) {
   const { feed, lost, reconnect } = useTableFeed(gameId);
   const [sound, setSound] = useState(false);
   const screen = feed.screen;
+  const area = useSharedScene(screen?.nonce);
   const playing = channels.filter(key => {
     const track = feed[key];
     return track && (track.kind === "audio" || track.kind === "video") && track.playing && !track.muted;
   });
   return (
-    <section className="hunter-display" aria-label="Shared by the DM">
+    <section ref={area} className="hunter-display" aria-label="Shared by the DM">
       <div className="hunter-speakers">
         <span role="status">{lost ? "Display disconnected" : playing.length
           ? playing.map(key => labels[key]).join(" · ") : "Table sound"}</span>
@@ -66,7 +67,13 @@ function TableFile({ gameId, channel, cue, sound }: {
   </>;
   return <>
     {cue.kind === "video"
-      ? <video ref={video} src={url} aria-label="Film shared by the DM" playsInline preload="auto" onError={fail} />
+      ? <div className="shared-film">
+        <video ref={video} src={url} aria-label="Film shared by the DM" playsInline preload="auto" onError={fail} />
+        {document.fullscreenEnabled && <button type="button" aria-label="Expand film"
+          onClick={() => void video.current?.requestFullscreen().catch(() => {
+            if (video.current) video.current.controls = true;
+          })}>⤢</button>}
+      </div>
       : <audio ref={audio} src={url} aria-label={label} preload="auto" onError={fail} />}
     {blocked && <button className="btn btn-ghost" type="button" onClick={play}>Play {label.toLowerCase()}</button>}
   </>;

@@ -291,3 +291,55 @@ queue.sync([]);
 assert.equal(queue.snapshot().items.length, 0);
 assert.equal(downloads, beforeCue);
 console.log("Campaign media validation, isolation, progress, rollback and deletion passed.");
+
+
+// Fast-forwarding a late listener must respect pause, looping, and the end
+// of a one-shot. A short sound still plays if the byte fetch took a moment.
+const { playbackTarget } = await import("../src/features/game/lib/playbackTarget");
+const stamp = 12_000;
+const track = { stamp, playing: true, position: 2, loop: false };
+assert.deepEqual(playbackTarget(track, "music", 10, 15_000, true), { position: 5, finished: false });
+assert.deepEqual(playbackTarget({ ...track, playing: false }, "screen", 10, 20_000, true), { position: 2, finished: false });
+assert.deepEqual(playbackTarget({ ...track, loop: true }, "ambience", 4, 19_000, true), { position: 1, finished: false });
+assert.deepEqual(playbackTarget({ ...track, position: 0 }, "effect", 1, 15_000, true), { position: 0, finished: false });
+assert.deepEqual(playbackTarget(track, "effect", 5, 20_000, true), { position: 5, finished: true });
+assert.deepEqual(playbackTarget(track, "screen", 12, 7_000, false), { position: 2, finished: false });
+
+const sent: { id: string; channel: string; cue: Record<string, unknown> | null }[] = [];
+mock.module("../src/api/tablePresentation", () => ({
+  channels: ["screen", "music", "ambience", "effect"],
+  sendToTable: async (id: string, channel: string, cue: Record<string, unknown> | null) => {
+    sent.push({ id, channel, cue });
+  },
+}));
+const { LiveTable } = await import("../src/features/campaignDesk/display/lib/liveTable");
+const liveTable = new LiveTable("opening", () => assert.fail("Unexpected publish error"));
+const unshare = display.share(liveTable);
+display.queue.add(first, "music");
+display.editDraft("Secret draft");
+display.cue(pdf, "screen");
+assert.equal(sent.length, 0, "Joining, drafts, queued items and DM documents stay private");
+liveTable.handout("The bell rang");
+assert.deepEqual(Object.keys(sent[0].cue!).sort(), ["kind", "nonce", "text"]);
+const musicTrack = display.players.music;
+liveTable.present("music", first, musicTrack);
+assert.equal(sent[1].channel, "music");
+const original = sent[1].cue!;
+assert.equal(original.fileId, first.id);
+for (const key of ["title", "folder", "createdAt", "url", "path"]) assert.equal(key in original, false);
+musicTrack.volume(25);
+musicTrack.volume(65);
+musicTrack.mute();
+await new Promise(resolve => setTimeout(resolve, 120));
+assert.equal(sent.length, 3);
+assert.equal(sent[2].cue?.nonce, original.nonce);
+assert.equal(sent[2].cue?.volume, 65);
+assert.equal(sent[2].cue?.muted, true);
+display.blackout();
+assert.deepEqual(sent.at(-1), { id: "opening", channel: "screen", cue: null });
+musicTrack.volume(40);
+unshare();
+musicTrack.volume(45);
+await new Promise(resolve => setTimeout(resolve, 120));
+assert.equal(sent.length, 4, "A delayed adjustment cannot cross into another game");
+console.log("Remote playback, queue privacy, channel controls and session isolation passed.");

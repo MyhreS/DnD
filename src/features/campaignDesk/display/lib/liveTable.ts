@@ -48,29 +48,35 @@ export class LiveTable {
     if (kind === "pdf") return;
     this.slots.get(channel)?.();
     const nonce = crypto.randomUUID();
-    let timer: number | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     let signature = "";
     const publish = () => {
-      const { position, playing, volume, loop, muted } = player.snapshot();
+      const state = player.snapshot();
+      const { position, volume, loop, muted } = state;
+      const playing = state.playing || state.blocked;
       this.send(channel, { kind, fileId, size, contentType, nonce, position, playing, volume, loop, muted });
     };
     const follow = () => {
-      const { playing, volume, loop, muted } = player.snapshot();
+      const { playing, blocked, volume, loop, muted } = player.snapshot();
       // Let short effects reach a listener even if the local sound has
       // finished before the first download. Late listeners skip old effects.
       if (channel === "effect" && player.ended) {
-        signature = "";
+        if (signature !== "ended") {
+          signature = "ended";
+          clearTimeout(timer);
+          timer = setTimeout(publish, 6000);
+        }
         return;
       }
-      const next = JSON.stringify([playing, volume, loop, muted, player.seekCount]);
+      const next = JSON.stringify([playing || blocked, volume, loop, muted, player.seekCount]);
       if (signature === next) return;
-      window.clearTimeout(timer);
+      clearTimeout(timer);
       if (!signature) publish();
-      else timer = window.setTimeout(publish, 80);
+      else timer = setTimeout(publish, 80);
       signature = next;
     };
     follow();
     const unsubscribe = kind === "image" ? undefined : player.subscribe(follow);
-    this.slots.set(channel, () => { window.clearTimeout(timer); unsubscribe?.(); });
+    this.slots.set(channel, () => { clearTimeout(timer); unsubscribe?.(); });
   }
 }

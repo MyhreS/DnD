@@ -4,6 +4,7 @@ import type { CampaignScope, PublicBattle, TableMessage } from "../types";
 import { DisplayControls } from "./components/DisplayControls";
 import { Battle, Chat, Handout, ReadyScreen } from "./components/TableViews";
 import { useDisplaySession } from "./hooks/useDisplaySession";
+import { autoplay } from "./lib/session";
 
 type DisplayScope = CampaignScope & { joinCode?: string; sessionId?: string; encounterId?: number; liveId?: string };
 
@@ -45,6 +46,10 @@ export function useTableDisplay(scope: DisplayScope, battle: PublicBattle | null
         srcDoc='<meta name="referrer" content="no-referrer">' />
       <div hidden ref={host => session.remote(host)} aria-hidden="true" />
       {projection}
+      {view.host && view.notice === autoplay && view.scene !== "blackout" && createPortal(
+        <button type="button" className="table-unlock">Click for sound</button>,
+        view.host.ownerDocument.body,
+      )}
       {view.host && scope.joinCode && createPortal(
         <aside className="table-code" aria-label="Campaign code">{formatCampaignCode(scope.joinCode)}</aside>,
         view.host.ownerDocument.body,

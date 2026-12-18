@@ -50,11 +50,17 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
   move(target: HTMLElement) {
     this.outlet = target;
     if (!this.node) return;
-    const playing = this.transport && !this.transport.paused;
+    const player = this.transport;
+    const playing = player && !player.paused;
+    const time = player?.currentTime ?? 0;
     (this.silent ? target : target.ownerDocument.body).append(this.node);
-    if (this.transport) {
-      this.transport.muted = this.silent || this.state.muted;
-      if (playing && this.transport.paused) this.play();
+    if (player) {
+      // Adopting a playing element into the popup can reload its source.
+      const restore = () => { if (this.transport === player) player.currentTime = time; };
+      if (time && !player.readyState) player.addEventListener("loadedmetadata", restore, { once: true });
+      else if (time) restore();
+      player.muted = this.silent || this.state.muted;
+      if (playing && player.paused) this.play();
     }
   }
 
