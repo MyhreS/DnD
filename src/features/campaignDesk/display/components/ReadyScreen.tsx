@@ -17,12 +17,12 @@ export function ReadyScreen({ looks }: { looks: string[] }) {
           animationDelay: -index * 2.73 + "s", animationDuration: 13 + index % 7 + "s",
         }} />)}
       </div>
-      {looks.length ? (
-        <div className="hall-party" ref={group} role="img"
-          aria-label={looks.length === 1 ? "One Hunter in the hall" : looks.length + " Hunters in the hall"}>
-          {looks.map((look, i) => <Portrait look={look} key={look + i} />)}
-        </div>
-      ) : <div className="table-title" role="img" aria-label="Catacombs &amp; Starspawns" />}
+      <div className="hall-party" ref={group} role="img"
+        aria-label={!looks.length ? "Catacombs & Starspawns"
+          : looks.length === 1 ? "One Hunter in the hall" : looks.length + " Hunters in the hall"}>
+        {looks.length ? looks.map((look, i) => <Portrait look={look} key={look + i} />)
+          : <div className="table-title" />}
+      </div>
     </article>
   );
 }

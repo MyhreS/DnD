@@ -5,7 +5,15 @@
   padding: 0;
   overflow: hidden;
   isolation: isolate;
-  background: radial-gradient(ellipse at 50% 52%, #273443, #05080b 80%);
+  background: radial-gradient(ellipse at 50% 52%, #111b27, #020305 80%);
+}
+.table-ready::before {
+  z-index: 2;
+  border-color: #d9ad6738;
+}
+body:has(.table-ready) .table-code {
+  color: #d6b980;
+  border-color: #bb905a66;
 }
 .hall-arch {
   position: absolute;
@@ -15,7 +23,10 @@
   left: 50%;
   top: 66%;
   transform: translate(-50%, -66%);
-  background: var(--table-painting, none) center / cover no-repeat;
+  background:
+    radial-gradient(ellipse at 50% 53%, #0207103d, #01040975 50%, #000105cb 85%),
+    linear-gradient(#03081244, #03070b26 58%, #00020585),
+    var(--table-painting, none) center / cover no-repeat;
 }
 .hall-arch::before, .hall-arch::after {
   content: "";
@@ -24,7 +35,7 @@
   left: -2.5%;
   width: 20%;
   height: 34%;
-  background: radial-gradient(ellipse, #fd932e42, #ef782017 30%, transparent 69%);
+  background: radial-gradient(ellipse, #fd932e28, #ef782010 30%, transparent 69%);
   mix-blend-mode: screen;
 }
 .hall-arch::after { left: 82.5%; }
@@ -33,7 +44,7 @@
   margin-bottom: 6dvh;
   aspect-ratio: 3 / 2;
   background: var(--table-title, none) center / contain no-repeat;
-  filter: drop-shadow(0 3px 6px #010203) drop-shadow(0 0 28px #04080c);
+  filter: brightness(.62) drop-shadow(0 3px 6px #010203) drop-shadow(0 0 28px #04080c);
 }
 .hall-party, .hall-party canvas {
   position: absolute;
@@ -42,8 +53,48 @@
   height: 100%;
   overflow: hidden;
 }
+.hall-party {
+  --moonlight: contrast(1.13) brightness(.6) saturate(.83);
+  --boot-line: 90%;
+  --figure-height: 73%;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+}
+
+/* One tile in three currents. The archway haze stays behind the party.
+   Two crossing banks soften the hems and the reflections on the floor. */
+.hall-party::before, .hall-party::after, .table-ready::after {
+  content: "";
+  position: absolute;
+  left: -15%;
+  width: 130%;
+  background: var(--hall-mist, none) center / auto 100% repeat-x;
+}
+.hall-party::before {
+  z-index: -1;
+  height: 65%;
+  bottom: 14%;
+  opacity: .235;
+}
+.hall-party::after {
+  top: calc(var(--boot-line) - var(--figure-height) * .8);
+  height: calc(var(--figure-height) * .92);
+  background-position: 28% center;
+  opacity: .42;
+}
+.table-ready::after {
+  height: 49%;
+  bottom: -8%;
+  background-image: var(--hall-mist, none), linear-gradient(transparent, #010512a8);
+  background-size: auto 100%, 100% 100%;
+  background-position: 94% center, center;
+  opacity: .4;
+}
 .hall-hunter {
   position: absolute;
+  top: var(--boot-line);
+  height: var(--figure-height);
   aspect-ratio: 1;
   transform: translate(-50%, -100%);
 }
@@ -61,10 +112,17 @@
   position: absolute;
   inset: 0;
   background: var(--portrait, none) center bottom / contain no-repeat;
-  filter: brightness(.93) drop-shadow(0 2px 3px #03060899);
+  filter: var(--moonlight) drop-shadow(0 2px 3px #03060899);
 }
-.hall-party canvas { filter: brightness(.93); }
+.hall-party canvas { filter: var(--moonlight); }
 @media (prefers-reduced-motion: no-preference) {
+  .hall-party::before { animation: hall-wind 58s -15s ease-in-out infinite alternate; }
+  .hall-party::after { animation: hall-wind 39s -24s ease-in-out infinite alternate-reverse; }
+  .table-ready::after { animation: hall-wind 26s -8s ease-in-out infinite alternate; }
+  @keyframes hall-wind {
+    from { transform: translate3d(-10%, 1%, 0); }
+    to { transform: translate3d(10%, -3%, 0); }
+  }
   .hall-arch::before { animation: ember 3.8s ease-in-out infinite alternate; }
   .hall-arch::after { animation: ember 4.6s -2.4s ease-in-out infinite alternate-reverse; }
   .hall-arch i {

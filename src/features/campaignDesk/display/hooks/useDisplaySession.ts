@@ -16,6 +16,7 @@ export function useDisplaySession({ uid, worldId, preview }: CampaignScope, batt
     : view.scene === "battle" || view.scene === "chat" ? "council" : null;
   useTablePainting(view.host, painting, "--table-painting");
   useTablePainting(view.host, view.scene === "ready" ? "title" : null, "--table-title");
+  useTablePainting(view.host, view.scene === "ready" ? "hall-mist" : null, "--hall-mist");
 
   useLayoutEffect(() => {
     window.addEventListener("pagehide", session.close);
@@ -50,8 +51,8 @@ export function useDisplaySession({ uid, worldId, preview }: CampaignScope, batt
  * a blank popup never needs network access, cookies or the app's base URL. */
 function useTablePainting(
   host: HTMLElement | null,
-  painting: "archive" | "council" | "gathering" | "title" | null,
-  property: "--table-painting" | "--table-title",
+  painting: "archive" | "council" | "gathering" | "title" | "hall-mist" | null,
+  property: "--table-painting" | "--table-title" | "--hall-mist",
 ) {
   useEffect(() => {
     if (!host || !painting) return;
