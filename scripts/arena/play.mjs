@@ -5,6 +5,7 @@ import { chromium, webkit } from "playwright";
 import { localBrowser, requireEmulators } from "../preview-fixture.mjs";
 import { title, journal } from "./adventure.mjs";
 import { observePage, refresh } from "./reload.mjs";
+import { remote } from "./remote.mjs";
 
 const button = (root, name) => root.getByRole("button", { name, exact: true });
 const click = (root, name) => button(root, name).click();
@@ -253,12 +254,26 @@ async function shop(dm, hunter) {
 
 async function battle(dm, hunter) {
   await resize(dm, 1280, 720);
+  await chapter(dm, "Media");
+  await dm.getByRole("group", { name: "Media files" }).getByRole("button").filter({ hasText: "Night crossing" }).click();
+  await click(dm, "Play as music");
+  const music = hunter.locator(".hunter-display audio");
+  await hunter.waitForFunction(() => {
+    const el = document.querySelector(".hunter-display audio");
+    return el && !el.paused && !el.muted && el.currentTime > .05;
+  });
+  const originalTrack = await music.evaluate(el => el.currentSrc);
+  const checkMusic = async () => assert.deepEqual(
+    await music.evaluate(el => [el.currentSrc, el.paused, el.muted]),
+    [originalTrack, false, false], "The same music must keep playing across battle transitions",
+  );
   await chapter(dm, "Battles");
   await dm.getByRole("heading", { name: /Something on the line/ }).waitFor();
   await click(dm, "Review battle");
   const picker = dm.getByRole("dialog", { name: "Choose enemies" });
   await click(picker, "Start battle");
   await hunter.getByTestId("session-battle-screen").waitFor();
+  await checkMusic();
   const own = hunter.getByRole("region", { name: "Your battle" });
   const acting = page => page.locator(".battle-live-status strong").innerText();
   await hunter.getByRole("region", { name: "Current turn" }).getByText(/Turn 1 of 2/i).waitFor();
@@ -302,6 +317,7 @@ async function battle(dm, hunter) {
   await click(dm, "End battle");
   await click(dm.getByRole("alertdialog"), "End battle");
   await hunter.getByLabel("Table message").waitFor();
+  await checkMusic();
   assert.equal(await hunter.getByText("A threat appears").count(), 0);
   assert.equal(await hunter.evaluate(() => window.scrollY), 0);
   await dm.getByLabel("Session options").click();
@@ -309,6 +325,7 @@ async function battle(dm, hunter) {
   await click(dm.getByRole("alertdialog"), "End session");
   await hunter.getByText("The session hasn’t started yet.").waitFor();
   assert.equal(await hunter.getByLabel("Table message").count(), 0);
+  assert.equal(await hunter.locator(".hunter-display").count(), 0);
   const campaignLink = hunter.url();
   const ended = new URL(campaignLink);
   const session = new URL(dm.url()).searchParams.get("session");
@@ -322,6 +339,9 @@ async function battle(dm, hunter) {
   await refresh(dm);
   await click(dm, "Resume session");
   await click(dm, "Resume battle");
+  await hunter.getByTestId("session-battle-screen").waitFor();
+  await hunter.getByText("Table sound", { exact: true }).waitFor();
+  assert.equal(await music.count(), 0, "Old tracks must not return on resume");
   await hunter.locator('[aria-label="Cable Leech health"][aria-valuenow="6"]').waitFor();
   await hunter.locator(".battle-condition").filter({ hasText: /^Blinded/ }).waitFor();
   await refresh(hunter);
@@ -378,6 +398,7 @@ export async function play({ DM, Hunter }) {
     console.timeEnd("Present to the table");
     console.time("Join, chat, play and resume");
     await join(dm, hunter);
+    await remote(dm, hunter, context, shot);
     await shop(dm, hunter);
     await battle(dm, hunter);
     console.timeEnd("Join, chat, play and resume");

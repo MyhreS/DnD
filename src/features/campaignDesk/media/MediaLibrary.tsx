@@ -10,6 +10,7 @@ import { MediaPreview } from "./MediaPreview";
 import "./media.css";
 
 interface Props {
+  live: boolean;
   queue: MediaQueue;
   scope: CampaignScope;
   onCue: (media: CampaignMedia, channel: CueChannel) => void;
@@ -23,7 +24,7 @@ export function MediaLibrary(props: Props) {
   return <ScopedLibrary key={JSON.stringify([scope.uid, scope.worldId, scope.preview])} {...props} />;
 }
 
-function ScopedLibrary({ scope, queue, onCue }: Props) {
+function ScopedLibrary({ scope, live, queue, onCue }: Props) {
   const { files, error, retry } = useMediaLibrary(scope, queue.sync);
   const { upload, transfer, cancel, notice, dismiss } = useMediaUpload(scope);
   const [dragging, setDragging] = useState(false);
@@ -176,7 +177,7 @@ function ScopedLibrary({ scope, queue, onCue }: Props) {
             </div>
           </section>
           {selected ? (
-            <MediaPreview key={selected.id} scope={scope} media={selected} folders={folders} onClose={close} onCue={onCue}
+            <MediaPreview key={selected.id} scope={scope} live={live} media={selected} folders={folders} onClose={close} onCue={onCue}
               onQueue={queue.add} pending={!!saving} onPending={setSaving} />
           ) : (
             <section className="desk-panel media-idle">

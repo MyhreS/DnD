@@ -1,0 +1,142 @@
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  receiveTableMedia, watchTable, type MediaCue, type PresentationFeed,
+} from "@/api/tablePresentation";
+import type { CueChannel } from "@/features/campaignDesk/types";
+import { finalFrame, playbackTarget } from "../lib/playbackTarget";
+
+export function useTableFeed(gameId: string) {
+  const [feed, setFeed] = useState<PresentationFeed>({});
+  const [lost, setLost] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => watchTable(gameId, setFeed, () => {
+    setFeed({});
+    setLost(true);
+  }), [gameId, attempt]);
+  return { feed, lost, reconnect: () => { setLost(false); setAttempt(x => x + 1); } };
+}
+
+type Track = MediaCue & { stamp: number };
+
+export function useSharedScene(nonce?: string) {
+  const area = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const node = area.current;
+    if (!node || !nonce || document.querySelector("dialog[open]")) return;
+    if (document.activeElement?.matches("input,textarea,[contenteditable=true]")) return;
+    if (node.getBoundingClientRect().top < -12) node.scrollIntoView({ block: "start" });
+  }, [nonce]);
+  return area;
+}
+
+export function useTableFile(gameId: string, channel: CueChannel, cue: Track) {
+  const [url, setUrl] = useState("");
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const { fileId, nonce, kind, size, contentType } = cue;
+  useEffect(() => {
+    const abort = new AbortController();
+    let local: string | undefined;
+    void receiveTableMedia(gameId, channel, { fileId, nonce, kind, size, contentType }, abort.signal).then(async file => {
+      if (abort.signal.aborted) return;
+      local = URL.createObjectURL(file);
+      if (kind === "image") {
+        // A WebP can report dimensions well before its first frame paints.
+        // Keep the loading message in place until decoding finishes.
+        const photo = new Image();
+        photo.src = local;
+        await photo.decode();
+      }
+      if (!abort.signal.aborted) setUrl(local);
+    }).catch(() => { if (!abort.signal.aborted) setFailed(true); });
+    return () => {
+      abort.abort();
+      if (local) URL.revokeObjectURL(local);
+    };
+  }, [gameId, channel, fileId, nonce, kind, size, contentType, attempt]);
+  return {
+    url, failed,
+    fail: () => setFailed(true),
+    retry: () => { setUrl(""); setFailed(false); setAttempt(value => value + 1); },
+  };
+}
+
+// A track is mounted once per nonce. Volume, a seek and the switch from
+// session to combat must not throw away the already decoded file.
+export function useTablePlayback(url: string, cue: Track, channel: CueChannel, sound: boolean) {
+  const video = useRef<HTMLVideoElement | null>(null);
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const [blocked, setBlocked] = useState<"live" | "late" | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const first = useRef(true);
+  const receivedLive = useRef(false);
+  const lateClip = useRef(false);
+  useLayoutEffect(() => {
+    const player = video.current ?? audio.current;
+    if (!url || !player) return;
+    const hold = () => {
+      lateClip.current = false;
+      if (player === video.current && Number.isFinite(player.duration)) {
+        player.pause();
+        player.currentTime = finalFrame(player.duration);
+      }
+    };
+    player.addEventListener("ended", hold);
+    return () => {
+      player.removeEventListener("ended", hold);
+      player.pause();
+    };
+  }, [url]);
+
+  useLayoutEffect(() => {
+    const player = video.current ?? audio.current;
+    if (first.current && cue.playing) receivedLive.current = true;
+    if (!player || !url) return;
+    let disposed = false;
+    // In WebKit, seeking a paused video on loadedmetadata can discard its
+    // only frame. Wait for the first decoded frame before positioning it.
+    const film = channel === "screen";
+    const ready = film ? "loadeddata" : "loadedmetadata";
+    const sync = () => {
+      if (!player.readyState || (film && first.current && player.readyState < 2)) return;
+      const target = playbackTarget(cue, channel, player.duration, Date.now(), first.current);
+      player.muted = !sound || cue.muted;
+      player.volume = cue.volume / 100;
+      player.loop = cue.loop;
+      // A short clip can finish on the DM's screen during the download.
+      // A waiting hunter still gets one viewing. A later arrival sees a still.
+      const shortEnd = film && target.finished && player.duration <= 30;
+      if (shortEnd && !first.current && !player.paused) return;
+      if (!shortEnd) lateClip.current = false;
+      else if (first.current) lateClip.current = receivedLive.current;
+      const playing = lateClip.current || (cue.playing && !target.finished);
+      const position = lateClip.current ? 0 : target.position;
+      if (!playing) player.pause();
+      if (Math.abs(position - player.currentTime) > (first.current || !playing ? .01 : .65)) {
+        player.currentTime = position;
+      }
+      first.current = false;
+      if (playing && player.paused) {
+        void player.play().then(() => {
+          if (!disposed) setBlocked(null);
+        }).catch(error => {
+          if (!disposed && error.name !== "AbortError") setBlocked(lateClip.current ? "late" : "live");
+        });
+      }
+    };
+    const visible = () => { if (!document.hidden) sync(); };
+    player.addEventListener(ready, sync);
+    document.addEventListener("visibilitychange", visible);
+    sync();
+    return () => {
+      disposed = true;
+      player.removeEventListener(ready, sync);
+      document.removeEventListener("visibilitychange", visible);
+    };
+  }, [url, cue, channel, sound, attempt]);
+
+  return {
+    audio, video, blocked: blocked === "late" || (blocked === "live" && cue.playing),
+    play: () => setAttempt(value => value + 1),
+  };
+}

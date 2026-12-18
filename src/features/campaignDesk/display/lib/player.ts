@@ -16,6 +16,8 @@ const idle = {
 export class Player extends Store<typeof idle & { volume: number; loop: boolean; muted: boolean }> {
   private revision = 0;
   private node: HTMLMediaElement | HTMLImageElement | null = null;
+  private outlet: HTMLElement | null = null;
+  seekCount = 0;
   private url: string | null = null;
   private delivery?: (delivered: boolean) => void;
 
@@ -39,6 +41,29 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
     return this.node && "play" in this.node ? this.node : null;
   }
 
+  get ended() { return !!this.transport?.ended; }
+
+  // An unopened TV uses a silent transport in the desk. Only the TV and
+  // hunters who have enabled sound should ever be audible.
+  private get silent() { return this.outlet?.ownerDocument === document; }
+
+  move(target: HTMLElement) {
+    this.outlet = target;
+    if (!this.node) return;
+    const player = this.transport;
+    const playing = player && !player.paused;
+    const time = player?.currentTime ?? 0;
+    (this.silent ? target : target.ownerDocument.body).append(this.node);
+    if (player) {
+      // Adopting a playing element into the popup can reload its source.
+      const restore = () => { if (this.transport === player) player.currentTime = time; };
+      if (time && !player.readyState) player.addEventListener("loadedmetadata", restore, { once: true });
+      else if (time) restore();
+      player.muted = this.silent || this.state.muted;
+      if (playing && player.paused) this.play();
+    }
+  }
+
   stop = () => {
     this.revision++;
     this.settle(false);
@@ -48,6 +73,7 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
     player?.load();
     this.node?.remove();
     this.node = null;
+    this.outlet = null;
     if (this.url) URL.revokeObjectURL(this.url);
     this.url = null;
     this.update(idle);
@@ -56,6 +82,7 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
   async cue(scope: CampaignScope, media: CampaignMedia, target: HTMLElement, delivery?: (delivered: boolean) => void) {
     if (media.kind === "pdf") return delivery?.(false);
     this.stop();
+    this.outlet = target;
     this.delivery = delivery;
     const revision = this.revision;
     const current = () => revision === this.revision;
@@ -69,8 +96,8 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
     try {
       const blob = await loadCampaignMedia(scope, media);
       if (!current()) return;
-      const doc = target.ownerDocument;
-      if (!target.isConnected || doc.defaultView?.closed || document.hidden) return fail();
+      const doc = this.outlet.ownerDocument;
+      if (!this.outlet.isConnected || doc.defaultView?.closed || document.hidden) return fail();
       this.url = URL.createObjectURL(blob);
       if (media.kind === "image") {
         const image = doc.createElement("img");
@@ -82,8 +109,8 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
         // still black. Decode offscreen before replacing the welcome screen.
         await image.decode();
         if (!current()) return;
-        if (!target.isConnected || doc.defaultView?.closed || document.hidden) return fail();
-        doc.body.append(image);
+        if (!this.outlet.isConnected || this.outlet.ownerDocument.defaultView?.closed || document.hidden) return fail();
+        this.move(this.outlet);
         loaded();
         return;
       }
@@ -98,7 +125,7 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
       player.controls = false;
       player.disableRemotePlayback = true;
       player.loop = this.state.loop;
-      player.muted = this.state.muted;
+      player.muted = this.silent || this.state.muted;
       player.volume = this.state.volume / 100;
       const sync = () => {
         if (!current()) return;
@@ -114,7 +141,7 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
       player.onloadedmetadata = player.ondurationchange = player.ontimeupdate = sync;
       player.onplaying = player.onpause = player.onended = sync;
       player.src = this.url;
-      doc.body.append(player);
+      this.move(this.outlet);
       this.play();
     } catch {
       fail();
@@ -147,6 +174,7 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
     const player = this.transport;
     if (!player || !this.state.duration) return;
     player.currentTime = position;
+    this.seekCount++;
     // Publish synchronously so React keeps the requested slider value until
     // the media element finishes seeking and emits its next timeupdate.
     this.update({ position });
@@ -159,7 +187,7 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
 
   mute = () => {
     this.update({ muted: !this.state.muted });
-    if (this.transport) this.transport.muted = this.state.muted;
+    if (this.transport) this.transport.muted = this.silent || this.state.muted;
   };
 
   repeat = () => {

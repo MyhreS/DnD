@@ -225,3 +225,17 @@ body > audio { display: none; }
   background: #070a0fe0;
 }
 .table-battle, .table-chat { padding-top: max(48px, 8.6dvh); }
+.table-unlock {
+  position: fixed;
+  z-index: 5;
+  bottom: max(4dvh, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  border: 1px solid var(--rule);
+  background: #090a0ef5;
+  padding: .7em 1.25em;
+  line-height: 1.2;
+  font: 600 clamp(18px, 3.3dvh, 40px) Georgia, serif;
+  color: var(--gold);
+  cursor: pointer;
+}

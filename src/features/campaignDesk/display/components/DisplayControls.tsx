@@ -17,20 +17,22 @@ interface ControlsProps {
   session: DisplaySession;
   view: Presentation;
   hasBattle: boolean;
+  live: boolean;
   hasChat: boolean;
   showBattle: () => void;
   showChat: () => void;
   showText: (text: string) => void;
 }
 
-export function DisplayControls({ session, view, hasBattle, hasChat, showBattle, showChat, showText }: ControlsProps) {
+export function DisplayControls({ session, view, live, hasBattle, hasChat, showBattle, showChat, showText }: ControlsProps) {
   const { host, scene, page, pages } = view;
   return (
     <section className="desk-panel desk-display" aria-label="Table display">
       <header className="desk-display-header">
         <div>
           <h2>Table display</h2>
-          <p>{!host ? "Open a separate window and move it to your TV."
+          <p>{live ? "Hunters see shared handouts and media. The TV is optional."
+            : !host ? "Open a separate window and move it to your TV."
             : scene === "ready" ? "Choose what to show here or send a file from Media."
               : "Click the TV for fullscreen. Keep the DM tab visible."}</p>
         </div>
@@ -45,7 +47,7 @@ export function DisplayControls({ session, view, hasBattle, hasChat, showBattle,
         <section className="desk-share">
           <div className="desk-display-heading">
             <h3>On screen</h3>
-            <span role="status">{host ? sceneNames[scene] : "Closed"}</span>
+            <span role="status">{host || live ? sceneNames[scene] : "Closed"}</span>
           </div>
           <div className="desk-share-actions">
             <button className="btn btn-ghost" type="button" onClick={showBattle} disabled={!hasBattle}
@@ -56,7 +58,7 @@ export function DisplayControls({ session, view, hasBattle, hasChat, showBattle,
               title={hasChat ? "Show table chat" : "Send a table message first"} aria-pressed={scene === "chat"}>
               Chat
             </button>
-            <button className="btn btn-ghost" type="button" onClick={session.ready} disabled={!host}
+            <button className="btn btn-ghost" type="button" onClick={session.ready} disabled={!host && !live}
               title="Show the welcome screen and keep audio playing" aria-pressed={!!host && scene === "ready"}>
               Blank
             </button>
@@ -82,7 +84,7 @@ export function DisplayControls({ session, view, hasBattle, hasChat, showBattle,
         <section className="desk-mixer">
           <div className="desk-display-heading">
             <h3>Playback</h3>
-            {host
+            {host || live
               ? <button className="game-text-button" type="button" onClick={session.stopAll}>Stop all</button>
               : <span>Choose files in Media</span>}
           </div>
@@ -100,7 +102,7 @@ function Composer({ session, showText }: Pick<ControlsProps, "session" | "showTe
   const [draft, setDraft] = useState(session.getDraft);
   return (
     <>
-      <textarea
+      <textarea maxLength={50000}
         aria-label="Handout text" autoComplete="off" value={draft} placeholder="Write a message for the table…"
         onChange={(event) => {
           setDraft(event.currentTarget.value);

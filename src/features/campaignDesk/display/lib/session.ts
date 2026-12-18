@@ -1,5 +1,6 @@
 import type { CampaignMedia, CampaignScope, CueChannel } from "../../types";
 import { Player } from "./player";
+import type { LiveTable } from "./liveTable";
 import { canPresent, MediaQueue } from "./queue";
 import { Store } from "./store";
 import { openWindow, type TableWindow } from "./window";
@@ -16,7 +17,7 @@ export interface Presentation {
 }
 
 const waiting = { scene: "ready" as const, source: "", text: "", page: 0, pages: 1 };
-const autoplay = "Click the TV window to allow playback.";
+export const autoplay = "Click the TV window to allow playback.";
 const hidden = "Display cleared. Keep the DM tab visible, or use two windows on a computer.";
 
 export class DisplaySession extends Store<Presentation> {
@@ -24,8 +25,29 @@ export class DisplaySession extends Store<Presentation> {
   private tv: TableWindow | null = null;
   private draft = "";
   private source: HTMLIFrameElement | null = null;
+  private receiver: HTMLElement | null = null;
+  private live: LiveTable | null = null;
 
   launcher = (frame: HTMLIFrameElement | null) => { this.source = frame; };
+  remote = (host: HTMLElement | null) => { this.receiver = host; };
+
+  share(table: LiveTable) {
+    this.live = table;
+    return () => {
+      table.detach();
+      if (this.live !== table) return;
+      this.live = null;
+      if (!this.tv) {
+        this.clear();
+        this.update({ ...waiting, notice: null });
+      }
+    };
+  }
+
+  private target() {
+    if (!this.tv && this.live && this.receiver?.isConnected && !document.hidden) return this.receiver;
+    return this.ensureWindow()?.host;
+  }
 
   constructor(private scope: CampaignScope) {
     super({ ...waiting, host: null, notice: null });
@@ -75,13 +97,15 @@ export class DisplaySession extends Store<Presentation> {
       return null;
     }
     this.tv = next;
-    this.update({ ...waiting, host: next.host, notice: null });
+    for (const player of Object.values(this.players)) player.move(next.host);
+    this.update({ host: next.host, notice: null });
     return next;
   }
 
   open = () => { this.ensureWindow()?.focus(); };
 
   private clear() {
+    this.live?.release();
     for (const player of Object.values(this.players)) player.stop();
   }
 
@@ -109,6 +133,7 @@ export class DisplaySession extends Store<Presentation> {
   };
 
   stop = (channel: CueChannel, welcome = this.state.scene !== "blackout") => {
+    this.live?.stop(channel);
     this.players[channel].stop();
     if (channel === "screen" && welcome) this.update({ ...waiting, notice: null });
     this.permission();
@@ -117,12 +142,13 @@ export class DisplaySession extends Store<Presentation> {
   ready = () => this.stop("screen", true);
 
   blackout = () => {
-    this.players.screen.stop();
+    this.stop("screen", false);
     this.update({ ...waiting, scene: "blackout", notice: null });
     this.permission();
   };
 
   stopAll = () => {
+    this.live?.stopAll();
     this.clear();
     this.update({ ...waiting, scene: this.state.scene === "blackout" ? "blackout" : "ready", notice: null });
   };
@@ -132,10 +158,12 @@ export class DisplaySession extends Store<Presentation> {
       this.update({ notice: "Write a handout before showing it." });
       return;
     }
-    const tv = this.ensureWindow();
-    if (!tv) return;
+    const host = scene === "handout" ? this.target() : this.ensureWindow()?.host;
+    if (!host) return;
+    if (scene === "handout") this.live?.handout(text.trim());
+    else this.live?.stop("screen");
     this.players.screen.stop();
-    tv.host.hidden = false;
+    if (this.tv) this.tv.host.hidden = false;
     this.update({ ...waiting, scene, source, text: text.trim(), notice: null });
     this.permission();
   };
@@ -145,23 +173,26 @@ export class DisplaySession extends Store<Presentation> {
       this.update({ notice: "Choose an image or video for the screen, or audio for music and effects." });
       return delivery?.(false);
     }
-    const tv = this.ensureWindow();
-    if (!tv) return delivery?.(false);
+    const host = this.target();
+    if (!host) return delivery?.(false);
+    const live = this.live;
+    live?.release(channel);
     const scene = media.kind;
     if (scene === "image" || scene === "video") {
-      tv.host.hidden = false;
+      if (this.tv) this.tv.host.hidden = false;
       // Keep a visible welcome screen during downloads. A deliberate blackout
       // stays black until the image or first video frame is actually ready.
       const backdrop = this.state.scene === "blackout" ? "blackout" : "ready";
       this.update({ ...waiting, scene: backdrop, notice: null });
-      void this.players.screen.cue(this.scope, media, tv.host, delivered => {
-        if (delivered) this.update({ ...waiting, scene });
-        delivery?.(delivered);
-      });
     } else {
       this.update({ notice: null });
-      void this.players[channel].cue(this.scope, media, tv.host, delivery);
     }
+    const player = this.players[channel];
+    void player.cue(this.scope, media, host, delivered => {
+      if (delivered && (scene === "image" || scene === "video")) this.update({ ...waiting, scene });
+      if (delivered && live === this.live) live?.present(channel, media, player);
+      delivery?.(delivered);
+    });
     this.permission();
   };
 

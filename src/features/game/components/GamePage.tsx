@@ -44,6 +44,7 @@ import { GameSessionHeader } from "./GameSessionHeader";
 import { GameWaitingRoom } from "./GameWaitingRoom";
 import { CreateItemDialog, SessionLootFeed, SessionSwitchRequests } from "./GameSessionPanels";
 import { SessionBattleView } from "./SessionBattleView";
+import { HunterTable } from "./HunterTable";
 import { SessionCombatControls, SessionCombatSection } from "./SessionCombatSection";
 import { PlayerShopPanel } from "./PlayerShopPanel";
 import { SessionShopSection } from "./SessionShopSection";
@@ -505,8 +506,12 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   ) : null;
 
   if (play.key && selected?.status !== "active") return <HunterWaiting play={play} />;
+  // Keep the same media elements mounted when the DM starts or ends a battle.
+  const table = selected?.status === "active" && selected.worldId && !preview && !isSessionDm
+    ? <HunterTable key={selected.id} gameId={selected.id} /> : null;
   const page = !creating && selected && battleMode ? (
       <div ref={sessionView} className="game-page game-page-battle">
+        {table}
         {(error || charactersError || combatError || enemyLibrary.error) && <div className="banner-error" role="alert">{error || charactersError || combatError || enemyLibrary.error}</div>}
         <SessionSwitchRequests
           invitations={pendingInvitations}
@@ -539,6 +544,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
       </div>
   ) : (
     <div ref={sessionView} className="game-page">
+      {table}
       {(error || charactersError || combatError || enemyLibrary.error) && <div className="banner-error" role="alert">{error || charactersError || combatError || enemyLibrary.error}</div>}
 
       {selected && <SessionSwitchRequests

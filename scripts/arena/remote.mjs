@@ -1,0 +1,156 @@
+import assert from "node:assert/strict";
+import { refresh } from "./reload.mjs";
+
+const button = (root, name) => root.getByRole("button", { name, exact: true });
+const click = (root, name) => button(root, name).click();
+const chapter = (dm, name) => click(dm.getByRole("navigation", { name: "Campaign chapters" }), name);
+
+// A loaded WebP and a seeked video can both have dimensions and a playback
+// position before the browser paints anything. Read the actual phone screen.
+async function checkPicture(hunter, shot, selector, name) {
+  const media = hunter.locator(selector);
+  await media.waitFor();
+  await media.evaluate(async el => {
+    if (el instanceof HTMLImageElement) await el.decode();
+    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+  });
+  const frame = await shot(hunter, name);
+  const visible = await media.evaluate(async (el, png) => {
+    const image = new Image();
+    image.src = "data:image/png;base64," + png;
+    await image.decode();
+    const rect = el.getBoundingClientRect();
+    const scale = image.naturalWidth / innerWidth;
+    const ctx = document.createElement("canvas").getContext("2d");
+    ctx.drawImage(image, rect.x * scale, rect.y * scale, rect.width * scale, rect.height * scale, 0, 0, 32, 18);
+    const pixels = ctx.getImageData(0, 0, 32, 18).data;
+    return pixels.filter((n, i) => i % 4 === 0 && n + pixels[i + 1] + pixels[i + 2] > 120).length;
+  }, frame.toString("base64"));
+  assert.ok(visible > 40, name + " must paint more than just a dark background and the expand button");
+}
+
+export async function remote(dm, hunter, context, shot) {
+  const player = hunter.getByRole("region", { name: "Shared by the DM" });
+  const map = player.locator(".shared-art img");
+  const select = text => dm.getByRole("group", { name: "Media files" }).getByRole("button").filter({ hasText: text }).click();
+  const alive = () => hunter.waitForFunction(() => {
+    const audio = document.querySelector(".hunter-display audio");
+    return audio && !audio.paused && !audio.muted && audio.currentTime > .05;
+  });
+  await button(player, "Enable sound").waitFor();
+  await chapter(dm, "Display");
+  await click(dm, "Stop all");
+  const message = "A second lamp appears over the water.";
+  await dm.getByLabel("Handout text").fill(message);
+  await click(dm, "Show handout");
+  await player.getByText(message).waitFor();
+  assert.equal(context.pages().length, 2, "Sharing remotely must not open a TV");
+  await shot(hunter, "remote-handout");
+  await click(dm, "Blank TV");
+  await player.getByText(message).waitFor({ state: "detached" });
+  await chapter(dm, "Media");
+  await select("Ferry chart");
+  await click(dm, "Add to queue");
+  await select("Water beneath");
+  await click(dm, "Add to queue");
+  await click(dm, "Queue as ambience");
+  await button(dm, "Queue (2)").waitFor();
+  assert.equal(await player.locator("audio,img,video").count(), 0);
+  await click(dm, "Show next");
+  await hunter.waitForFunction(() => document.querySelector(".shared-art img")?.naturalWidth > 900);
+  await checkPicture(hunter, shot, ".shared-art img", "remote-art");
+  await click(player, "Expand artwork");
+  await hunter.getByRole("dialog", { name: "Shared artwork" }).waitFor();
+  await click(hunter, "Close artwork");
+  await refresh(hunter);
+  await map.waitFor();
+  await click(dm, "Play next");
+  await player.getByText("Ambience", { exact: true }).waitFor();
+  assert.equal(await player.locator("audio").count(), 0, "A player at the table should not download a soundtrack by default");
+  await click(player, "Enable sound");
+  await alive();
+  assert.ok(await dm.locator(".campaign-desk > [hidden] audio").evaluate(el => el.muted));
+  assert.equal(await map.count(), 1);
+  assert.doesNotMatch(await player.innerHTML(), /Six men breathing|Night crossing|DM guide|Lantern Quay|Ferry chart|Water beneath|users\/|firebasestorage/i);
+  console.log("Remote handout, clear, private queue, expanded artwork, late connection and optional sound passed.");
+  await chapter(dm, "Display");
+  await click(dm, "Pause ambience");
+  await hunter.waitForFunction(() => document.querySelector(".hunter-display audio")?.paused);
+  await dm.getByLabel("Seek ambience").fill("2");
+  await hunter.waitForFunction(() => Math.abs(document.querySelector(".hunter-display audio")?.currentTime - 2) < .3);
+  await click(dm, "Play ambience");
+  await alive();
+  await click(dm, "Mute ambience");
+  await hunter.waitForFunction(() => document.querySelector(".hunter-display audio")?.muted);
+  await click(dm, "Unmute ambience");
+  await alive();
+  await shot(hunter, "remote-sound");
+  const popup = context.waitForEvent("page");
+  await click(dm, "Open TV");
+  const tv = await popup;
+  await tv.locator(".table-code").waitFor();
+  await tv.locator("img").waitFor();
+  await tv.waitForFunction(() => {
+    const audio = document.querySelector("audio");
+    return !!document.querySelector(".table-unlock") || (audio && !audio.paused && !audio.muted);
+  });
+  if (await button(tv, "Click for sound").isVisible()) {
+    await shot(tv, "tv-sound");
+    await click(tv, "Click for sound");
+  }
+  await tv.waitForFunction(() => {
+    const el = document.querySelector("audio");
+    return el && !el.paused && !el.muted && el.currentTime > .05;
+  });
+  await chapter(dm, "Media");
+  await select("Rain at Lantern");
+  // Hold the hunter's download until the short film finishes on the TV.
+  // The late response must still play for someone who was already watching.
+  const endpoint = "http://127.0.0.1:5001/**/tableMedia";
+  await hunter.route(endpoint, async route => {
+    if (route.request().method() === "POST") {
+      await tv.waitForFunction(() => document.querySelector("video")?.ended);
+    }
+    await route.fallback();
+  });
+  await click(dm, "Show on screen");
+  await hunter.waitForFunction(() => {
+    const video = document.querySelector(".hunter-display video");
+    return video && video.videoWidth === 1280 && video.readyState >= 2 && !video.paused && !video.seeking && video.currentTime > .05;
+  });
+  await player.getByText("Loading film…").waitFor({ state: "hidden" });
+  await hunter.unroute(endpoint);
+  await checkPicture(hunter, shot, ".hunter-display video", "remote-video");
+  const still = () => hunter.waitForFunction(() => {
+    const video = document.querySelector(".hunter-display video");
+    return video && video.paused && !video.seeking && video.currentTime > 9.8 && video.currentTime < video.duration;
+  });
+  await still();
+  await checkPicture(hunter, shot, ".hunter-display video", "remote-still");
+  await chapter(dm, "Display");
+  await click(dm, "Pause ambience");
+  await dm.getByLabel("Seek ambience").fill("2");
+  await hunter.getByRole("link", { name: "Campaigns", exact: true }).click();
+  await hunter.getByRole("button", { name: /The Last Ferry/ }).click();
+  await still();
+  await click(player, "Enable sound");
+  await hunter.waitForFunction(() => {
+    const track = document.querySelector(".hunter-display audio");
+    return track && track.paused && Math.abs(track.currentTime - 2) < .3;
+  });
+  await checkPicture(hunter, shot, ".hunter-display video", "remote-return");
+  await click(dm, "Play ambience");
+  await alive();
+  console.log("Slow film playback, visible last frame and rejoining a paused soundtrack passed.");
+  await click(dm, "Blackout TV");
+  await player.locator("video").waitFor({ state: "detached" });
+  await alive();
+  await click(dm, "Blank TV");
+  await tv.getByRole("heading", { name: "Table display ready" }).waitFor();
+  await chapter(dm, "Display");
+  await click(dm, "Stop all");
+  await player.locator("audio").waitFor({ state: "detached" });
+  await tv.close();
+  await chapter(dm, "Sessions");
+  console.log("Remote pause, seek, resume, mute, TV handoff, film, blackout and stop passed.");
+}

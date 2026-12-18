@@ -50,8 +50,10 @@ export function CampaignDesk(props: Props) {
   const [readMessage, setReadMessage] = useState<string>();
   const unread = selected && selected.status !== "ended" && chapter !== "Chat" && chat.incoming && chat.incoming !== readMessage;
   const media = useRef<HTMLDivElement>(null);
+  const active = props.sessions.find(session => session.status !== "ended");
+  const liveId = !scope.preview && active?.status === "active" ? active.id : undefined;
   const display = useTableDisplay({
-    ...scope, joinCode: props.world.joinCode, sessionId: selected?.id, encounterId: selected?.combat?.encounterId,
+    ...scope, liveId, joinCode: props.world.joinCode, sessionId: selected?.id, encounterId: selected?.combat?.encounterId,
   }, battle, chat.messages);
   function pausePreview() {
     media.current?.querySelectorAll("video, audio").forEach((node) => (node as HTMLMediaElement).pause());
@@ -91,8 +93,8 @@ export function CampaignDesk(props: Props) {
             </svg>
             <span>{display.isOpen ? "Focus TV" : "Open TV"}</span>
           </button>
-          <button type="button" aria-label="Blank TV" onClick={display.ready} disabled={!display.isOpen}
-            aria-pressed={display.isOpen && display.scene === "ready"} title="Show the welcome screen and keep audio playing">
+          <button type="button" aria-label="Blank TV" onClick={display.ready} disabled={!display.isOpen && !liveId}
+            aria-pressed={(display.isOpen || !!liveId) && display.scene === "ready"} title="Clear shared artwork and return the TV to the welcome screen">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
               <rect x="2" y="4" width="20" height="16" rx="2" /><path d="m2 16 5-5 5 5 3-3 7 6" /><circle cx="16" cy="9" r="1.5" />
             </svg>
@@ -106,8 +108,7 @@ export function CampaignDesk(props: Props) {
             <span>Blackout</span>
           </button>
         </aside>
-        <CampaignParty code={props.world.joinCode} roster={props.roster} cards={props.cards}
-          active={props.sessions.find(session => session.status !== "ended")} />
+        <CampaignParty code={props.world.joinCode} roster={props.roster} cards={props.cards} active={active} />
       </header>
       <QueueBar session={display.session} pausePreview={pausePreview} />
       <main aria-label={props.world.name} className="campaign-chapter">
@@ -122,7 +123,7 @@ export function CampaignDesk(props: Props) {
           <Bestiary scope={scope} library={library} onAdd={props.onAdd} />
         </div>}
         {visited.has("Media") && <div className="desk-leaf" ref={media} hidden={chapter !== "Media"}>
-          <MediaLibrary scope={scope} onCue={display.cue} queue={display.session.queue} />
+          <MediaLibrary scope={scope} live={!!liveId} onCue={display.cue} queue={display.session.queue} />
         </div>}
         {visited.has("Battles") && <div className="desk-leaf" hidden={chapter !== "Battles"}>
           <BattlesChapter game={selected} preview={scope.preview} catalogue={props.catalogue} enemies={library.templates}

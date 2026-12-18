@@ -46,7 +46,7 @@ export function openWindow(
 
     // Browsers require a gesture in the presenting document for fullscreen.
     const fullscreen = () => {
-      if (retryPlayback() && doc.fullscreenElement) return;
+      if (retryPlayback()) return;
       try {
         const result = doc.fullscreenElement
           ? doc.exitFullscreen()
