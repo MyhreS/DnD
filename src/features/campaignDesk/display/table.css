@@ -11,7 +11,6 @@
 * { box-sizing: border-box; }
 body, h1, p { margin: 0; }
 body { overflow: hidden; }
-:fullscreen { cursor: none; }
 body > :is(img, video), .table-scene {
   position: fixed;
   inset: 0;
@@ -197,7 +196,6 @@ body > audio { display: none; }
   font-size: clamp(14px, min(1.55vw, 2.65dvh), 62px);
   color: #f7e8cc;
 }
-:fullscreen .table-ready small { display: none; }
 @media (orientation: portrait) {
   .table-ready {
     justify-items: center;

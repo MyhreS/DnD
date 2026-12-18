@@ -50,6 +50,12 @@ async function run(browser) {
     await tv.locator("main").waitFor({ state: "attached" });
     const ready = tv.getByRole("heading", { name: "Table display ready" });
     await ready.waitFor();
+    await tv.evaluate(() => {
+      document.documentElement.requestFullscreen = async () => { window.fullscreenRequested = true; };
+    });
+    await tv.mouse.click(320, 240);
+    await tv.keyboard.press("Enter");
+    assert.equal(await tv.evaluate(() => !!window.fullscreenRequested), false, "Focusing the TV must leave the window size alone");
     await checkDeskWidth(page);
     assert.deepEqual(await tv.evaluate(() => [location.href, window.opener]), ["about:blank", null]);
     assert.doesNotMatch(await tv.content(), /preview-world|preview-game|Ashen Marches|Sunless Vault|Cleric Beast/);
@@ -92,7 +98,7 @@ async function run(browser) {
     await button(page, "Blank").click();
     await missingArt;
     await ready.waitFor();
-    assert.ok(await tv.getByText("Click or press F for full screen").isVisible());
+    assert.ok(await tv.getByText("Use the window controls for full screen").isVisible());
     await page.unroute(paintings);
     await button(page, "Battle").click();
     await ready.waitFor({ state: "detached" });
