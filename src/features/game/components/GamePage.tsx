@@ -1,10 +1,10 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import type { SavedWorld } from "@/api/savedCampaigns";
 import { CampaignDesk } from "@/features/campaignDesk/CampaignDesk";
 import { useEncounterPlans } from "@/features/campaignDesk/battles/hooks/useEncounterPlans";
 import { TableChat } from "@/features/campaignDesk/chat/TableChat";
-import { useTableChat } from "@/features/campaignDesk/chat/useTableChat";
+import { useTableChat } from "@/features/campaignDesk/hooks/useTableChat";
 import { publicBattle } from "@/features/campaignDesk/lib/publicBattle";
 import { hasSavedBattle } from "@/features/game/lib/combatPresentation";
 import { useUrlState } from "@/hooks/common/useUrlState";
@@ -13,7 +13,6 @@ import {
   createGameSession,
   discardGameSession,
   finishGameSession,
-  hasSessionSeat,
   removeGameParticipant,
   resumeGameSession,
   respondToGameInvite,
@@ -28,6 +27,7 @@ import { getClass } from "@/data/classes";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { isPreviewActive, previewGame, previewParticipants } from "@/dev/preview";
 import { useAllCharacters } from "@/features/game/hooks/useAllCharacters";
+import { useSessionLinkCheck, useSessionScroll } from "@/features/game/hooks/useSessionNavigation";
 import { useEnemyLibrary } from "@/features/game/hooks/useEnemyLibrary";
 import { templateStats } from "@/features/game/lib/enemies";
 import { useAuthStore } from "@/features/auth/store/authStore";
@@ -182,14 +182,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   const sessions = world ? joinedGames.filter((game) => game.dmUid === user?.uid && game.worldId === world.id) : joinedGames;
   const snapshot = sessions.find((game) => game.id === selectedId) ?? null;
   const missing = !loading && !preview && !snapshot ? selectedId : null;
-  useEffect(() => {
-    if (!missing || !user) return;
-    let active = true;
-    void hasSessionSeat(missing, user.uid, world?.id).then(joined => {
-      if (active && !joined) setSelectedId(current => current === missing ? null : current);
-    }).catch(() => { /* Stay on the saved link while offline. */ });
-    return () => { active = false; };
-  }, [missing, user, world?.id, setSelectedId]);
+  useSessionLinkCheck(missing, user?.uid, world?.id, setSelectedId);
   const turn = useCombatStore(state => currentTurn(state, snapshot, user?.uid));
   const selected = snapshot && turn && turn !== snapshot.combat ? { ...snapshot, combat: turn } : snapshot;
   const notice = sentInvite && selected?.id === sentInvite.gameId && selected.invitedUids.includes(sentInvite.uid)
@@ -227,16 +220,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   const isSessionDm = Boolean(user && selected?.dmUid === user.uid);
   const battleKey = selected?.combat ? `${selected.id}:${selected.combat.encounterId}` : null;
   const battleMode = Boolean(selected?.status === "active" && selected.combat?.active && dismissedBattleKey !== battleKey);
-  const sessionView = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    // A hunter can be several screens down the turn order when the DM ends
-    // combat. Start the next view at its heading, without moving a hidden desk.
-    const view = sessionView.current;
-    if (!view || view.closest("[hidden]")) return;
-    view.scrollTop = 0;
-    view.closest(".desk-session")?.scrollTo(0, 0);
-    window.scrollTo(0, 0);
-  }, [battleMode, selectedId]);
+  const sessionView = useSessionScroll(battleMode, selectedId);
   const displayedParticipants = selected && selected.campaignId === null
     ? selected.participantRoster
     : participants;

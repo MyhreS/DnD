@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import { countPreparations } from "@/api/savedCampaigns";
+import { usePreparationCounts } from "./hooks/usePreparationCounts";
 import type { CampaignScope } from "./types";
 
 interface Props {
@@ -14,17 +13,7 @@ function detail(count: number | undefined, unit: string, plural: string, fallbac
 }
 
 export function CampaignPreparation({ scope, enemies, encounters, turn }: Props) {
-  const { uid, worldId, preview } = scope;
-  const [saved, setSaved] = useState<{ journal: number; media: number }>();
-  useEffect(() => {
-    if (preview) return;
-    let active = true;
-    // The counts are optional. Keep all four destinations usable offline.
-    countPreparations(uid, worldId).then(counts => {
-      if (active) setSaved(counts);
-    }).catch(() => {});
-    return () => { active = false; };
-  }, [uid, worldId, preview]);
+  const saved = usePreparationCounts(scope);
 
   const chapters = [
     ["Journal", detail(saved?.journal, "entry", "entries", "Plan scenes and write player handouts.")],

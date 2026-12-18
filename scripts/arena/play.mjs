@@ -292,9 +292,12 @@ export async function play({ DM, Hunter }) {
     await resize(hunter, 390, 844);
     await Promise.all([dm.goto(DM, { waitUntil: "domcontentloaded" }), hunter.goto(Hunter, { waitUntil: "domcontentloaded" })]);
     await dm.getByRole("link", { name: /as DM/i }).click();
-    await dm.getByRole("link", { name: title }).waitFor();
+    // On a clean install these are lazy routes. Allow the same cold compile
+    // time as the initial navigation without relaxing any in-session checks.
+    const firstVisit = { timeout: 180_000 };
+    await dm.getByRole("link", { name: title }).waitFor(firstVisit);
     await hunter.getByRole("link", { name: /as hunter/i }).click();
-    await click(hunter, "Open Silas Reed");
+    await button(hunter, "Open Silas Reed").click(firstVisit);
     await hunter.getByRole("region", { name: "Selected hunter" }).waitFor();
     assert.equal(await hunter.getByRole("searchbox", { name: "Search campaigns" }).count(), 0);
     await dm.getByRole("link", { name: title }).click();

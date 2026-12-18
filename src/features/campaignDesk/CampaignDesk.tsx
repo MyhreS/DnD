@@ -8,7 +8,7 @@ import type { useEncounterPlans } from "./battles/hooks/useEncounterPlans";
 import { Bestiary } from "./bestiary/Bestiary";
 import type { EnemyLibrary } from "./bestiary/lib/enemies";
 import { TableChat } from "./chat/TableChat";
-import type { useTableChat } from "./chat/useTableChat";
+import type { useTableChat } from "./hooks/useTableChat";
 import { QueueBar } from "./display/components/QueueBar";
 import { useTableDisplay } from "./display/useTableDisplay";
 import { CampaignJournal } from "./journal/CampaignJournal";

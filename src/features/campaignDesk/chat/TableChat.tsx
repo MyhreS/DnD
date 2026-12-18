@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Game } from "@/types";
-import type { useTableChat } from "./useTableChat";
+import type { useTableChat } from "../hooks/useTableChat";
 import "./chat.css";
 
 interface Props {
