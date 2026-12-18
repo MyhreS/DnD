@@ -3,6 +3,7 @@ import { useMatch, useNavigate } from "react-router-dom";
 import type { SavedWorld } from "@/api/savedCampaigns";
 import { startCampaignSession } from "@/api/campaignAccess";
 import { useCampaignRoster } from "@/features/campaignDesk/hooks/useCampaignRoster";
+import { useGameDialog } from "../hooks/useGameDialog";
 import { useCampaignPlay } from "../hooks/useCampaignPlay";
 import { HunterWaiting } from "./HunterCampaigns";
 import { CampaignDesk } from "@/features/campaignDesk/CampaignDesk";
@@ -52,7 +53,6 @@ import { SessionShopSection } from "./SessionShopSection";
 import "./game.css";
 
 const DEFAULT_TITLE = () => `Session ${new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date())}`;
-type GameConfirmation = "end-battle" | "finish-session" | "discard-session";
 
 function displayClass(participant: GameParticipant): string {
   return participant.className || getClass(participant.classId)?.name || participant.classId || "Hunter";
@@ -95,11 +95,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
-  const [creatingItem, setCreatingItem] = useState(false);
-  const [managingEnemies, setManagingEnemies] = useState(false);
-  const [editingEnemy, setEditingEnemy] = useState<EnemyTemplate | "new" | null>(null);
   const [openSheet, setOpenSheet] = useState<HunterCard | null>(null);
-  const [confirmation, setConfirmation] = useState<GameConfirmation | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -177,6 +173,8 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   const activeGame = currentGames[0] ?? null;
   const history = joinedGames.filter((game) => game.status === "ended");
   const isSessionDm = Boolean(user && selected?.dmUid === user.uid);
+  const { dialog, openDialog, closeDialog } = useGameDialog(isSessionDm ? selected : null);
+  const editingEnemy = dialog?.kind === "edit-enemy" ? dialog.template : null;
   const battleKey = selected?.combat ? `${selected.id}:${selected.combat.encounterId}` : null;
   const battleMode = Boolean(selected?.status === "active" && selected.combat?.active && dismissedBattleKey !== battleKey);
   const sessionView = useSessionScroll(battleMode, selectedId);
@@ -413,11 +411,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   }
 
   function openEnemyLibrary() {
-    setManagingEnemies(true);
-  }
-
-  function closeEnemyLibrary() {
-    setManagingEnemies(false);
+    openDialog({ kind: "enemies" });
   }
 
   async function endBattle() {
@@ -426,27 +420,22 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   }
 
   async function confirmGameAction() {
-    const action = confirmation;
-    setConfirmation(null);
+    if (!dialog || !selected || !isSessionDm || busy || combatBusy) return;
+    const action = dialog.kind;
+    closeDialog();
     if (action === "end-battle") await endBattle();
     if (action === "finish-session") await finishSession();
     if (action === "discard-session") await discardSession();
   }
 
   function openEnemyEditor(template: EnemyTemplate | "new") {
-    setManagingEnemies(false);
-    setEditingEnemy(template);
-  }
-
-  function closeEnemyEditor() {
-    setEditingEnemy(null);
-    setManagingEnemies(true);
+    openDialog({ kind: "edit-enemy", template });
   }
 
   async function saveEnemy(stats: EnemyStats, addToCurrentBattle: boolean, saveToLibrary: boolean) {
     if (!saveToLibrary) {
       // A one-off foe: straight into the battle, never into the library.
-      if (selected && await addMonster(selected.id, stats, selected.combat?.encounterId ?? 0)) closeEnemyEditor();
+      if (selected && await addMonster(selected.id, stats, selected.combat?.encounterId ?? 0)) openEnemyLibrary();
       return;
     }
     let saved: EnemyTemplate | null = null;
@@ -458,12 +447,12 @@ export function GamePage({ world }: { world?: SavedWorld }) {
     }
     if (!saved) return;
     if (addToCurrentBattle && !await addEnemyToBattle(saved)) return;
-    closeEnemyEditor();
+    openEnemyLibrary();
   }
 
   const enemyDialogs = selected ? (
     <>
-      {managingEnemies && (
+      {dialog?.kind === "enemies" && (
         <EnemyLibraryDialog
           templates={enemyLibrary.templates}
           busy={enemyLibrary.busy || combatBusy || busy}
@@ -472,7 +461,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
           onEdit={openEnemyEditor}
           onArchive={async (template, archived) => { await enemyLibrary.update(template, { archived }); }}
           onNew={() => openEnemyEditor("new")}
-          onClose={closeEnemyLibrary}
+          onClose={closeDialog}
         />
       )}
       {editingEnemy && (
@@ -481,22 +470,22 @@ export function GamePage({ world }: { world?: SavedWorld }) {
           busy={enemyLibrary.busy || combatBusy || busy}
           canAddToBattle={canAdd}
           onSave={saveEnemy}
-          onClose={closeEnemyEditor}
+          onClose={openEnemyLibrary}
         />
       )}
     </>
   ) : null;
-  const confirmationCopy = confirmation === "end-battle" ? {
+  const confirmationCopy = dialog?.kind === "end-battle" ? {
     title: "End battle?",
     description: "Everyone will return to the session view. Initiative, conditions, enemies, and damage stay saved.",
     confirmLabel: "End battle",
     cancelLabel: "Keep battling",
-  } : confirmation === "finish-session" ? {
+  } : dialog?.kind === "finish-session" ? {
     title: "End session?",
     description: "The party, enemies, and damage will be saved in session history.",
     confirmLabel: "End session",
     cancelLabel: "Keep playing",
-  } : confirmation === "discard-session" ? {
+  } : dialog?.kind === "discard-session" ? {
     title: "Discard session?",
     description: "The session and its private prep will be removed. Campaign files and journal entries will stay.",
     confirmLabel: "Discard session",
@@ -505,7 +494,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   const confirmationDialog = confirmationCopy ? (
     <ConfirmDialog
       {...confirmationCopy}
-      onCancel={() => setConfirmation(null)}
+      onCancel={closeDialog}
       onConfirm={() => void confirmGameAction()}
     />
   ) : null;
@@ -536,9 +525,9 @@ export function GamePage({ world }: { world?: SavedWorld }) {
               game={selected}
               disabled={combatBusy || busy}
               onAddEnemy={openEnemyLibrary}
-              onCreateItem={() => setCreatingItem(true)}
+              onCreateItem={() => openDialog({ kind: "create-item" })}
               canCreateItem={selected.campaignId === null}
-              onEndBattle={() => setConfirmation("end-battle")}
+              onEndBattle={() => openDialog({ kind: "end-battle" })}
             />
           ) : null}
           disabled={combatBusy || busy}
@@ -549,7 +538,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   const sheet = selected && openSheet && displayedParticipants.some(player => player.characterId === openSheet.id)
     ? charactersById.get(openSheet.id) : null;
   const dialogs = <>
-    {selected && creatingItem && <CreateItemDialog gameId={selected.id} onClose={() => setCreatingItem(false)} />}
+    {selected && dialog?.kind === "create-item" && <CreateItemDialog gameId={selected.id} onClose={closeDialog} />}
     {enemyDialogs}
     {confirmationDialog}
     {sheet && <PaperSheetModal key={sheet.id} card={sheet} readOnly={sheet.ownerUid !== user?.uid} onClose={() => setOpenSheet(null)} />}
@@ -581,9 +570,9 @@ export function GamePage({ world }: { world?: SavedWorld }) {
       chat={chat} battle={publicBattle(selected, combatants, characters ?? [])}
       commands={battleCommands(selected, user.uid, combatants, combatBusy || busy)}
       actions={{
-        busy: busy || combatBusy, onStart: beginSession, onDiscard: () => setConfirmation("discard-session"),
-        onResume: activeGame ? undefined : resumeSession, onEnd: () => setConfirmation("finish-session"),
-        onItem: () => setCreatingItem(true), onEnemies: openEnemyLibrary,
+        busy: busy || combatBusy, onStart: beginSession, onDiscard: () => openDialog({ kind: "discard-session" }),
+        onResume: activeGame ? undefined : resumeSession, onEnd: () => openDialog({ kind: "finish-session" }),
+        onItem: () => openDialog({ kind: "create-item" }), onEnemies: openEnemyLibrary,
       }}
     >{dialogs}</CampaignDesk>
   );
@@ -640,7 +629,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
                   busy={busy}
                   onOpenSheet={setOpenSheet}
                   onStart={() => void beginSession()}
-                  onDiscard={() => setConfirmation("discard-session")}
+                  onDiscard={() => openDialog({ kind: "discard-session" })}
                 />
               ) : <>
                 <GameSessionHeader
@@ -648,9 +637,9 @@ export function GamePage({ world }: { world?: SavedWorld }) {
                   isDm={isSessionDm}
                   disabled={busy || combatBusy}
                   canCreateItem={selected.campaignId === null}
-                  onCreateItem={() => setCreatingItem(true)}
+                  onCreateItem={() => openDialog({ kind: "create-item" })}
                   onManageEnemies={openEnemyLibrary}
-                  onEndSession={() => setConfirmation("finish-session")}
+                  onEndSession={() => openDialog({ kind: "finish-session" })}
                 />
 
               {selected.status === "ended" ? (
