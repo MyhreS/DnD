@@ -26,7 +26,7 @@ export function buildHunter(id: string, map: T.Texture) {
     return [arms(cut, fit, id, chest, s)];
   });
   const mesh = cut.finish(brocade(map, !!fit.pattern, id));
-  const spell = casting(id, mesh);
+  const spell = casting(id, mesh, map);
   return {
     mesh,
     soles: gait.map((leg) => leg.sole),

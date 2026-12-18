@@ -2,11 +2,13 @@ import { beastCoat, coatPanels } from "./beastCoat";
 import { vestments } from "./vestments";
 import { mageVesture } from "./magic/vesture";
 import { gown } from "./magic/gowns";
+import { tabards } from "./magic/tabards";
 import { tuckSleeves, raisedCollar, trimmings } from "./trimmings";
 import type { Costume } from "./costume";
 import type { Joint, Tailor, Ring } from "./tailor";
 
 export function dress(cut: Tailor, fit: Costume, id: string, body: Joint[]) {
+  if (id === "frostthorn" || id === "bonecaller") return tabards(cut, fit, id === "frostthorn", body);
   if (id === "moonveil" || id === "mothwitch") return gown(cut, fit, id === "moonveil", body);
   if (id === "stormbinder" || id === "cinder") return mageVesture(cut, fit, id === "cinder", body);
   if (id === "gravehand" || id === "palesaint") return vestments(cut, fit, id === "palesaint", body);

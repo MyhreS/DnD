@@ -263,6 +263,6 @@ for (const { id, classId } of appearances) {
   turned.dispose();
   shadow.dispose();
   rig.dispose();
-  assert(!mesh.getObjectByName("Spell light") && !mesh.getObjectByName("Eclipse") && !mesh.getObjectByName("Luna moths"),
+  assert(mesh.children.every(child => child.type === "Bone"),
     id + " left an effect attached after a figure change");
 }

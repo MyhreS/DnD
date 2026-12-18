@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { InstancedBufferGeometry, Mesh, Vector3 } from "three";
+import { InstancedBufferGeometry, InstancedMesh, Mesh, Vector3 } from "three";
 import type { buildHunter } from "../src/world/rig";
 import { duration } from "../src/world/magic/gesture";
 import { portraitFrame } from "../src/world/hunterArt";
@@ -9,7 +9,10 @@ export function checkSpell(id: string, rig: ReturnType<typeof buildHunter>) {
   const light = mesh.getObjectByName("Spell light");
   assert(light instanceof Mesh && light.geometry instanceof InstancedBufferGeometry);
   const { geometry } = light;
-  const summoned = id === "mothwitch" ? "Luna moths" : id === "moonveil" ? "Eclipse" : "";
+  const summons: Record<string, string> = {
+    mothwitch: "Luna moths", moonveil: "Eclipse", frostthorn: "Frost crystals", bonecaller: "Wandering souls",
+  };
+  const summoned = summons[id];
   const object = summoned ? mesh.getObjectByName(summoned) : null;
   if (summoned) assert(object && !object.visible, id + " summoned before casting");
   const palm = mesh.skeleton.getBoneByName("RightHand")!;
@@ -25,8 +28,13 @@ export function checkSpell(id: string, rig: ReturnType<typeof buildHunter>) {
   const bind = mesh.skeleton.bones.map(bone => bone.matrixWorld.clone());
   let peak = 0, reach = 0;
   for (let step = 0; step <= 48; step++) {
+    const version = object instanceof InstancedMesh ? object.instanceMatrix.version : 0;
     const wrist = tick(step * duration / 48);
     if (summoned && step === 24) assert(object?.visible, id + " failed to summon");
+    if (object instanceof InstancedMesh && object.visible) {
+      assert(object.instanceMatrix.version > version, id + " summon froze on its first frame");
+      assert(object.count > 0 && object.count <= object.instanceMatrix.count, id + " invalid summon count");
+    }
     reach = Math.max(reach, wrist.y - rest.y);
     const n = geometry.instanceCount;
     peak = Math.max(peak, n);

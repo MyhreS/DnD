@@ -14,6 +14,25 @@ type Face = {
 };
 
 const faces: Record<string, Face> = {
+  frostthorn: {
+    center: 0, eyes: 120, nose: 138,
+    sections: [
+      [62, 4, 16, 0], [65, 21, 39, 25], [70, 31, 48, 34], [78, 40, 57, 41],
+      [87, 47, 61, 48], [95, 46, 58, 53], [107, 43, 57, 54], [114, 40, 59, 52],
+      [120, 38, 57, 49], [125, 37, 58, 46], [131, 35, 63, 40], [138, 33, 70, 34],
+      [142, 32, 62, 25], [148, 30, 58, 11], [152, 28, 62, -9], [159, 24, 57, -28],
+      [166, 16, 60, -45], [170, 7, 57, -52],
+    ],
+  },
+  bonecaller: {
+    center: 0, eyes: 125, nose: 135,
+    sections: [
+      [72, 12, 26, 9], [83, 28, 46, 26], [93, 34, 57, 36], [104, 36, 63, 40],
+      [113, 35, 65, 39], [118, 33, 63, 36], [125, 32, 58, 31],
+      [131, 33, 61, 24], [136, 33, 66, 13], [141, 31, 60, 6], [146, 26, 55, -6],
+      [151, 21, 58, -21], [156, 18, 62, -37], [159, 15, 61, -46],
+    ],
+  },
   moonveil: {
     center: 1, eyes: 88, nose: 106, ear: [105, 39, 1],
     sections: [
@@ -139,7 +158,7 @@ export function humanHead({ loft }: Tailor, fit: Costume, id: string, head: Join
       const beard = Math.max(0, (y - nose - 8) / 55);
       p.z += (front ** 32 - front ** 3) * (bridge * 16 + 3);
       p.z -= socket * front ** 3 * 4.5 * Math.sin((p.x - center) / 11) ** 2;
-      const curls = id === "palesaint" ? 0 : id === "tidereader" || id === "gravehand" ? 0.87 : 0.4;
+      const curls = id === "palesaint" || id === "bonecaller" ? 0 : id === "tidereader" || id === "gravehand" ? 0.87 : 0.4;
       const texture = 0.12 + 0.45 * beard + curls * (1 - front ** 3);
       const wave = Math.cos(26 * a + y * 0.11) * texture;
       p.x += Math.sin(a) * wave;

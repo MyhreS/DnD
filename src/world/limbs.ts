@@ -2,6 +2,9 @@ import type { Costume } from "./costume";
 import { crookedLeg } from "./crookedLeg";
 import { pinions } from "./magic/regalia";
 import { capes } from "./magic/gowns";
+import { cathedralArmour } from "./magic/bonecaller";
+import { ermine } from "./magic/frostthorn";
+import { phalanges, wristBones } from "./magic/phalanges";
 import type { Joint, Ring, Tailor } from "./tailor";
 
 export function legs(cut: Tailor, fit: Costume, id: string, root: Joint, s: number) {
@@ -134,7 +137,7 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
   const h = fit.handY ?? (mage && s < 0 ? 465 : brute ? 456 : 481);
   const boar = id === "redtusk";
   const casting = id === "stormbinder" || id === "cinder";
-  const openHand = casting || id === "moonveil" || id === "mothwitch";
+  const openHand = casting || id === "moonveil" || id === "mothwitch" || id === "frostthorn";
   // Fit the wrist to the hand in the profile. Keep both the joints and the
   // fabric on that same line so the cuff follows the hand during the stride.
   const setback = (y: number) => {
@@ -147,7 +150,7 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
   const loft: Tailor["loft"] = (bones, rows, options) => {
     if (!fit.pattern) return sew(bones, rows, options);
     const sections = rows.map(([y, x, r, d, z = 0]): Ring => [y, x, r, d, z - setback(y)]);
-    if (openHand && options?.layer === "solid") return sew(bones, sections, options);
+    if (options?.layer === "solid") return sew(bones, sections, options);
     sew(bones, sections, {
       ...options, layer: "sleeve",
       // His human arm is completely obscured in the profile painting.
@@ -163,7 +166,7 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
   const lower = joint(side + "Forearm", upper, e, 345);
   const hand = joint(side + "Hand", lower, w, h, 41);
   const arm = [clavicle, upper, lower, hand];
-  const r = brute || boar ? 49 : knight || mage || casting ? 40 : 31;
+  const r = brute || boar ? 49 : knight || mage || casting || id === "bonecaller" ? 40 : 31;
   const d = id === "ironwright" ? 36 : gauntlet || mage || boar || casting ? 30 : 22;
   const metal = knight ? 0.77 : brute ? 0.55 : 0.19;
   const sideOffset = id === "deepcaller" && s < 0 ? 20 : 0;
@@ -238,6 +241,8 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
     const layers = knight || id === "ironwright" || (brute && s < 0) ? 3 : 1;
     const width = brute ? 65 : knight ? 51 : id === "gravehand" ? 38 : blood ? 35 : 34;
     if (casting) pinions(loft, arm, s, id === "cinder");
+    else if (id === "frostthorn") ermine(loft, arm, s);
+    else if (id === "bonecaller") cathedralArmour(loft, arm, s);
     else if (id === "moonveil" || id === "mothwitch") capes(loft, arm, s, id === "moonveil");
     else if (!boar && (id !== "brute" || s < 0))
       for (let i = 0; i < layers; i++) {
@@ -286,7 +291,8 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
   }
   const z = 55;
   const handWidth = id === "ironwright" ? 34 : gauntlet || boar || casting ? 26 : 20;
-  loft(
+  if (id === "bonecaller") wristBones(loft, hand, w, h, s);
+  else loft(
     [hand],
     [
       [h - 17, w, handWidth - 5, 23, z - 15],
@@ -309,14 +315,18 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
   const digits: Joint[] = [];
   for (let i = 0; i < 5; i++) {
     const thumb = i === 0;
-    const dx = w + s * (thumb ? -handWidth + (openHand ? 8 : 2) : 6);
+    const dx = w + s * (thumb ? -handWidth + (openHand || id === "bonecaller" ? 8 : 2) : 6);
     const dz = z + (thumb ? (openHand ? 17 : 23) : (2.5 - i) * 12);
     const y = h + (thumb ? 16 : 38);
-    const len = (thumb ? 41 : [0, 48, 52, 48, 37][i]) * (gauntlet ? 1.03 : 0.89);
+    const len = (thumb ? 41 : [0, 48, 52, 48, 37][i]) * (id === "bonecaller" ? 1.32 : gauntlet ? 1.03 : 0.89);
     const proximal = joint(side + "Finger" + i, hand, dx, y, dz);
     const middle = joint(side + "Knuckle" + i, proximal, dx, y + len * 0.42, dz);
     const tip = joint(side + "Tip" + i, middle, dx - s * 8, y + len * 0.74, dz);
     digits.push(proximal, middle, tip);
+    if (id === "bonecaller") {
+      phalanges(loft, [proximal, middle, tip], dx, y, dz, s, len, i);
+      continue;
+    }
     const size = gauntlet ? 9 : 7;
     const end = dx - s * (thumb ? 4 : 18);
     loft(

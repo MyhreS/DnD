@@ -71,7 +71,9 @@ function AppearancePicker({ card, iconOnly, roster, onUse }: {
     ...hunterLooks.filter(look => look.classId === klass?.id),
     ...hunterLooks.filter(look => look.classId !== klass?.id),
   ];
-  const choices = magic ? looks.filter(look => look.spell) : looks;
+  const choices = (magic ? looks.filter(look => look.spell) : looks).map(look => ({
+    ...look, caption: magic ? look.spell : getClass(look.classId)?.name,
+  }));
   return <>
     <button type="button" className={roster ? "roster-figure" : "look-trigger"} aria-haspopup="dialog" disabled={saving}
       aria-label={label} title={label} onClick={open}>
@@ -96,17 +98,18 @@ function AppearancePicker({ card, iconOnly, roster, onUse }: {
                 </button>
               </div>
               {failed ? <p role="alert">Couldn’t save this figure. Please try again.</p>
+                : magic ? <p>{choices.length} spellcasters for any class.</p>
                 : <p>Browse {choices.length} looks. Your class and abilities stay the same.</p>}
             </header>
             <div className="look-choices" data-magic={magic || undefined} role="group" aria-label="Hunter looks">
               {choices.map(look => (
                 <button key={look.id} type="button" aria-pressed={preview.id === look.id}
                   disabled={saving}
-                  aria-label={look.name + " " + getClass(look.classId)?.name}
+                  aria-label={look.name + " " + look.caption}
                   onClick={() => select(look.id)}>
                   <span className="look-detail" data-look={look.id}><img alt="" draggable={false} src={hunterArt(look.id)} /></span>
                   <span>{look.name}</span>
-                  <small>{getClass(look.classId)?.name}</small>
+                  <small>{look.caption}</small>
                 </button>
               ))}
             </div>

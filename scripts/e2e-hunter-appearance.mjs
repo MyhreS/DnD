@@ -44,6 +44,8 @@ async function checkLayouts(page, label, capture) {
       }
       const list = root.querySelector(".look-choices, .character-sheet-upgrade-step");
       if (list.clientHeight < 70) problems.push("no usable space to scroll");
+      if (dialog && innerWidth >= 1180 && innerHeight >= 720 && list.children.length <= 24 &&
+          list.scrollHeight > list.clientHeight + 2) problems.push("desktop gallery needs a scroll");
       const outline = root.querySelector(".creation-outline");
       if (outline?.offsetHeight && innerWidth <= 430 && innerHeight > innerWidth &&
           outline.getBoundingClientRect().bottom > list.getBoundingClientRect().bottom - 4)
@@ -124,21 +126,23 @@ async function existingHunter(page, capture, fallback) {
   assert.deepEqual(new Set(images), new Set(appearances.map(({ id }) => "/world/" + id + ".webp")));
   await button(dialog, "Magic").click();
   assert.equal(await options.count(), appearances.filter(look => look.spell).length);
+  assert.deepEqual(await options.locator("small").allTextContents(), appearances.filter(look => look.spell).map(look => look.spell));
   assert.equal(await button(dialog, "Magic").getAttribute("aria-pressed"), "true");
-  await button(dialog, "Stormbinder Deepcaller").click();
+  await button(dialog, "Stormbinder Call lightning").click();
   if (hasGL) {
     const view = dialog.locator('canvas[data-painted][data-model="stormbinder"]');
     await view.waitFor();
+    await checkLayouts(page, "spellcasters", capture);
     const still = await view.screenshot();
     await button(dialog, "Call lightning").click();
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     assert.notDeepEqual(await view.screenshot(), still, "No spell pose with reduced motion");
-    await button(dialog, "Cinder Magus Deepcaller").click();
+    await button(dialog, "Cinder Magus Throw fire").click();
     await dialog.locator('canvas[data-painted][data-model="cinder"]').waitFor();
     await button(dialog, "Throw fire").click();
     assert.equal(await button(dialog, "Call lightning").count(), 0);
     for (const look of appearances.filter(item => item.spell && !["stormbinder", "cinder"].includes(item.id))) {
-      await button(dialog, look.name + " Deepcaller").click();
+      await button(dialog, look.name + " " + look.spell).click();
       await dialog.locator('canvas[data-painted][data-model="' + look.id + '"]').waitFor();
       await button(dialog, look.spell).click();
     }
