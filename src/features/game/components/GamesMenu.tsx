@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link, useMatch } from "react-router-dom";
 import type { Game } from "@/types";
 import { SelectedHunterSheet } from "@/features/hunter/components/LiveHunterSheet";
+import type { CampaignPlay } from "../hooks/useCampaignPlay";
+import { HunterCampaigns } from "./HunterCampaigns";
 import { GameCard } from "./GameCard";
 import { SessionSwitchRequests } from "./GameSessionPanels";
 import "./games-menu.css";
@@ -11,6 +13,7 @@ function HistoryIcon() {
 }
 
 export function GamesMenu({
+  play,
   currentGames,
   previousGames,
   invitations,
@@ -21,6 +24,7 @@ export function GamesMenu({
   onTogglePrevious,
   onOpen,
 }: {
+  play: CampaignPlay;
   currentGames: Game[];
   previousGames: Game[];
   invitations: Game[];
@@ -54,7 +58,7 @@ export function GamesMenu({
       <header className="games-menu-heading">
         <div>
           <h1 className="page-title" id="games-menu-title">Campaigns</h1>
-          <p>{showingPrevious ? "Sessions you have played" : "Your table, tonight"}</p>
+          {isSessionLibrary && <p>{showingPrevious ? "Sessions you have played" : "Your table, tonight"}</p>}
         </div>
         {isSessionLibrary && (
           <div className="games-menu-actions">
@@ -79,6 +83,7 @@ export function GamesMenu({
           <Link to="/play/dm">Play as DM ›</Link>
         </div>
       )}
+      {!isSessionLibrary && <HunterCampaigns play={play} hasSessions={!!(requests.length || campaigns.size)} />}
       <SessionSwitchRequests invitations={requests} hasCurrentSession={currentGames.length > 0} busy={busy} onRespond={onRespond} />
       <nav className="games-menu-list desktop-list" aria-label={listName}>
         {loading ? <p className="games-menu-empty">Loading campaigns…</p> : campaigns.size ? [...campaigns].map(([key, sessions]) => {
@@ -91,11 +96,11 @@ export function GamesMenu({
               <span>{new Date(session.endedAt || session.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}</span>
             </button>)}
           </details>;
-        }) : requests.length === 0 && (
+        }) : isSessionLibrary && requests.length === 0 && (
           <div className="games-menu-empty">
             <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="44" /><circle cx="60" cy="60" r="30" /><path d="M60 8v104M8 60h104" /></svg>
             <strong>{search ? "No matching campaigns." : showingPrevious ? "No previous campaigns." : "No current campaigns."}</strong>
-            <span>{showingPrevious ? "Finished sessions will appear here." : "Ask the DM to add your Hunter or send you an invitation."}</span>
+            <span>{showingPrevious ? "Finished sessions will appear here." : "Open Play as Hunter to join with a campaign code."}</span>
           </div>
         )}
       </nav>

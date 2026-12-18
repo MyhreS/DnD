@@ -54,7 +54,6 @@ export function GameWaitingRoom({
   invitations,
   characters,
   busy,
-  onManagePlayers,
   onOpenSheet,
   onStart,
   onDiscard,
@@ -64,7 +63,6 @@ export function GameWaitingRoom({
   invitations: GameParticipant[];
   characters: HunterCard[];
   busy: boolean;
-  onManagePlayers?: () => void;
   onOpenSheet: (card: HunterCard) => void;
   onStart: () => void;
   onDiscard: () => void;
@@ -93,7 +91,6 @@ export function GameWaitingRoom({
             <h3 id="waiting-hunters-title">Hunters</h3>
             <span>{joinedLabel}{invitations.length ? ` · ${invitations.length} invited` : ""}</span>
           </div>
-          {onManagePlayers && <button className="game-text-button" type="button" aria-label="Manage players" onClick={onManagePlayers}>Manage players</button>}
         </header>
 
         <div className="game-waiting-list">
@@ -103,7 +100,7 @@ export function GameWaitingRoom({
           {invitations.map((participant) => (
             <HunterRow key={`invite-${participant.uid}`} participant={participant} card={participant.characterId ? cardsById.get(participant.characterId) : undefined} invited onOpen={onOpenSheet} />
           ))}
-          {participants.length === 0 && invitations.length === 0 && <p className="game-waiting-empty">No Hunters have joined yet.</p>}
+          {participants.length === 0 && invitations.length === 0 && <p className="game-waiting-empty">Share the campaign code. Hunters appear here when they open the campaign.</p>}
         </div>
       </section>
 

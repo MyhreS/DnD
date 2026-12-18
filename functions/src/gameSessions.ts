@@ -10,65 +10,22 @@ import { HttpsError, onCall, type CallableRequest } from "firebase-functions/v2/
 
 import { priceInGold, receiveItem, sameOffer, sessionShop } from "./sessionShop";
 
+import {
+  type ParticipantSnapshot, cleanString, cleanStringList, recordId, checkRoom,
+  participantFrom, activeSeatUids, attendeeRoster, readRoster, withoutUid,
+} from "./sessionRoster";
+import { setTableSession } from "./campaignAccess";
+
 const CALLABLE_OPTIONS = { region: "europe-west1", maxInstances: 5 } as const;
 const PHASES = new Set(["exploration", "combat", "short_rest", "long_rest"]);
 const LOCATIONS = new Set(["lodge", "safe", "wild"]);
 const LOOT_CATEGORIES = new Set(["Weapon", "Armor", "Gear"]);
 const CARRY_CATEGORIES = new Set(["Insignificant", "Significant", "Oversized"]);
 
-interface ParticipantSnapshot {
-  uid: string;
-  characterId: string;
-  playerName: string;
-  name: string;
-  classId: string;
-  subclassId: string | null;
-  className: string | null;
-  level: number;
-  role: "player";
-  joinedAt: number;
-  lastSeen: number;
-}
-
 function requireUid(request: CallableRequest): string {
   const uid = request.auth?.uid;
   if (!uid) throw new HttpsError("unauthenticated", "Sign in first.");
   return uid;
-}
-
-function cleanString(value: unknown, max: number): string {
-  return typeof value === "string" ? value.trim().slice(0, max) : "";
-}
-
-function cleanStringList(value: unknown, max = 41): string[] {
-  if (!Array.isArray(value)) return [];
-  return [...new Set(value.filter((item): item is string => typeof item === "string" && item.length > 0))].slice(0, max);
-}
-
-function recordId(value: unknown): value is string {
-  return typeof value === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(value);
-}
-
-function checkRoom(size: number) {
-  if (size > 40) throw new HttpsError("failed-precondition", "Keep the table to 40 Hunters, including invitations.");
-}
-
-function participantFrom(id: string, data: DocumentData): ParticipantSnapshot {
-  const now = Date.now();
-  const sheet = data.sheet && typeof data.sheet === "object" ? data.sheet as DocumentData : {};
-  return {
-    uid: String(data.ownerUid ?? ""),
-    characterId: id,
-    playerName: cleanString(data.ownerName || data.ownerEmail || "Player", 100),
-    name: cleanString(data.name || "Hunter", 100),
-    classId: cleanString(data.classId, 80),
-    subclassId: cleanString(data.subclassId, 80) || null,
-    className: cleanString(sheet.class, 100) || null,
-    level: Math.max(1, Math.min(20, Number(data.level) || 1)),
-    role: "player",
-    joinedAt: now,
-    lastSeen: now,
-  };
 }
 
 function millis(value: unknown): number {
@@ -92,27 +49,6 @@ async function releaseSeats(
   for (const snapshot of snapshots) {
     if (snapshot.exists && snapshot.data()?.gameId === gameId) tx.delete(snapshot.ref);
   }
-}
-
-function activeSeatUids(game: DocumentData): string[] {
-  const recorded = cleanStringList(game.seatUids);
-  if (recorded.length > 0) return recorded;
-  return cleanStringList([game.dmUid, ...(Array.isArray(game.participantUids) ? game.participantUids : [])]);
-}
-
-function attendeeRoster(game: DocumentData, current: ParticipantSnapshot[]): ParticipantSnapshot[] {
-  const saved = Array.isArray(game.attendeeRoster) ? game.attendeeRoster as ParticipantSnapshot[] : current;
-  const byUid = new Map(saved.map((participant) => [participant.uid, participant]));
-  current.forEach((participant) => byUid.set(participant.uid, participant));
-  return [...byUid.values()];
-}
-
-function readRoster(value: unknown): ParticipantSnapshot[] {
-  return Array.isArray(value) ? value as ParticipantSnapshot[] : [];
-}
-
-function withoutUid(value: unknown, uid: string): ParticipantSnapshot[] {
-  return readRoster(value).filter((participant) => participant.uid !== uid);
 }
 
 function finiteNumber(value: unknown, min: number, max: number, fallback = 0): number {
@@ -171,6 +107,9 @@ export const createStandaloneGameSession = onCall(CALLABLE_OPTIONS, async (reque
     || typeof worldId !== "string" || !/^[A-Za-z0-9]{20}$/.test(worldId))) {
     throw new HttpsError("invalid-argument", "Choose one of your saved campaigns.");
   }
+  if (worldId && hunterIds.length) {
+    throw new HttpsError("failed-precondition", "Players join this campaign with its code.");
+  }
   if (!title) throw new HttpsError("invalid-argument", "A session name is required.");
 
   const db = getFirestore();
@@ -219,6 +158,7 @@ export const createStandaloneGameSession = onCall(CALLABLE_OPTIONS, async (reque
     });
     const activeUids = [uid, ...activeRoster.map((participant) => participant.uid)];
 
+    if (worldId) setTableSession(tx, uid, worldId, gameRef.id, "lobby", title);
     tx.create(gameRef, {
       campaignId: null,
       ...(worldId && { worldId, worldName }),
@@ -281,6 +221,7 @@ export const addStandaloneGameParticipant = onCall(CALLABLE_OPTIONS, async (requ
     const game = gameSnapshot.data()!;
     if (game.campaignId != null) throw new HttpsError("failed-precondition", "This is not a standalone session.");
     if (game.dmUid !== uid) throw new HttpsError("permission-denied", "Only the session creator can add players.");
+    if (game.worldId) throw new HttpsError("failed-precondition", "Players join this campaign with its code.");
     if (game.status === "ended") throw new HttpsError("failed-precondition", "This session has ended.");
     if (game.combat?.active === true) throw new HttpsError("failed-precondition", "End the current battle before changing players.");
 
@@ -390,6 +331,7 @@ export const respondToStandaloneGameInvite = onCall(CALLABLE_OPTIONS, async (req
       tx.update(targetRef, { invitedUids: targetInvitedUids, inviteRoster: targetInvites });
       return;
     }
+    if (target.worldId) throw new HttpsError("failed-precondition", "Join this campaign with its code.");
     if (target.campaignId != null || target.status === "ended") {
       throw new HttpsError("failed-precondition", "That session is no longer accepting players.");
     }
@@ -548,6 +490,12 @@ export const finishStandaloneGameSession = onCall(CALLABLE_OPTIONS, async (reque
     const uids = activeSeatUids(game);
     const refs = seatRefs(db, uids);
     await releaseSeats(tx, refs, gameId);
+    if (game.worldId) {
+      setTableSession(tx, uid, game.worldId, null, null);
+      for (const channel of ["screen", "music", "ambience", "effect"]) {
+        tx.delete(gameRef.collection("presentation").doc(channel));
+      }
+    }
     const elapsed = Math.max(0, Number(game.clockElapsedMs) || 0)
       + (game.clockRunning && game.clockStartedAt ? Math.max(0, Date.now() - millis(game.clockStartedAt)) : 0);
     const combat = game.combat && typeof game.combat === "object" ? game.combat as DocumentData : {};
@@ -609,6 +557,7 @@ export const resumeStandaloneGameSession = onCall(CALLABLE_OPTIONS, async reques
     refs.forEach((seat, i) => tx.create(seat, {
       uid: seat.id, role: i === 0 ? "dm" : "player", gameId: id, reservedAt: FieldValue.serverTimestamp(),
     }));
+    if (game.worldId) setTableSession(tx, uid, game.worldId, id, "active", game.title);
     tx.update(ref, {
       status: "active", clockRunning: true, clockStartedAt: FieldValue.serverTimestamp(),
       endedAt: null, endedLocation: null, endedPhase: null, seatUids: ids,
@@ -636,6 +585,7 @@ export const discardStandaloneGameSession = onCall(CALLABLE_OPTIONS, async (requ
     }
     const refs = seatRefs(db, activeSeatUids(game));
     await releaseSeats(tx, refs, gameId);
+    if (game.worldId) setTableSession(tx, uid, game.worldId, null, null);
     tx.delete(gameRef);
   });
   try {

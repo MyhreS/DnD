@@ -1,19 +1,8 @@
 import { SessionDialog } from "./SessionDialog";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useState, type FormEvent } from "react";
+
 import { claimSessionLoot, createSessionLoot, subscribeSessionLoot, type SessionItemDraft } from "@/api/sessionLoot";
-import { getClass } from "@/data/classes";
-import { PaperSheetModal } from "@/features/hunter/components/papersheet/PaperSheetModal";
-import { cardClassName } from "@/features/hunter/lib/papersheet";
-import type { Combatant, Game, GameParticipant, HunterCard, SessionLoot } from "@/types";
-
-function searchText(card: HunterCard): string {
-  return [card.name, card.ownerName, card.ownerEmail, card.classId, cardClassName(card), card.background].join(" ").toLocaleLowerCase();
-}
-
-function participantClassName(participant: GameParticipant, card: HunterCard | undefined): string {
-  return (card && cardClassName(card)) || participant.className || getClass(participant.classId)?.name || participant.classId || "Hunter";
-}
+import type { Combatant, Game, SessionLoot } from "@/types";
 
 export function SessionSwitchRequests({
   invitations,
@@ -45,89 +34,6 @@ export function SessionSwitchRequests({
         </article>
       ))}
     </section>
-  );
-}
-
-export function ManagePlayersDialog({
-  game,
-  characters,
-  participants,
-  invitations,
-  unavailableOwnerUids,
-  switchableOwnerUids,
-  error,
-  busy,
-  onAdd,
-  onRemove,
-  onClose,
-}: {
-  game: Game;
-  characters: HunterCard[];
-  participants: GameParticipant[];
-  invitations: GameParticipant[];
-  unavailableOwnerUids: Set<string>;
-  switchableOwnerUids: Set<string>;
-  busy: boolean;
-  error: string | null;
-  onAdd: (card: HunterCard, invite?: boolean) => Promise<boolean>;
-  onRemove: (uid: string) => Promise<void>;
-  onClose: () => void;
-}) {
-  const [query, setQuery] = useState("");
-  const [openCard, setOpenCard] = useState<HunterCard | null>(null);
-  const currentUids = useMemo(
-    () => new Set([...participants, ...invitations].map((participant) => participant.uid)),
-    [invitations, participants],
-  );
-  const byId = new Map(characters.map((card) => [card.id, card]));
-  const results = useMemo(() => {
-    const needle = query.trim().toLocaleLowerCase();
-    return characters.filter((card) => !currentUids.has(card.ownerUid) && (!needle || searchText(card).includes(needle))).slice(0, 8);
-  }, [characters, currentUids, query]);
-  const locked = game.combat?.active === true;
-
-  async function seat(card: HunterCard, invite: boolean) {
-    if (await onAdd(card, invite)) setQuery(current => current === query ? "" : current);
-  }
-
-  return createPortal(
-    <div className="game-dialog-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <section className="game-dialog game-manage-dialog" role="dialog" aria-modal="true" aria-labelledby="manage-players-title">
-        <header><div><p className="eyebrow">Session roster</p><h2 id="manage-players-title">Manage players</h2></div><button className="game-dialog-close" type="button" onClick={onClose} aria-label="Close">×</button></header>
-        {error && <div className="banner-error" role="alert">{error}</div>}
-        {locked && <p className="game-dialog-note">Finish the current battle before changing the roster. Character sheets remain available below.</p>}
-        <label className="game-field"><span>Add a player</span><input className="input" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search player or Hunter…" /></label>
-        {query.trim() && <div className="game-dialog-results">{results.map((card) => {
-          const unavailable = unavailableOwnerUids.has(card.ownerUid);
-          const switchable = switchableOwnerUids.has(card.ownerUid);
-          return <div className="session-candidate" key={card.id}>
-            <span><strong>{card.name}</strong><small>{card.ownerName || card.ownerEmail} · {cardClassName(card) || "Hunter"} · Level {card.level}</small></span>
-            {unavailable ? <span>Running session</span> : <>
-              <button className="btn btn-primary" type="button" disabled={busy || locked}
-                title={switchable ? "Ask to leave the other session and join yours" : "Let the player accept or decline"}
-                aria-label={`${switchable ? "Ask to switch" : "Invite"} ${card.name}`} onClick={() => void seat(card, true)}>
-                {switchable ? "Ask to switch" : "Invite"}
-              </button>
-              {!switchable && <button className="btn btn-ghost" type="button" disabled={busy || locked}
-                aria-label={`Add ${card.name} now`} title="Seat this player immediately" onClick={() => void seat(card, false)}>Add now</button>}
-            </>}
-          </div>;
-        })}{results.length === 0 && <p className="muted">No available Hunters match.</p>}</div>}
-        <div className="game-dialog-roster" aria-live="polite">
-          {participants.length === 0 && invitations.length === 0 ? <p className="muted">No players have been added.</p> : participants.map((participant) => {
-            const card = participant.characterId ? byId.get(participant.characterId) : undefined;
-            return <div className="game-dialog-player" key={participant.uid}><button type="button" disabled={!card} onClick={() => card && setOpenCard(card)}><strong>{participant.name}</strong><span>{participant.playerName || "Player"} · {participantClassName(participant, card)} · Level {participant.level}</span></button><button className="game-text-button" type="button" disabled={busy || locked} onClick={() => void onRemove(participant.uid)}>Remove</button></div>;
-          })}
-          {invitations.map((participant) => {
-            const card = participant.characterId ? byId.get(participant.characterId) : undefined;
-            return <div className="game-dialog-player" key={`invite-${participant.uid}`}><button type="button" disabled={!card} onClick={() => card && setOpenCard(card)}><strong>{participant.name}</strong><span>{participant.playerName || "Player"} · Awaiting response</span></button><button className="game-text-button" type="button" disabled={busy || locked} onClick={() => void onRemove(participant.uid)}>Cancel request</button></div>;
-          })}
-        </div>
-        <footer><button className="btn btn-ghost" type="button" onClick={onClose}>Done</button></footer>
-        {openCard && <PaperSheetModal card={openCard} readOnly onClose={() => setOpenCard(null)} />}
-      </section>
-    </div>,
-    document.body,
   );
 }
 

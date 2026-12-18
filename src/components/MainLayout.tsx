@@ -6,7 +6,9 @@ function parentPage(path: string, search: string, from?: string) {
   const params = new URLSearchParams(search);
   if (path === "/profile" && from?.startsWith("/") && !from.startsWith("//")) return from;
   if (path === "/play/hunter/games" || path === "/game") {
-    if (!params.has("session")) return "/play/hunter";
+    if (!params.has("session") && !params.has("campaign")) return "/play/hunter";
+    params.delete("campaign");
+    params.delete("panel");
     params.delete("session");
     return params.size ? `${path}?${params}` : path;
   }
@@ -25,7 +27,8 @@ export function MainLayout() {
     window.scrollTo(0, 0);
   }, [pathname, gameStep]);
   const back = parentPage(pathname, search, state?.from);
-  const inSession = (pathname === "/play/hunter/games" || pathname === "/game") && new URLSearchParams(search).has("session");
+  const params = new URLSearchParams(search);
+  const inSession = (pathname === "/play/hunter/games" || pathname === "/game") && (params.has("session") || params.has("campaign"));
   const backLabel = inSession ? (pathname === "/game" ? "My sessions" : "Campaigns") : "Back";
   return (
     <div className="realm">

@@ -41,7 +41,7 @@ async function client(uid, verified = true) {
     await signInWithEmailAndPassword(auth, email, password);
   }
   return {
-    uid, db,
+    uid, db, auth,
     file: (path) => ref(storage, path),
     at: (path) => doc(db, path),
     list: (path) => getDocsFromServer(collection(db, path)),
@@ -145,7 +145,7 @@ async function run() {
   console.log("Unrelated, player, unverified and signed-out access denied.");
 
   const create = (actor, campaign = worldId) => actor.call("createStandaloneGameSession", {
-    dmName: "Host", title: "Session one", worldId: campaign, worldName: "Spoofed", hunterIds: ["sample"],
+    dmName: "Host", title: "Session one", worldId: campaign, worldName: "Spoofed", hunterIds: [],
   });
   await fixtures.doc("characters/sample").set({
     coins: 25, inventory: [
@@ -157,7 +157,54 @@ async function run() {
   });
   await assert.rejects(create(other), (e) => e.code === "functions/not-found");
   await assert.rejects(create(dm, "invalid"), (e) => e.code === "functions/invalid-argument");
+  const reject = (code) => e => e.code === "functions/" + code;
+  const prepare = actor => actor.call("prepareCampaign", { worldId });
+  await assert.rejects(prepare(other), reject("not-found"));
+  await assert.rejects(prepare(pending), reject("permission-denied"));
+  const [{ tableId }, retry] = await Promise.all([prepare(dm), prepare(dm)]);
+  assert.equal(retry.tableId, tableId);
+  const code = (await dm.get(path)).get("joinCode");
+  assert.match(code, /^[A-Z2-9]{6}$/);
+  assert.equal((await fixtures.collection("campaignCodes").get()).size, 1);
+  const table = "campaignTables/" + tableId;
+  const member = "campaignMembers/" + tableId + "." + player.uid;
+  for (const actor of [dm, player, guest, pending]) {
+    await denied(actor.list("campaignCodes"));
+    await denied(actor.get("campaignCodes/" + code));
+    await denied(actor.get(table));
+    await denied(setDoc(actor.at(member), { uid: actor.uid, dmUid: dm.uid, worldId }));
+    await denied(setDoc(actor.at(table), { gameId: "bad" }));
+  }
+  const join = (actor, key = code, characterId = "sample") =>
+    actor.call("joinCampaign", { code: key, characterId });
+  await assert.rejects(join(other), reject("permission-denied"));
+  await assert.rejects(join(guest), reject("unauthenticated"));
+  await assert.rejects(join(pending), reject("permission-denied"));
+  await assert.rejects(join(player, "XXX"), reject("invalid-argument"));
+  await assert.rejects(join(player, "000000"), reject("not-found"));
+  await fixtures.doc("characters/host").set({ ownerUid: dm.uid });
+  await assert.rejects(join(dm, code, "host"), reject("failed-precondition"));
+  assert.equal((await join(player, (code.slice(0, 3) + "--" + code.slice(3)).toLowerCase())).tableId, tableId);
+  assert.equal((await join(player)).tableId, tableId);
+  assert.equal((await dm.get(member)).get("characterId"), "sample");
+  assert.equal((await player.get(member)).get("name"), "Test campaign");
+  await denied(other.get(member));
+  await denied(other.get(table));
+  await denied(updateDoc(dm.at(member), { characterId: "host" }));
+  await denied(player.list("campaignMembers"));
+  await denied(player.get(path));
+  assert.equal((await player.get(table)).get("gameId"), null);
+  assert.equal((await player.get("activeGameSeats/player")).exists(), false);
+  await assert.rejects(dm.call("createStandaloneGameSession", { title: "Seat", worldId, hunterIds: ["sample"] }), reject("failed-precondition"));
   const { gameId } = await create(dm);
+  const enter = (actor, gameId, extra) => actor.call("enterCampaign", { tableId, gameId, ...extra });
+  assert.equal((await player.get(table)).get("status"), "lobby");
+  await denied(player.get("games/" + gameId));
+  await assert.rejects(enter(other, gameId), reject("permission-denied"));
+  await assert.rejects(enter(player, gameId, { characterId: "host" }), reject("permission-denied"));
+  await Promise.all([enter(player, gameId), enter(player, gameId)]);
+  assert.equal((await player.get("activeGameSeats/player")).get("gameId"), gameId);
+  await denied(dm.list("activeGameSeats"));
   const game = "games/" + gameId;
   const data = (await player.get(game)).data();
   assert.equal(data.worldName, "Test campaign");
@@ -168,21 +215,22 @@ async function run() {
   await denied(getBytes(player.file(guide.path)));
   await denied(updateDoc(dm.at(game), { worldId: "different" }));
   await assert.rejects(create(dm), (e) => e.code === "functions/failed-precondition");
-  const guestHunter = "invited-hunter";
+  assert.deepEqual(data.participantUids, [player.uid]);
+  assert.equal(data.attendeeRoster.length, 1);
+  const guestHunter = "guest-hunter";
   await fixtures.doc("characters/" + guestHunter).set({ ownerUid: other.uid, ownerName: "Visitor", name: "Flint", level: 2 });
-  const invite = () => dm.call("addStandaloneGameParticipant", { gameId, characterId: guestHunter, invite: true });
-  assert.equal((await invite()).pending, true);
-  assert.equal((await other.get("activeGameSeats/other")).exists(), false);
-  assert.deepEqual((await other.get(game)).data().invitedUids, [other.uid]);
-  await denied(other.list(game + "/chat"));
-  await other.call("respondToStandaloneGameInvite", { gameId, action: "decline" });
-  await denied(other.get(game));
-  await invite();
-  await other.call("respondToStandaloneGameInvite", { gameId, action: "accept" });
-  assert.equal((await other.get("activeGameSeats/other")).get("gameId"), gameId);
-  await dm.call("removeStandaloneGameParticipant", { gameId, uid: other.uid });
-  await denied(other.get(game));
-  await invite();
+  for (const invite of [true, false]) {
+    await assert.rejects(dm.call("addStandaloneGameParticipant", { gameId, characterId: guestHunter, invite }), reject("failed-precondition"));
+  }
+  await denied(updateDoc(dm.at(game), { participantUids: [player.uid, other.uid] }));
+  await denied(setDoc(dm.at(game + "/participants/other"), { uid: other.uid }));
+  await denied(updateDoc(dm.at(game), { status: "active" }));
+  await denied(player.list(game + "/chat"));
+  await assert.rejects(player.call("startCampaignSession", { gameId }), reject("permission-denied"));
+  await assert.rejects(dm.call("setSessionShop", { gameId, shop: { open: true, name: "Shop", lines: [] } }), reject("failed-precondition"));
+  await dm.call("startCampaignSession", { gameId });
+  assert.equal((await player.get(table)).get("status"), "active");
+  console.log("Code uniqueness, idempotent joining, character ownership, lobby and manual seating protections passed.");
   const chat = game + "/chat";
   const message = { authorUid: player.uid, text: "Light the lantern.\nFollow me.", createdAt: serverTimestamp() };
   const sent = await addDoc(collection(player.db, chat), message);
@@ -195,7 +243,7 @@ async function run() {
   await denied(deleteDoc(sent));
   await denied(other.list(chat));
   await denied(guest.get(sent.path));
-  await other.get(game);
+  await denied(other.get(game));
   await denied(other.list(chat));
   await denied(addDoc(collection(other.db, chat), { ...message, authorUid: other.uid }));
 
@@ -203,10 +251,36 @@ async function run() {
   const stock = (who, lines = [offer], open = true) => who.call("setSessionShop", {
     gameId, shop: { open, name: "The chandler", lines },
   });
-  const reject = (code) => e => e.code === "functions/" + code;
-  await assert.rejects(stock(dm), reject("failed-precondition"));
+  const cue = { kind: "image", fileId: media.id, nonce: "exhibit", size: bytes.length, contentType: options.contentType,
+    position: 0, loop: false, playing: false, muted: false, volume: 80, stamp: serverTimestamp() };
+  const screen = game + "/presentation/screen";
+  await denied(setDoc(player.at(screen), cue));
+  await denied(setDoc(dm.at(screen), { ...cue, title: "No private titles" }));
+  await denied(setDoc(dm.at(screen), { ...cue, fileId: guide.id }));
+  await denied(setDoc(dm.at(game + "/presentation/music"), cue));
+  await setDoc(dm.at(screen), cue);
+  assert.equal((await player.get(screen)).get("nonce"), "exhibit");
+  await denied(other.get(screen));
+  const fetchCue = async (actor, nonce = cue.nonce, channel = "screen", offset = 0) => {
+    const token = await actor.auth.currentUser?.getIdToken();
+    return fetch("http://127.0.0.1:5001/" + projectId + "/europe-west1/tableMedia", {
+      method: "POST", headers: { "Content-Type": "application/json", ...(token && { Authorization: "Bearer " + token }) },
+      body: JSON.stringify({ gameId, channel, nonce, offset }),
+    });
+  };
+  const response = await fetchCue(player);
+  assert.equal(response.status, 200);
+  assert.deepEqual(new Uint8Array(await response.arrayBuffer()), bytes);
+  assert.equal((await fetchCue(other)).status, 403);
+  assert.equal((await fetchCue(guest)).status, 401);
+  assert.equal((await fetchCue(player, "stale")).status, 403);
+  await denied(getBytes(player.file(media.path)));
+  await setDoc(dm.at(screen), { nonce: "new", kind: "handout", text: "A message", stamp: serverTimestamp() });
+  assert.equal((await fetchCue(player)).status, 403);
+  assert.equal((await fetchCue(player, "new")).status, 403);
+  console.log("Remote presentation is private to this live table, limited to deliberately shared media and revocable.");
   const combat = { ...data.combat, active: false, encounterId: 0, round: 3 };
-  await updateDoc(dm.at(game), { status: "active", combat });
+  await updateDoc(dm.at(game), { combat });
   await denied(updateDoc(dm.at(game), { shop: { open: true, lines: [offer] } }));
   for (const who of [player, other]) await assert.rejects(stock(who), reject("permission-denied"));
   await assert.rejects(stock(dm, [offer, offer]), reject("invalid-argument"));
@@ -268,6 +342,9 @@ async function run() {
   await denied(other.get(game));
   await assert.rejects(stock(dm), reject("failed-precondition"));
   await assert.rejects(approve(dm, pendingPurchase.requestId), reject("failed-precondition"));
+  assert.equal((await player.get(table)).get("gameId"), null);
+  await denied(player.get(screen));
+  assert.equal((await fixtures.doc(screen).get()).exists, false);
   const resume = (actor) => actor.call("resumeStandaloneGameSession", { gameId });
   await assert.rejects(resume(player), (e) => e.code === "functions/permission-denied");
   await denied(updateDoc(dm.at(game), { status: "active" }));
@@ -293,13 +370,60 @@ async function run() {
   assert.notEqual(second.gameId, gameId);
   assert.equal((await dm.get(game)).data().status, "ended");
   assert.equal((await dm.get("games/" + second.gameId)).data().worldId, worldId);
+  await enter(player, second.gameId);
+  assert.equal((await player.get("activeGameSeats/player")).get("gameId"), second.gameId);
+  assert.equal((await dm.get(path)).get("joinCode"), code);
+  await dm.call("discardStandaloneGameSession", second);
+  assert.equal((await player.get(table)).get("gameId"), null);
+  assert.equal((await player.get(member)).get("characterId"), "sample");
+  await assert.rejects(enter(player, second.gameId), reject("aborted"));
+  // Only an actual previous seat grants a returning player access on upgrade.
+  const oldWorld = await addDoc(collection(dm.db, worlds), { name: "Past table", createdAt: serverTimestamp() });
+  const prior = fixtures.collection("games").doc();
+  await prior.set({ dmUid: dm.uid, campaignId: null, worldId: oldWorld.id, status: "ended",
+    participantRoster: data.participantRoster, participantUids: [player.uid], invitedUids: [other.uid] });
+  await assert.rejects(other.call("prepareCampaign", { previousGameId: prior.id }), reject("permission-denied"));
+  const restored = await player.call("prepareCampaign", { previousGameId: prior.id });
+  const restoredMember = "campaignMembers/" + restored.tableId + "." + player.uid;
+  const savedMember = (await player.get(restoredMember)).data();
+  assert.equal(savedMember.characterId, "sample");
+  assert.equal(savedMember.name, "Past table");
+  await dm.call("prepareCampaign", { worldId: oldWorld.id });
+  assert.deepEqual((await player.get(restoredMember)).data(), savedMember);
+  await denied(other.get("campaignTables/" + restored.tableId));
+  const freshId = doc(collection(other.db, "users/other/worlds")).id;
+  const fresh = await other.call("prepareCampaign", { worldId: freshId, name: "Another table" });
+  const otherCode = (await other.get("users/other/worlds/" + freshId)).get("joinCode");
+  assert.notEqual(otherCode, code);
+  await join(player, otherCode);
+  const here = await create(dm);
+  const there = await create(other, freshId);
+  await enter(player, here.gameId);
+  const move = (switchFrom) => player.call("enterCampaign", { tableId: fresh.tableId, gameId: there.gameId, switchFrom });
+  const confirm = await move(null);
+  assert.equal(confirm.switchFrom, here.gameId);
+  assert.equal((await player.get("activeGameSeats/player")).get("gameId"), here.gameId);
+  assert.equal((await move("wrong")).ok, false);
+  await updateDoc(dm.at("games/" + here.gameId), { combat: { active: true } });
+  await assert.rejects(move(here.gameId), reject("failed-precondition"));
+  await updateDoc(dm.at("games/" + here.gameId), { combat: { active: false } });
+  assert.equal((await move(here.gameId)).ok, true);
+  assert.equal((await player.get("activeGameSeats/player")).get("gameId"), there.gameId);
+  await denied(player.get("games/" + here.gameId));
+  assert.equal((await player.get(member)).get("characterId"), "sample");
+  await dm.call("discardStandaloneGameSession", here);
+  await other.call("discardStandaloneGameSession", there);
+  await fixtures.doc("campaignAttempts/other").delete();
+  for (let i = 0; i < 10; i++) await assert.rejects(join(other, "000000", guestHunter), reject("not-found"));
+  await assert.rejects(join(other, "000000", guestHunter), reject("resource-exhausted"));
+  console.log("Previously seated accounts, pending invitation exclusion, switch confirmation, combat lock and code limits passed.");
   await deleteObject(dm.file(guide.path));
   await deleteDoc(guide);
   await deleteObject(file);
   await deleteDoc(media);
   await deleteDoc(matchup);
   await deleteDoc(page);
-  console.log("Invitations, two sessions, exclusive seats, resume, shop permissions and prices, chat isolation and immutable battle archive passed.");
+  console.log("Returning members, two sessions, exclusive seats, resume, shop permissions and prices, chat isolation and immutable battle archive passed.");
 }
 
 run().then(() => process.exit(0)).catch((error) => {

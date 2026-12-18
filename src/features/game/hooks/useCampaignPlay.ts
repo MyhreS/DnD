@@ -1,0 +1,135 @@
+import { useEffect, useState } from "react";
+import {
+  enterCampaign, joinByCode, prepareCampaign, watchJoinedCampaigns,
+  type JoinedCampaign, type SwitchRequest,
+} from "@/api/campaignAccess";
+import { useUrlState } from "@/hooks/common/useUrlState";
+import { usePlayerStore } from "@/features/hunter/store/playerStore";
+import type { Game, HunterCard } from "@/types";
+
+function message(error: unknown) {
+  const code = (error as { code?: string })?.code;
+  return error instanceof Error && code && ["functions/failed-precondition", "functions/not-found",
+    "functions/resource-exhausted", "functions/permission-denied"].includes(code)
+    ? error.message : "Couldn’t connect to the campaign. Check your connection and try again.";
+}
+
+function sampleCampaign(uid: string, card: HunterCard): JoinedCampaign {
+  return {
+    tableId: "sample", dmUid: "preview-dm", worldId: "preview-world", name: "The Ashen Marches",
+    uid, characterId: card.id, hunterName: card.name, playerName: card.ownerName, joinedAt: 0,
+    table: { gameId: null, status: null, title: "" },
+  };
+}
+
+export function useCampaignPlay(uid: string | undefined, preview: boolean, games: Game[], sessionLink: string | null) {
+  const [requested, open] = useUrlState("campaign");
+  // An explicit link to a completed session must never follow the campaign
+  // into a new live session or reserve a seat at that table.
+  const linked = uid && !preview && games.find(game => game.id === sessionLink
+    && game.status !== "ended" && game.participantUids.includes(uid));
+  const key = requested ?? (linked && linked.worldId ? linked.worldId + "." + linked.dmUid : null);
+  const [records, setRecords] = useState<JoinedCampaign[] | null>(null);
+  const [failure, setFailure] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const [sample, setSample] = useState<JoinedCampaign | null>(null);
+  const card = usePlayerStore(state => state.card);
+  const list = preview ? (sample ? [sample] : []) : records?.filter(member => member.uid === uid);
+  const campaign = key && uid ? list?.find(row => row.tableId === key) : undefined;
+  const gameId = campaign?.table?.gameId;
+  const seated = !!gameId && !!uid && games.some(game => game.id === gameId && game.participantUids.includes(uid));
+
+  useEffect(() => {
+    if (!uid || preview) return;
+    return watchJoinedCampaigns(uid, setRecords, () => setFailure("Couldn’t load your campaigns."));
+  }, [uid, preview, attempt]);
+
+  // A hunter may be the first person to open a campaign from before codes.
+  // Upgrade at most once per world, based on a confirmed server-side seat.
+  const missing = new Map<string, string>();
+  if (uid && !preview && records) for (const game of games) {
+    if (!game.worldId || game.campaignId !== null || !game.participantUids.includes(uid)) continue;
+    const id = game.worldId + "." + game.dmUid;
+    if (!records.some(row => row.uid === uid && row.tableId === id) && !missing.has(id)) missing.set(id, game.id);
+  }
+  const previous = [...missing.values()].sort().join(",");
+  useEffect(() => {
+    if (!uid || !previous) return;
+    let active = true;
+    for (const previousGameId of previous.split(",")) {
+      void prepareCampaign({ previousGameId }).catch(() => {
+        if (active) setFailure("Couldn’t restore a previous campaign.");
+      });
+    }
+    return () => { active = false; };
+  }, [uid, previous, attempt]);
+
+  const [result, setResult] = useState<{ id: string; error?: string; change?: SwitchRequest; characterId?: string }>();
+  const id = JSON.stringify([uid, key, gameId, attempt]);
+  useEffect(() => {
+    if (!uid || !key || !gameId || seated || preview) return;
+    let active = true;
+    void enterCampaign({ tableId: key, gameId }).then(({ data }) => {
+      if (active) setResult(data.ok ? undefined : { id, change: data });
+    }).catch(error => {
+      if (active) setResult({ id, error: message(error) });
+    });
+    return () => { active = false; };
+  }, [uid, key, id, gameId, seated, preview]);
+
+  const [joining, setJoining] = useState(false);
+  const [error, setError] = useState("");
+  function choose(tableId: string) {
+    setError("");
+    setResult(undefined);
+    open(tableId);
+  }
+
+  // A confirmation belongs to the exact session that prompted it. Never
+  // carry it into a new session or a second visit to the same campaign.
+  async function confirmEntry(characterId?: string, switchFrom?: string) {
+    if (!uid || !key || gameId === undefined || joining || preview) return;
+    setJoining(true);
+    try {
+      const { data } = await enterCampaign({ tableId: key, gameId, characterId, switchFrom });
+      setResult(data.ok ? undefined : { id, change: data, characterId });
+    } catch (reason) {
+      setResult({ id, error: message(reason) });
+    } finally {
+      setJoining(false);
+    }
+  }
+
+  async function join(code: string) {
+    if (!uid || !card || card.ownerUid !== uid || joining || code.length !== 7) return;
+    setJoining(true);
+    setError("");
+    try {
+      if (preview) {
+        if (code !== "3DE-393") return setError("No campaign has that code. Check it with your DM.");
+        const member = sampleCampaign(uid, card);
+        setSample(member);
+        choose(member.tableId);
+        return;
+      }
+      const { data } = await joinByCode({ code, characterId: card.id });
+      choose(data.tableId);
+    } catch (reason) {
+      setError(message(reason));
+    } finally {
+      setJoining(false);
+    }
+  }
+
+  const issue = result?.id === id && !seated ? result : undefined;
+  return {
+    card: card?.ownerUid === uid ? card : null,
+    key: uid ? key : null, list, campaign, gameId, choose, join, joining, error, failure,
+    issue, switchTable: () => confirmEntry(issue?.characterId, issue?.change?.switchFrom),
+    replaceMissingHunter: () => confirmEntry(card?.id),
+    clearError: () => setError(""),
+    retry: () => { setFailure(""); setAttempt(value => value + 1); },
+  };
+}
+
+export type CampaignPlay = ReturnType<typeof useCampaignPlay>;

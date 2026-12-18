@@ -28,7 +28,7 @@ export function SessionBattleView({
   useWakeLock();
   useStickyTopbarOffset();
   // The fallen roster reads the shared archive subscription.
-  useCharactersSync();
+  useCharactersSync(game.id);
   const allCombatants = useSessionCombatants(game.id, !isDm);
   const loaded = allCombatants !== null;
   const encounter = game.combat!;

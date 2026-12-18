@@ -65,7 +65,7 @@ try {
   await once(second, "listening");
   console.log("\nThe Last Ferry · Local test arena");
   for (const [role, url] of Object.entries(urls)) console.log(role + "   " + url);
-  console.log("Choose Play as DM in the first tab and Play as Hunter in the second. Invite Silas Reed.\n");
+  console.log("Choose Play as DM in the first tab and Play as Hunter in the second. Select Silas Reed and enter the code on the DM’s screen.\n");
   if (process.argv.includes("--test")) {
     const { play } = await import("./play.mjs");
     await play(urls);

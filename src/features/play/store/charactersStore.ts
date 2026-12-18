@@ -47,7 +47,7 @@ interface CharactersState {
   /** Mount count — multiple components share one subscription. */
   _refs: number;
 
-  sync: () => void;
+  sync: (gameId?: string) => void;
   stop: () => void;
 
   /** DM: mark a hunter dead. `spendFavor` is the player's at-the-moment-of-death
@@ -89,9 +89,9 @@ export const useCharactersStore = create<CharactersState>((set, get) => {
     _unsubArchive: null,
     _refs: 0,
 
-    sync: () => {
+    sync: (gameId) => {
       set((s) => ({ _refs: s._refs + 1 }));
-      if (get()._unsubParty || get().preview) return;
+      if (get()._unsubArchive || get().preview) return;
       if (isPreviewActive()) {
         set({ preview: true, party: previewPartyCards(), archive: previewArchive() });
         return;
@@ -100,12 +100,13 @@ export const useCharactersStore = create<CharactersState>((set, get) => {
       // the subscription streams this campaign's cards — not every hunter in
       // the app. Falls back to the global corpus if no campaign is active.
       const campaignId = useCampaignStore.getState().activeId;
-      const unsubParty = subscribeAllCharacters(
+      // A battle already has the current party. It only needs its own fallen Hunters.
+      const unsubParty = gameId ? null : subscribeAllCharacters(
         (party) => set({ party, error: null }), // a fresh snapshot clears any stale error
         (err) => set({ error: explain("Couldn't load characters", err) }),
         campaignId,
       );
-      const unsubArchive = subscribeArchive((archive) => set({ archive }));
+      const unsubArchive = subscribeArchive((archive) => set({ archive }), undefined, gameId);
       set({ _unsubParty: unsubParty, _unsubArchive: unsubArchive });
     },
 

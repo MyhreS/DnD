@@ -145,11 +145,7 @@ Keep the whole `check` chain green before opening a PR.
   `/users/{uid}` (`authStore.needsOnboarding` / `saveProfile`). Display names come
   from this profile; a legacy `/allowlist` entry is used if present but never
   required.
-- **DM is per-game, not per-campaign.** Whoever creates a game is its DM
-  (`game.dmUid`), and that is what gates running combat, loot and the table
-  board. `features/campaigns` survives only as a store, a sync hook and the main
-  menu — there is **no** `useIsDM()`, no campaign chrome, no invite panel and no
-  campaign routes. Do not reintroduce them on the strength of the rules file.
+- The saved campaign under `/users/{dmUid}/worlds` belongs to its creator. The DM runs its sessions via `game.dmUid`. Players use **Play as Hunter** to join once by code. Only callables allocate codes, write permanent memberships, and claim or switch session seats. Keep preparation data private.
 - **Super-admin** bootstrap (`SUPER_ADMIN_EMAILS`, `simonmyhre1@gmail.com`) still
   exists for the legacy `/allowlist` admin tools, but isn't needed for normal use.
 - `src/config.ts` still exposes a capability map keyed on a `playerType`
@@ -172,6 +168,7 @@ There is **no** `CampaignLayout`.
 
 Firestore data:
 - `/users/{uid}` — `{ firstName, lastName, email }`. Owner only.
+- `/campaignMembers` holds durable links visible to the DM and the member. `/campaignTables` provides the current public session pointer for members. `/campaignCodes` and `/campaignAttempts` are server-only.
 - `/characters/{id}` — a `HunterCard` (`ownerUid`). Any signed-in user reads;
   owner writes; a game's DM may also write (death/recover).
 - `/games/{id}` (+ `/participants`, `/loot`, `/combatants`, `/notes`) — owned and

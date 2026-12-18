@@ -49,7 +49,7 @@ async function run(browser) {
     await chapter("Sessions");
     await click("New session");
     await page.getByLabel("Session name").fill("First tide");
-    await page.locator(".game-hunter-result").first().click();
+    assert.equal(await page.locator(".game-hunter-result").count(), 0);
     await fit("create");
     await click("Create session");
     await button("Start session").waitFor();

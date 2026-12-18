@@ -31,8 +31,11 @@ export function observePage(page, engine, errors) {
   page.on("crash", () => errors.push("A browser page crashed."));
 }
 
-export async function refresh(page) {
+export async function refresh(page, url) {
   reloads.set(page, new Set());
-  try { await page.reload({ waitUntil: "domcontentloaded" }); }
+  try {
+    if (url) await page.goto(url, { waitUntil: "domcontentloaded" });
+    else await page.reload({ waitUntil: "domcontentloaded" });
+  }
   finally { reloads.delete(page); }
 }

@@ -29,24 +29,16 @@ import { emptyEncounter, normalizeEncounterState } from "@/features/play/lib/tur
 import { normalizeShopState } from "@/features/play/lib/shop";
 
 const gamesCol = collection(db, "games");
-const activeSeatsCol = collection(db, "activeGameSeats");
+
 
 const createStandaloneSessionFn = httpsCallable<
   { title: string; dmName: string; hunterIds: string[]; worldId: string | null },
   { gameId: string }
 >(functions, "createStandaloneGameSession");
-const addStandaloneParticipantFn = httpsCallable<
-  { gameId: string; characterId: string; invite: boolean },
-  { ok: boolean; pending: boolean }
->(functions, "addStandaloneGameParticipant");
 const respondToStandaloneInviteFn = httpsCallable<
   { gameId: string; action: "accept" | "decline" },
   { ok: boolean }
 >(functions, "respondToStandaloneGameInvite");
-const removeStandaloneParticipantFn = httpsCallable<
-  { gameId: string; uid: string },
-  { ok: boolean }
->(functions, "removeStandaloneGameParticipant");
 const finishStandaloneSessionFn = httpsCallable<
   { gameId: string; endedPhase: GamePhase; endedLocation: GameLocation },
   { ok: boolean }
@@ -58,12 +50,6 @@ const discardStandaloneSessionFn = httpsCallable<{ gameId: string }, { ok: boole
 const resumeStandaloneSessionFn = httpsCallable<{ gameId: string }, { ok: boolean }>(
   functions, "resumeStandaloneGameSession",
 );
-
-export interface ActiveGameSeat {
-  uid: string;
-  gameId: string;
-  role: "dm" | "player";
-}
 
 function callableError(error: unknown, fallback: string): Error {
   if (error instanceof Error && error.message.trim()) return new Error(error.message);
@@ -187,29 +173,6 @@ export async function hasSessionSeat(id: string, uid: string, worldId?: string):
   }
 }
 
-/** Availability index maintained atomically by the session Cloud Functions. */
-export function subscribeActiveGameSeats(
-  cb: (seats: Map<string, ActiveGameSeat>) => void,
-  onError?: (err: unknown) => void,
-): () => void {
-  return onSnapshot(
-    activeSeatsCol,
-    (snapshot) => cb(new Map(snapshot.docs.map((item) => {
-      const data = item.data();
-      const seat: ActiveGameSeat = {
-        uid: item.id,
-        gameId: String(data.gameId ?? ""),
-        role: data.role === "dm" ? "dm" : "player",
-      };
-      return [item.id, seat];
-    }))),
-    (error) => {
-      console.error("Active game seats subscription failed", error);
-      onError?.(error);
-    },
-  );
-}
-
 /** Live-subscribe to a campaign's games (newest first, sorted client-side to
  * avoid a composite index). The store derives the current/last game. */
 export function subscribeGames(
@@ -266,16 +229,14 @@ export async function createGame(input: CreateGameInput): Promise<string> {
   return ref.id;
 }
 
-/** Atomically creates a standalone session and its selected Hunter roster. */
-export async function createGameSession(input: CreateGameInput, hunters: HunterCard[]): Promise<string> {
-  if (input.campaignId !== null) throw new Error("Campaign sessions are not created from the Game page.");
-  const invited = hunters.filter((hunter) => hunter.ownerUid !== input.dmUid);
-  const unique = [...new Map(invited.map((hunter) => [hunter.ownerUid, hunter])).values()];
+/** Hunters take their own seats as they open the campaign. */
+export async function createGameSession(input: CreateGameInput): Promise<string> {
+  if (!input.worldId || input.campaignId !== null) throw new Error("Choose a saved campaign.");
   try {
     const result = await createStandaloneSessionFn({
       title: input.title.trim().slice(0, 80),
       dmName: input.dmName,
-      hunterIds: unique.map((hunter) => hunter.id),
+      hunterIds: [],
       worldId: input.worldId ?? null,
     });
     return result.data.gameId;
@@ -284,31 +245,11 @@ export async function createGameSession(input: CreateGameInput, hunters: HunterC
   }
 }
 
-export async function addGameParticipant(game: Game, card: HunterCard, invite = false): Promise<boolean> {
-  if (card.ownerUid === game.dmUid) {
-    throw new Error("The session creator cannot also join as a player.");
-  }
-  try {
-    const result = await addStandaloneParticipantFn({ gameId: game.id, characterId: card.id, invite });
-    return result.data.pending;
-  } catch (error) {
-    throw callableError(error, "Could not add that player.");
-  }
-}
-
 export async function respondToGameInvite(gameId: string, action: "accept" | "decline"): Promise<void> {
   try {
     await respondToStandaloneInviteFn({ gameId, action });
   } catch (error) {
     throw callableError(error, `Could not ${action} that session request.`);
-  }
-}
-
-export async function removeGameParticipant(game: Game, uid: string): Promise<void> {
-  try {
-    await removeStandaloneParticipantFn({ gameId: game.id, uid });
-  } catch (error) {
-    throw callableError(error, "Could not remove that player.");
   }
 }
 

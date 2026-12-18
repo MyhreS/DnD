@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useMatch, useNavigate } from "react-router-dom";
 import type { SavedWorld } from "@/api/savedCampaigns";
+import { startCampaignSession } from "@/api/campaignAccess";
+import { useCampaignRoster } from "@/features/campaignDesk/hooks/useCampaignRoster";
+import { useCampaignPlay } from "../hooks/useCampaignPlay";
+import { HunterWaiting } from "./HunterCampaigns";
 import { CampaignDesk } from "@/features/campaignDesk/CampaignDesk";
 import { useEncounterPlans } from "@/features/campaignDesk/battles/hooks/useEncounterPlans";
 import { TableChat } from "@/features/campaignDesk/chat/TableChat";
@@ -9,30 +13,26 @@ import { publicBattle } from "@/features/campaignDesk/lib/publicBattle";
 import { hasSavedBattle } from "@/features/game/lib/combatPresentation";
 import { useUrlState } from "@/hooks/common/useUrlState";
 import {
-  addGameParticipant,
   createGameSession,
   discardGameSession,
   finishGameSession,
-  removeGameParticipant,
   resumeGameSession,
   respondToGameInvite,
   startGame,
-  subscribeActiveGameSeats,
   subscribeParticipants,
   subscribeUserGames,
-  type ActiveGameSeat,
 } from "@/api/games";
 import { hunterArt } from "@/world/hunterArt";
 import { getClass } from "@/data/classes";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { isPreviewActive, previewGame, previewParticipants } from "@/dev/preview";
-import { useAllCharacters } from "@/features/game/hooks/useAllCharacters";
+import { useTableCharacters } from "@/features/game/hooks/useTableCharacters";
 import { useSessionLinkCheck, useSessionScroll } from "@/features/game/hooks/useSessionNavigation";
 import { useEnemyLibrary } from "@/features/game/hooks/useEnemyLibrary";
 import { templateStats } from "@/features/game/lib/enemies";
 import { useAuthStore } from "@/features/auth/store/authStore";
 import { PaperSheetModal } from "@/features/hunter/components/papersheet/PaperSheetModal";
-import { cardClassName, portraitLook } from "@/features/hunter/lib/papersheet";
+import { portraitLook } from "@/features/hunter/lib/papersheet";
 import { useCombatSync } from "@/features/play/hooks/useCombatSync";
 import { emptyEncounter } from "@/features/play/lib/turnTimer";
 import { currentTurn, useCombatStore, useSessionCombatants } from "@/features/play/store/combatStore";
@@ -42,7 +42,7 @@ import { EnemyLibraryDialog } from "./EnemyLibraryDialog";
 import { GamesMenu } from "./GamesMenu";
 import { GameSessionHeader } from "./GameSessionHeader";
 import { GameWaitingRoom } from "./GameWaitingRoom";
-import { CreateItemDialog, ManagePlayersDialog, SessionLootFeed, SessionSwitchRequests } from "./GameSessionPanels";
+import { CreateItemDialog, SessionLootFeed, SessionSwitchRequests } from "./GameSessionPanels";
 import { SessionBattleView } from "./SessionBattleView";
 import { SessionCombatControls, SessionCombatSection } from "./SessionCombatSection";
 import { PlayerShopPanel } from "./PlayerShopPanel";
@@ -54,12 +54,6 @@ type GameConfirmation = "end-battle" | "finish-session" | "discard-session";
 
 function displayClass(participant: GameParticipant): string {
   return participant.className || getClass(participant.classId)?.name || participant.classId || "Hunter";
-}
-
-function hunterSearchText(card: HunterCard): string {
-  return [card.name, card.ownerName, card.ownerEmail, card.classId, cardClassName(card), card.background, card.level]
-    .join(" ")
-    .toLocaleLowerCase();
 }
 
 function historyDate(game: Game): string {
@@ -76,23 +70,17 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   const emptyGamePreview = previewGameMode === "empty";
   const switchInvitePreview = previewGameMode === "invite";
   const historyPreview = previewGameMode === "history";
-  const { characters, error: charactersError } = useAllCharacters();
+  const playingHunter = useMatch("/play/hunter/games") !== null;
+  const party = useCampaignRoster(user?.uid, world, preview);
   const enemyLibrary = useEnemyLibrary(user?.uid, preview, world?.id);
   const catalogue = useEncounterPlans(user?.uid, world?.id, preview);
   const [review, setReview] = useState<{ session: string; plan: string } | null>(null);
-  const otherCharacters = useMemo(
-    () => (characters ?? []).filter((card) => card.ownerUid !== user?.uid),
-    [characters, user?.uid],
-  );
-  const charactersById = useMemo(
-    () => new Map((characters ?? []).map((card) => [card.id, card])),
-    [characters],
-  );
   const [games, setGames] = useState<Game[]>([]);
-  const [activeSeats, setActiveSeats] = useState<Map<string, ActiveGameSeat>>(new Map());
   // In the address (?session=<id>) so a reload or app update returns to it;
   // only a confirmed loss of membership clears the saved session.
-  const [selectedId, setSelectedId] = useUrlState("session");
+  const [sessionLink, setSelectedId] = useUrlState("session");
+  const play = useCampaignPlay(playingHunter ? user?.uid : undefined, preview, games, sessionLink);
+  const selectedId = play.key ? play.gameId ?? null : sessionLink;
   const [dismissedBattleKey, setDismissedBattleKey] = useState<string | null>(null);
   const [lastCombatActive, setLastCombatActive] = useState(false);
   const [showingPrevious, setShowingPrevious] = useState(false);
@@ -104,9 +92,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   const [gamesRetry, setGamesRetry] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [sentInvite, setSentInvite] = useState<{ gameId: string; uid: string; text: string } | null>(null);
   const [creating, setCreating] = useState(false);
-  const [managingPlayers, setManagingPlayers] = useState(false);
   const [creatingItem, setCreatingItem] = useState(false);
   const [managingEnemies, setManagingEnemies] = useState(false);
   const [editingEnemy, setEditingEnemy] = useState<EnemyTemplate | "new" | null>(null);
@@ -169,54 +155,21 @@ export function GamePage({ world }: { world?: SavedWorld }) {
     };
   }, [emptyGamePreview, historyPreview, preview, switchInvitePreview, user, gamesRetry, setSelectedId, world]);
 
-  useEffect(() => {
-    if (preview) return;
-    return subscribeActiveGameSeats(
-      setActiveSeats,
-      () => setError("Could not load player availability."),
-    );
-  }, [preview]);
-
-  const pendingInvitations = games.filter((game) => !world && game.status !== "ended" && user && game.invitedUids.includes(user.uid));
+  const pendingInvitations = games.filter((game) => !world && !game.worldId && game.status !== "ended" && user && game.invitedUids.includes(user.uid));
   const joinedGames = games.filter((game) => Boolean(user && (game.dmUid === user.uid || game.participantUids.includes(user.uid))));
-  const sessions = world ? joinedGames.filter((game) => game.dmUid === user?.uid && game.worldId === world.id) : joinedGames;
+  const sessions = world ? joinedGames.filter((game) => game.dmUid === user?.uid && game.worldId === world.id)
+    : playingHunter && !preview ? joinedGames.filter(game => game.dmUid !== user?.uid) : joinedGames;
   const snapshot = sessions.find((game) => game.id === selectedId) ?? null;
-  const missing = !loading && !preview && !snapshot ? selectedId : null;
+  const missing = !play.key && !loading && !preview && !snapshot ? selectedId : null;
   useSessionLinkCheck(missing, user?.uid, world?.id, setSelectedId);
   const turn = useCombatStore(state => currentTurn(state, snapshot, user?.uid));
   const selected = snapshot && turn && turn !== snapshot.combat ? { ...snapshot, combat: turn } : snapshot;
-  const notice = sentInvite && selected?.id === sentInvite.gameId && selected.invitedUids.includes(sentInvite.uid)
-    ? sentInvite.text : null;
-  const chat = useTableChat(selected, user?.uid ?? "", preview);
+  const waiting = selected?.worldId && selected.dmUid !== user?.uid && selected.status === "lobby";
+  const chat = useTableChat(waiting ? null : selected, user?.uid ?? "", preview);
   const canAdd = selected?.status === "active" && (selected.combat?.active || !hasSavedBattle(selected.combat ?? emptyEncounter()));
   const currentGames = joinedGames.filter((game) => game.status !== "ended");
   const activeGame = currentGames[0] ?? null;
   const history = joinedGames.filter((game) => game.status === "ended");
-  const effectiveSeats = useMemo(() => {
-    if (!preview) return activeSeats;
-    const seats = new Map<string, ActiveGameSeat>();
-    for (const game of games.filter((item) => item.status !== "ended")) {
-      seats.set(game.dmUid, { uid: game.dmUid, gameId: game.id, role: "dm" });
-      game.participantUids.forEach((uid) => seats.set(uid, { uid, gameId: game.id, role: "player" }));
-    }
-    return seats;
-  }, [activeSeats, games, preview]);
-  const switchableOwnerUids = useMemo(() => new Set(
-    [...effectiveSeats.values()].filter((seat) => seat.role === "player").map((seat) => seat.uid),
-  ), [effectiveSeats]);
-  const unavailableOwnerUids = useMemo(() => new Set(
-    [...effectiveSeats.values()].filter((seat) => seat.role === "dm").map((seat) => seat.uid),
-  ), [effectiveSeats]);
-  const unavailableForSelected = useMemo(() => new Set(
-    [...effectiveSeats.values()]
-      .filter((seat) => seat.gameId !== selected?.id && seat.role === "dm")
-      .map((seat) => seat.uid),
-  ), [effectiveSeats, selected?.id]);
-  const switchableForSelected = useMemo(() => new Set(
-    [...effectiveSeats.values()]
-      .filter((seat) => seat.gameId !== selected?.id && seat.role === "player")
-      .map((seat) => seat.uid),
-  ), [effectiveSeats, selected?.id]);
   const isSessionDm = Boolean(user && selected?.dmUid === user.uid);
   const battleKey = selected?.combat ? `${selected.id}:${selected.combat.encounterId}` : null;
   const battleMode = Boolean(selected?.status === "active" && selected.combat?.active && dismissedBattleKey !== battleKey);
@@ -224,6 +177,11 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   const displayedParticipants = selected && selected.campaignId === null
     ? selected.participantRoster
     : participants;
+  const { characters, error: charactersError } = useTableCharacters([
+    ...(party.members ?? []).map(player => player.characterId),
+    ...displayedParticipants.flatMap(row => row.characterId ? [row.characterId] : []),
+  ]);
+  const charactersById = useMemo(() => new Map((characters ?? []).map((card) => [card.id, card])), [characters]);
   const ownParticipant = displayedParticipants.find((participant) => participant.uid === user?.uid);
   const ownCard = ownParticipant?.characterId ? charactersById.get(ownParticipant.characterId) : undefined;
   const portrait = ownCard && hunterArt(portraitLook(ownCard)?.id);
@@ -266,7 +224,6 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   async function perform(work: () => Promise<void>, message: string): Promise<boolean> {
     setBusy(true);
     setError(null);
-    setSentInvite(null);
     try {
       await work();
       return true;
@@ -300,7 +257,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
     };
   }, [preview]);
 
-  async function createSession(title: string, hunters: HunterCard[]) {
+  async function createSession(title: string) {
     if (!user) return;
     if (activeGame) {
       setError("End or discard your current session before creating another one.");
@@ -316,19 +273,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
     };
     if (preview) {
       const id = `preview-session-${Date.now()}`;
-      const roster = hunters.map<GameParticipant>((hunter) => ({
-        uid: hunter.ownerUid,
-        characterId: hunter.id,
-        playerName: hunter.ownerName,
-        name: hunter.name,
-        classId: hunter.classId,
-        subclassId: hunter.subclassId ?? null,
-        className: typeof hunter.sheet?.class === "string" ? hunter.sheet.class : null,
-        level: hunter.level,
-        role: "player",
-        joinedAt: Date.now(),
-        lastSeen: Date.now(),
-      }));
+      const roster = previewParticipants().filter(p => p.uid !== user.uid);
       const game: Game = {
         ...previewGame(),
         id,
@@ -339,7 +284,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
         title,
         dmUid: user.uid,
         dmName: input.dmName,
-        participantUids: hunters.map((hunter) => hunter.ownerUid),
+        participantUids: roster.map(player => player.uid),
         participantRoster: roster,
         invitedUids: [],
         inviteRoster: [],
@@ -358,59 +303,10 @@ export function GamePage({ world }: { world?: SavedWorld }) {
       return;
     }
     await perform(async () => {
-      const id = await createGameSession(input, hunters);
+      const id = await createGameSession(input);
       setSelectedId(id);
       setCreating(false);
     }, "Could not create the session.");
-  }
-
-  async function addHunter(card: HunterCard, invite = false) {
-    if (!selected) return false;
-    const occupied = effectiveSeats.get(card.ownerUid);
-    if (occupied?.role === "dm" && occupied.gameId !== selected.id) {
-      setError(`${card.ownerName || card.name} is currently running another session.`);
-      return false;
-    }
-    if (preview) {
-      const participant: GameParticipant = {
-        uid: card.ownerUid,
-        characterId: card.id,
-        playerName: card.ownerName,
-        name: card.name,
-        classId: card.classId,
-        subclassId: card.subclassId ?? null,
-        className: typeof card.sheet?.class === "string" ? card.sheet.class : null,
-        level: card.level,
-        role: "player",
-        joinedAt: Date.now(),
-        lastSeen: Date.now(),
-      };
-      if (invite || (occupied && occupied.gameId !== selected.id)) {
-        updatePreviewGame(selected.id, {
-          invitedUids: [...new Set([...selected.invitedUids, card.ownerUid])],
-          inviteRoster: [...selected.inviteRoster.filter(item => item.uid !== card.ownerUid), participant],
-        });
-        return true;
-      }
-      setPreviewRosters((current) => ({
-        ...current,
-        [selected.id]: [...(current[selected.id] ?? []).filter((item) => item.uid !== card.ownerUid), participant],
-      }));
-      updatePreviewGame(selected.id, {
-        participantUids: [...new Set([...selected.participantUids, card.ownerUid])],
-        participantRoster: [...selected.participantRoster.filter((item) => item.uid !== card.ownerUid), participant],
-        attendeeRoster: [...(selected.attendeeRoster ?? selected.participantRoster).filter((item) => item.uid !== card.ownerUid), participant],
-      });
-      return true;
-    }
-    return perform(async () => {
-      const pending = await addGameParticipant(selected, card, invite);
-      if (pending) setSentInvite({
-        gameId: selected.id,
-        uid: card.ownerUid,
-        text: `${invite ? "Invitation" : "Switch request"} sent to ${card.ownerName || card.name}.`,
-      });
-    }, "Could not add that player.");
   }
 
   async function respondToInvite(game: Game, action: "accept" | "decline") {
@@ -447,24 +343,6 @@ export function GamePage({ world }: { world?: SavedWorld }) {
     if (ok && action === "accept") setSelectedId(game.id);
   }
 
-  async function removeHunter(uid: string) {
-    if (!selected) return;
-    if (preview) {
-      setPreviewRosters((current) => ({
-        ...current,
-        [selected.id]: (current[selected.id] ?? []).filter((item) => item.uid !== uid),
-      }));
-      updatePreviewGame(selected.id, {
-        participantUids: selected.participantUids.filter((item) => item !== uid),
-        participantRoster: selected.participantRoster.filter((item) => item.uid !== uid),
-        invitedUids: selected.invitedUids.filter(item => item !== uid),
-        inviteRoster: selected.inviteRoster.filter(item => item.uid !== uid),
-      });
-      return;
-    }
-    await perform(() => removeGameParticipant(selected, uid), "Could not remove that player.");
-  }
-
   async function beginSession() {
     if (!selected) return;
     if (preview) {
@@ -472,7 +350,10 @@ export function GamePage({ world }: { world?: SavedWorld }) {
       updatePreviewGame(selected.id, { status: "active", startedAt: now, clockRunning: true, clockStartedAt: now });
       return;
     }
-    await perform(() => startGame(selected.id), "Could not start the session.");
+    await perform(async () => {
+      if (selected.worldId) await startCampaignSession({ gameId: selected.id });
+      else await startGame(selected.id);
+    }, "Could not start the session.");
   }
 
   async function finishSession() {
@@ -623,10 +504,10 @@ export function GamePage({ world }: { world?: SavedWorld }) {
     />
   ) : null;
 
+  if (play.key && selected?.status !== "active") return <HunterWaiting play={play} />;
   const page = !creating && selected && battleMode ? (
       <div ref={sessionView} className="game-page game-page-battle">
         {(error || charactersError || combatError || enemyLibrary.error) && <div className="banner-error" role="alert">{error || charactersError || combatError || enemyLibrary.error}</div>}
-        {notice && <div className="game-notice" role="status">{notice}</div>}
         <SessionSwitchRequests
           invitations={pendingInvitations}
           hasCurrentSession={Boolean(activeGame)}
@@ -657,7 +538,6 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   ) : (
     <div ref={sessionView} className="game-page">
       {(error || charactersError || combatError || enemyLibrary.error) && <div className="banner-error" role="alert">{error || charactersError || combatError || enemyLibrary.error}</div>}
-      {notice && <div className="game-notice" role="status">{notice}</div>}
 
       {selected && <SessionSwitchRequests
         invitations={pendingInvitations}
@@ -668,9 +548,6 @@ export function GamePage({ world }: { world?: SavedWorld }) {
 
       {creating && (
         <CreateSession
-          characters={otherCharacters}
-          unavailableOwnerUids={unavailableOwnerUids}
-          switchableOwnerUids={switchableOwnerUids}
           busy={busy}
           onCancel={() => setCreating(false)}
           onCreate={createSession}
@@ -679,7 +556,8 @@ export function GamePage({ world }: { world?: SavedWorld }) {
 
       {!world && !creating && !selected && (
         <GamesMenu
-          currentGames={currentGames}
+          play={play}
+          currentGames={playingHunter ? currentGames.filter(item => !item.worldId && item.dmUid !== user?.uid) : currentGames}
           invitations={pendingInvitations}
           busy={busy}
           onRespond={respondToInvite}
@@ -695,6 +573,8 @@ export function GamePage({ world }: { world?: SavedWorld }) {
             const session = sessions.find((item) => item.id === id);
             if (session?.worldId && session.dmUid === user?.uid) {
               navigate("/play/dm?" + new URLSearchParams({ world: session.worldId, session: id }));
+            } else if (session?.worldId && session.status !== "ended" && !preview) {
+              navigate("/play/hunter/games?" + new URLSearchParams({ campaign: session.worldId + "." + session.dmUid }));
             } else setSelectedId(id);
           }}
         />
@@ -708,10 +588,9 @@ export function GamePage({ world }: { world?: SavedWorld }) {
                 <GameWaitingRoom
                   game={selected}
                   participants={displayedParticipants}
-                  invitations={selected.inviteRoster}
+                  invitations={selected.worldId ? [] : selected.inviteRoster}
                   characters={characters ?? []}
                   busy={busy}
-                  onManagePlayers={selected.campaignId === null ? () => setManagingPlayers(true) : undefined}
                   onOpenSheet={setOpenSheet}
                   onStart={() => void beginSession()}
                   onDiscard={() => setConfirmation("discard-session")}
@@ -721,9 +600,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
                   game={selected}
                   isDm={isSessionDm}
                   disabled={busy || combatBusy}
-                  canManagePlayers={selected.campaignId === null}
                   canCreateItem={selected.campaignId === null}
-                  onManagePlayers={() => setManagingPlayers(true)}
                   onCreateItem={() => setCreatingItem(true)}
                   onManageEnemies={openEnemyLibrary}
                   onEndSession={() => setConfirmation("finish-session")}
@@ -793,7 +670,6 @@ export function GamePage({ world }: { world?: SavedWorld }) {
           </section>
         </div>
       )}
-      {selected && managingPlayers && <ManagePlayersDialog game={selected} characters={otherCharacters.concat((characters ?? []).filter((card) => displayedParticipants.some((participant) => participant.characterId === card.id)))} participants={displayedParticipants} invitations={selected.inviteRoster} unavailableOwnerUids={unavailableForSelected} switchableOwnerUids={switchableForSelected} busy={busy} error={charactersError || error} onAdd={addHunter} onRemove={removeHunter} onClose={() => setManagingPlayers(false)} />}
       {selected && creatingItem && <CreateItemDialog gameId={selected.id} onClose={() => setCreatingItem(false)} />}
       {enemyDialogs}
       {openSheet && <PaperSheetModal card={openSheet} readOnly={openSheet.ownerUid !== user?.uid} onClose={() => setOpenSheet(null)} />}
@@ -804,6 +680,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   if (!world || !user) return page;
   return (
     <CampaignDesk
+      roster={party} cards={characters ?? []}
       scope={{ uid: user.uid, worldId: world.id, preview }} world={world}
       selected={selected} sessions={sessions} occupied={!!activeGame} creating={creating}
       error={error} loading={loading} library={enemyLibrary}
@@ -819,39 +696,17 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   );
 }
 
-function CreateSession({
-  characters,
-  unavailableOwnerUids,
-  switchableOwnerUids,
-  busy,
-  onCancel,
-  onCreate,
-}: {
-  characters: HunterCard[];
-  unavailableOwnerUids: Set<string>;
-  switchableOwnerUids: Set<string>;
+function CreateSession({ busy, onCancel, onCreate }: {
   busy: boolean;
   onCancel: () => void;
-  onCreate: (title: string, hunters: HunterCard[]) => Promise<void>;
+  onCreate: (title: string) => Promise<void>;
 }) {
   const [title, setTitle] = useState(DEFAULT_TITLE);
-  const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<HunterCard[]>([]);
-  const results = useMemo(() => {
-    const needle = query.trim().toLocaleLowerCase();
-    if (!needle) return characters.slice(0, 10);
-    return characters.filter((card) => hunterSearchText(card).includes(needle)).slice(0, 10);
-  }, [characters, query]);
-
-  function choose(card: HunterCard) {
-    setSelected((current) => [...current.filter((hunter) => hunter.ownerUid !== card.ownerUid), card]);
-  }
-
   function submit(event: FormEvent) {
     event.preventDefault();
     const cleanTitle = title.trim();
     if (!cleanTitle) return;
-    void onCreate(cleanTitle.slice(0, 80), selected);
+    void onCreate(cleanTitle.slice(0, 80));
   }
 
   return (
@@ -867,34 +722,7 @@ function CreateSession({
         <span>Session name</span>
         <input className="input" value={title} maxLength={80} onChange={(event) => setTitle(event.target.value)} autoFocus />
       </label>
-      <label className="game-field">
-        <span>Search for a player or Hunter</span>
-        <input className="input" type="search" value={query} placeholder="Name, class, background…" onChange={(event) => setQuery(event.target.value)} />
-      </label>
-      <div className="game-hunter-results" aria-label="Hunter search results">
-        {results.map((card) => {
-          const picked = selected.some((hunter) => hunter.id === card.id);
-          const unavailable = unavailableOwnerUids.has(card.ownerUid);
-          const switchable = switchableOwnerUids.has(card.ownerUid);
-          return (
-            <button key={card.id} type="button" disabled={unavailable} className={picked ? "game-hunter-result is-picked" : "game-hunter-result"} onClick={() => choose(card)}>
-              <span><strong>{card.name}</strong><small>{card.ownerName || card.ownerEmail} · {cardClassName(card) || "Hunter"} · Level {card.level}</small></span>
-              <span>{unavailable ? "Running session" : picked ? "Added" : switchable ? "Ask to switch" : "Add"}</span>
-            </button>
-          );
-        })}
-        {results.length === 0 && <p className="muted">No matching Hunters.</p>}
-      </div>
-      {selected.length > 0 && (
-        <div className="game-selected-hunters">
-          <span>{selected.length} selected</span>
-          {selected.map((hunter) => (
-            <button key={hunter.id} type="button" onClick={() => setSelected((current) => current.filter((item) => item.id !== hunter.id))}>
-              {hunter.name} ×
-            </button>
-          ))}
-        </div>
-      )}
+      <p className="muted">Players join with the campaign code. The session starts when you’re ready.</p>
       <button className="btn btn-primary" type="submit" disabled={busy || !title.trim()}>{busy ? "Creating…" : "Create session"}</button>
     </form>
   );

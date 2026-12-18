@@ -14,13 +14,6 @@
   gap: 20px;
 }
 
-.game-notice {
-  margin: 0 0 18px;
-  padding: 10px 12px;
-  border-left: 2px solid var(--gold);
-  background: rgba(201, 164, 90, 0.07);
-  color: var(--ink-dim);
-}
 
 .game-switch-requests {
   margin: 0 0 24px;
@@ -276,32 +269,13 @@ dialog.game-dialog-backdrop .game-dialog footer { flex-wrap: wrap; }
 .game-visibility-options legend { padding: 0; color: var(--ink); font-size: 0.9rem; font-weight: 700; }
 .game-visibility-options .game-check { margin-top: 10px; }
 .game-dialog-note { padding: 10px 12px; border-left: 2px solid var(--gold); background: rgba(201, 164, 90, 0.07); color: var(--ink-dim); }
-.game-dialog-results { margin: -6px 0 18px; border-bottom: 1px solid var(--border); }
-.session-candidate, .session-resume {
+.session-resume {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   width: 100%; padding: 10px 0; border-top: 1px solid var(--border);
 }
-.session-candidate > span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.session-candidate button, .session-resume button { flex: none; min-height: 44px; width: auto; }
-.session-candidate .btn { padding: 6px 12px; }
-@media (max-width: 540px) {
-  .session-candidate { flex-wrap: wrap; justify-content: flex-start; row-gap: 8px; }
-  .session-candidate > span:first-child { flex: 1 1 100%; }
-  .session-candidate .btn { flex: 1; }
-  .game-dialog-player > button:first-child { min-width: 0; overflow-wrap: anywhere; }
-}
-@media (max-height: 460px) {
-  .game-dialog.game-manage-dialog { padding-block: 12px; }
-  .game-manage-dialog > header { margin-bottom: 8px; }
-  .game-manage-dialog > header .eyebrow { display: none; }
-  .game-manage-dialog > footer { margin-top: 8px; }
-  .game-manage-dialog .game-dialog-results { margin-bottom: 8px; }
-}
+.session-resume button { flex: none; min-height: 44px; width: auto; }
 .session-resume { flex-wrap: wrap; margin-top: 12px; }
 .session-resume p { flex: 1 1 230px; margin: 0; }
-.game-dialog-results span,
-.game-dialog-results small { display: block; }
-.game-dialog-results small { color: var(--ink-faint); }
 .game-library-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
 .game-library-toolbar .btn { width: auto; }
 .game-library-toolbar .game-check { margin: 0; }
@@ -323,13 +297,6 @@ dialog.game-dialog-backdrop .game-dialog footer { flex-wrap: wrap; }
 .game-battle-picker small { display: block; min-width: 0; }
 .game-battle-picker label > span { flex: 1; }
 .game-battle-picker small { color: var(--ink-faint); }
-.game-dialog-roster { border-top: 1px solid var(--border); }
-.game-dialog-player { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--border); }
-.game-dialog-player > button:first-child { flex: 1; padding: 0; border: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
-.game-dialog-player > button:first-child:disabled { cursor: default; }
-.game-dialog-player strong,
-.game-dialog-player span { display: block; }
-.game-dialog-player span { color: var(--ink-faint); font-size: 0.8rem; }
 .game-combat-stage {
   position: relative;
   display: grid;
@@ -495,8 +462,7 @@ button.game-player-open:hover strong { color: var(--gold); }
   box-shadow: var(--shadow);
 }
 .game-add-popover .input { margin-bottom: 6px; }
-.game-add-popover > button,
-.game-hunter-result {
+.game-add-popover > button {
   display: flex;
   justify-content: space-between;
   gap: 16px;
@@ -510,11 +476,8 @@ button.game-player-open:hover strong { color: var(--gold); }
   cursor: pointer;
 }
 .game-add-popover > button:disabled { opacity: 0.5; cursor: default; }
-.game-hunter-result:disabled { opacity: 0.48; cursor: default; }
-.game-add-popover span,
-.game-hunter-result span { min-width: 0; }
-.game-add-popover small,
-.game-hunter-result small { display: block; overflow: hidden; color: var(--ink-faint); text-overflow: ellipsis; white-space: nowrap; }
+.game-add-popover span span { min-width: 0; }
+.game-add-popover small small { display: block; overflow: hidden; color: var(--ink-faint); text-overflow: ellipsis; white-space: nowrap; }
 
 .game-creator {
   width: min(720px, 100%);
@@ -526,10 +489,6 @@ button.game-player-open:hover strong { color: var(--gold); }
 .game-creator-heading { align-items: start; margin-bottom: 20px; }
 .game-field { display: grid; gap: 5px; margin-bottom: 14px; color: var(--ink-dim); font-size: 0.84rem; }
 .game-field .input { margin: 0; }
-.game-hunter-results { max-height: 330px; overflow-y: auto; margin-bottom: 14px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
-.game-hunter-result.is-picked { color: var(--gold); }
-.game-selected-hunters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 16px; color: var(--ink-faint); font-size: 0.82rem; }
-.game-selected-hunters button { padding: 4px 7px; border: 1px solid var(--border); border-radius: 4px; background: transparent; color: var(--ink-dim); cursor: pointer; }
 
 .game-enemy-form {
   display: grid;

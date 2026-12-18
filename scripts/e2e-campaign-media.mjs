@@ -61,7 +61,7 @@ async function run(engine) {
     await click("Blackout TV");
     assert.equal(await tv.locator("video").count(), 0);
     assert.equal(await tv.locator("audio").count(), 2);
-    assert.equal(await tv.locator("body").innerText(), "");
+    assert.equal((await tv.locator("body").innerText()).trim(), "3DE-393");
     await click("Blank TV");
     await tv.getByRole("heading", { name: "Table display ready" }).waitFor();
     assert.equal(await tv.locator("audio").count(), 2);
