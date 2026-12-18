@@ -36,13 +36,13 @@ export function PresentationPanel({ display, panel, live, pausePreview, turn }: 
       </header>
       <div className="desk-console-body">
         <OnScreen session={session} live={live} />
+        {display.notice && <p className="desk-console-notice" role="status">{display.notice}</p>}
         <div className="desk-share-actions">
           <ScreenActions session={session} live={live} />
           {isOpen && <button type="button" className="btn btn-ghost" onClick={session.open}>Focus TV</button>}
         </div>
         <QueueBar {...queue} compact />
         <Mixer session={session} active compact />
-        {panel.overlay && display.notice && <p role="status">{display.notice}</p>}
       </div>
       <footer>
         <button type="button" className="game-text-button" onClick={() => go("Media")}>Choose media</button>

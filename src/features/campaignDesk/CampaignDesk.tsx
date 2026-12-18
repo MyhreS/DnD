@@ -122,7 +122,7 @@ export function CampaignDesk(props: Props) {
         {chapter === "Chat" && !selected && missingSession}
         {chapter === "Display" && display.controls}
       </main>
-      {display.notice && !panel.overlay && <p className="desk-notice" role="status">{display.notice}</p>}
+      {display.notice && !panel.docked && !panel.overlay && <p className="desk-notice" role="status">{display.notice}</p>}
       {display.output}
     </div>
   );

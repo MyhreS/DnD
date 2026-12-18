@@ -168,7 +168,7 @@ function ScopedLibrary({ scope, audience, queue, onCue }: Props) {
                   onClick={() => { setCurrent(file.id); dismiss(); }}>
                   <MediaMark name={file.kind} />
                   <span>
-                    <strong dir="auto">{file.title}</strong>
+                    <strong dir="auto" title={file.title}>{file.title}</strong>
                     <small>{file.folder && file.folder + " · "}{mediaDetails(file)}
                       {queued.has(file.id) && <em> · Queued ×{queued.get(file.id)}</em>}
                     </small>

@@ -68,6 +68,16 @@ async function run(engine) {
     await click("Show on screen");
     await tv.waitForFunction(() => document.querySelector("video")?.videoWidth === 128);
     assert.doesNotMatch(await tv.content(), /Private-cue|Hidden-storm|The storm|preview-world/);
+    await page.setViewportSize({ width: 1301, height: 768 });
+    await click("Add to queue");
+    await page.getByRole("button", { name: /Private-cue/ }).click();
+    await click("Play as effect");
+    await tv.waitForFunction(() => document.querySelectorAll("audio,video").length === 4);
+    assert.ok(await page.locator(".desk-console-body").evaluate(el =>
+      el.querySelectorAll(".desk-playback[data-active=true]").length === 4 &&
+      el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1),
+      "All four playback channels must fit beside a queued item on a laptop");
+    await click("Stop sound effect");
     await click("Blackout TV");
     assert.equal(await tv.locator("video").count(), 0);
     assert.equal(await tv.locator("audio").count(), 2);
@@ -79,6 +89,7 @@ async function run(engine) {
     await click("Stop all");
     await tv.getByRole("heading", { name: "Table display ready" }).waitFor();
     assert.equal(await tv.locator("audio,video,img").count(), 0);
+    assert.ok(await button("Queue (1)").isVisible(), "Stopping playback must preserve the private queue");
     await page.setViewportSize({ width: 320, height: 568 });
     await click("Media");
     await click("Back to files");
