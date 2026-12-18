@@ -30,6 +30,7 @@ export function resetEnemyPatch(combatant: Combatant): Partial<Combatant> {
   return {
     ...stats,
     currentHp: stats.maxHp,
+    tempHp: null,
     damageTaken: stats.maxHp === null ? 0 : null,
     defeated: false,
     conditions: [],

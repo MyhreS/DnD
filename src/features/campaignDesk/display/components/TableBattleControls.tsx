@@ -48,6 +48,14 @@ export function TableBattleControls({ battle, commands }: {
     }
   }
 
+  function step(direction: "previous" | "next") {
+    void apply(async () => {
+      const ok = await commands[direction]();
+      if (ok) { setSelected(undefined); setChoosing(false); }
+      return ok;
+    }, "");
+  }
+
   return (
     <div className="table-dm" ref={dock}>
       <button className="table-dm-handle" ref={trigger} type="button" aria-expanded={open} aria-label="Battle controls"
@@ -60,11 +68,15 @@ export function TableBattleControls({ battle, commands }: {
       {open && <section aria-label="Run battle" className="table-dm-panel">
         <header>
           <div><small>Round {battle.round}</small><strong>Turn {battle.activeIndex + 1} of {targets.length}</strong></div>
-          <button type="button" className="table-dm-advance" disabled={disabled} onClick={() => void apply(async () => {
-            const ok = await commands.next();
-            if (ok) { setSelected(undefined); setChoosing(false); }
-            return ok;
-          }, "")}>Next turn <span aria-hidden="true">→</span></button>
+          <button type="button" className="table-dm-previous" aria-label="Previous turn" title="Previous turn"
+            disabled={disabled || (battle.round <= 1 && battle.activeIndex === 0)} onClick={() => step("previous")}>
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+              <path d="M9 3 3 9l6 6M3 9h12a6 6 0 0 1 0 12h-4" />
+            </svg>
+          </button>
+          <button type="button" className="table-dm-advance" disabled={disabled} onClick={() => step("next")}>
+            Next turn <span aria-hidden="true">→</span>
+          </button>
         </header>
         <div className="table-dm-target">
           <button type="button" aria-label="Previous combatant" disabled={disabled || targets.length === 1}

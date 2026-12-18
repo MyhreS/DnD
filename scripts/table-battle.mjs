@@ -38,8 +38,15 @@ export async function testTableBattle(page, tv, chapter, browser) {
   await panel.locator("summary").click();
   await button(panel, "Next combatant").click();
   await button(panel, "Choose combatant, Gascoigne").waitFor();
+  const actor = page.locator(".battle-live-status strong");
+  await button(panel, "Previous turn").click();
+  await actor.filter({ hasText: "Gascoigne" }).waitFor();
+  await panel.getByText("Round 1", { exact: true }).waitFor();
   await button(panel, "Next turn").click();
-  await page.getByRole("region", { name: "Current turn" }).getByText("Eileen the Crow", { exact: true }).waitFor();
+  await actor.filter({ hasText: "Cleric Beast" }).waitFor();
+  await panel.getByText("Round 2", { exact: true }).waitFor();
+  await button(panel, "Next turn").click();
+  await actor.filter({ hasText: "Eileen the Crow" }).waitFor();
   await button(page, "Next turn").click();
   await button(panel, "Choose combatant, Gascoigne").waitFor();
   assert.doesNotMatch(await tv.content(), /Claws|howl|prev-monster-1|preview-game|preview-uid-char/);

@@ -1,694 +1,267 @@
-/* Battle screen — a sticky command bar, a turn-order strip, then one card per
- * combatant in a responsive grid. Cards share one fixed internal structure at
- * every width, and all text is single-line with ellipsis, so neither window
- * size, a Windows scrollbar nor a fallback font can reflow or wrap a card. */
+@import "./battle-roster.css";
+@import "./battle-dialogs.css";
 
-/* The battle screen earns the full window: lift the shared 1120px cap. */
-.app-main:has(.game-page-battle) { min-width: 0; max-width: 1680px; }
-.game-page.game-page-battle { width: min(1640px, 100%); }
+/* The campaign frame and the standalone session give the battle different
+   amounts of space. The turn rail responds to its pane, even on a wide TV. */
+.game-page.game-page-battle { width: 100%; min-width: 0; }
+.realm-body > .game-page.game-page-battle {
+  padding: 0;
+  background: linear-gradient(115deg, #080a0ede, #0b0b0fd9);
+  border-block-color: var(--border-strong);
+}
+.campaign-desk .desk-session:has(.game-page-battle) { padding: 4px; }
 .battle-screen {
-  --enemy-ink: #ff978a;
-  min-height: 100dvh;
-  padding: clamp(16px, 2.4vw, 32px);
-  background: var(--bg);
+  container: battle / inline-size;
+  min-width: 0;
+  --wound: #ffac98;
+  --meter: #d94f47;
+  --mind: #cdb3ff;
+  --rule: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
+  --primary: linear-gradient(106deg, #4e1418, #872823 54%, #49161a);
+  --cold: #acd8ed;
+  font-variant-numeric: tabular-nums;
   color: var(--ink);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 3px #030304;
 }
-.game-battle-mode {
-  position: relative;
-  isolation: isolate;
-  min-height: calc(100dvh - var(--nav-h) - 48px);
-  padding: 0 0 56px;
-  background: transparent;
-}
-.game-battle-mode::before {
-  position: absolute;
-  z-index: -1;
-  inset: -40px 0 auto;
-  height: 520px;
-  background:
-    radial-gradient(ellipse at 80% 0%, color-mix(in srgb, var(--blood) 22%, transparent), transparent 55%),
-    radial-gradient(ellipse at 10% 10%, color-mix(in srgb, var(--gold) 9%, transparent), transparent 50%);
-  content: "";
-  pointer-events: none;
-}
-
-/* --- Title line --- */
-.battle-header { display: flex; min-width: 0; align-items: center; gap: 16px; padding: 4px 0 18px; }
-.battle-header h1 {
+:where(.battle-screen) :is(h1, h2, p, ol, dl, dd) { margin: 0; }
+:where(.battle-screen) :is(button, input, select):where(:not(dialog *)) {
   min-width: 0;
-  overflow: hidden;
   margin: 0;
-  font: 600 clamp(1.3rem, 2.2vw, 1.9rem)/1.15 var(--font-display);
-  letter-spacing: 0.03em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.battle-back {
-  flex: none;
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  gap: 8px;
-  padding: 0 18px;
-  border: 1px solid var(--border-strong);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--bg-elev) 80%, transparent);
-  color: var(--gold);
-  font: 700 0.75rem/1 var(--font-body);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-.battle-back:hover { border-color: var(--gold); color: var(--ink); }
-
-/* --- Sticky command bar --- */
-.battle-command {
-  position: sticky;
-  z-index: 15;
-  top: calc(var(--battle-sticky-top, 0px) + 10px);
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(0, 240px) auto;
-  align-items: center;
-  gap: 22px;
-  padding: 14px 16px 14px 14px;
-  border: 1px solid color-mix(in srgb, var(--gold) 50%, var(--border));
-  border-radius: 4px;
-  background:
-    linear-gradient(110deg, color-mix(in srgb, var(--gold) 13%, transparent), transparent 40%),
-    color-mix(in srgb, var(--bg-elev) 94%, black);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4), inset 0 1px rgba(255, 255, 255, 0.04);
-  backdrop-filter: blur(10px);
-}
-.battle-round {
-  display: grid;
-  width: 76px;
-  height: 76px;
-  place-content: center;
-  border: 2px solid color-mix(in srgb, var(--gold) 70%, transparent);
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--gold) 22%, transparent), transparent 70%);
-  box-shadow: 0 0 22px color-mix(in srgb, var(--gold) 22%, transparent), inset 0 0 14px rgba(0, 0, 0, 0.5);
-  text-align: center;
-}
-.battle-round span { color: var(--ink-dim); font-size: 0.75rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
-.battle-round strong { color: var(--gold); font: 700 1.9rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
-.battle-live-status,
-.battle-next-up { display: grid; min-width: 0; gap: 6px; }
-.battle-live-status > span,
-.battle-next-up > span { color: var(--gold); font-size: 0.75rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; white-space: nowrap; }
-.battle-next-up > span { color: var(--ink-faint); }
-.battle-live-status > strong,
-.battle-next-up > strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.battle-live-status > strong { font: 600 clamp(1.35rem, 2.4vw, 2.1rem)/1.1 var(--font-display); text-shadow: 0 0 24px color-mix(in srgb, var(--gold) 25%, transparent); }
-.battle-live-status > strong.is-monster { color: var(--enemy-ink); text-shadow: 0 0 24px color-mix(in srgb, var(--blood) 45%, transparent); }
-.battle-next-up { padding-left: 22px; border-left: 1px solid var(--border-strong); }
-.battle-next-up > strong { color: var(--ink-dim); font: 600 1.02rem/1.2 var(--font-display); }
-
-.game-battle-toolbar { position: relative; display: flex; align-items: stretch; gap: 10px; }
-.battle-next-turn {
-  display: grid;
-  min-width: 170px;
-  min-height: 60px;
-  align-content: center;
-  padding: 8px 22px;
-  border: 1px solid #af8252;
-  border-radius: 3px;
-  background: linear-gradient(110deg, #42151a, #802824, #441315);
-  box-shadow: inset 0 0 0 3px #190d1199;
-  color: #fff;
-  text-align: left;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: filter 140ms ease, transform 140ms ease;
-}
-.battle-next-turn > span { opacity: 0.75; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
-.battle-next-turn > strong { margin-top: 3px; font: 600 1.05rem/1.2 var(--font-display); letter-spacing: 0.03em; }
-.battle-next-turn > strong span[aria-hidden] { margin-left: 8px; }
-.battle-next-turn:hover:not(:disabled) { filter: brightness(1.12); transform: translateY(-1px); }
-.battle-next-turn:disabled { opacity: 0.45; cursor: default; }
-.battle-tools > summary { width: 60px !important; min-height: 60px !important; border-radius: 3px !important; }
-
-/* --- Turn-order strip --- */
-/* inline-size containment: the strip scrolls inside the page instead of its
- * full width widening the layout. */
-.battle-track { margin: 18px 0 0; overflow-x: auto; contain: inline-size; scrollbar-width: thin; }
-.battle-track ol { display: flex; width: max-content; gap: 10px; margin: 0; padding: 2px 2px 8px; list-style: none; }
-.battle-track-chip {
-  display: inline-flex;
-  max-width: 240px;
-  height: 44px;
-  align-items: center;
-  gap: 9px;
-  padding: 0 16px 0 6px;
-  border: 1px solid var(--border-strong);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--bg-elev) 90%, transparent);
-  color: var(--ink-dim);
-  font: 600 0.9375rem/1 var(--font-display);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.battle-track-chip b {
-  display: grid;
-  flex: none;
-  width: 32px;
-  height: 32px;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--bg-elev-3);
-  color: var(--ink-dim);
-  font-size: 0.78rem;
-}
-.battle-track-chip span { overflow: hidden; text-overflow: ellipsis; }
-.battle-track-chip.is-monster b { background: color-mix(in srgb, var(--blood) 35%, var(--bg-elev-3)); color: #fff; }
-.battle-track-chip.is-current { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 16%, var(--bg-elev)); color: var(--ink); box-shadow: 0 0 18px color-mix(in srgb, var(--gold) 25%, transparent); }
-.battle-track-chip.is-current b { background: var(--gold); color: var(--bg); }
-.battle-track-chip.is-dead { opacity: 0.45; text-decoration: line-through; }
-.battle-track-chip:hover { border-color: var(--gold-dim); color: var(--ink); }
-
-/* --- Card grid --- */
-.battle-order {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
-  gap: clamp(14px, 1.6vw, 22px);
-  margin-top: 16px;
-}
-.battle-order:has(> :only-child) { max-width: 640px; margin-inline: auto; }
-.battle-card {
-  position: relative;
-  display: grid;
-  grid-template-rows: auto auto auto 1fr;
-  gap: 18px;
-  min-width: 0;
-  padding: 20px;
-  border: 1px solid var(--border-strong);
-  border-radius: 4px;
-  background:
-    linear-gradient(160deg, color-mix(in srgb, var(--gold) 7%, transparent), transparent 45%),
-    linear-gradient(180deg, var(--bg-elev-2), var(--bg-elev));
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28), inset 0 1px rgba(255, 255, 255, 0.03);
-  overflow: visible;
-}
-.battle-card::before {
-  position: absolute;
-  top: -1px;
-  left: 24px;
-  width: 56px;
-  height: 3px;
-  border-radius: 0 0 3px 3px;
-  background: var(--gold);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--gold) 60%, transparent);
-  content: "";
-}
-.battle-card.is-monster {
-  background:
-    linear-gradient(160deg, color-mix(in srgb, var(--blood) 16%, transparent), transparent 50%),
-    linear-gradient(180deg, var(--bg-elev-2), var(--bg-elev));
-}
-.battle-card.is-monster::before { background: var(--blood-bright); box-shadow: 0 0 14px color-mix(in srgb, var(--blood) 70%, transparent); }
-.battle-card.is-current {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 1px var(--gold), 0 0 38px color-mix(in srgb, var(--gold) 22%, transparent), 0 18px 40px rgba(0, 0, 0, 0.35);
-}
-.battle-card.is-current::before { width: 120px; }
-.battle-card.is-dead { opacity: 0.5; }
-.battle-card.is-dead .battle-name strong { text-decoration: line-through; text-decoration-color: var(--blood-bright); }
-
-.battle-card-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 14px; min-width: 0; }
-.battle-position {
-  display: grid;
-  width: 44px;
-  height: 44px;
-  place-items: center;
-  border: 1px solid var(--border-strong);
-  border-radius: 50%;
-  background: var(--bg);
-  color: var(--ink-dim);
-  font: 700 1.05rem/1 var(--font-display);
+  color: var(--ink);
+  border: 0;
+  padding: 0;
+  background: none;
+  border-radius: 0;
+  font: inherit;
   font-variant-numeric: tabular-nums;
 }
-.battle-card.is-monster .battle-position { border-color: color-mix(in srgb, var(--blood-bright) 60%, transparent); color: var(--enemy-ink); }
-.battle-card.is-current .battle-position { border-color: var(--gold); background: var(--gold); color: var(--bg); box-shadow: 0 0 18px color-mix(in srgb, var(--gold) 45%, transparent); }
-.battle-name { min-width: 0; }
-.battle-name strong,
-.battle-name .battle-kind { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.battle-name strong { font: 600 1.22rem/1.2 var(--font-display); letter-spacing: 0.02em; }
-.battle-kind { margin-top: 5px; color: var(--ink-faint); font-size: 0.875rem; letter-spacing: 0.04em; }
-.battle-card.is-monster .battle-kind { color: var(--enemy-ink); }
-.battle-acting {
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: var(--gold);
-  color: var(--bg);
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  animation: battle-acting-pulse 2.4s ease-in-out infinite;
-}
-@keyframes battle-acting-pulse { 50% { box-shadow: 0 0 16px color-mix(in srgb, var(--gold) 70%, transparent); } }
-
-.battle-notice {
-  margin: -6px 0 0;
-  padding: 10px 14px;
-  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--gold) 12%, transparent);
-  color: var(--ink);
-  font-size: 0.875rem;
-}
-
-/* Hit points */
-.battle-health {
-  container: vitals / inline-size;
+.battle-screen :is(button, input, select, summary):focus-visible { outline-offset: -2px; }
+.battle-screen :is(button, input, select):disabled { cursor: default; opacity: .45; }
+.battle-screen :is(input, select) { font-size: 16px; color-scheme: dark; }
+.battle-screen input[type=number] { appearance: textfield; -moz-appearance: textfield; }
+.battle-screen input::-webkit-outer-spin-button, .battle-screen input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+.battle-screen > [role=alert] { padding: 6px 12px; color: var(--wound); }
+.battle-heading {
   display: grid;
-  gap: 10px;
-  padding: 14px 16px 16px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--bg) 65%, transparent);
-  --hp: #d74b54;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 0 clamp(10px, 1.8cqw, 26px);
+  background: #06080b69;
 }
-.battle-health.is-wounded { --hp: var(--gold); }
-.battle-health.is-critical,
-.battle-health.is-down { --hp: var(--blood-bright); }
-.battle-health-numbers { display: flex; min-width: 0; align-items: baseline; justify-content: space-between; gap: 12px; white-space: nowrap; }
-.battle-health-numbers > strong { display: flex; align-items: baseline; gap: 6px; color: var(--ink-dim); font: 500 0.82rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
-.battle-health-numbers > strong b { color: var(--ink); font-size: 2rem; font-weight: 700; line-height: 1; }
-.battle-health-numbers > strong.is-hidden { color: var(--ink-faint); font: 700 0.78rem/1.6 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; }
-.battle-damage-readout { color: var(--ink-faint); font-size: 0.875rem; }
-.battle-damage-readout b { color: var(--enemy-ink); font: 700 1.05rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
-.battle-health-track { height: 12px; overflow: hidden; border-radius: 999px; background: var(--bg-elev-3); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5); }
-.battle-health-track > span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--hp) 65%, black), var(--hp));
-  box-shadow: 0 0 12px color-mix(in srgb, var(--hp) 55%, transparent);
-  transition: width 220ms ease;
-}
-.battle-health-track.is-hidden > span { width: 100%; background: repeating-linear-gradient(135deg, var(--border-strong) 0 6px, transparent 6px 12px); box-shadow: none; }
-.battle-health-actions {
-  display: grid;
-  grid-template-columns: 58px minmax(0, 1.15fr) minmax(0, .85fr) minmax(0, 1.15fr);
-  gap: 6px;
-  margin-top: 4px;
-}
-.battle-health-actions input {
-  height: 44px;
-  width: 100%;
-  min-width: 0;
-  padding: 0 8px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--bg);
-  color: var(--ink);
-  font: 700 1.1rem/1 var(--font-display);
+.battle-heading h1 {
   text-align: center;
-  appearance: textfield;
-  -moz-appearance: textfield;
-}
-.battle-health-actions input::placeholder { color: var(--ink-faint); }
-.battle-health-actions input:focus { border-color: var(--gold); outline: none; }
-.battle-health-actions button {
-  min-height: 44px;
-  padding-inline: 4px;
-  border: 1px solid;
-  border-radius: var(--radius-sm);
-  font: 700 .95rem/1.1 var(--font-body);
+  font: 600 clamp(1rem, 1.7cqw, 1.25rem)/1.3 var(--font-display);
+  color: #f8dfb9;
   white-space: nowrap;
-  cursor: pointer;
-  transition: filter 120ms ease, background 120ms ease;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.battle-health-actions .is-damage { border-color: color-mix(in srgb, var(--blood-bright) 70%, transparent); background: color-mix(in srgb, var(--blood) 22%, transparent); color: #ffb3b6; }
-.battle-health-actions .is-heal { border-color: color-mix(in srgb, var(--ok) 70%, transparent); background: color-mix(in srgb, var(--ok) 16%, transparent); color: #b9e3c0; }
-.battle-health-actions .is-damage:hover:not(:disabled) { background: color-mix(in srgb, var(--blood) 40%, transparent); }
-.battle-health-actions .is-heal:hover:not(:disabled) { background: color-mix(in srgb, var(--ok) 30%, transparent); }
-.battle-health-actions button:disabled,
-.battle-health-actions input:disabled { opacity: 0.3; cursor: default; }
-
-/* AC / initiative tiles */
-.battle-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.battle-stat {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  min-width: 0;
-  padding: 12px 6px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--bg) 65%, transparent);
-}
-.battle-stat-label { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-faint); font-size: 0.75rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; }
-.battle-stat-icon { display: inline-grid; width: 16px; height: 16px; color: var(--gold); }
-.battle-stat-icon svg { width: 100%; height: 100%; }
-.battle-stepper-value { display: flex; min-height: 44px; align-items: center; justify-content: center; gap: 2px; }
-.battle-stepper-value strong,
-.battle-stepper-value input { width: 46px; text-align: center; font: 700 1.5rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
-.battle-stepper-value input {
-  height: 44px;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 12px;
-  background: transparent;
-  color: var(--ink);
-  appearance: textfield;
-  -moz-appearance: textfield;
-}
-.battle-stepper-value input:hover:not(:disabled) { border-color: var(--border-strong); }
-.battle-stepper-value input:focus { border-color: var(--gold); outline: none; background: var(--bg); }
-.battle-stepper-value button {
-  display: grid;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  place-items: center;
-  padding: 0;
-  border: 1px solid var(--border-strong);
-  border-radius: 50%;
-  background: var(--bg-elev);
-  color: var(--ink-dim);
-  font: 600 1.05rem/1 var(--font-body);
-  cursor: pointer;
-}
-.battle-stepper-value button:hover:not(:disabled) { border-color: var(--gold); color: var(--ink); }
-.battle-stepper-value button:disabled { opacity: 0.25; cursor: default; }
-.battle-screen input[type="number"]::-webkit-inner-spin-button,
-.battle-screen input[type="number"]::-webkit-outer-spin-button { margin: 0; appearance: none; }
-
-/* Conditions */
-.battle-conditions { align-self: end; min-width: 0; }
-.battle-condition-list { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: 10px; }
-/* 36pt chips keep a 44pt hit area (Apple HIG minimum) without looking chunky. */
-button.battle-condition::after { position: absolute; inset: -4px 0; content: ""; }
-.battle-condition,
-.battle-condition-add {
+.battle-heading > span { text-align: end; color: var(--ink-dim); font: 600 .83rem var(--font-display); }
+.battle-back { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; color: var(--gold); }
+.battle-back span { font-size: 1.6rem; line-height: 1; }
+.battle-back:hover { color: var(--ink); }
+.turn-banner {
   position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(10px, 2.1cqw, 30px);
+  padding: clamp(9px, 1.9dvh, 22px) clamp(10px, 2cqw, 30px);
+  border-block: 1px solid var(--border-strong);
+  background:
+    linear-gradient(90deg, #08090ced, #0b090c95 39%, #080a0c98 75%, #0a0b10dc),
+    linear-gradient(0deg, #0a0a10aa, transparent 70%),
+    #0b0e11 url("/world/council.webp") center 56% / cover;
+  box-shadow: 0 4px 14px #06060855;
+}
+.turn-banner:not(:has(.battle-next-up)) { grid-template-columns: auto minmax(0, 1fr) auto; }
+.round-seal {
+  position: relative;
+  display: grid;
+  width: clamp(68px, min(9cqw, 11dvh), 102px);
+  aspect-ratio: 1;
+  place-content: center;
+  text-align: center;
+  color: var(--gold);
+  font: 600 .73rem/1.25 var(--font-display);
+  isolation: isolate;
+}
+.round-seal svg { position: absolute; inset: 0; z-index: -1; width: 100%; }
+.round-seal b { font-size: clamp(1.4rem, 2.7cqw, 1.95rem); line-height: 1; }
+.battle-live-status, .battle-next-up { min-width: 0; text-shadow: 0 1px 5px #000, 0 0 15px #000; }
+.turn-banner :is(.battle-live-status, .battle-next-up) > span {
+  color: var(--gold);
+  font: 600 .78rem/1.3 var(--font-display);
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+.turn-banner strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font: 600 clamp(1.42rem, 3.1cqw, 2.5rem)/1.12 var(--font-display);
+  color: #fff0d7;
+  margin-top: 3px;
+  text-wrap: balance;
+}
+.battle-next-up { border-left: 1px solid #f3cd836b; padding-left: clamp(10px, 2.2cqw, 30px); }
+.battle-next-up strong { font: 600 clamp(1.12rem, 2.1cqw, 1.6rem)/1.15 var(--font-body); }
+.game-battle-toolbar { display: flex; align-items: stretch; gap: 5px; }
+.game-battle-toolbar > button, .battle-row-actions > button {
   display: inline-flex;
-  height: 36px;
-  max-width: 100%;
   align-items: center;
-  gap: 6px;
-  padding: 0 12px;
-  border: 1px solid color-mix(in srgb, var(--gold) 35%, var(--border));
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--gold) 8%, transparent);
-  color: var(--ink);
-  font: 0.875rem/1 var(--font-body);
-  white-space: nowrap;
-}
-.battle-condition small { color: var(--gold); font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-button.battle-condition { cursor: pointer; }
-button.battle-condition > span { color: var(--ink-faint); font-size: 0.9rem; }
-button.battle-condition:hover:not(:disabled) { border-color: var(--blood-bright); }
-.battle-condition-add { height: 44px; border-style: dashed; background: transparent; color: var(--ink-dim); cursor: pointer; }
-.battle-condition-add:hover:not(:disabled) { border-color: var(--gold); color: var(--ink); }
-.battle-no-conditions { color: var(--ink-faint); font-size: 0.875rem; font-style: italic; }
-.battle-condition:disabled,
-.battle-condition-add:disabled { opacity: 0.4; cursor: default; }
-
-.battle-row-actions { position: relative; justify-self: end; }
-.battle-more summary { width: 44px !important; height: 44px !important; border: 1px solid var(--border) !important; border-radius: 50% !important; }
-.battle-more-maxhp { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; padding: 4px 4px 8px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
-.battle-more-maxhp input { min-width: 0; height: 44px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--bg); color: var(--ink); font: 600 0.9rem/1 var(--font-display); }
-.battle-more-maxhp button { justify-content: center; padding: 0 12px !important; border: 1px solid var(--gold-dim) !important; color: var(--gold) !important; }
-
-.battle-round-inline { display: none; font-style: normal; }
-
-/* --- Narrow windows: a one-row command bar that stays small while pinned --- */
-@media (max-width: 900px) {
-  .battle-command { grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; top: calc(var(--battle-sticky-top, 0px) + 8px); padding: 10px 10px 10px 12px; border-radius: 4px; }
-  .battle-round { width: 56px; height: 56px; }
-  .battle-round span { font-size: 0.75rem; letter-spacing: 0.02em; }
-  .battle-round strong { font-size: 1.35rem; }
-  .battle-next-up { display: none; }
-  .battle-live-status > strong { font-size: 1.3rem; }
-  .battle-next-turn { min-width: 0; min-height: 52px; padding: 6px 16px; }
-  .battle-next-turn > span { display: none; }
-  .battle-tools > summary { width: 52px !important; min-height: 52px !important; }
-}
-@media (max-width: 560px) {
-  .battle-command { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
-  .battle-live-status > span { overflow: hidden; letter-spacing: 0.08em; text-overflow: ellipsis; }
-  .battle-next-noun { display: none; }
-  .battle-next-turn { padding: 6px 14px; }
-  .battle-round { display: none; }
-  .battle-round-inline { display: inline; }
-}
-@media (max-width: 720px) {
-  .game-battle-mode { min-height: calc(100dvh - var(--nav-h)); padding-bottom: 32px; }
-  .battle-card { padding: 16px; gap: 16px; border-radius: 4px; }
-  .battle-position { width: 38px; height: 38px; font-size: 0.95rem; }
-  .battle-name strong { font-size: 1.12rem; }
-}
-
-/* --- Battle options (DM) --- */
-.battle-tools { position: relative; }
-.battle-tools > summary {
-  display: grid;
-  width: 54px;
-  min-height: 54px;
-  place-items: center;
-  border: 1px solid var(--border-strong);
-  border-radius: 7px;
-  background: color-mix(in srgb, var(--bg-elev-3) 82%, transparent);
-  color: var(--ink-dim);
-  cursor: pointer;
-  list-style: none;
-}
-.battle-tools > summary::-webkit-details-marker { display: none; }
-.battle-tools > summary span:first-child { font-weight: 800; letter-spacing: 0.08em; }
-.battle-tools > summary span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.battle-tools > summary:hover,
-.battle-tools[open] > summary { border-color: var(--gold-dim); color: var(--ink); }
-.battle-tools-menu {
-  position: absolute;
-  z-index: 20;
-  top: calc(100% + 9px);
-  right: 0;
-  display: grid;
-  width: min(300px, calc(100vw - 36px));
-  padding: 6px;
-  border: 1px solid var(--border-strong);
-  border-radius: 9px;
-  background: var(--bg-elev);
-  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.38);
-}
-.battle-tools-menu button {
-  display: grid;
-  grid-template-columns: 30px minmax(0, 1fr);
-  gap: 8px;
-  min-height: 55px;
-  align-items: center;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--ink-dim);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.battle-tools-menu button:hover:not(:disabled) { background: var(--bg-elev-2); color: var(--ink); }
-.battle-tools-menu button > span:first-child { color: var(--gold); font-size: 1.15rem; text-align: center; }
-.battle-tools-menu button strong,
-.battle-tools-menu button small { display: block; }
-.battle-tools-menu button strong { font-size: 1rem; }
-.battle-tools-menu button small { margin-top: 3px; color: var(--ink-faint); font-size: 0.8125rem; }
-.battle-tools-menu .battle-end { margin-top: 3px; border-top: 1px solid var(--border); border-radius: 0 0 5px 5px; color: var(--blood-bright); }
-.battle-tools-menu .battle-end > span:first-child { color: var(--blood-bright); }
-.battle-tools-menu button:disabled { opacity: 0.4; cursor: default; }
-
-/* --- Row ••• menu --- */
-.battle-more summary {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  place-items: center;
-  border-radius: 5px;
-  color: var(--ink-faint);
-  font-size: 0.8rem;
-  letter-spacing: 0.06em;
-  cursor: pointer;
-  list-style: none;
-}
-.battle-more summary::-webkit-details-marker { display: none; }
-.battle-more summary:hover,
-.battle-more[open] summary { background: var(--bg-elev-3); color: var(--ink); }
-.battle-more-menu {
-  position: absolute;
-  z-index: 12;
-  top: calc(100% + 5px);
-  right: 0;
-  display: grid;
-  min-width: 220px;
-  padding: 6px;
-  border-radius: 14px;
-  border: 1px solid var(--border-strong);
-  border-radius: 7px;
-  background: var(--bg-elev);
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.34);
-}
-.battle-more-menu button {
-  display: flex;
+  justify-content: center;
+  gap: 7px;
   min-height: 44px;
-  align-items: center;
-  padding: 6px 8px;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--ink-dim);
-  font: 0.9375rem/1.2 var(--font-body);
-  text-align: left;
-  cursor: pointer;
+  min-width: 44px;
+  color: var(--gold);
 }
-.battle-more-menu button:hover:not(:disabled) { background: var(--bg-elev-2); color: var(--ink); }
-.battle-more-menu .battle-remove { color: var(--blood-bright); }
-
-.battle-waiting { display: grid; min-height: 52vh; place-content: center; text-align: center; }
-.battle-waiting-mark { display: grid; width: 72px; height: 72px; place-items: center; margin: 0 auto 18px; border: 1px solid var(--border-strong); border-radius: 50%; color: var(--gold); font-size: 1.4rem; }
-.battle-waiting strong { font: 500 clamp(1.8rem, 5vw, 4rem)/1.1 var(--font-display); }
-.battle-waiting p { color: var(--ink-dim); }
-.game-combat-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.battle-roster-heading { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 10px; }
-.battle-roster-heading span { color: var(--gold); font-size: 0.75rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
-.battle-roster-heading h2 { margin: 2px 0 0; font: 600 clamp(1.1rem, 1.6vw, 1.35rem)/1.1 var(--font-display); }
-.battle-roster-heading > strong { color: var(--ink-faint); font-size: 0.75rem; font-weight: 600; }
-
-@media (prefers-reduced-motion: reduce) {
-  .battle-screen * { scroll-behavior: auto !important; transition: none !important; }
+.game-battle-toolbar > button {
+  padding-inline: 10px;
+  border: 1px solid var(--border-strong);
+  background: #080b10c7;
 }
-
-/* --- The fallen (death / Favor) --- */
-.battle-fallen { margin-top: clamp(22px, 3vw, 34px); }
-.battle-fallen-list { display: grid; gap: 12px; }
-.battle-fallen-row { display: flex; min-height: 64px; align-items: center; gap: 16px; padding: 14px 18px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-elev); }
-.battle-fallen-row.is-pending { border-color: var(--gold); }
-.battle-fallen-name { flex: 1; min-width: 0; }
-.battle-fallen-name strong { display: block; font-family: var(--font-display); font-size: 1.05rem; }
-.battle-fallen-name small { display: block; margin-top: 4px; color: var(--ink-faint); font-size: 0.875rem; line-height: 1.35; }
-.battle-fallen-tag { flex: none; padding: 4px 9px; border: 1px solid var(--gold); border-radius: 999px; color: var(--gold); font-size: 0.75rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
-.battle-fallen-row .btn { flex: none; width: auto; min-height: 44px; }
-
-/* --- Death / Favor prompt --- */
-.battle-death-choices { display: grid; gap: 10px; margin-top: 14px; }
-.battle-death-choice { display: block; padding: 13px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.battle-death-choice.is-chosen { border-color: var(--gold); background: var(--bg-elev); }
-.battle-death-choice strong { display: block; font-family: var(--font-display); font-size: 1.02rem; }
-.battle-death-choice small { display: block; margin-top: 5px; color: var(--ink-dim); font-size: 0.78rem; line-height: 1.45; }
-.battle-death-dialog .game-dialog-note { margin-top: 16px; }
-
-@media (max-width: 640px) {
-  .battle-fallen-row { flex-wrap: wrap; }
-  .battle-fallen-row .btn { width: 100%; }
+.game-battle-toolbar .battle-next-turn, .hunter-turn .hunter-open-sheet {
+  color: #fff1d8;
+  border: 1px solid #cca772;
+  font: 600 1rem/1.15 var(--font-display);
+  box-shadow: inset 0 0 0 3px #24090d91;
+  background: var(--primary);
+  padding: 8px clamp(12px, 1.7cqw, 25px);
 }
-
-/* Bloodied: at or below half HP (core-rulebook.txt [page 29]). */
-.battle-kind-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
-.battle-bloodied {
-  flex: none;
-  padding: 3px 9px;
-  border: 1px solid color-mix(in srgb, var(--blood-bright) 75%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--blood) 28%, transparent);
-  color: #ffb3b6;
-  font: 800 0.75rem/1 var(--font-body);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-.battle-card.is-bloodied { border-color: color-mix(in srgb, var(--blood-bright) 45%, var(--border)); }
-.battle-card.is-bloodied .battle-health-track span { background: linear-gradient(90deg, var(--blood-deep), var(--blood-bright)); }
-.battle-loading-spinner { width: 28px; height: 28px; border-width: 3px; }
-
-/* A condition the GM names themselves. */
-.battle-condition-custom { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
-.battle-condition-custom input {
-  min-width: 0; width: 180px; max-width: 100%; height: 44px; padding: 0 14px;
-  border: 1px solid var(--gold); border-radius: 999px; background: var(--bg); color: var(--ink);
-  font: 0.95rem/1 var(--font-body);
-}
-.battle-condition-custom button {
-  height: 44px; padding: 0 16px; border: 1px solid var(--gold); border-radius: 999px;
-  background: color-mix(in srgb, var(--gold) 18%, transparent); color: var(--gold);
-  font: 800 0.75rem/1 var(--font-body); letter-spacing: .1em; text-transform: uppercase; cursor: pointer;
-}
-.battle-condition-custom button:disabled { opacity: .45; cursor: default; }
-.battle-condition-custom button.is-cancel { width: 44px; padding: 0; border-color: var(--border); background: transparent; color: var(--ink-dim); font-size: 1.1rem; }
-
-/* Temporary Hit Points: extra HP on top, lost first (core-rulebook.txt
-   [page 10]). A pale ward segment after the HP on the bar, and a badge. */
-.battle-health { --ward: #9fc7e8; }
-.battle-health-track { display: flex; }
-.battle-health-track > .battle-health-temp {
-  display: block;
-  flex: none;
-  height: 100%;
-  margin-left: 2px;
-  border-radius: 999px;
-  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ward) 95%, white) 0 5px, var(--ward) 5px 10px);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--ward) 60%, transparent);
-  transition: width 220ms ease;
-}
-.battle-health-numbers { flex-wrap: wrap; }
-.battle-temp-hp {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-right: auto;
-  padding: 4px 6px 4px 10px;
-  border: 1px solid color-mix(in srgb, var(--ward) 60%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ward) 14%, transparent);
-  color: var(--ward);
-  font: 800 0.72rem/1 var(--font-body);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.battle-temp-hp:not(:has(button)) { padding-right: 10px; }
-.battle-temp-hp b { font: 700 1rem/1 var(--font-display); letter-spacing: 0; }
-.battle-temp-hp button { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--ward) 22%, transparent); color: var(--ward); font: 700 0.9rem/1 var(--font-body); cursor: pointer; }
-.battle-health-actions .is-temp { border-color: color-mix(in srgb, var(--ward) 65%, transparent); background: color-mix(in srgb, var(--ward) 14%, transparent); color: var(--ward); }
-.battle-health-actions .is-temp:hover:not(:disabled) { background: color-mix(in srgb, var(--ward) 26%, transparent); }
-
-/* A Hunter's mind and Not Tonight! under their HP. Read-only: players keep
-   these on their own sheet. */
-.battle-hunter-state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.battle-madness {
+.battle-next-turn span { font: 400 1.5rem/1 var(--font-body); }
+.game-battle-toolbar button:enabled:hover, .hunter-open-sheet:hover { filter: brightness(1.27); }
+.battle-field {
   display: grid;
-  grid-template-columns: auto auto;
-  align-items: baseline;
-  gap: 4px 10px;
-  min-width: 140px;
-  flex: 1 1 160px;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--bg) 65%, transparent);
-  --mind: #b493d6;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
 }
-.battle-madness small { color: var(--ink-faint); font: 800 0.7rem/1 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; }
-.battle-madness b { justify-self: end; color: var(--ink); font: 700 1.05rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
-.battle-madness b span { color: var(--ink-faint); font-size: 0.8rem; }
-.battle-madness i { grid-column: 1 / -1; height: 5px; overflow: hidden; border-radius: 999px; background: var(--bg-elev-3); }
-.battle-madness i span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--mind) 55%, black), var(--mind)); }
-.battle-madness.is-insane { border-color: color-mix(in srgb, var(--mind) 70%, transparent); --mind: #d66bd0; }
-.battle-state-chip {
-  padding: 6px 11px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  font: 800 0.72rem/1 var(--font-body);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  white-space: nowrap;
+.battle-turn-order { min-height: 0; min-width: 0; background: #05070a63; }
+.battle-turn-order h2, .battle-fallen h2 {
+  font: 600 .89rem var(--font-display);
+  color: var(--gold);
+  letter-spacing: .09em;
 }
-.battle-state-chip em { font-style: normal; font-weight: 600; opacity: 0.8; }
-.battle-state-chip.is-insane { border-color: #d66bd0; background: color-mix(in srgb, #d66bd0 22%, transparent); color: #f2b6ef; }
-.battle-state-chip.is-ready { border-color: color-mix(in srgb, var(--ok) 65%, transparent); background: color-mix(in srgb, var(--ok) 14%, transparent); color: #b9e3c0; }
-.battle-state-chip.is-used { border-style: dashed; color: var(--ink-faint); }
-/* The DM's three-column desk has narrow cards even on a wide screen. */
-@container vitals (max-width: 18.5rem) {
-  .battle-health-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.battle-turn-order h2, .battle-turn-order .battle-portrait, .battle-turn-order small { display: none; }
+.battle-turn-order ol {
+  display: flex;
+  padding: 0;
+  min-height: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gold-dim) transparent;
+  border-bottom: 1px solid var(--border);
 }
-@media (max-width: 400px) {
-  .battle-stats:has(button) { grid-template-columns: 1fr; }
+.battle-turn-order li { flex: none; }
+.battle-turn-order button {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: 14rem;
+  font-size: 1rem;
+  text-align: left;
+  gap: 10px;
+  padding: 6px 14px;
+  color: var(--ink-dim);
+  border-bottom: 2px solid transparent;
+}
+.battle-turn-order button b { font: 600 .9rem var(--font-display); color: var(--gold-dim); }
+.battle-turn-order button > span:last-of-type { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.battle-turn-order button[data-dead] > span:last-of-type { text-decoration: line-through; color: var(--ink-faint); }
+.battle-turn-order button[aria-current] { color: var(--gold); background: #e5a15418; border-bottom-color: var(--gold); }
+.battle-turn-order button:hover { color: var(--ink); background-color: #efd8ae14; }
+.battle-waiting { text-align: center; padding: 8dvh 16px; color: var(--ink-dim); }
+.battle-waiting h2 { margin-bottom: 12px; color: var(--gold); }
+@media (min-width: 980px) {
+  .game-page.game-page-battle, .game-page-battle .battle-screen {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+  .game-page.game-page-battle > :not(.battle-screen), .game-page-battle .battle-screen > :not(.battle-field) { flex: none; }
+  .game-page-battle .battle-screen { flex: 1 1 auto; min-height: min(320px, 65dvh); }
+  .game-page-battle .battle-screen[data-view] > .battle-field { flex: 1 1 0; }
+  .battle-field { grid-template-rows: auto minmax(0, 1fr); }
+  .battle-field:not(:has(.battle-turn-order)) { grid-template-rows: minmax(0, 1fr); }
+  .game-page-battle .battle-screen .battle-roster { padding: 0; }
+}
+@container battle (min-width: 946px) {
+  [data-view=dm] .battle-field:has(.battle-turn-order) {
+    grid-template-columns: minmax(205px, 21%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  [data-view=dm] .battle-turn-order { display: flex; flex-direction: column; border-right: 1px solid var(--border-strong); }
+  [data-view=dm] .battle-turn-order h2 { display: block; padding: clamp(14px, 2.3dvh, 24px) 15px 12px; }
+  [data-view=dm] .battle-turn-order ol { display: block; overflow-y: auto; border-bottom: 0; }
+  [data-view=dm] .battle-turn-order button {
+    display: grid;
+    grid-template-columns: 1.3em minmax(0, 1fr) auto;
+    width: 100%;
+    max-width: none;
+    min-height: 66px;
+    border: 0;
+    border-left: 2px solid transparent;
+    border-top: 1px solid var(--border);
+    padding: 8px 12px 8px 8px;
+    column-gap: 6px;
+  }
+  [data-view=dm] .battle-turn-order button[aria-current] { border-left-color: var(--gold); }
+  [data-view=dm] .battle-turn-order b { text-align: center; }
+  [data-view=dm] .battle-turn-order small { display: block; color: var(--gold); font: 600 1rem var(--font-display); }
+  [data-view=dm] .battle-turn-order button > span:last-of-type {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+@container battle (min-width: 1080px) {
+  [data-view=dm] .battle-turn-order button { grid-template-columns: 1.3em 39px minmax(0, 1fr) auto; }
+  [data-view=dm] .battle-turn-order .battle-portrait { display: block; width: 39px; }
+}
+@container battle (max-width: 845px) {
+  .game-battle-toolbar .battle-options > span { display: none; }
+  .turn-banner { gap: 12px; }
+}
+@container battle (max-width: 589px) {
+  .turn-banner { grid-template-columns: auto minmax(0, 1fr) minmax(0, .75fr); gap: 8px 12px; }
+  .turn-banner:not(:has(.battle-next-up)) { grid-template-columns: auto minmax(0, 1fr); }
+  .turn-banner strong { font-size: clamp(1.08rem, 4.7cqw, 1.48rem); }
+  .turn-banner :is(.battle-live-status, .battle-next-up) > span { font-size: .68rem; letter-spacing: .06em; }
+  .battle-next-up strong { font-size: 1rem; }
+  .game-battle-toolbar { grid-column: 1 / -1; }
+  .game-battle-toolbar .battle-next-turn { flex: 1; }
+  .game-battle-toolbar .battle-options > span { display: inline; }
+  .battle-heading > span { display: none; }
+  .battle-heading { grid-template-columns: auto minmax(0, 1fr); }
+  .battle-heading h1 { text-align: right; }
+}
+@container battle (max-width: 365px) {
+  .round-seal { width: 56px; font-size: .61rem; }
+  .round-seal b { font-size: 1.15rem; }
+  .turn-banner { gap: 7px; padding-inline: 7px; }
+  .game-battle-toolbar .battle-options > span { display: none; }
+}
+@media (max-width: 979px) and (min-height: 520px) {
+  /* Keep one command bar pinned on phones, leaving room to edit a row. */
+  .campaign-desk:has(.battle-screen[data-view=dm]) .desk-bar { position: relative; }
+  .turn-banner { position: sticky; top: var(--battle-sticky-top, 0px); }
+}
+@media (min-width: 980px) and (max-height: 650px) {
+  .turn-banner { padding-block: 6px; }
+  .round-seal { width: 58px; font-size: .64rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .battle-turn-order button, .battle-screen button { transition: color .15s, background-color .15s, filter .15s; }
+  .battle-screen .battle-row[aria-current], .battle-popover:popover-open { animation: battle-reveal .2s ease-out; }
+  @keyframes battle-reveal { from { opacity: .62; } }
 }

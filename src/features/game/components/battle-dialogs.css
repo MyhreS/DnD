@@ -1,0 +1,200 @@
+.battle-entrance {
+  position: relative;
+  container: entrance / inline-size;
+  padding: clamp(12px, 2.2dvh, 20px) clamp(12px, 2vw, 24px);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-block: clamp(10px, 2.6dvh, 24px);
+  border-block: 1px solid var(--border-strong);
+  background:
+    linear-gradient(100deg, #0b0d11f5 5%, #080a0ec7 46%, #080a0e69 75%, #0a080bd6),
+    #0a0d11 url("/world/council.webp") center 58% / cover;
+  text-shadow: 0 1px 6px #000;
+}
+.battle-entrance > .battle-emblem { width: clamp(48px, 11cqw, 76px); color: var(--gold); }
+.battle-summary { min-width: 0; flex: 1 1 175px; }
+.battle-summary h3 { margin: 0; font: 600 clamp(1.12rem, 4cqw, 1.55rem)/1.14 var(--font-display); }
+.battle-summary p { margin: 5px 0 0; color: var(--ink-dim); line-height: 1.25; font-size: 1rem; }
+.battle-entrance-actions { display: flex; gap: 4px 16px; align-items: center; flex-wrap: wrap; }
+.battle-entrance-actions .btn { width: auto; min-height: 44px; }
+.battle-entrance-actions .game-text-button { min-height: 44px; }
+@container entrance (max-width: 520px) {
+  .battle-entrance-actions { width: 100%; }
+  .battle-entrance-actions .btn { flex: 1; padding-inline: 9px; }
+}
+dialog.battle-modal > .game-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(700px, 100%);
+  max-height: min(100%, 860px);
+  overflow: hidden;
+  padding: 0;
+  background: #0d1016;
+  box-shadow: inset 0 0 0 4px #0c0d10, inset 0 0 0 5px var(--border), 0 24px 90px #000a;
+  border: 1px solid var(--gold-dim);
+  border-radius: 1px;
+  --dialog-pad: clamp(16px, 3vw, 32px);
+  line-height: 1.32;
+  text-shadow: 0 1px 3px #05070a;
+  overflow-wrap: anywhere;
+  font: 400 1.075rem/1.32 var(--font-body);
+}
+dialog.battle-modal .game-dialog > header {
+  flex: none;
+  align-items: center;
+  border-bottom: 1px solid var(--border-strong);
+  padding: clamp(12px, 2.5dvh, 26px) var(--dialog-pad);
+  background:
+    linear-gradient(94deg, #08090eeb, #07090dc4 46%, #080a0e66, #090b11ba),
+    #0d1114 url("/world/council.webp") center 40% / cover;
+  margin: 0;
+}
+.battle-modal .game-dialog > header .eyebrow { color: var(--gold); font-size: .79rem; margin: 0 0 4px; }
+.battle-modal .game-dialog h2 { font: 600 clamp(1.22rem, 5vw, 1.95rem)/1.1 var(--font-display); color: #ffe4b7; }
+.battle-modal .game-dialog-close { color: var(--gold); font-size: 1.8rem; }
+.battle-modal .game-dialog-close:hover { background: var(--veil-strong); }
+.battle-dialog-body {
+  padding: clamp(12px, 2.8dvh, 28px) var(--dialog-pad);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gold-dim) transparent;
+}
+.battle-dialog-body > :last-child { margin-bottom: 0; }
+.battle-modal .game-dialog > footer {
+  flex: none;
+  border-top: 1px solid var(--border-strong);
+  margin: 0;
+  padding: clamp(12px, 2dvh, 22px) var(--dialog-pad);
+  align-items: center;
+  gap: 6px 12px;
+}
+.battle-modal .game-dialog .btn { min-height: 44px; padding: 8px 15px; }
+.battle-modal .game-dialog :is(.input, textarea, select) {
+  min-height: 44px;
+  padding: 8px 10px;
+  min-width: 0;
+  margin: 0;
+  color: var(--ink);
+  font: 1.06rem/1.3 var(--font-body);
+  background: var(--veil-strong);
+  border: 1px solid var(--border-strong);
+}
+.battle-modal .game-check { color: var(--ink-dim); font-size: 1rem; margin: 0; min-height: 44px; cursor: pointer; }
+.battle-modal input[type=checkbox] { width: 19px; height: 19px; flex: none; accent-color: var(--gold); }
+.battle-modal .game-dialog-note { background: transparent; margin-top: 14px; padding-block: 4px; }
+.battle-death-choices { display: grid; }
+.battle-death-choices button {
+  min-height: 44px;
+  padding: 14px;
+  display: grid;
+  gap: 6px;
+  text-align: start;
+  color: var(--ink);
+  border: 0;
+  border-left: 2px solid transparent;
+  background: none;
+  font: inherit;
+}
+.battle-death-choices button.is-chosen { background: #c28b4218; border-left-color: var(--gold); }
+.battle-death-choices .is-chosen strong { color: var(--gold); }
+.battle-death-choices small { font-size: 1rem; color: var(--ink-dim); }
+@media (max-width: 510px) {
+  .battle-modal .game-dialog > footer { gap: 6px; }
+  .battle-modal .game-dialog .btn { padding-inline: 10px; font-size: .93rem; }
+}
+@media (max-height: 490px) {
+  dialog.battle-modal .game-dialog > header, .battle-modal .game-dialog > footer { padding-block: 7px; }
+  .battle-modal .game-dialog > header .eyebrow { display: none; }
+  .battle-modal .game-dialog h2 { font-size: 1.24rem; }
+}
+
+.battle-library-tools {
+  padding: 12px var(--dialog-pad) 0;
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.battle-library-tools .game-check { grid-column: 1 / -1; }
+.battle-library-tools .btn { width: auto; }
+.battle-library .battle-dialog-body { padding-block: 0; }
+.battle-library article, .battle-library article > div:last-child {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px;
+}
+.battle-library article { padding-block: 12px; }
+.battle-library article + article { border-top: 1px solid var(--border); }
+.battle-library article > div:first-child { flex: 1 1 200px; min-width: 0; }
+.battle-library article strong { color: var(--ink); font: 600 1.25rem var(--font-body); }
+.battle-library article p { margin: 2px 0; color: var(--ink-dim); font-size: 1rem; }
+.battle-library article summary { padding-block: 6px; color: var(--gold); cursor: pointer; font-size: 1rem; }
+.battle-library article button { min-height: 44px; width: auto; }
+.battle-library footer span { flex: 1 1 120px; margin-right: auto; color: var(--gold); }
+.battle-library footer span[role=alert] { color: #ffb49a; }
+.battle-library-empty { text-align: center; padding-block: 28px; }
+.battle-library-empty .bestiary-mark { color: var(--gold-dim); width: 110px; margin: auto; }
+.battle-library-empty p { margin-block: 8px; }
+.battle-enemy-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.battle-enemy-fields label:is(:first-child, :last-child) { grid-column: 1 / -1; }
+.battle-enemy-fields .game-field { font-size: 1rem; margin: 0; color: var(--gold); }
+.battle-enemy-fields .input { width: 100%; }
+.battle-editor fieldset {
+  margin: 16px 0 0;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+  border-top: 1px solid var(--border-strong);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+.battle-editor legend { padding: 0 12px 0 0; color: var(--gold); }
+.battle-editor .battle-dialog-body > .game-check { border-top: 1px solid var(--border); }
+.battle-modal .battle-editor > footer > :first-child { margin-right: auto; }
+@media (max-width: 510px) {
+  .battle-modal .battle-editor > footer > :nth-child(2):not(:last-child) { order: -1; width: 100%; }
+}
+
+.battle-plan .game-field { font-size: 1rem; color: var(--gold); }
+.battle-plan .game-field:last-child { margin-bottom: 0; }
+.battle-plan .game-field .input { width: 100%; }
+.battle-plan [role=alert] { color: var(--wound); }
+.battle-modal .game-dialog input[type=number] { appearance: textfield; -moz-appearance: textfield; }
+.battle-modal .game-dialog input::-webkit-outer-spin-button,
+.battle-modal .game-dialog input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+
+/* Shared dialogs keep their ordinary focus, keyboard and confirmation paths. */
+body:has(.game-page-battle:not([hidden] *) .game-battle-toolbar) > .confirm-dialog-backdrop .confirm-dialog,
+.game-page-battle dialog[aria-labelledby=create-item-title] > .game-dialog {
+  border-radius: 1px;
+  border: 1px solid var(--gold-dim);
+  box-shadow: inset 0 0 0 4px #0c0d10, inset 0 0 0 5px var(--border), 0 24px 90px #0009;
+  background:
+    linear-gradient(0deg, #0d1016 max(0%, 100% - 115px), #0b0e1466),
+    linear-gradient(105deg, #06080eee, #0a0d12b0 50%, #06080e2b),
+    #0d1016 url("/world/council.webp") center 38% / cover;
+}
+body:has(.game-page-battle:not([hidden] *) .game-battle-toolbar) > .confirm-dialog-backdrop .confirm-dialog-actions .btn {
+  border-radius: 1px;
+  border-color: var(--gold-dim);
+  padding-inline: 6px;
+  font-size: 1rem;
+}
+.battle-modal .game-dialog select.input, .battle-conditions select.battle-condition-add {
+  appearance: none;
+  padding-right: 24px;
+  background-image:
+    linear-gradient(45deg, transparent 48%, var(--gold) 50% 66%, transparent 68%),
+    linear-gradient(-45deg, transparent 48%, var(--gold) 50% 66%, transparent 68%);
+  background-size: 6px 7px;
+  background-position: right 13px center, right 8px center;
+  background-repeat: no-repeat;
+}

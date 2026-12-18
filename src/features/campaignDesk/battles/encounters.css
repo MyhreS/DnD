@@ -1,12 +1,36 @@
 .cs-battles, .cs-planner, .cs-encounters { min-height: 0; height: 100%; }
-.cs-battles { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: clamp(5px, 1dvh, 12px); }
+.cs-battles { container: battles / inline-size; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: clamp(5px, 1dvh, 12px); }
 .cs-planner[hidden] { display: none; }
-.cs-battle-tabs { display: flex; justify-content: center; }
-.cs-battle-tabs button {
-  padding: 6px 16px; color: var(--ink-dim); background: var(--veil-strong);
-  border: 1px solid var(--border); font: 600 .96rem/1.15 var(--font-body);
+.cs-battle-tabs {
+  display: flex;
+  align-items: center;
+  gap: clamp(4px, 1.3cqw, 16px);
+  padding: 0 clamp(5px, 1.8cqw, 24px);
+  border-block: 1px solid var(--border-strong);
+  background:
+    linear-gradient(105deg, #090b10fa 8%, #0b0d13c7 40%, #0a0b105c 75%, #0b0d14ed),
+    #090a0d url("/world/council.webp") center 54% / cover;
 }
-.cs-battle-tabs [aria-pressed=true] { border-color: var(--gold-dim); color: var(--gold); }
+.cs-battle-tabs .battle-emblem { width: clamp(36px, 7dvh, 60px); color: var(--gold); margin-block: 3px; }
+.cs-battle-tabs button {
+  min-height: 44px;
+  align-self: stretch;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 6px clamp(6px, 1.4cqw, 18px);
+  color: var(--ink-dim);
+  background: none;
+  font: 600 clamp(1rem, 1.7cqw, 1.2rem)/1.15 var(--font-display);
+  text-shadow: 0 1px 5px #020203;
+}
+.cs-battle-tabs button:hover, .cs-battle-tabs .cs-live-battle { color: var(--ink); }
+.cs-battle-tabs [aria-pressed=true] {
+  color: var(--gold);
+  border-bottom-color: var(--gold);
+  background: linear-gradient(transparent 40%, #eead572d);
+}
+.cs-battle-tabs .cs-live-battle { margin-left: auto; font: 600 1rem/1.2 var(--font-body); }
+.cs-battle-tabs .cs-live-battle span { color: var(--gold); }
 .cs-encounters { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(14px, 2vw, 36px); overflow-wrap: anywhere; }
 .cs-encounters :is(h2,h3,p,ol) { margin: 0; }
 .cs-encounters h2 { font: 600 clamp(1.3rem, 2.2vw, 2rem)/1.2 var(--font-display); color: var(--gold); }
@@ -69,4 +93,26 @@
   .cs-lineup .cs-plan-notes { max-height: none; }
   .cs-lineup li { gap: 4px; padding-inline: 0; }
   .cs-lineup footer .btn { padding-inline: 10px; }
+}
+
+@container battles (max-width: 810px) {
+  .cs-encounters { gap: 14px; }
+  .cs-encounter-index { padding-right: 12px; }
+  .cs-lineup li { gap: 6px; padding-inline: 0; }
+  .cs-lineup footer { gap: 6px; }
+  .cs-lineup footer .btn { padding-inline: 10px; }
+  .cs-lineup li button { width: 36px; }
+  .cs-lineup li .input { padding-inline: 6px; }
+}
+@container battles (max-width: 554px) {
+  .cs-battle-tabs .battle-emblem, .cs-battle-tabs .cs-live-battle span { display: none; }
+  .cs-battle-tabs { justify-content: center; }
+  .cs-battle-tabs button { font-size: .95rem; padding-inline: 5px; }
+  .cs-battle-tabs .cs-live-battle { font-size: .92rem; }
+  .cs-encounter-index { padding-right: 0; }
+}
+@container battles (max-width: 355px) {
+  .cs-battle-tabs { flex-wrap: wrap; gap: 0; }
+  .cs-battle-tabs .cs-live-battle { flex-basis: 100%; }
+  .cs-battle-tabs .cs-live-battle span { display: inline; }
 }

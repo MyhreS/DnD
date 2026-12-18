@@ -21,37 +21,60 @@ export function ReadyScreen() {
 }
 
 export function Battle({ battle }: { battle: PublicBattle }) {
-  const list = useFollowTable(battle);
+  // Observe in the presentation window. An observer created by the workshop
+  // misses a resize or rotation when only the TV changes size.
+  function followCurrent(turn: HTMLDivElement | null) {
+    const list = turn?.closest("section");
+    const tv = list?.ownerDocument.defaultView;
+    if (!turn || !list || !tv) return;
+    const center = () => {
+      list.scrollTop = turn.offsetTop - Math.max(0, (list.clientHeight - turn.offsetHeight) / 2);
+    };
+    center();
+    const observer = new tv.ResizeObserver(center);
+    observer.observe(list);
+    observer.observe(turn);
+    return () => observer.disconnect();
+  }
+
   const current = battle.rows[battle.activeIndex];
+  const next = battle.rows.length > 1 ? battle.rows[(battle.activeIndex + 1) % battle.rows.length] : null;
   return (
     <article className="table-scene table-battle">
       <header>
-        <div>
-          <span>Round {battle.round}</span>
-          <h1>{battle.title}</h1>
+        <h1>{battle.title}</h1>
+        <div className="table-acting" aria-live="polite" aria-atomic="true">
+          <span className="table-round">Round {battle.round}</span>
+          <span>Current turn</span>
+          <strong data-long={current?.name.length > 22 || undefined}>{current?.name}</strong>
+          {next && <div className="table-next">
+            <span>Up next</span>
+            <strong>{next.name}</strong>
+          </div>}
         </div>
-        {current && (
-          <div aria-live="polite">
-            <span>Current turn</span>
-            <strong>{current.name}</strong>
-          </div>
-        )}
       </header>
-      <section ref={list} aria-label="Initiative order">
-        {battle.rows.map((row, index) => (
-          <div className="table-turn" key={index} aria-current={index === battle.activeIndex ? "step" : undefined}>
-            <span className="table-initiative" aria-label={`Initiative ${row.initiative}`}>{row.initiative}</span>
-            <div>
-              <strong>{row.name}</strong>
-              {row.conditions.length > 0 && <small>{row.conditions.join(" · ")}</small>}
+      <div className="table-order">
+        <div className="table-order-heading">
+          <span>Initiative order</span>
+          <span>Turn {battle.activeIndex + 1} of {battle.rows.length}</span>
+        </div>
+        <section aria-label="Initiative order">
+          {battle.rows.map((row, index) => (
+            <div className="table-turn" key={index} ref={index === battle.activeIndex ? followCurrent : undefined}
+              aria-current={index === battle.activeIndex ? "step" : undefined}>
+              <span className="table-initiative" aria-label={`Initiative ${row.initiative}`}>{row.initiative}</span>
+              <div>
+                <strong>{row.name}</strong>
+                {row.conditions.length > 0 && <small>{row.conditions.join(" · ")}</small>}
+              </div>
+              {(row.hp != null || row.ac != null) && <div className="table-vitals">
+                {row.hp != null && <span>{row.hp}{row.hp.endsWith(" damage") ? "" : " HP"}</span>}
+                {row.ac != null && <span>{row.ac} AC</span>}
+              </div>}
             </div>
-            <div className="table-vitals">
-              {row.hp != null && <span>{row.hp} HP</span>}
-              {row.ac != null && <span>{row.ac} AC</span>}
-            </div>
-          </div>
-        ))}
-      </section>
+          ))}
+        </section>
+      </div>
     </article>
   );
 }

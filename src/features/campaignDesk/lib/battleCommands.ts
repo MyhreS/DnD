@@ -21,6 +21,7 @@ export function battleCommands(game: Game | null, uid: string, combatants: Comba
 
   return {
     busy,
+    previous: async () => !busy && useCombatStore.getState().previousTurn(gameId, game, rows),
     next: async () => !busy && useCombatStore.getState().nextTurn(gameId, game, rows),
     targets: rows.map(row => ({
       key: row.id,
