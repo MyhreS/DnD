@@ -226,6 +226,11 @@
   background: linear-gradient(#883829, #54160f);
 }
 .look-book footer button:last-child:hover { background: #993b2d; }
+/* Fit three rows on a laptop, including room for two-line names. */
+@media (min-width: 1180px) and (orientation: landscape) {
+  .look-choices:not([data-magic]) { container-type: size; }
+  .look-choices:not([data-magic]) .look-detail { height: clamp(66px, 100cqh / 3 - 73px, 155px); }
+}
 @media (max-width: 1179px) {
   .look-choices { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: auto; }
   .look-detail { height: clamp(86px, 14dvh, 140px); }

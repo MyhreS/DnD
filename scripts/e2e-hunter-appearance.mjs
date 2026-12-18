@@ -44,6 +44,8 @@ async function checkLayouts(page, label, capture) {
       }
       const list = root.querySelector(".look-choices, .character-sheet-upgrade-step");
       if (list.clientHeight < 70) problems.push("no usable space to scroll");
+      if (dialog && innerWidth >= 1180 && innerHeight >= 720 && list.children.length <= 24 &&
+          list.scrollHeight > list.clientHeight + 2) problems.push("desktop gallery needs a scroll");
       const outline = root.querySelector(".creation-outline");
       if (outline?.offsetHeight && innerWidth <= 430 && innerHeight > innerWidth &&
           outline.getBoundingClientRect().bottom > list.getBoundingClientRect().bottom - 4)
