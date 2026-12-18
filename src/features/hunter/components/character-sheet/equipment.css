@@ -7,7 +7,7 @@
   padding: clamp(10px, 2.2dvh, 24px) clamp(12px, 1.9vw, 28px);
   overflow: hidden;
 }
-body:has(.character-sheet-page-layer.is-active .character-sheet-page-content > :is(.loadout-standalone, .loadout))
+body:has(.character-sheet-page-layer.is-active .character-sheet-page-content > :is(.loadout-standalone, .loadout, .pack-ledger, .item-detail))
   .artwork-panel[data-place="sheet"] :is(.hunter-render, .artwork-portrait) { visibility: hidden; }
 .character-sheet-page-shell:has(.loadout-standalone) { max-width: 920px; }
 .loadout, .loadout-standalone {

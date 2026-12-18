@@ -11,7 +11,7 @@ export async function checkEquipment(hunter, resumed, shot) {
   const rack = sheet.locator(".loadout");
   const main = rack.locator('[data-slot="main"]');
   const scarf = rack.locator('[data-slot="Scarf"]');
-  const pocket = rack.locator('[data-slot="storage:bandolier:2"]');
+  const pocket = rack.locator(resumed ? '[data-slot="storage:bandolier:3"]' : '[data-slot="storage:bandolier:2"]');
   const picker = sheet.locator(".loadout-standalone");
   await main.waitFor();
   if (!resumed) {
@@ -43,6 +43,24 @@ export async function checkEquipment(hunter, resumed, shot) {
   if (resumed) await shot(hunter, "gear-resumed");
   await hunter.keyboard.press("Escape");
   await rack.waitFor({ state: "detached" });
+  await hunter.keyboard.press("Escape");
+  await sheet.waitFor({ state: "detached" });
+  await button(own, "Inventory").click();
+  const pack = sheet.locator(".pack-ledger");
+  assert.equal(await pack.getByLabel("gold pieces", { exact: true }).innerText(), "21.5", "The pack must retain the shop balance");
+  await button(pack, "Rope: show details").click();
+  const detail = sheet.getByRole("region", { name: "Carrying slots" });
+  await detail.getByRole("button", { name: /Copy 1.*Unassigned/ }).waitFor();
+  if (!resumed) {
+    await detail.getByRole("button", { name: /Copy 2.*Bandolier slot 2/ }).click();
+    await button(detail, "Place in Bandolier slot 3").click();
+  }
+  await detail.getByRole("button", { name: /Copy 2.*Bandolier slot 3/ }).waitFor();
+  if (!resumed) await shot(hunter, "pack-placement");
+  await hunter.keyboard.press("Escape");
+  await detail.waitFor({ state: "detached" });
+  await hunter.keyboard.press("Escape");
+  await pack.waitFor({ state: "detached" });
   await hunter.keyboard.press("Escape");
   await sheet.waitFor({ state: "detached" });
   if (resumed) console.log("Equipment preview, custom garment and individual storage slot survived reload and resume.");

@@ -580,7 +580,7 @@ export function planCharacter(id: string, data: Raw): CharacterPlan {
       );
     }
     const slots = computeSlots(migrated);
-    unassignedItems = slots.unstowed.map((row) => `${row.name} ×${row.count}${row.clamped ? "+" : ""}`);
+    unassignedItems = slots.unstowed.map((row) => `${row.name} ×${row.count}`);
   }
   for (const key of manualOverrides) {
     if (derived.some((row) => row.field === `sheet.${key}`)) {

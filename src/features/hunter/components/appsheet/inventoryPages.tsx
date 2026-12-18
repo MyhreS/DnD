@@ -7,7 +7,7 @@ export function inventoryDetails(line: InventoryLine) {
     id: "item-" + line.id,
     title: line.item.name,
     eyebrow: "Inventory",
-    content: <InventoryItemDetail item={line.item} qty={line.qty} purity={line.purity} where={line.where} />,
+    content: <InventoryItemDetail id={line.id} />,
   };
 }
 

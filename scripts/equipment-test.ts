@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { emptySheetCard, normalizeCard, studdedAddonIdsOf } from "../src/lib/character";
+import { resolvePack, totalCarriedWeight } from "../src/lib/inventory";
+import { inventoryLines } from "../src/features/hunter/components/appsheet/inventoryLines";
 import { computeSlots } from "../src/lib/slots";
 import { automationFor } from "../src/features/hunter/lib/characterAutomation";
-import { equipmentPatch, type EquipmentChange } from "../src/features/hunter/lib/equipmentChanges";
+import { equipmentPatch, resizeAssignments, type EquipmentChange } from "../src/features/hunter/lib/equipmentChanges";
 import { equipmentSections, findSlot } from "../src/features/hunter/components/character-sheet/equipmentSlots";
 import { equipmentChoices, uniqueConfig } from "../src/features/hunter/components/character-sheet/equipmentChoices";
 import type { HunterCard } from "../src/types";
@@ -26,6 +28,21 @@ assert.deepEqual(studdedAddonIdsOf(changed), [pieces[0], pieces[2], pieces[3], p
 assert.equal(options(armored, "addon-0").length, 1, "No duplicate add-ons");
 assert.equal(equipmentChoices(armored, slot(armored, "main"), true).length, 1, "No catalogue for the DM");
 
+assert.deepEqual(resizeAssignments([null, "hip"], 3), [null, "hip"], "Adding a third copy leaves copy two at the hip");
+assert.deepEqual(resizeAssignments([null, "hip", "hand"], 2), ["hand", "hip"], "Keep both placements when a loose copy can be removed");
+assert.deepEqual(resizeAssignments([null, "back"], 0), []);
+assert.deepEqual(resizeAssignments(["back", "hip"], 1), ["back"]);
+
+const coat = "hunter-leather-coat";
+const one = { ...base, inventory: [{ itemId: coat, qty: 1 }], mainArmorId: coat };
+assert.equal(resolvePack(one).length, 0, "A worn purchase cannot also be loose in the pack");
+assert.equal(inventoryLines(one).lines.filter(line => line.item.id === coat).length, 1);
+const two = { ...one, inventory: [{ itemId: coat, qty: 2 }] };
+assert.equal(resolvePack(two)[0].qty, 1, "One spare stays in the pack");
+assert.equal(totalCarriedWeight(two) - totalCarriedWeight(one), 7, "The spare coat contributes to load");
+assert.equal(totalCarriedWeight(two), totalCarriedWeight(preview(two, { kind: "main", id: "" })));
+assert.equal(automationFor(two).fields.weight, totalCarriedWeight(two) + " lb");
+
 const custom: HunterCard = {
   ...base,
   customItems: [{ id: "found-coif", name: "Lost coif", category: "Armor", armorCategory: "Extra",
@@ -47,6 +64,12 @@ const equipped: HunterCard = {
   inventory: [{ itemId: "dagger", qty: 3 }, { itemId: "carrying-harness", qty: 1 }],
   slotAssignments: { dagger: ["storage:backpack:1", null, "hand"] },
 };
+const large = { ...equipped, inventory: [{ itemId: "dagger", qty: 10_000_000 }] };
+assert.equal(inventoryLines(large).loose, 9_999_998, "Large stacks keep their real count without expanding every copy");
+assert.equal(computeSlots(large).placements.dagger.find(row => row.label === "Unassigned")?.count, 9_999_998);
+assert.deepEqual(equipmentPatch(large, { kind: "gear", target: "hip", id: "dagger" }), {});
+assert.equal(options(large, "hip").filter(choice => choice.item.id === "dagger" && choice.source === "Catalogue").length, 0);
+
 const move = options(equipped, "storage:backpack:2").find(option => option.source === "In pack" && option.item.id === "dagger")!;
 const stowed = preview(equipped, move.change);
 assert.deepEqual(stowed.inventory, equipped.inventory, "Stowing a copy must not mint an item");

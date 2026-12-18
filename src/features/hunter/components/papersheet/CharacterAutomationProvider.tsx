@@ -7,7 +7,7 @@ import { SKILLS } from "@/data/skills";
 import { WEAPON_FACTS } from "@/data/weapons";
 import { ABILITY_KEYS } from "@/lib/ability-keys";
 import { isWeaponProficient } from "@/lib/character";
-import { equipmentPatch, slotStateWithout, type EquipmentChange, type SlotReplacement } from "../../lib/equipmentChanges";
+import { equipmentPatch, resizeAssignments, slotStateWithout, type EquipmentChange, type SlotReplacement } from "../../lib/equipmentChanges";
 import { mergeInventory } from "../../lib/mergeInventory";
 import { startingKit } from "@/lib/startingEquipment";
 import { BLOODVIAL_ITEM_ID, EMPTY_VIAL_ITEM_ID, bloodvialPurityOf } from "@/data/bloodvial";
@@ -369,7 +369,7 @@ export function CharacterAutomationProvider({
   function changeQty(id: string, delta: number, purity?: BloodvialPurity) {
     const inventory = mergeInventory(card.inventory ?? [], [{ itemId: id, qty: delta, ...(purity ? { purity } : {}) }]);
     const nextQty = inventory.filter((entry) => entry.itemId === id).reduce((sum, entry) => sum + entry.qty, 0);
-    const keptAssignments = (card.slotAssignments?.[id] ?? []).filter(Boolean).slice(0, nextQty);
+    const keptAssignments = resizeAssignments(card.slotAssignments?.[id] ?? [], nextQty);
     const slotAssignments = { ...(card.slotAssignments ?? {}) };
     if (keptAssignments.length) slotAssignments[id] = keptAssignments;
     else delete slotAssignments[id];

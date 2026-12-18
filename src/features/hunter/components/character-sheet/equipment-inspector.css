@@ -111,11 +111,13 @@
 }
 
 /* When space is tight the decision comes before the flavor text. */
-@media (max-height: 590px), (max-width: 650px) and (max-height: 800px) {
+@media (max-height: 590px), (max-width: 650px) {
   .loadout-description { display: flex; flex-direction: column; }
   .loadout-description > * { flex: none; }
   .loadout-description header { order: -2; }
   .loadout-stats { order: -1; margin: 0; border: none; }
+}
+@media (max-height: 590px), (max-width: 650px) and (max-height: 800px) {
   .loadout-stats dl:has(.loadout-head) [data-unchanged=true]:is([data-stat=speed],[data-stat=weightCondition]) { display: none; }
   .loadout-description header h3 { font-size: 17px; line-height: 1.07; }
   .loadout-description header span { font-size: 14px; }

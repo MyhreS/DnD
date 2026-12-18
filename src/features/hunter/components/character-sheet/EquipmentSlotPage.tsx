@@ -23,13 +23,13 @@ function Contents({ id, pageFor }: { id: string; pageFor: PageForSlot }) {
   </section>;
 }
 
-export function EquipmentSlotPage({ pageFor, slotKey }: { pageFor: PageForSlot; slotKey: string }) {
+export function EquipmentSlotPage({ pageFor, slotKey, firstItem }: { pageFor: PageForSlot; slotKey: string; firstItem?: string }) {
   const { card, readOnly } = useCharacterAutomation();
   const navigation = useCharacterSheetPageNavigation();
   const slot = equipmentSections(card).flatMap(group => group.slots).find(entry => entry.key === slotKey);
   if (!slot) return <p>This slot is no longer equipped.</p>;
   return <div className="loadout-standalone" data-inspect={readOnly}>
-    <EquipmentBrowser standalone slot={slot} onApplied={navigation.popPage}
+    <EquipmentBrowser standalone slot={slot} firstItem={firstItem} onApplied={firstItem ? navigation.returnToRoot : navigation.popPage}
       openStorage={id => navigation.pushPage({
         id: "contents-" + id, title: slot.name ?? "Contents", content: <Contents id={id} pageFor={pageFor} />,
       })} />

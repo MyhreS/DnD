@@ -34,6 +34,18 @@ export function resolveInventory(
   );
 }
 
+/** A purchased piece or starting garment can stay in inventory as proof
+ * of ownership while it is worn. Only one copy is on the Hunter. */
+export function resolvePack(
+  card: Pick<HunterCard, "inventory" | "customItems" | "mainArmorId" | "addonArmorIds" | "extraArmorIds">,
+): ResolvedEntry[] {
+  const worn = new Set([card.mainArmorId, ...(card.addonArmorIds ?? []), ...(card.extraArmorIds ?? [])]);
+  return resolveInventory(card).flatMap(line => {
+    if (!worn.delete(line.item.id)) return [line];
+    return line.qty > 1 ? [{ ...line, qty: line.qty - 1 }] : [];
+  });
+}
+
 /** Total carried weight in lb (sum of weightLb * qty), rounded to 1 decimal. */
 export function totalWeight(entries: ResolvedEntry[]): number {
   const sum = entries.reduce((acc, e) => acc + e.item.weightLb * e.qty, 0);
@@ -66,15 +78,7 @@ export function totalCarriedWeight(
   >,
 ): number {
   const storage = resolveStorage(card).reduce((sum, i) => sum + i.weightLb, 0);
-  const wornArmorIds = new Set([
-    card.mainArmorId,
-    ...(card.addonArmorIds ?? []),
-    ...(card.extraArmorIds ?? []),
-  ]);
-  // Starting unique garments (such as the Deepcaller's robe) are retained in
-  // inventory as proof of ownership. Once worn, their weight comes from the
-  // armor slice, so exclude that same inventory entry to avoid counting it twice.
-  const inventory = totalWeight(resolveInventory(card).filter(({ item }) => !wornArmorIds.has(item.id)));
+  const inventory = totalWeight(resolvePack(card));
   const sum = inventory + wornArmorWeight(card) + storage;
   return Math.round(sum * 10) / 10;
 }

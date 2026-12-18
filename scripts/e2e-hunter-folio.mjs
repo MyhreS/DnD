@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 import { previewFixture } from "./preview-fixture.mjs";
 import { verifyLoadout } from "./hunter-gear-flows.mjs";
+import { verifyPack } from "./hunter-inventory-flows.mjs";
 import { checkHunterSheetAccess } from "./hunter-sheet-access.mjs";
 import { verifyDeleteCancel, verifyHunterDetails } from "./hunter-sheet-flows.mjs";
 
@@ -107,13 +108,7 @@ try {
   await verifyLoadout(page, sizes, resize, fits);
   await back();
   await button(book, "Inventory").click();
-  const gold = detail.locator(".inventory-gold-card");
-  const before = await gold.boundingBox();
-  await detail.getByTestId("appsheet-inventory").evaluate((list) => {
-    list.scrollTop = list.scrollHeight;
-    if (list.scrollTop < 1) throw new Error("Inventory cannot scroll");
-  });
-  assert.deepEqual(await gold.boundingBox(), before, "Inventory pushed gold out of view");
+  await verifyPack(page, sizes, resize);
   await fits(page, "Inventory");
   await back();
   await button(book, "Back").click();

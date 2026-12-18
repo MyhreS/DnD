@@ -24,11 +24,12 @@ function Option({ choice, selected, onSelect }: { choice: EquipmentChoice; selec
   </button>;
 }
 
-export function EquipmentBrowser({ slot, onApplied, openStorage, standalone = false }: {
+export function EquipmentBrowser({ slot, onApplied, openStorage, firstItem, standalone = false }: {
   slot: EquipmentSlot;
   onApplied: (change: EquipmentChange) => void;
   openStorage: (id: string) => void;
   standalone?: boolean;
+  firstItem?: string;
 }) {
   const navigation = useCharacterSheetPageNavigation();
   const { card, equip, readOnly } = useCharacterAutomation();
@@ -39,7 +40,8 @@ export function EquipmentBrowser({ slot, onApplied, openStorage, standalone = fa
   const term = query.trim().toLowerCase();
   const filtered = options.filter(choice => !term || [choice.name, choice.item.category, choice.source, choice.item.carry]
     .some(label => label.toLowerCase().includes(term)));
-  const current = filtered.find(choice => choice.key === selected) ?? filtered[0]
+  const current = filtered.find(choice => selected ? choice.key === selected : choice.item.id === firstItem)
+    ?? filtered[0]
     ?? options.find(choice => choice.source === "Equipped");
   const searchable = options.length > 7;
   function reset() {
@@ -71,7 +73,7 @@ export function EquipmentBrowser({ slot, onApplied, openStorage, standalone = fa
         reset();
         navigation.pushPage({
           id: "unique-" + slot.key, title: "Create unique item",
-          content: <CharacterSheetUniquePickerForm config={config} onDone={navigation.popPage} />,
+          content: <CharacterSheetUniquePickerForm config={config} onDone={firstItem ? navigation.returnToRoot : navigation.popPage} />,
         });
       }}><span aria-hidden="true">＋</span> Create unique item</button>}
     </section>}

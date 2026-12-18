@@ -4,11 +4,11 @@ import { compactEquipment } from "../../hooks/useCompactEquipment";
 import { EquipmentSlotPage } from "./EquipmentSlotPage";
 import { equipmentSections, findSlot, type EquipmentSlot } from "./equipmentSlots";
 
-export function slotPage(slot: EquipmentSlot): CharacterSheetPageSpec {
+export function slotPage(slot: EquipmentSlot, firstItem?: string): CharacterSheetPageSpec {
   return {
     id: "gear-" + slot.key,
     title: slot.container ? slot.container + " · " + slot.label : slot.label,
-    content: <EquipmentSlotPage pageFor={slotPage} slotKey={slot.key} />,
+    content: <EquipmentSlotPage pageFor={slotPage} slotKey={slot.key} firstItem={firstItem} />,
   };
 }
 
