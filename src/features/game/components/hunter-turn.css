@@ -1,80 +1,165 @@
-.hunter-turn {
-  grid-column: 1 / -1;
+/* The Hunter's own actions lead the page. The initiative roster remains
+   independently readable when it grows beyond a desktop screen. */
+.battle-field .hunter-turn {
+  container: hunter-turn / inline-size;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-strong);
+  background: #090c11ab;
+}
+.hunter-turn > header {
   display: flex;
   align-items: center;
-  gap: clamp(8px, 2vw, 22px);
-  padding: 10px 0 0;
-  border-top: 1px solid var(--border-strong);
-  min-width: 0;
   position: relative;
+  isolation: isolate;
+  min-height: clamp(120px, 37cqw, 194px);
+  padding: 14px 12px 14px 39%;
+  background:
+    linear-gradient(0deg, #090c11, transparent 58%),
+    linear-gradient(90deg, #0b101625 16%, #06090d96 42%, #07080bd1),
+    url("/world/chapel.webp") 22% 42% / cover;
 }
-.hunter-turn.is-acting { border-color: var(--gold); }
-.hunter-turn img { width: 44px; height: 55px; object-fit: contain; }
-.hunter-turn-name { display: grid; gap: 3px; flex: 1; min-width: 0; }
-.hunter-turn-name span, .hunter-turn p {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.hunter-turn > header:where(:not(:has(img))) { padding-inline: 20px; text-align: center; justify-content: center; }
+.hunter-turn > header img {
+  position: absolute;
+  inset: 4% auto 0 18%;
+  transform: translateX(-50%);
+  height: 96%;
+  width: 42%;
+  object-position: center top;
+  object-fit: cover;
+  mask-image: linear-gradient(#000 65%, transparent);
+  z-index: -1;
 }
-.hunter-turn-name span { font: 600 clamp(1rem, 2vw, 1.3rem)/1.2 var(--font-display); }
-.hunter-turn-name strong, .hunter-turn-stats span {
+.hunter-turn > header strong {
   color: var(--gold);
-  font: 700 .78rem/1.2 var(--font-body);
-  letter-spacing: .075em;
+  font: 600 .88rem/1.25 var(--font-display);
+  letter-spacing: .06em;
   text-transform: uppercase;
 }
-.hunter-turn-name strong { overflow-wrap: anywhere; }
-.hunter-turn.is-acting strong { color: #ffe1a0; text-shadow: 0 0 12px #ffbc5977; }
-.hunter-turn.is-acting strong::before {
-  content: "";
-  display: inline-block;
-  width: .55em;
-  height: .55em;
-  margin-right: .5em;
-  border-radius: 50%;
-  background: currentColor;
-  vertical-align: .1em;
+.hunter-turn[data-acting] > header strong { color: #ffdc90; text-shadow: 0 0 16px #f6962bcb; }
+.hunter-turn > header h2 {
+  font: 600 clamp(1.3rem, 6.5cqw, 2.1rem)/1.07 var(--font-display);
+  margin-block: 7px;
+  color: #fff2d9;
+  text-shadow: 0 2px 8px #040609;
 }
-.hunter-turn-stats { display: flex; gap: clamp(12px, 3vw, 32px); text-align: center; }
-.hunter-turn-stats span { display: grid; gap: 1px; }
-.hunter-turn-stats b {
-  font: 600 clamp(1.05rem, 2vw, 1.3rem)/1.2 var(--font-display);
-  letter-spacing: 0;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
+.hunter-turn > header div > span { font-size: 1.04rem; color: var(--ink-dim); }
+.hunter-turn-body { padding: 0 clamp(12px, 5cqw, 32px); }
+.hunter-battle-meters button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 1px 10px;
+  width: 100%;
+  padding: 8px 0;
+  text-align: left;
+  min-height: 52px;
 }
-.hunter-turn-stats em { color: #a9ddbc; font-style: normal; }
-.hunter-turn button {
+.hunter-battle-meters button:hover, .hunter-turn-actions button:hover { background: #f2ba6317; }
+.hunter-turn .hunter-battle-meters .hunter-insignia { grid-row: span 2; width: 30px; height: 30px; color: var(--wound); }
+.hunter-turn .hunter-battle-meters [data-vital=madness] .hunter-insignia { color: var(--mind); }
+.hunter-battle-meters i { grid-column: 2 / 4; }
+.hunter-battle-meters [data-vital=madness] i { --bar: #986bd5; }
+.hunter-battle-meters button span:last-child[aria-hidden] { grid-column: 4; grid-row: 1 / 3; color: var(--gold); font-size: 1.5rem; }
+.hunter-battle-meters strong { font-size: 1.31rem; }
+.hunter-battle-meters strong span { color: var(--ink-dim); font-size: 1.05rem; font-weight: 400; }
+.hunter-battle-meters small { color: var(--cold); font-size: .93rem; }
+.hunter-turn .hunter-turn-stats {
+  display: flex;
+  justify-content: space-around;
+  margin-top: 10px;
+  padding-block: 10px;
+  border-block: 1px solid var(--border);
+}
+.hunter-turn-stats div { text-align: center; min-width: 0; flex: 1; }
+.hunter-turn-stats div + div { border-left: 1px solid var(--border); }
+.hunter-turn-stats dt { display: inline-flex; gap: 4px; align-items: center; color: var(--ink-dim); font-size: 1rem; }
+.hunter-turn-stats dd { color: var(--ink); font: 600 1.22rem var(--font-display); }
+.hunter-turn .hunter-afflictions { margin-block: 12px; display: flex; gap: 6px 16px; flex-wrap: wrap; color: #ffcea0; font-style: italic; }
+.hunter-turn-actions { display: grid; grid-template-columns: 1fr 1fr; margin: 8px 0; }
+.hunter-turn-actions button {
+  display: flex;
+  gap: 8px;
   min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--border-strong);
-  background: #171511;
-  color: var(--gold);
-  font: 600 1rem var(--font-body);
+  align-items: center;
+  text-align: start;
+  font-size: 1.06rem;
+  padding: 6px 4px;
 }
-.hunter-turn button:hover, .hunter-turn button:focus-visible { border-color: var(--gold); }
-.hunter-turn p { order: -1; margin: 0; color: #ffd4c5; max-width: 32%; }
-@media (max-width: 760px) {
-  .hunter-turn { flex-wrap: wrap; row-gap: 4px; }
-  .hunter-turn p { order: 1; flex-basis: 100%; max-width: 100%; font-size: .94rem; }
-  .hunter-turn img { width: 34px; height: 46px; }
-  .hunter-turn-stats { gap: 9px; }
-  .hunter-turn button { padding: 0 8px; }
+.hunter-turn-actions button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.hunter-turn-actions svg { flex: none; width: 20px; height: 20px; color: var(--gold); }
+.hunter-turn .hunter-open-sheet {
+  flex: none;
+  min-height: 46px;
+  margin: auto clamp(12px, 5cqw, 32px) 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
 }
-@media (max-width: 465px) {
-  .hunter-turn img { display: none; }
-  .hunter-turn-name strong { font-size: .73rem; letter-spacing: .04em; }
+.hunter-open-sheet span { font-size: 1.4rem; }
+@media (min-width: 980px) {
+  .battle-screen[data-view=player] .battle-field:has(.hunter-turn) {
+    grid-template-columns: minmax(342px, 42%) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .battle-screen[data-view=player] .battle-field:not(:has(.battle-turn-order)) .battle-roster { grid-row: span 2; }
+  .battle-field .hunter-turn {
+    grid-row: 1 / 3;
+    border: 0;
+    border-right: 1px solid var(--border-strong);
+    padding-bottom: clamp(12px, 2.6dvh, 26px);
+  }
+  .hunter-turn-body { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--gold-dim) transparent; }
+  .hunter-turn > header { flex: 1 0 auto; min-height: clamp(90px, 20dvh, 200px); max-height: 300px; }
+  .hunter-turn > header img { width: 38%; }
+  .hunter-turn .hunter-open-sheet { margin-top: 10px; }
+  .hunter-turn > header div { max-height: 7.5em; overflow-y: auto; scrollbar-width: thin; }
 }
-@media (max-width: 370px) {
-  .battle-screen:has(.hunter-turn) .battle-header { gap: 10px; padding-bottom: 12px; }
-  .battle-screen:has(.hunter-turn) .battle-header h1 { font-size: 1rem; }
-  .battle-screen:has(.hunter-turn) .battle-back { padding-inline: 10px; }
-  .hunter-turn { justify-content: space-between; }
-  .hunter-turn-name { flex: 1 0 100%; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-  .hunter-turn-name strong { flex: none; }
-  .hunter-turn-stats { gap: 15px; }
-  .hunter-turn-stats b { font-size: 1rem; }
+@media (min-width: 980px) and (max-height: 760px) {
+  .hunter-turn > header { min-height: 94px; max-height: 136px; padding-block: 10px; }
+  .hunter-turn > header h2 { font-size: 1.44rem; margin-block: 4px; }
+  .hunter-turn .hunter-turn-stats { margin-top: 5px; padding-block: 6px; }
+  .hunter-turn-actions { margin-block: 5px; }
+  .hunter-turn .hunter-afflictions { margin-block: 6px; }
 }
-@media (max-height: 470px) {
-  .battle-command:has(.hunter-turn) { position: relative; top: 0; }
+@media (min-width: 980px) and (max-height: 655px) {
+  .battle-field .hunter-turn { padding-bottom: 8px; }
+  .hunter-turn > header { min-height: 76px; padding-block: 5px; }
+  .hunter-turn > header h2 { font-size: 1.28rem; margin-block: 1px; }
+  .hunter-turn > header div > span { font-size: .98rem; }
+  .hunter-turn-body { padding-inline: 12px; }
+  .hunter-battle-meters { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .hunter-battle-meters button { grid-template-columns: auto 1fr auto; gap: 0 5px; padding: 4px 0; }
+  .hunter-turn .hunter-battle-meters .hunter-insignia { grid-row: 1; width: 20px; height: 20px; }
+  .hunter-battle-meters strong { grid-column: 1 / -1; font-size: 1.06rem; }
+  .hunter-battle-meters i { grid-column: 1 / -1; }
+  .hunter-battle-meters button span:last-child[aria-hidden] { grid-area: 1 / 3; }
+  .hunter-turn .hunter-turn-stats { margin-top: 4px; padding-block: 4px; }
+  .hunter-turn-stats div { display: flex; align-items: center; justify-content: center; gap: 5px; }
+  .hunter-turn-stats dt { font-size: .93rem; }
+  .hunter-turn-stats dt .hunter-insignia { display: none; }
+  .hunter-turn-stats dd { font-size: 1.03rem; }
+  .hunter-turn .hunter-afflictions { margin: 4px 0 0; font-size: 1rem; }
+  .hunter-turn-actions { margin: 0; }
+  .hunter-turn-actions button { min-height: 40px; font-size: 1rem; }
+  .hunter-turn .hunter-open-sheet { margin: 5px 12px 0; min-height: 44px; }
+}
+@container hunter-turn (max-width: 349px) {
+  .hunter-turn-actions button { font-size: .98rem; gap: 5px; padding-inline: 0; }
+  .hunter-turn-actions svg { width: 18px; }
+  .hunter-turn-stats dt { font-size: .91rem; }
+  .hunter-turn-stats dt .hunter-insignia { width: 16px; }
+  .hunter-battle-meters button { column-gap: 6px; }
+  .hunter-battle-meters strong { font-size: 1.13rem; }
+  .hunter-turn .hunter-battle-meters .hunter-insignia { width: 24px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hunter-turn[data-acting] > header strong { animation: hunter-call .34s ease-out; }
+  @keyframes hunter-call { from { color: white; text-shadow: 0 0 20px #ffb445; } }
 }

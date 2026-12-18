@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SessionDialog } from "./SessionDialog";
 import { canSpendFavor } from "@/lib/death";
 import { INSIGHT_BY_LEVEL } from "@/lib/insight";
 import type { HunterCard } from "@/types";
@@ -26,37 +27,38 @@ export function HunterDeathDialog({
   const drop = `${items} item${items === 1 ? "" : "s"} and ${coins} coin${coins === 1 ? "" : "s"}`;
 
   return (
-    <div className="game-dialog-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <section className="game-dialog battle-death-dialog" role="dialog" aria-modal="true" aria-labelledby="hunter-death-title">
+    <SessionDialog className="battle-modal" titleId="hunter-death-title" busy={busy} onClose={onClose}>
+      <section className="game-dialog battle-death-dialog">
         <header>
           <div><p className="eyebrow">Death</p><h2 id="hunter-death-title">{card.name} dies</h2></div>
-          <button className="game-dialog-close" type="button" onClick={onClose} aria-label="Close">×</button>
+          <button className="game-dialog-close" type="button" disabled={busy} onClick={onClose} aria-label="Close">×</button>
         </header>
 
-        {canSpend ? (<>
-          <p className="muted">{card.name} holds {favors} Favor{favors === 1 ? "" : "s"}. The decision must be made now, at the moment of death.</p>
-          <div className="battle-death-choices" role="group" aria-label="Favor decision">
-            <button type="button" className={`battle-death-choice${spendFavor ? " is-chosen" : ""}`} aria-pressed={spendFavor} onClick={() => setSpendFavor(true)}>
-              <strong>Expend a Favor</strong>
-              <small>Their body and everything worn or carried disappear from the world — <b>nothing drops as loot</b>. They return with their gear after the Band's next Long Rest, and lose all Insight gained since reaching level {level}.</small>
-            </button>
-            <button type="button" className={`battle-death-choice${spendFavor ? "" : " is-chosen"}`} aria-pressed={!spendFavor} onClick={() => setSpendFavor(false)}>
-              <strong>Keep the Favor — death proceeds normally</strong>
-              <small>{card.name} is archived among the fallen and their gear (<b>{drop}</b>) drops as claimable loot. They do not return.</small>
-            </button>
-          </div>
-        </>) : (
-          <p className="muted">{card.name} holds no Favors, so death proceeds normally: they are archived among the fallen and their gear ({drop}) drops as claimable loot.</p>
-        )}
-        <p className="game-dialog-note">This marks another player's Hunter dead. You can un-archive them from the fallen roster on this screen.</p>
-
+        <div className="battle-dialog-body">
+          {canSpend ? (<>
+            <p className="muted">{card.name} holds {favors} Favor{favors === 1 ? "" : "s"}. The decision must be made now, at the moment of death.</p>
+            <div className="battle-death-choices" role="group" aria-label="Favor decision">
+              <button type="button" className={`battle-death-choice${spendFavor ? " is-chosen" : ""}`} aria-pressed={spendFavor} onClick={() => setSpendFavor(true)}>
+                <strong>Expend a Favor</strong>
+                <small>Their body and everything worn or carried disappear from the world — <b>nothing drops as loot</b>. They return with their gear after the Band's next Long Rest, and lose all Insight gained since reaching level {level}.</small>
+              </button>
+              <button type="button" className={`battle-death-choice${spendFavor ? "" : " is-chosen"}`} aria-pressed={!spendFavor} onClick={() => setSpendFavor(false)}>
+                <strong>Keep the Favor — death proceeds normally</strong>
+                <small>{card.name} is archived among the fallen and their gear (<b>{drop}</b>) drops as claimable loot. They do not return.</small>
+              </button>
+            </div>
+          </>) : (
+            <p className="muted">{card.name} holds no Favors. They join the fallen and their gear ({drop}) drops as claimable loot.</p>
+          )}
+          <p className="game-dialog-note">This marks another player's Hunter dead. You can recover them from the fallen roster.</p>
+        </div>
         <footer>
-          <button className="btn btn-ghost" type="button" onClick={onClose}>Cancel</button>
+          <button className="btn btn-ghost" type="button" disabled={busy} onClick={onClose}>Cancel</button>
           <button data-haptic="error" className="btn btn-primary" type="button" disabled={busy} onClick={() => onConfirm(spendFavor && canSpend)}>
             {spendFavor && canSpend ? "Expend a Favor" : "Confirm death"}
           </button>
         </footer>
       </section>
-    </div>
+    </SessionDialog>
   );
 }

@@ -3,7 +3,11 @@ import { emptyEncounter } from "@/features/play/lib/turnTimer";
 import { initiativeOrder, useCombatStore, useSessionCombatants } from "@/features/play/store/combatStore";
 import type { EnemyTemplate, Game, GameParticipant, HunterCard } from "@/types";
 import { encounterCombatants, hasSavedBattle, participantInitiative } from "../lib/combatPresentation";
+import { useCharactersStore } from "@/features/play/store/charactersStore";
+import { BattleEmblem } from "./BattleEmblem";
+import { BattleMenu } from "./BattleMenu";
 import { StartBattleDialog } from "./StartBattleDialog";
+import type { MonsterInput } from "@/features/campaignDesk/battles/lib/battle";
 import type { EncounterPlan, Opponent } from "@/features/campaignDesk/battles/lib/encounters";
 
 export function SessionCombatSection({
@@ -50,46 +54,40 @@ export function SessionCombatSection({
     if (row.kind === "pc" && row.characterId) hunters.add(row.characterId);
   }
   const blocked = disabled || busy || !loaded || game.status !== "active";
-  const canStart = hunters.size > 0 || prepared.length > 0 || enemyTemplates.some(template => !template.archived);
   const count = combatants.length;
-  const battleCopy = encounter.active
-    ? `Round ${encounter.round} · ${count} combatant${count === 1 ? "" : "s"}`
-    : hasPreviousBattle
-      ? `Round ${Math.max(1, encounter.round)} · ${count} combatant${count === 1 ? "" : "s"} saved`
-      : `${hunters.size} Hunter${hunters.size === 1 ? "" : "s"} ready`;
+  const battleCopy = encounter.active || hasPreviousBattle
+    ? `Round ${Math.max(1, encounter.round)} · ${count} combatant${count === 1 ? "" : "s"}`
+    : `${hunters.size} Hunter${hunters.size === 1 ? "" : "s"} ready`;
 
   function closePicker() {
     setPicker(null);
     dismissReview();
   }
 
-  async function startBattle(mode: "start" | "resume" | "new", enemies: EnemyTemplate[], opponents: Opponent[] = []) {
+  async function startBattle(mode: "start" | "resume" | "new", opponents: Opponent[] = [], quickEnemies: MonsterInput[] = []) {
     if (blocked) return false;
     const started = await startSessionEncounter(game.id, {
-      mode, encounter, combatantIds: combatants.map(row => row.id), pcs, enemies, opponents,
+      mode, encounter, combatantIds: combatants.map(row => row.id), pcs, enemies: [], opponents, quickEnemies,
     });
     if (started) closePicker();
     return started;
   }
 
   return (
-    <section className={`game-combat-stage${encounter.active ? " is-live" : ""}`} aria-labelledby="combat-heading">
-      <div className="game-combat-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path d="m5 4 15 15M16 4l4 4L9 19H5v-4L16 4ZM4 20l4-4" /></svg>
+    <section className="battle-entrance" aria-labelledby="combat-heading">
+      <BattleEmblem />
+      <div className="battle-summary">
+        <h3 id="combat-heading">{encounter.active ? "Battle in progress" : hasPreviousBattle ? "Battle saved" : "Ready for battle"}</h3>
+        <p>{loaded ? battleCopy : "Loading combatants…"}</p>
       </div>
-      <div className="game-combat-copy">
-        <p className="eyebrow">{encounter.active ? "Battle in progress" : hasPreviousBattle ? "Battle saved" : "Next move"}</p>
-        <h3 id="combat-heading">{encounter.active ? "Return to the fight" : hasPreviousBattle ? "Continue the encounter" : "Ready for battle"}</h3>
-        <p>{battleCopy}</p>
-      </div>
-      {isDm && <div className="game-combat-actions">
+      {isDm && <div className="battle-entrance-actions">
         {encounter.active ? (
           <button className="btn btn-primary" type="button" disabled={disabled} onClick={onReturnToBattle}>Return to battle</button>
         ) : hasPreviousBattle ? (<>
-          <button className="btn btn-primary" type="button" disabled={blocked || (!count && !pcs.length)} data-haptic onClick={() => void startBattle("resume", [])}>Resume battle</button>
+          <button className="btn btn-primary" type="button" disabled={blocked || (!count && !pcs.length)} data-haptic onClick={() => void startBattle("resume")}>Resume battle</button>
           <button className="game-text-button" type="button" disabled={blocked} data-haptic onClick={() => setPicker(context)}>New battle</button>
         </>) : (
-          <button className="btn btn-primary" type="button" disabled={blocked || !canStart} data-haptic onClick={() => setPicker(context)}>Start battle</button>
+          <button className="btn btn-primary" type="button" disabled={blocked} data-haptic onClick={() => setPicker(context)}>Start battle</button>
         )}
       </div>}
       {isDm && !encounter.active && (picker === context || review) && (
@@ -103,7 +101,7 @@ export function SessionCombatSection({
           hunterCount={hunters.size}
           busy={busy}
           disabled={blocked}
-          onStart={(enemies, opponents) => startBattle(hasPreviousBattle ? "new" : "start", enemies, opponents)}
+          onStart={(opponents, quick) => startBattle(hasPreviousBattle ? "new" : "start", opponents, quick)}
           onClose={closePicker}
         />
       )}
@@ -130,27 +128,35 @@ export function SessionCombatControls({
   const nextTurn = useCombatStore((state) => state.nextTurn);
   const combatants = useMemo(() => encounterCombatants(allCombatants ?? [], game.combat ?? emptyEncounter()), [allCombatants, game.combat]);
   const order = useMemo(() => initiativeOrder(combatants), [combatants]);
-  const [menuOpen, setMenuOpen] = useState(false);
-
-  function runMenuAction(action: () => void) {
-    setMenuOpen(false);
-    action();
-  }
+  const previousTurn = useCombatStore(state => state.previousTurn);
+  const pending = useCharactersStore(state => state.busy);
+  const blocked = disabled || pending || allCombatants === null;
+  const first = (game.combat?.round ?? 1) <= 1 && (!game.combat?.turnId || order[0]?.id === game.combat.turnId);
 
   return (
     <div className="game-battle-toolbar" aria-label="DM battle controls">
-      <button className="battle-next-turn" type="button" aria-label="Next turn" disabled={disabled || order.length === 0} data-haptic onClick={() => void nextTurn(game.id, game, combatants)}>
-        <span>Finish turn</span>
-        <strong>Next<span className="battle-next-noun"> turn</span> <span aria-hidden="true">→</span></strong>
+      <button type="button" aria-label="Previous turn" title="Previous turn" className="battle-previous" data-haptic
+        disabled={blocked || !order.length || first} onClick={() => void previousTurn(game.id, game, combatants)}>
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+          <path d="M9 3 3 9l6 6M3 9h12a6 6 0 0 1 0 12h-4" />
+        </svg>
       </button>
-      <details className="battle-tools" open={menuOpen} onToggle={(event) => setMenuOpen(event.currentTarget.open)}>
-        <summary aria-label="Battle options"><span aria-hidden="true">•••</span><span>Battle options</span></summary>
-        <div className="battle-tools-menu">
-          <button type="button" aria-label="Add enemy" disabled={disabled} onClick={() => runMenuAction(onAddEnemy)}><span aria-hidden="true">＋</span><span><strong>Add enemy</strong><small>Bring another foe into combat</small></span></button>
-          {canCreateItem && <button type="button" aria-label="Create item" disabled={disabled} onClick={() => runMenuAction(onCreateItem)}><span aria-hidden="true">◇</span><span><strong>Create item</strong><small>Add loot found in this session</small></span></button>}
-          <button className="battle-end" type="button" aria-label="End battle" disabled={disabled} onClick={() => runMenuAction(onEndBattle)}><span aria-hidden="true">×</span><span><strong>End battle</strong><small>Save this encounter and leave combat</small></span></button>
-        </div>
-      </details>
+      <button className="battle-next-turn" type="button" aria-label="Next turn" disabled={blocked || !order.length}
+        data-haptic onClick={() => void nextTurn(game.id, game, combatants)}>
+        Next turn <span aria-hidden="true">→</span>
+      </button>
+      <BattleMenu label="Battle options" className="battle-tools-menu" trigger={<>
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+          <path d="M2 7h4m5 0h11M2 17h11m5 0h4" /><circle cx="8.5" cy="7" r="2.5" /><circle cx="15.5" cy="17" r="2.5" />
+        </svg><span>Options</span>
+      </>}>
+        {close => <>
+          <button type="button" disabled={blocked} onClick={() => { close(); onAddEnemy(); }}>Add enemy</button>
+          {canCreateItem && <button type="button" disabled={blocked} onClick={() => { close(); onCreateItem(); }}>Create item</button>}
+          <button className="battle-danger" type="button" disabled={disabled || pending}
+            onClick={() => { close(); onEndBattle(); }}>End battle</button>
+        </>}
+      </BattleMenu>
     </div>
   );
 }

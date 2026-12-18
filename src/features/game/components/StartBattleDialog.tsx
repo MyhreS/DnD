@@ -1,23 +1,13 @@
 import { useState } from "react";
 import { useCombatStore } from "@/features/play/store/combatStore";
 import type { Combatant, EnemyTemplate, GameParticipant } from "@/types";
-import { resolveMatchups, type EncounterPlan, type Opponent } from "@/features/campaignDesk/battles/lib/encounters";
+import { resolveMatchups, type EncounterPlan, type Matchup, type Opponent } from "@/features/campaignDesk/battles/lib/encounters";
+import type { MonsterInput } from "@/features/campaignDesk/battles/lib/battle";
+import { BattleQuickEnemy } from "./BattleQuickEnemy";
 import { SessionDialog } from "./SessionDialog";
 import "@/features/campaignDesk/battles/battle-picker.css";
 
-export function StartBattleDialog({
-  templates,
-  plans,
-  initialPlan,
-  participants,
-  prepared,
-  hunterCount,
-  replacing,
-  busy,
-  disabled,
-  onStart,
-  onClose,
-}: {
+interface Props {
   templates: EnemyTemplate[];
   plans: EncounterPlan[];
   initialPlan: string | null;
@@ -27,86 +17,124 @@ export function StartBattleDialog({
   replacing: boolean;
   busy: boolean;
   disabled: boolean;
-  onStart: (selected: EnemyTemplate[], opponents: Opponent[]) => Promise<boolean>;
+  onStart: (opponents: Opponent[], quick: MonsterInput[]) => Promise<boolean>;
   onClose: () => void;
-}) {
-  const available = templates.filter(template => !template.archived);
-  const [planId, setPlanId] = useState(initialPlan ?? "");
-  const plan = plans.find(entry => entry.id === planId);
-  const rows = resolveMatchups(plan?.slots ?? [], templates, participants);
-  const included = new Set([...prepared.map(row => row.enemyTemplateId), ...rows.map(row => row.enemy?.id)]);
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const selected = available.filter(t => selectedIds.includes(t.id) && !included.has(t.id));
-  const invalid = (planId && !plan) || rows.some(row => !row.enemy);
-  const canStart = !invalid && hunterCount + prepared.length + selected.length + rows.length > 0;
-  const enemyCount = prepared.filter(row => row.kind === "monster").length + selected.length + rows.length;
+}
 
-  function toggle(id: string) {
-    setSelectedIds(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id]);
+export function StartBattleDialog({
+  templates, plans, initialPlan, participants, prepared, hunterCount, replacing, busy, disabled, onStart, onClose,
+}: Props) {
+  const [planId, setPlanId] = useState(initialPlan ?? "");
+  const [extras, setExtras] = useState<Matchup[]>([]);
+  const [quick, setQuick] = useState<MonsterInput[]>([]);
+  const [writing, setWriting] = useState(false);
+  const [query, setQuery] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const plan = plans.find(entry => entry.id === planId);
+  const slots = plan?.slots ?? [];
+  const rows = resolveMatchups([...slots, ...extras], templates, participants);
+  const staged = prepared.filter(row => row.kind === "monster");
+  const included = new Set([...staged.map(row => row.enemyTemplateId), ...slots.map(row => row.enemyId)]);
+  const available = templates.filter(template => !template.archived);
+  const matches = available.filter(enemy => enemy.name.toLowerCase().includes(query.trim().toLowerCase()));
+  const invalid = !!(planId && !plan) || rows.some(row => !row.enemy);
+  const enemyCount = staged.length + rows.length + quick.length;
+  const canStart = !invalid && !writing && !disabled && !busy && hunterCount + enemyCount > 0;
+
+  function add(id: string) {
+    setExtras(current => [...current, { enemyId: id, targetId: null }]);
   }
 
   async function start() {
-    if (!canStart || busy || disabled) return;
+    if (!canStart) return;
     setError(null);
-    if (!await onStart(selected, rows.map(row => ({ template: row.enemy!, targetId: row.target ? row.targetId : null })))) {
-      setError(useCombatStore.getState().error ?? "Check the party and try again.");
-    }
+    const opponents = rows.map(row => ({ template: row.enemy!, targetId: row.target ? row.targetId : null }));
+    if (!await onStart(opponents, quick)) setError(useCombatStore.getState().error ?? "Check the party and try again.");
   }
 
   return (
-    <SessionDialog className="cs-battle-picker" titleId="start-battle-title" descriptionId="start-battle-description" busy={busy} onClose={onClose}>
+    <SessionDialog className="battle-modal cs-battle-picker" titleId="start-battle-title"
+      descriptionId="start-battle-description" busy={busy} onClose={onClose}>
       <section className="game-dialog game-start-battle">
         <header>
           <div>
-            <p className="eyebrow">Battle</p>
+            <p className="eyebrow">Battle · DM only</p>
             <h2 id="start-battle-title">{replacing ? "Start a new battle" : "Choose enemies"}</h2>
           </div>
           <button className="game-dialog-close" type="button" onClick={onClose} disabled={busy} aria-label="Close">×</button>
         </header>
-        <p id="start-battle-description" className="muted">
-          {replacing ? "The saved battle moves to history and can no longer be resumed."
-            : "The party and prepared enemies are included. Choose any other enemies to join them."}
-        </p>
-        {(!!plans.length || planId) && <label className="cs-encounter-choice">Prepared encounter
-          <select className="input" value={planId} disabled={busy}
-            onChange={event => { setPlanId(event.target.value); setSelectedIds([]); setError(null); }}>
-            <option value="">Choose enemies individually</option>
-            {plans.map(plan => <option key={plan.id} value={plan.id}>{plan.title}</option>)}
-          </select>
-        </label>}
-        {invalid && <p role="alert">This encounter or one of its enemies is unavailable. Check the plan in Battles.</p>}
-        {rows.some(row => row.targetId && !row.target) &&
-          <p role="status">An assigned Hunter is absent. Their enemies will face the whole party.</p>}
-        <p className="cs-battle-picker-count" aria-live="polite">
-          {hunterCount} Hunter{hunterCount === 1 ? "" : "s"} · {enemyCount} {enemyCount === 1 ? "enemy" : "enemies"}
-        </p>
-        {available.length === 0 ? (
-          <p className="game-dialog-note">{canStart
-            ? "No saved enemies. You can add enemies during battle."
-            : "Add a Hunter to the session or save an enemy in the bestiary first."}</p>
-        ) : (
-          <div className="game-battle-picker desktop-list">
-            {plan && <div className="cs-plan-review">
-              {rows.map((row, i) => <p key={i}>{i + 1}. {row.enemy?.name ?? "Unavailable"} · vs. {row.target ?? "Whole party"}</p>)}
-              {plan.notes && <p>DM only · {plan.notes}</p>}
-            </div>}
-            {available.map(template => (
-              <label key={template.id}>
-                <input data-haptic type="checkbox" checked={included.has(template.id) || selectedIds.includes(template.id)}
-                  disabled={busy || included.has(template.id)} onChange={() => toggle(template.id)} />
-                <span>
-                  <strong>{template.name}{included.has(template.id) ? " · Prepared" : ""}</strong>
-                  <small>{template.maxHp ?? "?"} HP · Initiative {template.initiative} · AC {template.ac ?? "—"}</small>
-                </span>
-              </label>
-            ))}
+        <div className="battle-dialog-body">
+          <p id="start-battle-description" className={replacing ? "cs-replacing" : undefined}>
+            {replacing ? "The saved battle will move to history. You won’t be able to resume it."
+              : "The party joins automatically. Add enemies now or during the battle."}
+          </p>
+          {(!!plans.length || planId) && <label className="cs-encounter-choice">Prepared encounter
+            <select className="input" value={planId} disabled={busy}
+              onChange={event => { setPlanId(event.target.value); setError(null); }}>
+              <option value="">Choose enemies individually</option>
+              {planId && !plan && <option disabled value={planId}>Unavailable encounter</option>}
+              {plans.map(plan => <option key={plan.id} value={plan.id}>{plan.title}</option>)}
+            </select>
+          </label>}
+          <div className="cs-battle-choices">
+            <section>
+              <h3>{writing ? "Battle-only enemy" : "Bestiary"}</h3>
+              {writing ? <BattleQuickEnemy busy={busy} onCancel={() => setWriting(false)}
+                onAdd={enemy => { setQuick([...quick, enemy]); setWriting(false); }} /> : <>
+                {!!available.length && <input className="input" type="search" aria-label="Find an enemy"
+                  placeholder="Find an enemy…" value={query} onChange={event => setQuery(event.target.value)} />}
+                <div className="cs-enemy-choices">
+                  {matches.map(enemy => {
+                    const chosen = extras.some(extra => extra.enemyId === enemy.id);
+                    const fixed = included.has(enemy.id);
+                    return <label key={enemy.id}>
+                      <input data-haptic type="checkbox" checked={fixed || chosen} disabled={busy || fixed}
+                        onChange={() => chosen ? setExtras(extras.filter(extra => extra.enemyId !== enemy.id)) : add(enemy.id)} />
+                      <span><strong>{enemy.name}</strong>
+                        <small>{enemy.maxHp ?? "?"} HP · {enemy.ac ?? "—"} AC · {enemy.initiative} initiative</small>
+                      </span>
+                    </label>;
+                  })}
+                  {!matches.length && <p>{available.length ? "No matching enemies." : "No saved enemies yet."}</p>}
+                </div>
+                <button className="game-text-button" type="button" disabled={busy} onClick={() => setWriting(true)}>
+                  + Battle-only enemy
+                </button>
+              </>}
+            </section>
+            <section>
+              <h3>Lineup</h3>
+              <div className="cs-battle-lineup">
+                {hunterCount > 0 && <p>{participants.filter(pc => pc.characterId).map(pc => pc.name).join(" · ") || "Hunters ready"}</p>}
+                {staged.map(row => <p key={row.id}><strong>{row.name}</strong><small>Prepared</small></p>)}
+                {rows.map(({ enemy, target, targetId }, index) => {
+                  const extra = index - slots.length;
+                  return <div key={index}>
+                    <span><strong>{enemy?.name ?? "Unavailable enemy"}</strong>
+                      <small>{targetId && !target ? "Absent Hunter · faces the party" : "vs. " + (target ?? "Whole party")}</small>
+                    </span>
+                    {extra >= 0 && <button type="button" aria-label={`Remove enemy ${index + 1}`} disabled={busy}
+                      onClick={() => setExtras(extras.filter((_, i) => i !== extra))}>−</button>}
+                    {enemy && <button type="button" aria-label={`Add another ${enemy.name} from row ${index + 1}`} disabled={busy}
+                      onClick={() => add(enemy.id)}>+</button>}
+                  </div>;
+                })}
+                {quick.map((enemy, index) => <div key={index}>
+                  <span><strong>{enemy.name}</strong><small>Battle only · {enemy.maxHp ?? "?"} HP · {enemy.ac ?? "–"} AC · {enemy.initiative} init</small></span>
+                  <button type="button" aria-label={`Remove ${enemy.name}`} disabled={busy}
+                    onClick={() => setQuick(quick.filter((_, i) => i !== index))}>×</button>
+                </div>)}
+                {!enemyCount && <p>{hunterCount ? "Hunters only" : "Add an enemy or invite a Hunter to start."}</p>}
+                {plan?.notes && <p className="cs-private-plan">DM only · {plan.notes}</p>}
+              </div>
+            </section>
           </div>
-        )}
-        {error && <p role="alert">{error}</p>}
+        </div>
+        {(invalid || error) && <p role="alert">{invalid ? "This encounter or an enemy is unavailable. Check the lineup before starting." : error}</p>}
         <footer>
+          <span aria-live="polite">{hunterCount} Hunter{hunterCount === 1 ? "" : "s"} · {enemyCount} {enemyCount === 1 ? "enemy" : "enemies"}</span>
           <button className="btn btn-ghost" type="button" disabled={busy} onClick={onClose}>Cancel</button>
-          <button className="btn btn-primary" type="button" disabled={disabled || !canStart} data-haptic="success" onClick={() => void start()}>
+          <button className="btn btn-primary" type="button" disabled={!canStart} data-haptic="success" onClick={() => void start()}>
             {busy ? "Starting…" : replacing ? "Start new battle" : "Start battle"}
           </button>
         </footer>

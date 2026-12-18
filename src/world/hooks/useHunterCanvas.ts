@@ -43,7 +43,7 @@ export function useHunterCanvas(
   useEffect(() => {
     // During a page fold the same hunter can be painted on two leaves.
     // Only a different costume should return to its frontal pose.
-    if (rotation.getState().turnFor !== model) rotation.setState({ turnFor: model, turn: 0 });
+    if (rotation.getState().turnFor !== model) rotation.setState({ turnFor: model, turn: 0, action: 0 });
     world.current?.visit(model, editing, detail);
     world.current?.rotate(rotation.getState().turn);
   }, [model, editing, detail, rotation]);
@@ -54,7 +54,7 @@ export function useHunterCanvas(
     actor?.rotate(rotation.getState().turn);
     return rotation.subscribe((s, previous) => {
       world.current?.rotate(s.turn);
-      if (s.cast !== previous.cast) world.current?.cast();
+      if (s.cast !== previous.cast) world.current?.cast(s.action);
     });
   }, [active, rotation]);
   return canvas;

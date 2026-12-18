@@ -117,10 +117,24 @@ assert.equal(stagedView().length, 0, "Private staging cannot be read by the part
 const stagedRequest: BattleRequest = {
   mode: "start", encounter: emptyEncounter(), combatantIds: staged.map(row => row.id), pcs: [hunter],
   enemies: [hound], opponents: [{ template: hound, targetId: "hunter" }, { template: hound, targetId: null }],
+  quickEnemies: [{ name: "Shade", initiative: 15, maxHp: 23, ac: 16 }],
 };
 await assert.rejects(api.startBattle("staging", { ...stagedRequest, opponents: [{ template: hound, targetId: "absent" }] }), BattleError);
 await api.startBattle("staging", stagedRequest);
-assert.deepEqual(stagedView().map(row => row?.name).sort(), ["Aster", "Hound 1", "Hound 2", "Unannounced adversary"]);
+assert.deepEqual(stagedView().map(row => row?.name).sort(), ["Aster", "Hound 1", "Hound 2", "Shade", "Unannounced adversary"]);
+const shade = stagedView().find(row => row?.name === "Shade")!;
+assert.equal(shade.currentHp, null);
+assert.equal(shade.maxHp, null);
+assert.equal(shade.ac, null);
+assert.equal(shade.initiative, 15);
+const privateShade = list(ref(root, "games/staging/combatants")).docs.map(row => row.data()).find(row => row?.name === "Shade")!;
+assert.equal(privateShade.currentHp, 23);
+assert.equal(privateShade.enemyTemplateId, null);
+api.subscribeCombatants("staging", false, value => { staged = value; })();
+const opponent = staged.find(row => row.name === "Shade")!;
+await api.patchCombatant("staging", opponent, { targetId: "hunter", note: "Hidden bell" });
+assert.equal(documents.get("games/staging/combatants/" + opponent.id)?.targetId, "hunter");
+assert.doesNotMatch(JSON.stringify(stagedView()), /targetId|Hidden bell/);
 assert.doesNotMatch(JSON.stringify(stagedView()), /targetId|Secret weakness|enemyTemplateId|baseStats/);
 const foes = list(ref(root, "games/staging/combatants")).docs.map(row => row.data()).filter(row => row?.enemyTemplateId === hound.id);
 assert.deepEqual(foes.map(row => row?.targetId), ["hunter", null]);
@@ -313,11 +327,29 @@ const sample = (mode: BattleRequest["mode"], enemies: EnemyTemplate[] = []): Bat
 const localStart = sample("start", [enemy]);
 assert.deepEqual(await Promise.all([state().startSessionEncounter("preview-a", localStart),
   state().startSessionEncounter("preview-a", localStart)]), [true, false]);
+const step = (direction: "nextTurn" | "previousTurn") => state()[direction]("preview-a",
+  { id: "preview-a", combat: turn, status: "active" } as Game, state().combatants);
+const firstTurn = turn;
+assert(!await step("previousTurn"), "no turn before the start of round one");
+assert.equal(turn, firstTurn);
+assert(await step("nextTurn"));
+const secondTurn = turn;
+assert.notEqual(secondTurn.turnId, firstTurn.turnId);
+assert(await step("nextTurn"));
+assert.equal(turn.round, 2);
+assert.equal(turn.turnId, firstTurn.turnId);
+assert(await step("previousTurn"));
+assert.equal(turn.round, 1);
+assert.equal(turn.turnId, secondTurn.turnId);
+assert.equal(turn.revision, firstTurn.revision! + 3, "a correction is a new committed turn");
+assert(await step("previousTurn"));
+assert.equal(turn.turnId, firstTurn.turnId);
 const foe = state().combatants.find(row => row.kind === "monster")!;
 const tableGame = { id: "preview-a", dmUid: "dm", status: "active", combat: turn } as Game;
 assert.equal(battleCommands(tableGame, "player", state().combatants, false), null);
 assert.equal(battleCommands({ ...tableGame, status: "ended" }, "dm", state().combatants, false), null);
 const controls = battleCommands(tableGame, "dm", state().combatants, false)!;
+assert(!await controls.previous(), "the pop-out can't back up before the first turn");
 assert.doesNotMatch(JSON.stringify(controls), /Secret weakness|maxHp|currentHp|baseStats/);
 const enemyControl = controls.targets.find(target => target.key === foe.id)!;
 assert(controls.targets.some(target => !target.health), "the DM cannot edit a Hunter's health from the TV");
@@ -333,9 +365,16 @@ assert(await enemyControl.toggle("blinded"));
 assert(health().conditions.includes("blinded"));
 assert(await controls.next());
 assert.notEqual(turn.turnId, tableGame.combat!.turnId);
+const turnTwo = battleCommands({ ...tableGame, combat: turn }, "dm", state().combatants, false)!;
+assert(await turnTwo.previous());
+assert.equal(turn.turnId, tableGame.combat!.turnId);
+assert.equal(turn.round, 1);
 assert(await state().patch("preview-a", foe.id, { currentHp: 1 }));
 assert(await state().closeSessionEncounter("preview-a", turn));
-assert(await state().startSessionEncounter("preview-a", sample("resume", [hound])));
+assert(await state().startSessionEncounter("preview-a", {
+  ...sample("resume", [hound]), quickEnemies: [{ name: "Stale foe", maxHp: null, ac: null, initiative: 0 }],
+}));
+assert.equal(state().combatants.length, 2, "resume ignores choices for a fresh encounter");
 assert.equal(state().combatants.find(row => row.id === foe.id)?.currentHp, 1);
 assert(await state().closeSessionEncounter("preview-a", turn));
 assert(await state().startSessionEncounter("preview-a", sample("new", [hound])));
@@ -344,12 +383,23 @@ assert(!state().combatants.some(row => row.id === foe.id));
 assert(!await enemyControl.health!("damage", 4), "an old TV target must not reach another battle");
 state().sync("preview-b");
 assert(!await controls.next(), "an old TV command cannot advance a different session");
+assert(!await turnTwo.previous(), "an old TV command cannot rewind a different session");
 assert.deepEqual(state().combatants, []);
 assert(!await state().closeSessionEncounter("preview-a", turn));
 state().sync("preview-a", true);
 assert(state().combatants.every(c => !c.note && !c.baseStats));
 assert(!await state().closeSessionEncounter("preview-a", turn));
 state().stop();
+
+// An improvised opponent can start a fight on its own with no known HP.
+state().sync("preview-quick");
+turn = emptyEncounter();
+assert(await state().startSessionEncounter("preview-quick", {
+  ...sample("start"), pcs: [], quickEnemies: [{ name: "Stray", maxHp: null, ac: null, initiative: -2 }],
+}));
+assert.equal(state().combatants[0].damageTaken, 0);
+assert.equal(state().combatants[0].currentHp, null);
+assert.equal(state().combatants[0].id, turn.turnId);
 
 // An empty fight after the DM removes the last foe is still a saved battle.
 // A legacy lobby placeholder with no turn remains an untouched preparation.
@@ -362,6 +412,15 @@ assert(await state().remove("preview-empty", last.id, {
   id: "preview-empty", combat: turn, status: "active",
 } as Game, state().combatants));
 assert.equal(turn.turnId, null);
+assert(await state().addMonster("preview-empty", hound, turn.encounterId));
+const reinforcement = state().combatants[0];
+const emptyGame = () => ({ id: "preview-empty", combat: turn, status: "active" } as Game);
+assert(await state().nextTurn("preview-empty", emptyGame(), state().combatants));
+assert.equal(turn.round, 2, "the first reinforcement is already acting before the DM advances");
+assert.equal(turn.turnId, reinforcement.id);
+assert(await state().previousTurn("preview-empty", emptyGame(), state().combatants));
+assert.equal(turn.round, 1);
+assert(await state().remove("preview-empty", reinforcement.id, emptyGame(), state().combatants));
 assert(await state().closeSessionEncounter("preview-empty", turn));
 assert(hasSavedBattle(normalizeEncounterState(turn)));
 assert(!await state().addMonster("preview-empty", hound, turn.encounterId));

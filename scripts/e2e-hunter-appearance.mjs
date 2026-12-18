@@ -30,14 +30,16 @@ async function checkLayouts(page, label, capture) {
         if (el.scrollWidth > el.clientWidth + 2) problems.push([el.className, el.scrollWidth, el.clientWidth]);
       }
       for (const el of root.querySelectorAll(
-        ".look-dialog footer button, .look-dialog .hunter-spell, .character-sheet-back, .look-trigger, .character-sheet-upgrade-actions button",
+        ".look-dialog footer button, .hunter-actions button, .character-sheet-back, .look-trigger, .character-sheet-upgrade-actions button",
       )) {
-        if (getComputedStyle(el).visibility !== "visible") continue;
+        if (!el.checkVisibility({ visibilityProperty: true })) continue;
         const { top, left, right, bottom, width, height } = el.getBoundingClientRect();
+        if (el.closest(".hunter-actions") && (width < 44 || height < 44))
+          problems.push(["small action", el.ariaLabel, width, height]);
         if (!width || !height || left < -1 || right > innerWidth + 1 || top < -1 || bottom > innerHeight + 1)
           problems.push([el.textContent, left, top, right, bottom]);
         else if (!el.disabled && !el.contains(document.elementFromPoint(left + width / 2, top + height / 2)))
-          problems.push("covered " + el.textContent);
+          problems.push("covered " + (el.ariaLabel ?? el.textContent));
       }
       for (const label of root.querySelectorAll(".creation-classes b")) {
         if (label.clientHeight > parseFloat(getComputedStyle(label).lineHeight) + 2) problems.push(label.textContent);
@@ -151,12 +153,7 @@ async function existingHunter(page, capture, fallback) {
     await dialog.locator('canvas[data-painted][data-model="cinder"]').waitFor();
     await button(dialog, "Throw fire").click();
     assert.equal(await button(dialog, "Call lightning").count(), 0);
-    for (const look of appearances.filter(item => item.spell && !["stormbinder", "cinder"].includes(item.id))) {
-      await button(dialog, look.name + " Deepcaller").click();
-      await dialog.locator('canvas[data-painted][data-model="' + look.id + '"]').waitFor();
-      await button(dialog, look.spell).click();
-    }
-  } else assert.equal(await button(dialog, "Call lightning").count(), 0);
+  } else assert.equal(await dialog.getByRole("group", { name: "Figure animations" }).count(), 0);
   await button(dialog, "Class default").click();
   assert.equal(await options.count(), appearances.length);
   if (fallback) assert.equal(hasGL, false);
@@ -167,6 +164,20 @@ async function existingHunter(page, capture, fallback) {
     if (hasGL) {
       const id = src.split("/").pop().replace(".webp", "");
       await dialog.locator('canvas[data-painted][data-model="' + id + '"]').waitFor();
+      const controls = dialog.getByRole("group", { name: "Figure animations" });
+      assert.equal(await controls.getByRole("button").count(), 3);
+      const look = appearances.find(item => item.id === id);
+      for (const action of look.actions) {
+        const play = button(controls, action.name);
+        await play.click();
+        // Sample both parts of the temporary selection in one browser task.
+        // A slow graphics context can outlive a round trip to the runner.
+        const active = await controls.evaluate(group => ({
+          names: [...group.querySelectorAll("button[data-playing]")].map(b => b.ariaLabel),
+          label: group.nextElementSibling.innerText,
+        }));
+        assert.deepEqual(active, { names: [action.name], label: action.name }, look.name + " " + action.name);
+      }
       const slider = dialog.getByRole("slider", { name: "Rotate hunter" });
       await slider.press("ArrowLeft");
       assert.equal(await slider.getAttribute("aria-valuenow"), "345");

@@ -359,10 +359,17 @@ async function battle(dm, hunter) {
   await click(tv, "Battle controls");
   await shot(tv, "battle-controls");
   assert.doesNotMatch(await tv.content(), secrets);
+  const second = await acting(hunter);
   await click(tv, "Next turn");
   await hunter.getByRole("region", { name: "Current turn" }).getByText(/Turn 1 of 2/i).waitFor();
   await dm.getByRole("region", { name: "Current turn" }).getByText(/Turn 1 of 2/i).waitFor();
   assert.equal(await acting(dm), await acting(hunter), "Both seats must keep receiving live turns after a reload");
+  await click(tv, "Previous turn");
+  for (const seat of [dm, hunter]) {
+    await seat.getByRole("region", { name: "Current turn" }).getByText(/Turn 2 of 2/i).waitFor();
+    assert.equal(await acting(seat), second, "Correcting the turn must bring both seats back to the previous round");
+  }
+  assert.equal(await button(hunter, "Previous turn").count(), 0);
   await tv.close();
   console.log("Prepared battle, shared damage and conditions, end, reload of both roles and resume passed.");
 }

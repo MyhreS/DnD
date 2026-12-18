@@ -41,11 +41,14 @@
   pointer-events: none;
   color: #ffdf9e;
 }
+.hunter-controls span:not(:empty),
+.hunter-controls .hunter-view-only {
+  font-size: 15px;
+  text-shadow: 0 1px 5px #000, 0 0 6px #000;
+}
 .hunter-controls span:not(:empty) {
   position: absolute;
   right: calc(var(--leaf-inset) + 58px);
-  font-size: 15px;
-  text-shadow: 0 1px 5px #000, 0 0 6px #000;
 }
 .hunter-controls button {
   pointer-events: auto;

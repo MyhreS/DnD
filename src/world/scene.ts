@@ -1,7 +1,8 @@
 import { nativeRatio, quality } from "./quality";
+import { actionFrame } from "./actionFrame";
 import { makeStage } from "./stage";
 import { hunterLooks, portraitFrame } from "./hunterArt";
-import { duration } from "./magic/gesture";
+import { actionClock, duration, stillMs } from "./actionClock";
 import * as T from "three";
 
 // A shallow downward angle matches the perspective of the chapel floor.
@@ -12,31 +13,27 @@ export function createWorld(canvas: HTMLCanvasElement) {
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 30);
   camera.position.set(0, 0.89, 9);
   camera.lookAt(0, 0, 0);
+  const view = actionFrame(camera);
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const stage = makeStage(scene, canvas, wake);
-  let selected = "";
-  let magical = false;
-  let castAt = 0;
-  let requested = false;
-  let still = 0;
-  function resetSpell() {
-    clearTimeout(still);
-    still = castAt = 0;
-    requested = false;
+  let selected: typeof hunterLooks[number] | undefined;
+  const clock = actionClock();
+  let still = false, restore = 0;
+  function resetAction(count?: number) {
+    clearTimeout(restore);
+    restore = 0;
+    still = false;
+    clock.reset(count);
   }
-
-  function spellAge(now: number) {
-    if (!magical || !active) return -1;
-    // With Reduce Motion, an intentional press shows the illuminated
-    // pose as a single still, then restores the original portrait.
-    if (motion.matches) return still ? duration / 2 : -1;
-    if (requested) {
-      castAt = now;
-      requested = false;
-    } else if (!castAt) castAt = now + 1800;
-    const age = (now - castAt) / 1000;
-    if (age > duration) castAt = now + 16000;
-    return age >= 0 && age <= duration ? age : -1;
+  function actionAge(now: number) {
+    if (!active) return -1;
+    if (!motion.matches) return clock.age(now);
+    // Reduce Motion only shows the chosen action at its peak, on demand.
+    return still ? duration / 2 : -1;
+  }
+  function motionChanged() {
+    resetAction();
+    refresh();
   }
   let active = true,
     framing = portraitFrame(""),
@@ -59,14 +56,7 @@ export function createWorld(canvas: HTMLCanvasElement) {
     // the rendered canvas. Keep tall crests and turned muzzles in the frame.
     const span = detail ? Math.min(2.26 * h, framing.detail * w) : Math.min(figure, w * framing.full);
     const floor = detail ? span + 0.035 * h : editor ? 0.88 * h : mobile ? h - 108 : 0.845 * h;
-    const units = 2.25 / Math.max(1, span);
-    Object.assign(camera, {
-      left: -w * x * units,
-      right: w * (1 - x) * units,
-      top: floor * units,
-      bottom: (floor - h) * units,
-    });
-    camera.updateProjectionMatrix();
+    view.size(w, h, x, floor, span);
     const ratio = nativeRatio(w, h, renderer.capabilities.maxTextureSize);
     if (canvas.width !== Math.floor(w * ratio) || canvas.height !== Math.floor(h * ratio))
       renderer.setDrawingBufferSize(w, h, ratio);
@@ -78,8 +68,19 @@ export function createWorld(canvas: HTMLCanvasElement) {
     if (active && !motion.matches) frame = requestAnimationFrame(draw);
     if (now - previous < 1000 / 30 - 0.5) return;
     previous = now;
-    stage.update(motion.matches ? 0 : now / 1000, spellAge(now));
+    const age = actionAge(now);
+    if (!detail) view.compose(selected?.actions[clock.index]?.move, age, stage.angle);
+    stage.update(motion.matches ? 0 : now / 1000, age, clock.index);
     renderer.render(scene, camera);
+    // Start the hold once the pose has rendered. Compiling the first
+    // shader for a new prop should never consume its time on screen.
+    if (still && !restore) {
+      restore = window.setTimeout(() => {
+        still = false;
+        restore = 0;
+        wake();
+      }, stillMs);
+    }
     if (!canvas.dataset.painted) canvas.dataset.painted = "true";
   }
   function wake() {
@@ -91,7 +92,7 @@ export function createWorld(canvas: HTMLCanvasElement) {
   }
   const resize = new ResizeObserver(refresh);
   resize.observe(canvas);
-  motion.addEventListener("change", refresh);
+  motion.addEventListener("change", motionChanged);
   document.addEventListener("visibilitychange", wake);
   canvas.addEventListener("webglcontextlost", lost);
   canvas.addEventListener("webglcontextrestored", refresh);
@@ -99,22 +100,22 @@ export function createWorld(canvas: HTMLCanvasElement) {
     activate(visible: boolean) {
       active = visible;
       if (active) wake();
-      else resetSpell();
+      else resetAction();
     },
-    cast() {
-      if (!active || !magical || !canvas.dataset.painted) return;
+    cast(index = 0) {
+      if (!active || !canvas.dataset.painted || !clock.request(index)) return;
       if (motion.matches) {
-        clearTimeout(still);
-        still = window.setTimeout(() => { still = 0; wake(); }, 3500);
-      } else requested = true;
+        clearTimeout(restore);
+        restore = 0;
+        still = true;
+      }
       wake();
     },
     rotate: stage.rotate,
     visit(appearanceId: string, editing: boolean, closeUp = false) {
-      if (appearanceId !== selected) {
-        selected = appearanceId;
-        magical = !!hunterLooks.find(look => look.id === selected)?.spell;
-        resetSpell();
+      if (appearanceId !== selected?.id) {
+        selected = hunterLooks.find(look => look.id === appearanceId);
+        resetAction(selected?.actions.length ?? 0);
       }
       framing = portraitFrame(appearanceId);
       editor = editing;
@@ -124,11 +125,11 @@ export function createWorld(canvas: HTMLCanvasElement) {
     },
     dispose() {
       disposed = true;
-      resetSpell();
+      resetAction();
       cancelAnimationFrame(frame);
       resize.disconnect();
       document.removeEventListener("visibilitychange", wake);
-      motion.removeEventListener("change", refresh);
+      motion.removeEventListener("change", motionChanged);
       canvas.removeEventListener("webglcontextlost", lost);
       canvas.removeEventListener("webglcontextrestored", refresh);
       stage.dispose();

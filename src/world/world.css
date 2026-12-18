@@ -292,40 +292,63 @@ body:has(.artwork-panel[data-active] .hunter-render[data-painted])
   inset: 0;
   outline-offset: -4px;
 }
-.turn-hunter button.hunter-spell {
-  display: inline-flex;
-  position: relative;
+.turn-hunter {
+  container-type: size;
+}
+.hunter-actions {
+  position: absolute;
+  left: max(3%, env(safe-area-inset-left));
+  bottom: min(5%, 100cqh - 148px);
+  display: flex;
+  flex-direction: column;
   gap: 6px;
-  padding: 0 12px;
-  min-height: 44px;
-  align-items: center;
-  background: linear-gradient(#231c1beb, #0b0a0ef2);
-  border: 1px solid #c89e5a;
-  border-radius: 0;
-  color: #ffe2ab;
-  font: 600 16px/1.1 var(--font-body);
+}
+.turn-hunter .hunter-actions button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: radial-gradient(circle at 50% 22%, #302721f5, #0b0b11f5 75%);
+  color: #edce93;
+  border: 1px solid #b18a53;
+  border-radius: 50%;
   cursor: pointer;
-  text-shadow: 0 1px 3px #050305;
-  box-shadow: inset 0 0 13px #db9b4017, 0 3px 9px #0006;
+  touch-action: manipulation;
+  box-shadow: inset 0 0 0 3px #100f0f, inset 0 0 0 4px #db9b402e, 0 3px 9px #0007;
 }
-.turn-hunter button.hunter-spell:is(:hover, :focus-visible) {
-  background: #392921;
-  border-color: #ffe3a6;
-  color: #ffefda;
+.hunter-actions svg {
+  width: 23px;
+  height: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.55;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-.hunter-spell svg { width: 19px; height: 19px; fill: currentColor; flex: none; }
-.live-model .turn-hunter .hunter-spell { display: none; }
-.turn-hunter:has(.hunter-spell) { gap: 10px; }
-@media (max-width: 979px) {
-  .turn-hunter button.hunter-spell {
-    position: absolute;
-    bottom: 0;
-    left: max(3vw, env(safe-area-inset-left));
-    font-size: 15px;
-    padding: 0 9px;
-    max-width: min(36vw, 142px);
-    text-wrap: balance;
+@media (hover: hover) {
+  .turn-hunter .hunter-actions button:hover {
+    border-color: #ffe6ae;
+    color: #fff6db;
   }
+}
+.turn-hunter .hunter-actions button:is(:focus-visible, [data-playing]) {
+  background: radial-gradient(#754521, #321c14);
+  color: #fff6d5;
+  border-color: #ffdd93;
+  box-shadow: inset 0 0 0 3px #30211a, inset 0 0 0 4px #f0bb66b3, 0 0 14px #fba43563;
+}
+.live-model .turn-hunter .hunter-actions { display: none; }
+@container (height < 155px) {
+  .hunter-actions {
+    flex-direction: row;
+    bottom: 0;
+    left: max(2%, env(safe-area-inset-left));
+  }
+  .turn-hunter .hunter-actions + span { margin-left: auto; }
+}
+@container (height < 155px) and (width < 285px) {
+  .turn-hunter .hunter-actions + span { position: absolute; right: 2px; bottom: 46px; }
 }
 .turn-hunter span {
   background: #09090bb5;

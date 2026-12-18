@@ -11,7 +11,7 @@ const forks = Array.from({ length: 4 }, () => new T.Vector3());
 
 // A continuous, multi-frequency displacement avoids strobing random
 // segments. Pin both ends so the contact point never leaves the finger.
-function bolt(fx: Radiance, a: T.Vector3, b: T.Vector3, t: number, steps: number,
+export function bolt(fx: Radiance, a: T.Vector3, b: T.Vector3, t: number, steps: number,
   width: number, amplitude: number, energy: number, roots?: T.Vector3[]) {
   // Displace across the path, never back along it. This keeps even a
   // near-vertical strike from doubling back into a series of tiny loops.

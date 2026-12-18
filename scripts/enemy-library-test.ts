@@ -34,6 +34,7 @@ const damaged: Combatant = {
   ac: 9,
   maxHp: 50,
   currentHp: 7,
+  tempHp: 5,
   conditions: ["poisoned"],
   conditionSince: { poisoned: 2 },
   note: "Changed",
@@ -47,6 +48,7 @@ const damaged: Combatant = {
 assert.deepEqual(resetEnemyPatch(damaged), {
   ...templateStats(template),
   currentHp: 80,
+  tempHp: null,
   damageTaken: null,
   defeated: false,
   conditions: [],

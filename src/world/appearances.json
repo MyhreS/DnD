@@ -1,24 +1,178 @@
 [
-  { "id": "warden", "name": "Gatekeeper", "classId": "warden", "center": 295 },
-  { "id": "bellknight", "name": "Bell Knight", "classId": "warden", "center": 277 },
-  { "id": "wayfinder", "name": "Wayfinder", "classId": "scout", "center": 336 },
-  { "id": "scout", "name": "Falconer", "classId": "scout", "center": 347 },
-  { "id": "brute", "name": "Veteran", "classId": "brute", "center": 292 },
-  { "id": "ironwright", "name": "Ironwright", "classId": "brute", "center": 283 },
-  { "id": "deepcaller", "name": "Lamplighter", "classId": "deepcaller", "center": 315 },
-  { "id": "tidereader", "name": "Tide Reader", "classId": "deepcaller", "center": 281 },
-  { "id": "stormbinder", "name": "Stormbinder", "classId": "deepcaller", "center": 307, "spell": "Call lightning" },
-  { "id": "cinder", "name": "Cinder Magus", "classId": "deepcaller", "center": 307, "spell": "Throw fire" },
-  { "id": "moonveil", "name": "Moonveil Oracle", "classId": "deepcaller", "center": 315, "spell": "Raise eclipse" },
-  { "id": "mothwitch", "name": "Moth Witch", "classId": "deepcaller", "center": 294, "spell": "Call moths" },
-  { "id": "frostthorn", "name": "Frostthorn", "classId": "deepcaller", "center": 337, "spell": "Shape ice" },
-  { "id": "bonecaller", "name": "Bonecaller", "classId": "deepcaller", "center": 307, "spell": "Raise spirits" },
-  { "id": "stalker", "name": "Shade", "classId": "stalker", "center": 321 },
-  { "id": "rook", "name": "Rook", "classId": "stalker", "center": 307 },
-  { "id": "crimson", "name": "Crimson Duke", "classId": "bloodbound", "center": 304 },
-  { "id": "gravehand", "name": "Gravehand", "classId": "bloodbound", "center": 258 },
-  { "id": "palesaint", "name": "Pale Saint", "classId": "bloodbound", "center": 270 },
-  { "id": "greyfang", "name": "Greyfang", "classId": "bloodbound", "center": 297 },
-  { "id": "redtusk", "name": "Red Tusk", "classId": "bloodbound", "center": 279 },
-  { "id": "bloodbound", "name": "Countess", "classId": "bloodbound", "center": 340 }
+  {
+    "id": "warden", "name": "Gatekeeper", "classId": "warden", "center": 295,
+    "actions": [
+      { "name": "Swear oath", "move": "oath" },
+      { "name": "Raise shield", "move": "shield" },
+      { "name": "Cleave", "move": "cleave", "icon": "sword" }
+    ]
+  },
+  {
+    "id": "bellknight", "name": "Bell Knight", "classId": "warden", "center": 277,
+    "actions": [
+      { "name": "Toll the bell", "move": "bell" },
+      { "name": "Sun guard", "move": "sun", "icon": "shield" },
+      { "name": "Radiant blade", "move": "radiance", "icon": "sword" }
+    ]
+  },
+  {
+    "id": "wayfinder", "name": "Wayfinder", "classId": "scout", "center": 336,
+    "actions": [
+      { "name": "Scout ahead", "move": "scout", "icon": "eye" },
+      { "name": "Loose arrow", "move": "loose", "icon": "bow" },
+      { "name": "Find north", "move": "north", "icon": "star" }
+    ]
+  },
+  {
+    "id": "scout", "name": "Falconer", "classId": "scout", "center": 347,
+    "actions": [
+      { "name": "Call falcon", "move": "falcon", "icon": "wing" },
+      { "name": "Draw bow", "move": "draw", "icon": "bow" },
+      { "name": "Send falcon", "move": "release", "icon": "wind" }
+    ]
+  },
+  {
+    "id": "brute", "name": "Veteran", "classId": "brute", "center": 292,
+    "actions": [
+      { "name": "War cry", "move": "roar" },
+      { "name": "Swing axe", "move": "axe" },
+      { "name": "Quake", "move": "quake", "icon": "hammer" }
+    ]
+  },
+  {
+    "id": "ironwright", "name": "Ironwright", "classId": "brute", "center": 283,
+    "actions": [
+      { "name": "Strike sparks", "move": "sparks", "icon": "hammer" },
+      { "name": "Forge shield", "move": "forge", "icon": "shield" },
+      { "name": "Molten edge", "move": "molten", "icon": "axe" }
+    ]
+  },
+  {
+    "id": "deepcaller", "name": "Lamplighter", "classId": "deepcaller", "center": 315,
+    "actions": [
+      { "name": "Raise lantern", "move": "lantern" },
+      { "name": "Waking lights", "move": "lights", "icon": "star" },
+      { "name": "Part the fog", "move": "fog", "icon": "wind" }
+    ]
+  },
+  {
+    "id": "tidereader", "name": "Tide Reader", "classId": "deepcaller", "center": 281,
+    "actions": [
+      { "name": "Read tides", "move": "tide", "icon": "moon" },
+      { "name": "Undertow", "move": "wave" },
+      { "name": "Star chart", "move": "chart", "icon": "star" }
+    ]
+  },
+  {
+    "id": "stormbinder", "name": "Stormbinder", "classId": "deepcaller", "center": 307, "magic": true,
+    "actions": [
+      { "name": "Call lightning", "move": "bolt" },
+      { "name": "Ball lightning", "move": "ball", "icon": "orb" },
+      { "name": "Storm ward", "move": "ward", "icon": "shield" }
+    ]
+  },
+  {
+    "id": "cinder", "name": "Cinder Magus", "classId": "deepcaller", "center": 307, "magic": true,
+    "actions": [
+      { "name": "Throw fire", "move": "phoenix", "icon": "wing" },
+      { "name": "Twin flames", "move": "twins", "icon": "fire" },
+      { "name": "Firestorm", "move": "firestorm", "icon": "wind" }
+    ]
+  },
+  {
+    "id": "moonveil", "name": "Moonveil Oracle", "classId": "deepcaller", "center": 315, "magic": true,
+    "actions": [
+      { "name": "Raise eclipse", "move": "eclipse", "icon": "moon" },
+      { "name": "Starfall", "move": "starfall", "icon": "star" },
+      { "name": "Moon gate", "move": "gate", "icon": "orb" }
+    ]
+  },
+  {
+    "id": "mothwitch", "name": "Moth Witch", "classId": "deepcaller", "center": 294, "magic": true,
+    "actions": [
+      { "name": "Call moths", "move": "moths", "icon": "wing" },
+      { "name": "Briar bloom", "move": "bloom", "icon": "leaf" },
+      { "name": "Lantern dance", "move": "dance", "icon": "wind" }
+    ]
+  },
+  {
+    "id": "frostthorn", "name": "Frostthorn", "classId": "deepcaller", "center": 337, "magic": true,
+    "actions": [
+      { "name": "Shape ice", "move": "ice", "icon": "snow" },
+      { "name": "Ice lance", "move": "lance", "icon": "sword" },
+      { "name": "Winter crown", "move": "winter", "icon": "crown" }
+    ]
+  },
+  {
+    "id": "bonecaller", "name": "Bonecaller", "classId": "deepcaller", "center": 307, "magic": true,
+    "actions": [
+      { "name": "Raise spirits", "move": "spirits", "icon": "skull" },
+      { "name": "Soul chains", "move": "chains", "icon": "link" },
+      { "name": "Grave gate", "move": "grave", "icon": "orb" }
+    ]
+  },
+  {
+    "id": "stalker", "name": "Shade", "classId": "stalker", "center": 321,
+    "actions": [
+      { "name": "Draw daggers", "move": "daggers", "icon": "sword" },
+      { "name": "Smoke veil", "move": "smoke", "icon": "wind" },
+      { "name": "Shadow strike", "move": "strike", "icon": "claw" }
+    ]
+  },
+  {
+    "id": "rook", "name": "Rook", "classId": "stalker", "center": 307,
+    "actions": [
+      { "name": "Release plague", "move": "plague", "icon": "skull" },
+      { "name": "Raven flight", "move": "raven", "icon": "wing" },
+      { "name": "Poison blade", "move": "poison", "icon": "sword" }
+    ]
+  },
+  {
+    "id": "crimson", "name": "Crimson Duke", "classId": "bloodbound", "center": 304,
+    "actions": [
+      { "name": "Court bow", "move": "courtesy", "icon": "oath" },
+      { "name": "Draw rapier", "move": "rapier", "icon": "sword" },
+      { "name": "Crimson rose", "move": "rose", "icon": "leaf" }
+    ]
+  },
+  {
+    "id": "gravehand", "name": "Gravehand", "classId": "bloodbound", "center": 258,
+    "actions": [
+      { "name": "Open the eye", "move": "eye" },
+      { "name": "Rend", "move": "rend", "icon": "claw" },
+      { "name": "Soul drain", "move": "drain", "icon": "orb" }
+    ]
+  },
+  {
+    "id": "palesaint", "name": "Pale Saint", "classId": "bloodbound", "center": 270,
+    "actions": [
+      { "name": "Fourfold vow", "move": "vow", "icon": "oath" },
+      { "name": "Bone halo", "move": "halo", "icon": "crown" },
+      { "name": "Break chains", "move": "break", "icon": "link" }
+    ]
+  },
+  {
+    "id": "greyfang", "name": "Greyfang", "classId": "bloodbound", "center": 297,
+    "actions": [
+      { "name": "Howl", "move": "howl", "icon": "roar" },
+      { "name": "Raking claws", "move": "claw" },
+      { "name": "Blood moon", "move": "moon" }
+    ]
+  },
+  {
+    "id": "redtusk", "name": "Red Tusk", "classId": "bloodbound", "center": 279,
+    "actions": [
+      { "name": "Beat chest", "move": "chest", "icon": "roar" },
+      { "name": "Gore", "move": "gore", "icon": "claw" },
+      { "name": "Ground slam", "move": "slam", "icon": "hammer" }
+    ]
+  },
+  {
+    "id": "bloodbound", "name": "Countess", "classId": "bloodbound", "center": 340,
+    "actions": [
+      { "name": "Royal salute", "move": "salute", "icon": "oath" },
+      { "name": "Unfurl fan", "move": "fan", "icon": "wing" },
+      { "name": "Thorn crown", "move": "thorns", "icon": "crown" }
+    ]
+  }
 ]

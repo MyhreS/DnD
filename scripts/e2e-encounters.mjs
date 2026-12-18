@@ -65,8 +65,38 @@ async function run(browser) {
     const dialog = page.getByRole("dialog");
     await dialog.getByText(/2 enemies/).waitFor();
     await shot("review");
+    await click("Add another Ash Hound from row 1", dialog);
+    await dialog.getByText(/3 enemies/).waitFor();
+    await click("Remove enemy 3", dialog);
+    await click("+ Battle-only enemy", dialog);
+    await dialog.getByLabel("Name", { exact: true }).fill("Lantern Shade");
+    await dialog.getByLabel("AC", { exact: true }).fill("17");
+    await click("Add to lineup", dialog);
+    await dialog.getByText(/3 enemies/).waitFor();
     await click("Start battle", dialog);
     await page.locator(".battle-target").waitFor();
+    assert.ok(await button("Previous turn").isDisabled());
+    const shade = page.locator(".battle-row").filter({ hasText: "Lantern Shade" });
+    await page.setViewportSize({ width: 320, height: 568 });
+    const amount = shade.getByLabel("Amount for Lantern Shade");
+    await amount.fill("9999");
+    assert.ok(await amount.evaluate(input => input.scrollWidth <= input.clientWidth + 2), "four-digit damage fits");
+    await amount.fill("9");
+    await click("Damage Lantern Shade", shade);
+    await shade.getByLabel("Lantern Shade damage taken 9").waitFor();
+    await click("Set Lantern Shade armor class", shade);
+    const ac = shade.getByRole("spinbutton", { name: "Set Lantern Shade armor class" });
+    await ac.fill("18");
+    await ac.press("Enter");
+    await shade.getByLabel("Lantern Shade armor class 18").waitFor();
+    await shade.getByLabel("Add condition to Lantern Shade").selectOption("poisoned");
+    await click("More options for Lantern Shade", shade);
+    assert.ok(await shade.locator(".battle-row-menu").evaluate(menu => menu.clientHeight >= 220), "enemy actions are in reach");
+    await click("Opponent and notes for Lantern Shade", shade);
+    await dialog.getByLabel("Opponent", { exact: true }).selectOption({ index: 1 });
+    await dialog.getByLabel("Private notes", { exact: true }).fill("Stay under the bell until dawn.");
+    await click("Save changes", dialog);
+    await shade.locator(".battle-target").waitFor();
     await fit("battle");
     const popup = context.waitForEvent("page");
     await click("Open TV");
@@ -75,11 +105,41 @@ async function run(browser) {
     await fit("display");
     await click("Battle");
     await tv.getByText("Ash Hound 2", { exact: true }).first().waitFor();
-    assert.doesNotMatch(await tv.content(), /Omen at the lighthouse|tide changes|vs\.|Cinder bite|Circle the last/);
+    assert.doesNotMatch(await tv.content(), /Omen at the lighthouse|tide changes|vs\.|Cinder bite|Circle the last|Stay under the bell/);
+    const projection = tv.locator(".table-turn").filter({ hasText: "Lantern Shade" });
+    await projection.getByText("Poisoned").waitFor();
+    assert.equal(await projection.locator(".table-vitals").count(), 0);
+    // A panel that fits the window can still squeeze the actual turn out
+    // of the roster, particularly on a rotated phone.
+    await tv.mouse.move(160, 240);
+    await click("Battle controls", tv);
+    const controls = tv.getByRole("region", { name: "Run battle" });
+    await controls.locator("summary").click();
+    for (const [width, height] of [[320, 568], [568, 320], [844, 390], [1280, 720]]) {
+      await tv.setViewportSize({ width, height });
+      await tv.waitForFunction(() => {
+        const turn = document.querySelector(".table-turn[aria-current]");
+        const row = turn.getBoundingClientRect();
+        const list = turn.closest("section").getBoundingClientRect();
+        const visible = Math.min(row.bottom, list.bottom) - Math.max(row.top, list.top);
+        return row.height > 0 && visible >= Math.min(44, row.height - 1);
+      });
+    }
+    await tv.keyboard.press("Escape");
+    await controls.waitFor({ state: "detached" });
     await chapter("Journal");
     await fit("journal");
     assert(await tv.locator(".table-battle").isVisible());
     await chapter("Sessions");
+    const acting = page.locator(".battle-live-status strong");
+    const first = await acting.innerText();
+    await click("Next turn");
+    await page.locator(".battle-live-status").getByText(/Turn 2 of/).waitFor();
+    assert.notEqual(await acting.innerText(), first);
+    await click("Previous turn");
+    await page.locator(".battle-live-status").getByText(/Turn 1 of/).waitFor();
+    assert.equal(await acting.innerText(), first);
+    await projection.getByText("Poisoned").waitFor();
     await click("Next turn");
     await page.getByLabel("Battle options").click();
     await click("End battle");
@@ -87,6 +147,7 @@ async function run(browser) {
     await button("New battle").waitFor();
     await tv.locator(".table-battle").waitFor({ state: "detached" });
     await click("New battle");
+    assert.equal(await dialog.getByText("Lantern Shade", { exact: true }).count(), 0);
     await dialog.locator("select").selectOption({ index: 1 });
     await click("Start new battle", dialog);
     await page.getByTestId("session-battle-screen").waitFor();
@@ -95,6 +156,7 @@ async function run(browser) {
     await chapter("Battles");
     await click("Battle history");
     await page.getByText("Battle 1", { exact: true }).first().waitFor();
+    await page.locator(".cs-history-order .battle-target").first().waitFor();
     await fit("history");
     await chapter("Sessions");
     await page.locator(".battle-back").click();

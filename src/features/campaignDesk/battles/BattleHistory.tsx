@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { conditionName } from "@/data/conditions";
 import { isPreviewActive } from "@/dev/preview";
+import { followBattleTurn } from "@/features/game/lib/followBattleTurn";
 import { useAuthStore } from "@/features/auth/store/authStore";
 import type { Combatant, Game } from "@/types";
 import { useBattleHistory } from "./hooks/useBattleHistory";
@@ -75,7 +76,10 @@ function HistoryView({ game, preview, retry }: Props & { retry: () => void }) {
                   <strong>Battle {records.length - i}</strong>
                   <small>{record.combat.active ? "Live" : i === 0 && !record.archivedAt ? "Latest" : "Archived"}</small>
                 </span>
-                <span>{enemies[0]?.name ?? (record.combatants.length ? "Hunters" : "No combatants")}{enemies.length > 1 && ` + ${enemies.length - 1}`}</span>
+                <span className="cs-history-enemies">
+                  <span title={enemies[0]?.name}>{enemies[0]?.name ?? (record.combatants.length ? "Hunters" : "No combatants")}</span>
+                  {enemies.length > 1 && ` + ${enemies.length - 1}`}
+                </span>
                 <small>{record.combat.round > 0 && `Round ${record.combat.round} · `}{record.combatants.length} combatant{record.combatants.length === 1 ? "" : "s"}</small>
               </button>
             );
@@ -106,12 +110,13 @@ function BattleReport({ record, number, latest }: { record: BattleRecord; number
           <p className="eyebrow">Battle {number}{combat.active ? " · Live" : ""}</p>
           <h3>{combat.round > 0 ? `Round ${combat.round}` : "Initiative"}</h3>
         </div>
-        {turn && <p className="cs-history-turn">{combat.active ? "Current turn" : "Last turn"}<strong>{turn.name}</strong></p>}
+        {turn && <p className="cs-history-turn">{combat.active ? "Current turn" : "Last turn"}<strong title={turn.name}>{turn.name}</strong></p>}
       </header>
       {order.length ? (
         <ol className="cs-history-order desktop-list" tabIndex={0} aria-label="Initiative order">
           {order.map(row => (
-            <CombatantRow key={row.id} row={row} active={row.id === turn?.id} />
+            <CombatantRow key={row.id} row={row} active={row.id === turn?.id}
+              target={row.targetId ? order.find(pc => pc.characterId === row.targetId)?.name : undefined} />
           ))}
         </ol>
       ) : <p className="muted">No combatants recorded.</p>}
@@ -122,26 +127,7 @@ function BattleReport({ record, number, latest }: { record: BattleRecord; number
   );
 }
 
-// An initiative list can become bounded when a tablet rotates or a hidden
-// detail page opens. Reveal the current row then, without moving the document.
-function followTurn(row: HTMLLIElement | null) {
-  const list = row?.parentElement;
-  if (!row || !list) return;
-  function revealTurn(current: HTMLElement) {
-    if (!list || list.scrollHeight <= list.clientHeight || !window.matchMedia("(min-width: 980px)").matches) return;
-    const bounds = list.getBoundingClientRect();
-    const rect = current.getBoundingClientRect();
-    if (rect.top < bounds.top || rect.height > bounds.height) list.scrollTop += rect.top - bounds.top;
-    else if (rect.bottom > bounds.bottom) list.scrollTop += rect.bottom - bounds.bottom;
-  }
-  revealTurn(row);
-  if (typeof ResizeObserver === "undefined") return;
-  const observer = new ResizeObserver(() => revealTurn(row));
-  observer.observe(list);
-  return () => observer.disconnect();
-}
-
-function CombatantRow({ row, active }: { row: Combatant; active: boolean }) {
+function CombatantRow({ row, active, target }: { row: Combatant; active: boolean; target?: string }) {
   const labels = row.conditions.map(id => {
     const since = row.conditionSince?.[id];
     const label = conditionName(id);
@@ -151,10 +137,10 @@ function CombatantRow({ row, active }: { row: Combatant; active: boolean }) {
   if (row.defeated) labels.unshift("Defeated");
   if (row.tempHp) labels.push(`${row.tempHp} temporary HP`);
   return (
-    <li aria-current={active ? "step" : undefined} ref={active ? followTurn : undefined}>
+    <li aria-current={active ? "step" : undefined} ref={active ? followBattleTurn : undefined}>
       <div>
         <strong>{row.name}</strong>
-        <p>{[kind, ...labels].join(" · ")}</p>
+        <p>{[kind, ...labels].join(" · ")}{target && <span className="battle-target">vs. {target}</span>}</p>
       </div>
       <dl>
         <div><dt>Initiative</dt><dd>{row.initiative}</dd></div>

@@ -5,6 +5,7 @@ import { plumage } from "./plumage";
 // the downstroke and bend back into the air on the return.
 const vertexShader = /* glsl */ `
   uniform float beat, spread;
+  uniform bool fire;
   attribute vec4 mark;
   varying vec4 feather;
   varying vec3 surface;
@@ -20,6 +21,10 @@ const vertexShader = /* glsl */ `
       p.x = sign(p.x)*(min(19.,x)+span*cos(angle)-dy*sin(angle)*.51);
       p.y = 18.+dy*cos(angle)+span*sin(angle);
       p.z += wrist*(36.*cos(beat-.62) - (1.-spread)*103.);
+      if (!fire) {
+        vec3 rest = vec3(sign(position.x)*(min(26.,x)+.06*span),18.-.31*span+.52*dy,position.z-.34*span);
+        p = mix(rest,p,spread);
+      }
     }
     if (mark.x == 3.) {
       float u = mark.y;
@@ -34,7 +39,7 @@ const vertexShader = /* glsl */ `
 
 const fragmentShader = /* glsl */ `
   uniform float beat;
-  uniform bool fire;
+  uniform bool fire, raven;
   varying vec4 feather;
   varying vec3 surface;
   varying float facing;
@@ -72,16 +77,22 @@ const fragmentShader = /* glsl */ `
         colour += vec3(.97,.86,.7)*(.64*tip+.4*quill+.18*rim);
       }
     }
+    if (raven) {
+      float sheen = clamp(dot(colour, vec3(.27,.59,.14)),0.,1.);
+      colour = mix(vec3(.035,.025,.064),vec3(.42,.48,.74),sheen);
+      colour += vec3(.08,.17,.24)*edge;
+      if (part == 4.) colour = vec3(.89,1.,.27);
+    }
     gl_FragColor = vec4(colour,1.);
   }`;
 
-export function raptor(parent: T.Object3D, fire: boolean) {
+export function raptor(parent: T.Object3D, fire: boolean, raven = false) {
   const beat = { value: 0 }, spread = { value: 0 };
   const bird = new T.Mesh(plumage(fire),new T.ShaderMaterial({
-    uniforms: { beat, spread, fire: { value: fire } },
+    uniforms: { beat, spread, fire: { value: fire }, raven: { value: raven } },
     side: T.DoubleSide, vertexShader, fragmentShader,
   }));
-  bird.name = fire ? "Phoenix" : "Falcon";
+  bird.name = fire ? "Phoenix" : raven ? "Raven" : "Falcon";
   bird.frustumCulled = bird.visible = false;
   parent.add(bird);
   return {

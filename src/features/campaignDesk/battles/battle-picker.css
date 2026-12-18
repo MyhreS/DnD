@@ -1,53 +1,77 @@
-.cs-battle-picker .game-start-battle {
-  display: flex;
-  flex-direction: column;
-  max-height: min(100%, 840px);
-  min-width: 0;
-  background: color-mix(in srgb, var(--bg) 96%, transparent);
-}
-.cs-battle-picker .game-start-battle > header { margin-bottom: 8px; }
-.cs-battle-picker .game-start-battle p { margin: 0; line-height: 1.35; }
-.cs-battle-picker .game-start-battle .cs-battle-picker-count {
-  margin-block: clamp(8px, 2dvh, 18px);
+dialog.cs-battle-picker > .game-start-battle { width: min(870px, 100%); }
+.cs-battle-picker .game-start-battle p { margin: 0; line-height: 1.38; color: var(--ink-dim); }
+.cs-battle-picker .game-start-battle .cs-replacing, .cs-battle-picker .game-start-battle [role=alert] { color: #ffb49a; }
+.cs-battle-picker .game-start-battle [role=alert] { padding: 8px var(--dialog-pad); }
+.cs-battle-picker .game-start-battle > footer span { margin-right: auto; font-size: 1.1rem; color: var(--gold); }
+.cs-encounter-choice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 16px;
+  margin-top: 14px;
   color: var(--gold);
-  font-variant-numeric: tabular-nums;
 }
-.cs-battle-picker .game-start-battle > footer {
-  margin-top: clamp(10px, 2.4dvh, 22px);
-  flex-wrap: wrap;
+.cs-battle-choices {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 clamp(18px, 3vw, 40px);
 }
-.cs-battle-picker .game-start-battle .game-battle-picker {
-  min-height: 0;
-  max-height: none;
-  overflow-wrap: anywhere;
-  overscroll-behavior: contain;
+.cs-battle-choices h3 {
+  font: 600 1.25rem/1.2 var(--font-display);
+  color: #ffdea9;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-strong);
+  margin-bottom: 12px;
 }
-.cs-battle-picker .game-battle-picker label { line-height: 1.3; }
-.cs-battle-picker .game-battle-picker label:has(:checked) { background: #ebc68612; color: var(--gold); }
-.cs-battle-picker .game-battle-picker label:has(:focus-visible) { outline: 2px solid var(--gold); outline-offset: -2px; }
-.cs-battle-picker .game-battle-picker label:has(:disabled) { cursor: default; }
-.cs-battle-picker .game-battle-picker small { color: var(--ink-dim); }
-.cs-battle-picker .game-battle-picker input { accent-color: var(--gold); width: 18px; height: 18px; }
-.cs-battle-picker .game-start-battle [role="alert"] { margin-top: 8px; color: #ffc2a6; }
-
-@media (max-width: 979px) {
-  .cs-battle-picker .game-start-battle { padding: 16px; }
-  .cs-battle-picker .game-start-battle h2 { font-size: clamp(1.2rem, 6vw, 1.7rem); }
-  .cs-battle-picker .game-start-battle :is(.btn, .game-dialog-close) { min-height: 44px; padding: 8px 12px; }
-  .cs-battle-picker .game-start-battle .game-dialog-close { flex: none; width: 44px; line-height: 1; }
+.cs-battle-choices section { min-width: 0; }
+.cs-battle-choices :is(input[type=search], label input.input) { width: 100%; }
+.cs-battle-choices :is(.cs-enemy-choices label, .cs-battle-lineup > div) {
+  min-height: 56px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--border);
 }
-
-@media (max-height: 430px) {
-  .cs-battle-picker .game-start-battle { padding-block: 10px; }
-  .cs-battle-picker .game-battle-picker label { padding-block: 7px; }
-  .cs-battle-picker .game-start-battle .muted { font-size: .96rem; }
-  .cs-battle-picker .game-start-battle .eyebrow { display: none; }
-  .cs-battle-picker .game-start-battle > header { align-items: center; margin-bottom: 0; }
-  .cs-battle-picker .game-start-battle h2 { font-size: 1.2rem; }
+.cs-battle-choices strong, .cs-battle-choices small { display: block; }
+.cs-battle-choices small { color: var(--ink-dim); font-size: .96rem; }
+.cs-battle-choices :is(.cs-enemy-choices, .cs-battle-lineup) p { padding: 10px 4px; }
+.cs-battle-choices .cs-private-plan {
+  margin-top: 12px;
+  padding-left: 10px;
+  white-space: pre-wrap;
+  border-left: 2px solid var(--gold-dim);
+  font-style: italic;
 }
-
-.cs-encounter-choice { display: grid; gap: 4px; margin-top: 10px; color: var(--gold); }
-.cs-encounter-choice select { width: 100%; padding: 8px; min-width: 0; margin: 0; }
-.cs-plan-review { padding: 10px 14px; border-left: 2px solid var(--gold); white-space: pre-wrap; color: var(--ink); }
-.cs-plan-review p + p { padding-top: 6px; }
-.cs-battle-picker .game-start-battle > footer { flex: none; }
+.cs-enemy-choices label { cursor: pointer; }
+.cs-enemy-choices label:hover, .cs-enemy-choices label:has(:checked) { color: var(--gold); background: #eabd7015; }
+.cs-enemy-choices label:has(:disabled) { cursor: default; }
+.cs-battle-choices .game-text-button { text-align: left; min-height: 44px; }
+.cs-battle-lineup > div > span { min-width: 0; flex: 1; }
+.cs-battle-lineup > div > button {
+  min-height: 44px; width: 44px; flex: none; border: 1px solid var(--border);
+  background: var(--veil); color: var(--gold); font: 1.4rem/1 var(--font-body);
+}
+.cs-battle-lineup button:hover { background: #e9bb711a; }
+.cs-battle-lineup button:disabled { opacity: .45; }
+.battle-quick { display: grid; gap: 9px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.battle-quick label { display: grid; gap: 4px; color: var(--gold); font-size: 1rem; }
+.battle-quick > :is(label:first-child, p, div) { grid-column: 1/-1; }
+.battle-quick > div { display: flex; justify-content: space-between; flex-wrap: wrap; }
+.battle-quick input { min-width: 0; }
+@media (min-width: 701px) {
+  .cs-battle-lineup, .cs-enemy-choices {
+    max-height: clamp(120px, 100dvh - 466px, 370px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--gold-dim) transparent;
+  }
+  .cs-battle-lineup { max-height: clamp(210px, 100dvh - 378px, 450px); }
+}
+@media (max-width: 700px) {
+  .cs-battle-choices { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .cs-encounter-choice { grid-template-columns: minmax(0, 1fr); }
+  .cs-enemy-choices { max-height: max(120px, 30dvh); overflow-y: auto; }
+  .cs-battle-picker .game-start-battle > footer span { flex: 1 0 100%; font-size: 1rem; }
+}

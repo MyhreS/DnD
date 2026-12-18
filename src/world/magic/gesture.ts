@@ -1,11 +1,11 @@
 import * as T from "three";
+import { duration } from "../actionClock";
 
 // Time in seconds from the player's gesture. The right hand leads, the
 // left follows a fraction later. All transforms have a defined rest pose
 // so changing outfits mid-cast or pausing animation cannot leave drift.
 export const release = 1.34;
-const sustain = 1.2;
-export const duration = 3.3 + sustain;
+const sustain = duration - 3.3;
 export const ease = T.MathUtils.smoothstep;
 
 // Ease through the crest of the gesture. Keep the original anticipation
@@ -32,14 +32,42 @@ function arm(skeleton: T.Skeleton, s: number, id: string) {
   const change = new T.Matrix4();
   return {
     palm, tips, wrist,
-    pose(age: number) {
+    pose(age: number, action: number) {
       const fire = id === "cinder";
       const lead = s < 0;
       const lift = envelope(age, lead ? 0 : .17, lead ? .96 : 1.18, 1.77, 3.1);
       const aim = envelope(age, .09, 1.04, 1.08, release + .1);
       const thrust = envelope(age, 1.1, 1.46, 1.59, 2.52);
       const settle = envelope(age, 1.55, 1.91, 1.96, 2.88);
-      if (id === "frostthorn" || id === "bonecaller") {
+      if (action === 1) {
+        // Gather with fingers curled towards one another. Lead the ice
+        // spear with the right hand and let the starfall follow the left.
+        const open = envelope(age, .97, 1.65, 2.14, 2.93);
+        const split = id === "cinder" || id === "bonecaller";
+        const reach = id === "frostthorn" && lead || id === "moonveil" && !lead;
+        clavicle.rotation.z += s * .065 * lift;
+        upper.rotation.z += s * (.05 * lift + (split ? .21 : .055) * open);
+        upper.rotation.x -= .27 * lift + (reach ? .66 : .06) * open;
+        upper.rotation.y = s * (-.55 * lift + (split ? .56 : .19) * open);
+        elbow.rotation.x -= 1.28 * lift + (lead ? .14 : -.17) * open;
+        elbow.rotation.z = -s * .12 * aim;
+        hand.rotation.y += s * (1.2 * lift - .27 * open);
+        hand.rotation.x = -.25 * aim + .26 * open;
+        hand.rotation.z = s * (.17 * aim - .25 * open);
+      } else if (action === 2) {
+        const part = envelope(age, .64, 1.38, 2.01, 2.93);
+        const high = id === "moonveil" || id === "frostthorn";
+        const ward = id === "stormbinder";
+        clavicle.rotation.z += s * .082 * lift;
+        upper.rotation.z += s * (.06 * lift + (ward ? .01 : .23) * part);
+        upper.rotation.x -= .17 * aim + (ward ? .79 : high ? .48 : .31) * part;
+        upper.rotation.y = s * (-.46 * aim + (ward ? -.33 : .04) * part);
+        elbow.rotation.x -= .93 * lift + (high ? .77 : ward ? .04 : .32) * part;
+        elbow.rotation.z = -s * .21 * aim;
+        hand.rotation.y += s * (.58 * lift + .31 * part);
+        hand.rotation.x = -.71 * part;
+        hand.rotation.z = s * .24 * part;
+      } else if (id === "frostthorn" || id === "bonecaller") {
         // Pull the spirits up by the fingertips. The frost mage instead
         // pushes the wall of ice outward with the heels of both palms.
         const bone = id === "bonecaller";
@@ -120,7 +148,7 @@ export function gesture(mesh: T.SkinnedMesh, id: string) {
   const inverse = new T.Matrix4();
   return {
     right, left,
-    pose(t: number, age: number) {
+    pose(t: number, age: number, action: number) {
       const charge = envelope(age, .01, 1.13, 1.7, 3.22);
       const draw = envelope(age, .05, 1.02, 1.07, 1.52);
       const send = envelope(age, 1.07, 1.48, 1.58, 2.76);
@@ -162,8 +190,16 @@ export function gesture(mesh: T.SkinnedMesh, id: string) {
           plait.rotation.x = -.02*Math.cos(t*2.37+i) - .084*draw;
         });
       }
-      right.pose(age);
-      left.pose(age);
+      if (action) {
+        const rise = envelope(age, .6, 1.41, 2.12, 2.98);
+        const guard = action === 2;
+        head.rotation.y += (guard ? -.13 : .15) * charge;
+        head.rotation.x += (guard ? -.26 : .11) * rise;
+        chest.rotation.y += (guard ? -.09 : .12) * rise;
+        chest.rotation.x += (guard ? -.17 : .04) * rise;
+      }
+      right.pose(age, action);
+      left.pose(age, action);
       mesh.updateMatrixWorld(true);
       inverse.copy(mesh.matrixWorld).invert();
       right.follow(inverse);

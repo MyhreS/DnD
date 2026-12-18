@@ -67,7 +67,15 @@
   align-items: center;
   justify-content: space-between;
 }
-.table-dm-panel header { padding-bottom: 12px; border-bottom: 1px solid var(--edge); }
+.table-dm-panel header { padding-bottom: 12px; border-bottom: 1px solid var(--edge); gap: 6px; }
+.table-dm-panel .table-dm-previous {
+  display: grid;
+  place-items: center;
+  margin-left: auto;
+  flex: 0 0 44px;
+  padding: 0;
+  color: var(--gold);
+}
 .table-dm-panel :is(small, strong) { display: block; }
 .table-dm-panel small {
   font: 600 .67em/1.4 var(--display);

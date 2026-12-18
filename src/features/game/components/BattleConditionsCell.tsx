@@ -1,70 +1,65 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { haptic } from "@/lib/haptics";
 import { CONDITIONS, conditionName, customConditionId } from "@/data/conditions";
 import { useCombatStore } from "@/features/play/store/combatStore";
-import type { Combatant, Game } from "@/types";
+import type { Combatant } from "@/types";
 
-const CUSTOM = "__custom";
-
-/** Condition chips for one battle row, with a compact add picker for the DM —
- * including a condition the GM names themselves. */
-export function BattleConditionsCell({ combatant, game, round, canManage, disabled }: {
+export function BattleConditionsCell({ combatant, gameId, round, canManage, disabled }: {
   combatant: Combatant;
-  game: Game;
+  gameId: string;
   round: number;
   canManage: boolean;
   disabled: boolean;
 }) {
-  const toggleCondition = useCombatStore((state) => state.toggleCondition);
-  const [customOpen, setCustomOpen] = useState(false);
-  const [customName, setCustomName] = useState("");
-  const available = useMemo(
-    () => CONDITIONS.filter((condition) => !combatant.conditions.includes(condition.id)),
-    [combatant.conditions],
-  );
+  const toggle = useCombatStore(state => state.toggleCondition);
+  const [custom, setCustom] = useState<string | null>(null);
+  const { conditions, conditionSince, name } = combatant;
+  const duplicate = custom !== null && conditions.includes(customConditionId(custom));
+  const available = CONDITIONS.filter(condition => !conditions.includes(condition.id));
 
-  function addCustom() {
-    const id = customConditionId(customName);
-    if (!customName.trim()) return;
-    if (!combatant.conditions.includes(id)) void toggleCondition(game.id, combatant, id, round);
-    setCustomName("");
-    setCustomOpen(false);
-  }
-
+  if (!canManage && !conditions.length) return null;
   return (
     <div className="battle-conditions">
-      <div className="battle-condition-list">
-        {combatant.conditions.length === 0 && !canManage && <span className="battle-no-conditions">No conditions</span>}
-        {combatant.conditions.map((conditionId) => {
-          const since = combatant.conditionSince?.[conditionId];
-          const rounds = since ? Math.max(1, round - since + 1) : null;
-          const name = conditionName(conditionId);
-          const label = <>{name}{rounds && <small>{rounds}r</small>}</>;
-          return canManage
-            ? <button data-haptic className="battle-condition" key={conditionId} type="button" aria-label={`Remove ${name} from ${combatant.name}`} disabled={disabled} onClick={() => void toggleCondition(game.id, combatant, conditionId, round)}>{label}<span aria-hidden="true">×</span></button>
-            : <span className="battle-condition" key={conditionId}>{label}</span>;
-        })}
-        {canManage && !customOpen && (
-          <select className="battle-condition-add" aria-label={`Add condition to ${combatant.name}`} value="" disabled={disabled} onChange={(event) => {
-            const value = event.target.value;
-            if (!value) return;
-            if (value === CUSTOM) { setCustomOpen(true); return; }
+      {conditions.map(id => {
+        const since = conditionSince?.[id];
+        const duration = since ? Math.max(1, round - since + 1) : null;
+        const effect = conditionName(id);
+        const title = duration ? `${effect} since round ${since}` : effect;
+        const label = <>{effect}{duration && <small>{duration}r</small>}</>;
+        return canManage
+          ? <button data-haptic className="battle-condition" key={id} type="button" title={title}
+            aria-label={`Remove ${effect} from ${name}`} disabled={disabled}
+            onClick={() => void toggle(gameId, combatant, id, round)}>{label}<span aria-hidden="true">×</span></button>
+          : <span className="battle-condition" key={id} title={title}>{label}</span>;
+      })}
+      {canManage && (custom === null ? (
+        <select className="battle-condition-add" aria-label={`Add condition to ${name}`} value="" disabled={disabled}
+          onChange={event => {
+            const id = event.target.value;
+            if (!id) return;
+            if (id === "__custom") { setCustom(""); return; }
             haptic("selection");
-            void toggleCondition(game.id, combatant, value, round);
+            void toggle(gameId, combatant, id, round);
           }}>
-            <option value="">+ Condition</option>
-            <option value={CUSTOM}>Custom condition…</option>
-            {available.map((condition) => <option key={condition.id} value={condition.id}>{condition.name}</option>)}
-          </select>
-        )}
-        {canManage && customOpen && (
-          <form className="battle-condition-custom" onSubmit={(event) => { event.preventDefault(); addCustom(); }}>
-            <input autoFocus value={customName} maxLength={40} placeholder="Name the condition" aria-label={`Custom condition for ${combatant.name}`} onChange={(event) => setCustomName(event.target.value)} />
-            <button type="submit" data-haptic disabled={!customName.trim()}>Add</button>
-            <button type="button" className="is-cancel" aria-label="Cancel custom condition" onClick={() => { setCustomOpen(false); setCustomName(""); }}>×</button>
-          </form>
-        )}
-      </div>
+          <option value="">+ Condition</option>
+          <option value="__custom">Custom condition…</option>
+          {available.map(condition => <option key={condition.id} value={condition.id}>{condition.name}</option>)}
+        </select>
+      ) : (
+        <form className="battle-condition-custom" onSubmit={event => {
+          event.preventDefault();
+          if (disabled || !custom.trim() || duplicate) return;
+          void toggle(gameId, combatant, customConditionId(custom), round);
+          setCustom(null);
+        }}>
+          <input autoFocus value={custom} disabled={disabled} maxLength={40} placeholder="Name the condition"
+            aria-label={`Custom condition for ${name}`} onChange={event => setCustom(event.target.value)}
+            onKeyDown={event => { if (event.key === "Escape") setCustom(null); }} />
+          <button type="submit" data-haptic disabled={disabled || !custom.trim() || duplicate}>Add</button>
+          <button type="button" aria-label="Cancel custom condition" onClick={() => setCustom(null)}>×</button>
+          {duplicate && <small role="status">Already applied</small>}
+        </form>
+      ))}
     </div>
   );
 }

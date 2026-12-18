@@ -20,6 +20,8 @@ export interface BattleRequest {
   pcs: PcSeed[];
   enemies: EnemyTemplate[];
   opponents?: Opponent[];
+  /** Unsaved foes entered at the table, never copied into the bestiary. */
+  quickEnemies?: MonsterInput[];
 }
 
 export interface BattleRecord {
@@ -147,6 +149,9 @@ export function planBattle(
       if (enemy.archived || templates.has(enemy.id)) continue;
       templates.add(enemy.id);
       created.push(create(monsterRow({ ...templateStats(enemy), enemyTemplateId: enemy.id }, encounterId)));
+    }
+    for (const enemy of request.quickEnemies ?? []) {
+      created.push(create(monsterRow(enemy, encounterId)));
     }
   }
 
