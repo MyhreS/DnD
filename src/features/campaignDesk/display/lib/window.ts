@@ -1,4 +1,5 @@
 import styles from "../table.css?inline";
+import battleStyles from "../table-battle-controls.css?inline";
 
 export interface TableWindow {
   host: HTMLElement;
@@ -38,7 +39,7 @@ export function openWindow(
     referrer.name = "referrer";
     referrer.content = "no-referrer";
     const style = doc.createElement("style");
-    style.textContent = styles;
+    style.textContent = styles + "\n" + battleStyles;
     doc.head.append(policy, base, viewport, referrer, style);
     const host = doc.createElement("main");
     doc.body.append(host);

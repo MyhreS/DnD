@@ -116,6 +116,9 @@ export class DisplaySession extends Store<Presentation> {
 
   hide = () => {
     if (!this.tv || !document.hidden) return;
+    // Operating the visible battle pop-out can hide the desk itself. Its
+    // projection is public, and pagehide, freeze and sign-out still close it.
+    if (this.state.scene === "battle" && this.tv.available() && !this.tv.host.ownerDocument.hidden) return;
     // Focusing the popup may hide its opener. The welcome screen has no
     // campaign data, so it can stay up even if the DM tab is suspended.
     const presented = this.tv.host.firstElementChild;

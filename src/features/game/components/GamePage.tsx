@@ -10,6 +10,7 @@ import { useEncounterPlans } from "@/features/campaignDesk/battles/hooks/useEnco
 import { TableChat } from "@/features/campaignDesk/chat/TableChat";
 import { useTableChat } from "@/features/campaignDesk/hooks/useTableChat";
 import { publicBattle } from "@/features/campaignDesk/lib/publicBattle";
+import { battleCommands } from "@/features/campaignDesk/lib/battleCommands";
 import { hasSavedBattle } from "@/features/game/lib/combatPresentation";
 import { useUrlState } from "@/hooks/common/useUrlState";
 import {
@@ -702,6 +703,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
       onOpen={(id) => { setError(null); setSelectedId(id); }}
       onCreate={() => { setError(null); setCreating(true); }}
       chat={chat} battle={publicBattle(selected, combatants, characters ?? [])}
+      commands={battleCommands(selected, user.uid, combatants, combatBusy || busy)}
     >
       {content}
     </CampaignDesk>
