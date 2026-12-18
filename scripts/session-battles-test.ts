@@ -349,6 +349,7 @@ const tableGame = { id: "preview-a", dmUid: "dm", status: "active", combat: turn
 assert.equal(battleCommands(tableGame, "player", state().combatants, false), null);
 assert.equal(battleCommands({ ...tableGame, status: "ended" }, "dm", state().combatants, false), null);
 const controls = battleCommands(tableGame, "dm", state().combatants, false)!;
+assert(!await controls.previous(), "the pop-out can't back up before the first turn");
 assert.doesNotMatch(JSON.stringify(controls), /Secret weakness|maxHp|currentHp|baseStats/);
 const enemyControl = controls.targets.find(target => target.key === foe.id)!;
 assert(controls.targets.some(target => !target.health), "the DM cannot edit a Hunter's health from the TV");
@@ -364,6 +365,10 @@ assert(await enemyControl.toggle("blinded"));
 assert(health().conditions.includes("blinded"));
 assert(await controls.next());
 assert.notEqual(turn.turnId, tableGame.combat!.turnId);
+const turnTwo = battleCommands({ ...tableGame, combat: turn }, "dm", state().combatants, false)!;
+assert(await turnTwo.previous());
+assert.equal(turn.turnId, tableGame.combat!.turnId);
+assert.equal(turn.round, 1);
 assert(await state().patch("preview-a", foe.id, { currentHp: 1 }));
 assert(await state().closeSessionEncounter("preview-a", turn));
 assert(await state().startSessionEncounter("preview-a", {
@@ -378,6 +383,7 @@ assert(!state().combatants.some(row => row.id === foe.id));
 assert(!await enemyControl.health!("damage", 4), "an old TV target must not reach another battle");
 state().sync("preview-b");
 assert(!await controls.next(), "an old TV command cannot advance a different session");
+assert(!await turnTwo.previous(), "an old TV command cannot rewind a different session");
 assert.deepEqual(state().combatants, []);
 assert(!await state().closeSessionEncounter("preview-a", turn));
 state().sync("preview-a", true);
