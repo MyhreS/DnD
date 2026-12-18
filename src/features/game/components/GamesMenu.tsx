@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useMatch } from "react-router-dom";
 import type { Game } from "@/types";
 import { SelectedHunterSheet } from "@/features/hunter/components/LiveHunterSheet";
 import { GameCard } from "./GameCard";
@@ -16,7 +16,7 @@ export function GamesMenu({
   invitations,
   onRespond,
   busy,
-  showingPrevious,
+  showingPrevious: historySelected,
   loading,
   onTogglePrevious,
   onOpen,
@@ -31,9 +31,13 @@ export function GamesMenu({
   onTogglePrevious: () => void;
   onOpen: (id: string) => void;
 }) {
-  const [search, setSearch] = useState("");
+  // Only the separate My sessions page lets players browse their history.
+  const isSessionLibrary = useMatch("/game") !== null;
+  const showingPrevious = isSessionLibrary && historySelected;
+  const [query, setQuery] = useState("");
+  const search = isSessionLibrary ? query : "";
   const term = search.trim().toLocaleLowerCase();
-  const matches = (game: Game) => [game.title, game.worldName, game.dmName].join(" ").toLocaleLowerCase().includes(term);
+  const matches = (game: Game) => !term || [game.title, game.worldName, game.dmName].join(" ").toLocaleLowerCase().includes(term);
   const requests = showingPrevious ? [] : invitations.filter(matches);
   const campaigns = new Map<string, Game[]>();
   for (const game of (showingPrevious ? previousGames : currentGames).filter(matches)) {
@@ -52,25 +56,29 @@ export function GamesMenu({
           <h1 className="page-title" id="games-menu-title">Campaigns</h1>
           <p>{showingPrevious ? "Sessions you have played" : "Your table, tonight"}</p>
         </div>
-        <div className="games-menu-actions">
-          <button
-            className="games-menu-switch"
-            type="button"
-            aria-pressed={showingPrevious}
-            aria-label={showingPrevious ? "Show current campaigns" : "Show previous campaigns"}
-            onClick={onTogglePrevious}
-          >
-            <HistoryIcon />
-            <span>{showingPrevious ? "Current" : "Previous"}</span>
-          </button>
-        </div>
+        {isSessionLibrary && (
+          <div className="games-menu-actions">
+            <button
+              className="games-menu-switch"
+              type="button"
+              aria-pressed={showingPrevious}
+              aria-label={showingPrevious ? "Show current campaigns" : "Show previous campaigns"}
+              onClick={onTogglePrevious}
+            >
+              <HistoryIcon />
+              <span>{showingPrevious ? "Current" : "Previous"}</span>
+            </button>
+          </div>
+        )}
       </header>
 
-      <div className="campaign-search">
-        <input type="search" className="input" aria-label="Search campaigns" placeholder="Campaign, session or DM…"
-          value={search} onChange={(event) => setSearch(event.currentTarget.value)} />
-        <Link to="/play/dm">Play as DM ›</Link>
-      </div>
+      {isSessionLibrary && (
+        <div className="campaign-search">
+          <input type="search" className="input" aria-label="Search campaigns" placeholder="Campaign, session or DM…"
+            value={search} onChange={(event) => setQuery(event.currentTarget.value)} />
+          <Link to="/play/dm">Play as DM ›</Link>
+        </div>
+      )}
       <SessionSwitchRequests invitations={requests} hasCurrentSession={currentGames.length > 0} busy={busy} onRespond={onRespond} />
       <nav className="games-menu-list desktop-list" aria-label={listName}>
         {loading ? <p className="games-menu-empty">Loading campaigns…</p> : campaigns.size ? [...campaigns].map(([key, sessions]) => {

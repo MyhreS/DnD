@@ -6,7 +6,7 @@
 
 1. Select a hunter to see your campaigns, or choose **Create hunter**. The guide takes you through class, background, ability scores, training and equipment. Review your choices before saving.
 2. Use **Edit** beside a hunter to open the full sheet. Drag the figure to turn it. Choose **Hit points** or **Madness** to update your condition. Select a stat to see how it was calculated.
-3. In **Campaigns**, search by campaign, session or DM. Accept an invitation or open a current session. **Previous** shows earlier sessions. Your selected hunter stays editable beside the list on desktop and below it on a phone.
+3. In **Campaigns**, accept an invitation or open a current session. Your selected hunter stays editable beside the list on desktop and below it on a phone.
 4. **Back** returns one step. From the campaign list it returns to **Choose a hunter**.
 
 Choose **Change appearance** when naming a hunter or reviewing your choices. For a saved hunter, open **Edit** and select the portrait icon at the top right. You can also find **Change appearance** under **Hunter & build**.
@@ -27,7 +27,7 @@ Ordinary edits save automatically. Earned levels can wait. Select the level seal
 
 ## Campaigns
 
-A campaign can contain many sessions. A session can include multiple battles. Choose **Play as DM** to create or continue a campaign.
+A campaign can contain many sessions. A session can include multiple battles. Choose **Play as DM** from the main menu to create or continue a campaign. Under **My sessions**, you can search by campaign, session or DM and choose **Previous** to revisit earlier sessions.
 
 In your campaign, open **Media** and select **PDFs** to find a book or sheet. Use **Upload files** to add one. Select a PDF to read it, turn pages, enter a page number or zoom in. **Expand PDF** opens the full reader, where you can search pages that contain text. Scans without a text layer can still be read and zoomed. PDFs stay on the DM’s screen.
 
