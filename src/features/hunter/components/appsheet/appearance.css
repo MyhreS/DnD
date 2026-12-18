@@ -87,12 +87,21 @@
   min-width: 0;
   padding: clamp(12px, 3dvh, 40px) clamp(14px, 2vw, 36px) clamp(10px, 2dvh, 24px);
 }
+.look-book header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 3px;
+}
 .look-book h2 {
   font: 600 clamp(24px, 2.6vw, 38px)/1.1 var(--font-display);
   color: #ffe3af;
-  margin: 0 0 0.22em;
+  margin: 0;
 }
-.look-book p { color: #d4c5b1; margin: 0; }
+.look-book p { grid-column: 1 / -1; color: #d4c5b1; margin: 0; }
+.look-filter { display: flex; }
+.look-filter button { min-width: 48px; min-height: 44px; padding-inline: 12px; }
+.look-filter span { color: #edbb64; }
 .look-book button {
   color: #e5ceb1;
   border: 1px solid transparent;
@@ -109,8 +118,8 @@
 }
 .look-choices {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(min-content, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-auto-rows: minmax(min-content, 1fr);
   align-content: start;
   gap: 6px;
   margin-block: clamp(8px, 2dvh, 20px);
@@ -138,7 +147,7 @@
   container-type: inline-size;
   display: block;
   width: 100%;
-  height: clamp(88px, 18dvh, 185px);
+  height: clamp(88px, 14dvh, 155px);
   overflow: hidden;
   mask-image: linear-gradient(black 73%, transparent);
 }
@@ -151,6 +160,30 @@
   transform-origin: center top;
   transform: scale(2.48);
   pointer-events: none;
+}
+.look-choices[data-magic] {
+  grid-template-columns: repeat(auto-fit, minmax(min(42%, 155px), 1fr));
+  grid-auto-rows: minmax(min-content, 1fr);
+}
+.look-choices[data-magic] .look-detail {
+  height: clamp(104px, 32dvh, 306px);
+}
+.look-choices[data-magic] .look-detail img { transform: scale(1.89); }
+.look-stand .turn-hunter .hunter-spell {
+  position: absolute;
+  inset: auto auto max(3%, 11px) 3cqw;
+  max-width: 35cqw;
+  padding-inline: 7px;
+  text-wrap: balance;
+}
+.look-stand .hunter-render[data-model] ~ .turn-hunter:has(.hunter-spell) {
+  justify-content: flex-end;
+  padding: 0 3cqw 2%;
+}
+@container (width < 344px) {
+  .look-stand .hunter-spell svg { display: none; }
+  .look-stand .turn-hunter .hunter-spell { font-size: 14px; padding-inline: 3px; }
+  .look-stand .turn-hunter:has(.hunter-spell) span { font-size: 12px; padding-inline: 4px; }
 }
 .look-detail[data-look="gravehand"] img {
   max-height: 138cqw;
@@ -188,7 +221,7 @@
 }
 .look-book footer button:last-child:hover { background: #993b2d; }
 @media (max-width: 1179px) {
-  .look-choices { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: auto; }
+  .look-choices { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: auto; }
   .look-detail { height: clamp(86px, 14dvh, 140px); }
   .look-choices button { font-size: 14px; }
 }
@@ -218,6 +251,9 @@
   .look-book footer { gap: 3px; }
   .look-book footer button { padding-inline: 5px; font-size: clamp(14px, 4vw, 16px); }
   .look-book p { font-size: 16px; }
+  .look-filter button { padding-inline: 7px; }
+  .look-stand .turn-hunter .hunter-spell { font-size: 14px; padding-inline: 8px; gap: 4px; }
+  .look-choices[data-magic] .look-detail { height: clamp(90px, min(49vw, 58dvh - 202px), 200px); }
 }
 
 /* The close-up has the same projection as the camera in scene.ts, so a

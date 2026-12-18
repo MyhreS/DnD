@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import { InstancedBufferGeometry, Mesh, Vector3 } from "three";
+import type { buildHunter } from "../src/world/rig";
+import { duration } from "../src/world/magic/gesture";
+import { portraitFrame } from "../src/world/hunterArt";
+
+export function checkSpell(id: string, rig: ReturnType<typeof buildHunter>) {
+  const { mesh } = rig;
+  const light = mesh.getObjectByName("Spell light");
+  assert(light instanceof Mesh && light.geometry instanceof InstancedBufferGeometry);
+  const { geometry } = light;
+  const palm = mesh.skeleton.getBoneByName("RightHand")!;
+  const point = new Vector3();
+  const tick = (age = -1) => {
+    rig.animate(5.78, 1, age);
+    mesh.updateMatrixWorld(true);
+    return mesh.worldToLocal(palm.getWorldPosition(new Vector3()));
+  };
+  const rest = tick();
+  const idle = geometry.instanceCount;
+  assert(idle > 0, id + " no idle magic");
+  const bind = mesh.skeleton.bones.map(bone => bone.matrixWorld.clone());
+  let peak = 0, reach = 0;
+  for (let step = 0; step <= 48; step++) {
+    const wrist = tick(step * duration / 48);
+    reach = Math.max(reach, wrist.y - rest.y);
+    const n = geometry.instanceCount;
+    peak = Math.max(peak, n);
+    const { start, finish, tint } = geometry.attributes;
+    assert(n > 0 && n < start.count, id + " overflowed particle budget");
+    for (let i = 0; i < n; i++) {
+      for (const data of [start, finish, tint]) {
+        point.fromBufferAttribute(data, i);
+        assert(Number.isFinite(point.lengthSq()) && data.getW(i) > 0, id + " invalid light segment");
+      }
+    }
+    for (const bone of mesh.skeleton.bones) {
+      mesh.worldToLocal(bone.getWorldPosition(point));
+      assert(Math.hypot(point.x, point.z) < 500 / portraitFrame(id).full, id + " clips " + bone.name);
+    }
+  }
+  assert(reach > 180 && peak > idle, id + " missing the raised hand or release");
+  tick();
+  mesh.skeleton.bones.forEach((bone, i) => assert(bone.matrixWorld.equals(bind[i]), id + " drifted on " + bone.name));
+  assert.equal(geometry.instanceCount, idle);
+  assert.equal(tick(duration + 1).distanceTo(rest), 0, id + " stuck casting");
+}

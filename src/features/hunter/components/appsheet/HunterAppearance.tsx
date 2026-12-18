@@ -32,6 +32,7 @@ function AppearancePicker({ card, iconOnly, roster, onUse }: {
   const [selection, select] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [magic, setMagic] = useState(false);
   const dialog = useAppearanceDialog(selection !== null);
   const current = portraitLook(card);
   const klass = portraitClass(card);
@@ -40,11 +41,13 @@ function AppearancePicker({ card, iconOnly, roster, onUse }: {
 
   function open() {
     setFailed(false);
+    setMagic(false);
     select(current && card.appearanceId === current.id ? current.id : "");
   }
 
   function reset() {
     select("");
+    setMagic(false);
     // The class default leads the grid, even when the previous selection
     // was on the last row of a phone gallery.
     dialog.current?.querySelector(".look-choices")?.scrollTo({ top: 0 });
@@ -68,6 +71,7 @@ function AppearancePicker({ card, iconOnly, roster, onUse }: {
     ...hunterLooks.filter(look => look.classId === klass?.id),
     ...hunterLooks.filter(look => look.classId !== klass?.id),
   ];
+  const choices = magic ? looks.filter(look => look.spell) : looks;
   return <>
     <button type="button" className={roster ? "roster-figure" : "look-trigger"} aria-haspopup="dialog" disabled={saving}
       aria-label={label} title={label} onClick={open}>
@@ -85,11 +89,17 @@ function AppearancePicker({ card, iconOnly, roster, onUse }: {
           <section>
             <header>
               <h2>Appearance</h2>
+              <div className="look-filter" role="group" aria-label="Filter figures">
+                <button type="button" aria-pressed={!magic} onClick={() => setMagic(false)}>All</button>
+                <button type="button" aria-pressed={magic} onClick={() => setMagic(true)}>
+                  <span aria-hidden="true">✦</span> Magic
+                </button>
+              </div>
               {failed ? <p role="alert">Couldn’t save this figure. Please try again.</p>
-                : <p>Browse {looks.length} looks. Your class and abilities stay the same.</p>}
+                : <p>Browse {choices.length} looks. Your class and abilities stay the same.</p>}
             </header>
-            <div className="look-choices" role="group" aria-label="Hunter looks">
-              {looks.map(look => (
+            <div className="look-choices" data-magic={magic || undefined} role="group" aria-label="Hunter looks">
+              {choices.map(look => (
                 <button key={look.id} type="button" aria-pressed={preview.id === look.id}
                   disabled={saving}
                   aria-label={look.name + " " + getClass(look.classId)?.name}

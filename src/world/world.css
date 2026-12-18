@@ -287,6 +287,46 @@ body:has(.artwork-panel[data-active] .hunter-render[data-painted])
 .turn-hunter:active {
   cursor: grabbing;
 }
+.turn-surface {
+  position: absolute;
+  inset: 0;
+  outline-offset: -4px;
+}
+.turn-hunter button.hunter-spell {
+  display: inline-flex;
+  position: relative;
+  gap: 6px;
+  padding: 0 12px;
+  min-height: 44px;
+  align-items: center;
+  background: linear-gradient(#231c1beb, #0b0a0ef2);
+  border: 1px solid #c89e5a;
+  border-radius: 0;
+  color: #ffe2ab;
+  font: 600 16px/1.1 var(--font-body);
+  cursor: pointer;
+  text-shadow: 0 1px 3px #050305;
+  box-shadow: inset 0 0 13px #db9b4017, 0 3px 9px #0006;
+}
+.turn-hunter button.hunter-spell:is(:hover, :focus-visible) {
+  background: #392921;
+  border-color: #ffe3a6;
+  color: #ffefda;
+}
+.hunter-spell svg { width: 19px; height: 19px; fill: currentColor; flex: none; }
+.live-model .turn-hunter .hunter-spell { display: none; }
+.turn-hunter:has(.hunter-spell) { gap: 10px; }
+@media (max-width: 979px) {
+  .turn-hunter button.hunter-spell {
+    position: absolute;
+    bottom: 0;
+    left: max(3vw, env(safe-area-inset-left));
+    font-size: 15px;
+    padding: 0 9px;
+    max-width: min(36vw, 142px);
+    text-wrap: balance;
+  }
+}
 .turn-hunter span {
   background: #09090bb5;
   padding: 4px 12px;

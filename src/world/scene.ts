@@ -1,6 +1,7 @@
 import { nativeRatio, quality } from "./quality";
 import { makeStage } from "./stage";
-import { portraitFrame } from "./hunterArt";
+import { hunterLooks, portraitFrame } from "./hunterArt";
+import { duration } from "./magic/gesture";
 import * as T from "three";
 
 // A shallow downward angle matches the perspective of the chapel floor.
@@ -13,6 +14,30 @@ export function createWorld(canvas: HTMLCanvasElement) {
   camera.lookAt(0, 0, 0);
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const stage = makeStage(scene, canvas, wake);
+  let selected = "";
+  let magical = false;
+  let castAt = 0;
+  let requested = false;
+  let still = 0;
+  function resetSpell() {
+    clearTimeout(still);
+    still = castAt = 0;
+    requested = false;
+  }
+
+  function spellAge(now: number) {
+    if (!magical || !active) return -1;
+    // With Reduce Motion, an intentional press shows the illuminated
+    // pose as a single still, then restores the original portrait.
+    if (motion.matches) return still ? 1.67 : -1;
+    if (requested) {
+      castAt = now;
+      requested = false;
+    } else if (!castAt) castAt = now + 1800;
+    const age = (now - castAt) / 1000;
+    if (age > duration) castAt = now + 16000;
+    return age >= 0 && age <= duration ? age : -1;
+  }
   let active = true,
     framing = portraitFrame(""),
     editor = false,
@@ -53,7 +78,7 @@ export function createWorld(canvas: HTMLCanvasElement) {
     if (active && !motion.matches) frame = requestAnimationFrame(draw);
     if (now - previous < 1000 / 30 - 0.5) return;
     previous = now;
-    stage.update(motion.matches ? 0 : now / 1000);
+    stage.update(motion.matches ? 0 : now / 1000, spellAge(now));
     renderer.render(scene, camera);
     if (!canvas.dataset.painted) canvas.dataset.painted = "true";
   }
@@ -74,9 +99,23 @@ export function createWorld(canvas: HTMLCanvasElement) {
     activate(visible: boolean) {
       active = visible;
       if (active) wake();
+      else resetSpell();
+    },
+    cast() {
+      if (!active || !magical || !canvas.dataset.painted) return;
+      if (motion.matches) {
+        clearTimeout(still);
+        still = window.setTimeout(() => { still = 0; wake(); }, 2300);
+      } else requested = true;
+      wake();
     },
     rotate: stage.rotate,
     visit(appearanceId: string, editing: boolean, closeUp = false) {
+      if (appearanceId !== selected) {
+        selected = appearanceId;
+        magical = !!hunterLooks.find(look => look.id === selected)?.spell;
+        resetSpell();
+      }
       framing = portraitFrame(appearanceId);
       editor = editing;
       detail = closeUp;
@@ -85,6 +124,7 @@ export function createWorld(canvas: HTMLCanvasElement) {
     },
     dispose() {
       disposed = true;
+      resetSpell();
       cancelAnimationFrame(frame);
       resize.disconnect();
       document.removeEventListener("visibilitychange", wake);
