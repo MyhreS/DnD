@@ -19,7 +19,7 @@ export function frostthorn({ joint, loft }: Tailor, head: Joint, neck: Joint) {
       const rings = tine.map(([y,x,r,d,z]): Ring => [y/1.016, x*s, r, d, z]);
       loft([head], rings, {
         layer: "solid", sides: 20, folds: .12, metal: .45,
-        texel(p,a,i) {
+        texel(_,a,i) {
           const [y,x,w] = tine[i];
           return [337+s*(x+Math.sin(a)*w*.68),y];
         },
