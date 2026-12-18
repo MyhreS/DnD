@@ -210,6 +210,15 @@ This is a phone app — for anything layout/safe-area/PWA related, verify on a r
 iOS simulator, not just Playwright (Playwright's `env(safe-area-inset-*)` is 0, so
 it can't show the notch/home-indicator behaviour).
 
+### Local two-role arena
+
+Use `bun run arena` for a real session against disposable local emulators.
+The two loopback ports sign in as separate synthetic users. There is no need
+to access a player's Google account or open a live campaign. See
+[Play both sides locally](README.md#play-both-sides-locally) for setup.
+`bun run e2e:arena` drives both roles and a table display from a fresh seed.
+Run it separately from other emulator suites.
+
 ### Dev sign-in for testing (two options, both DEV-only)
 
 - **`?preview=<role>`** — fake session, **no real data** (real Firestore calls

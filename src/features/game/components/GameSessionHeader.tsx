@@ -55,6 +55,9 @@ export function GameSessionHeader({
           {isActive ? "Live session" : game.status === "ended" ? "Session history" : "Waiting room"}
         </p>
         <h1>{game.title}</h1>
+        {!isDm && game.status === "lobby" && (
+          <p className="game-waiting-host">{game.dmName || "The DM"} is preparing the session.</p>
+        )}
       </div>
 
       {hasOptions && (

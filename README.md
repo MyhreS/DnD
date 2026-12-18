@@ -29,6 +29,10 @@ Ordinary edits save automatically. Earned levels can wait. Select the level seal
 
 A campaign can contain many sessions. A session can include multiple battles. Choose **Play as DM** from the main menu to create or continue a campaign. Under **My sessions**, you can search by campaign, session or DM and choose **Previous** to revisit earlier sessions.
 
+To play both roles in a live session, sign in to two separate browser profiles with different accounts. Create a session as DM. In **Manage players**, find the other account’s hunter and choose **Invite**. In the second profile, choose **Play as Hunter**, select that hunter and choose **Join**. Return to the DM profile and choose **Start session**. Each account can occupy one seat at a time.
+
+The DM can open a shop during a session. Choose **Open shop**, search the catalogue or add custom items, then set the prices and notes. The hunter can **Ask to buy**. On approval the hunter pays the listed price and receives the item. Live purchases change the hunter’s saved gold and inventory. Use the [local arena](#play-both-sides-locally) for a disposable game.
+
 In your campaign, open **Media** and select **PDFs** to find a book or sheet. Use **Upload files** to add one. Select a PDF to read it, turn pages, enter a page number or zoom in. **Expand PDF** opens the full reader, where you can search pages that contain text. Scans without a text layer can still be read and zoomed. PDFs stay on the DM’s screen.
 
 Choose **Open TV** and move the second window to the table display. **Table display ready** means it’s connected and waiting. Click the window or press **F** for full screen. Keep the DM tab visible while sharing. **Blank TV** brings back the welcome screen. **Blackout** turns the screen completely black. Both stop video and keep audio playing.
@@ -40,6 +44,22 @@ In **Media**, select a file to preview it privately. **Add to queue** lines up a
 Open C&S in Safari on iPhone or Chrome on Android. Use **Share → Add to Home Screen** on iPhone or the browser's **Add to Home screen** or **Install app** command on Android. Launch **C&S** from the new icon. See the [phone test checklist](docs/STYLE.md#phone-checks) for installed-app testing.
 
 ## Development
+
+### Play both sides locally
+
+With Node 22, Bun, the Firebase CLI and Java 21 installed, run `bun install --frozen-lockfile` and `npm ci --prefix functions` in the checkout. No Google sign-in, cloud project or secrets are needed for the arena.
+
+1. Run `bun run arena`. Open the two addresses printed in the terminal in separate tabs of the same browser.
+2. On port 5461, choose **Play as DM** and **The Last Ferry · Test**. Choose **Journal → Start here · The Last Ferry** for a walkthrough.
+3. On port 5462, choose **Play as Hunter** and open **Silas Reed**.
+4. As DM, create a session, open **Manage players**, search for Silas and choose **Invite**. Join in the hunter tab and start the session as DM.
+5. Try a message, a purchase, or **Battles → 01 · Something on the line → Review battle**. **Open TV** presents a separate player screen. **Blank** restores its welcome screen and **Blackout** turns it black.
+
+The two local test accounts share a temporary set of Firebase emulators. Stop with Ctrl+C. Restart for a fresh adventure. Only one emulator suite can use these ports at a time.
+
+For an automated walkthrough, stop the interactive arena and run `bunx playwright install chromium webkit` once. Run `bun run e2e:arena` for Chromium or `bun run e2e:arena --webkit` for WebKit. Both exercise the two roles and a separate TV window. Check the screenshots in `screenshots/arena/`.
+
+### References
 
 - [Visual style and testing](docs/STYLE.md) covers artwork, responsive screens, motion and controls.
 - [Project instructions](CLAUDE.md) cover local setup, architecture and release.

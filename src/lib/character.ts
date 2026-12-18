@@ -151,12 +151,21 @@ export function normalizeCard(raw: HunterCard): HunterCard {
     const value = legacyState?.backgroundBonuses?.[key];
     return [key, typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 2 ? value : 0];
   })) as Partial<Record<(typeof ABILITY_KEYS)[number], number>>;
-  const baseAbilities = raw.baseAbilities ?? Object.fromEntries(ABILITY_KEYS.map((key) => [
-    key,
-    raw.abilities[key]
-      - (backgroundBonuses[key] ?? 0)
-      - Object.values(levelAbilityBonuses).reduce((sum, entry) => sum + (entry?.[key] ?? 0), 0),
-  ])) as AbilityScores;
+  // A legacy roster entry may have only a name and a paper sheet. Resolve
+  // each missing score on read so one entry cannot break the whole roster.
+  const abilities = { ...DEFAULT_ABILITIES };
+  const baseAbilities = { ...DEFAULT_ABILITIES };
+  for (const key of ABILITY_KEYS) {
+    const bonus = (backgroundBonuses[key] ?? 0)
+      + Object.values(levelAbilityBonuses).reduce((sum, entry) => sum + (entry?.[key] ?? 0), 0);
+    const final = raw.abilities?.[key];
+    const base = raw.baseAbilities?.[key];
+    const written = Number.parseInt(String(raw.sheet?.[`${key}Score`] ?? ""), 10);
+    if (Number.isFinite(final)) abilities[key] = final;
+    else if (base !== undefined && Number.isFinite(base)) abilities[key] = base + bonus;
+    else if (written >= 3 && written <= 30) abilities[key] = written;
+    baseAbilities[key] = base !== undefined && Number.isFinite(base) ? base : abilities[key] - bonus;
+  }
   const normalizedState: Record<string, unknown> | undefined = legacyState
     ? { ...legacyState, version: 3, backgroundBonuses }
     : undefined;
@@ -168,7 +177,7 @@ export function normalizeCard(raw: HunterCard): HunterCard {
   // once, even though the current Deepcaller maximum now correctly caps at 26.
   const previousMaxSanity = klass
     ? Math.max(0, klass.maxSanity
-      + abilityModifier(raw.abilities.wis)
+      + abilityModifier(abilities.wis)
       + (klass.id === "deepcaller" ? Math.max(0, Math.min(20, raw.level) - 1) : 0))
     : Number.isFinite(sheetSanityMax) ? Math.max(0, sheetSanityMax) : Math.max(0, raw.sanity ?? 0);
   const previousSanity = raw.sanity ?? (Number.isFinite(sheetSanity) ? sheetSanity : previousMaxSanity);
@@ -186,6 +195,7 @@ export function normalizeCard(raw: HunterCard): HunterCard {
   );
   const normalized = {
     ...legacyRaw,
+    abilities,
     baseAbilities,
     sheetAutomation: normalizedState as SheetAutomationState | undefined,
     sanity: typeof raw.sanity === "number" && Number.isFinite(raw.sanity) ? Math.max(0, raw.sanity) : raw.sanity,

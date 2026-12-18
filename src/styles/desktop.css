@@ -35,7 +35,6 @@
 
   .game-dialog-backdrop > .game-dialog {
     max-height: calc(100dvh - 36px);
-    overflow: visible;
   }
 
   /* A long roster scrolls between the heading and Create hunter. */

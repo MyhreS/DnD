@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import type { Game } from "@/types";
 import { emptyShop, shopSummary } from "@/features/play/lib/shop";
 import { useShopStore } from "@/features/play/store/shopStore";
@@ -14,7 +14,15 @@ export function SessionShopSection({ game, disabled, live = true }: { game: Game
   const openShop = useShopStore((state) => state.open);
   const closeShop = useShopStore((state) => state.close);
   const [editing, setEditing] = useState(false);
+  const [closeFailed, setCloseFailed] = useState(false);
   const blocked = disabled || busy;
+
+  function editStock(event: MouseEvent<HTMLButtonElement>) {
+    // Safari can leave a clicked button unfocused. A native dialog needs
+    // a focused opener to return to when the DM cancels or presses Escape.
+    event.currentTarget.focus({ preventScroll: true });
+    setEditing(true);
+  }
 
   return (
     <section className={`game-combat-stage game-shop-stage${shop.open ? " is-open" : ""}`} aria-labelledby="shop-heading">
@@ -23,20 +31,23 @@ export function SessionShopSection({ game, disabled, live = true }: { game: Game
       </div>
       <div className="game-combat-copy">
         <p className="eyebrow">{shop.open ? "Shop open" : shop.lines.length > 0 ? "Shop closed" : "Wares"}</p>
-        <h3 id="shop-heading">{shop.open ? (shop.name ? `${shop.name} is open` : "The shop is on the big screen") : shop.lines.length > 0 ? "Reopen the shop" : "Open a shop"}</h3>
+        <h3 id="shop-heading">{shop.open ? (shop.name ? `${shop.name} is open` : "Open to hunters") : shop.lines.length > 0 ? "Reopen the shop" : "Open a shop"}</h3>
         <p>{shop.open ? `${shopSummary(shop)} · players can see it` : shopSummary(shop)}</p>
       </div>
       <div className="game-combat-actions">
         {shop.open ? (<>
-          <button className="btn btn-primary" type="button" disabled={blocked} onClick={() => setEditing(true)}>Edit shop</button>
-          <button data-haptic className="game-text-button" type="button" disabled={blocked} onClick={() => void closeShop(game.id, shop)}>Close shop</button>
+          <button className="btn btn-primary" type="button" disabled={blocked} onClick={editStock}>Edit shop</button>
+          <button data-haptic className="game-text-button" type="button" disabled={blocked} onClick={async () => setCloseFailed(!await closeShop(game.id, shop))}>Close shop</button>
         </>) : (
-          <button className="btn btn-primary" type="button" disabled={blocked} onClick={() => setEditing(true)}>
+          <button className="btn btn-primary" type="button" disabled={blocked} onClick={editStock}>
             {shop.lines.length > 0 ? "Reopen shop" : "Open shop"}
           </button>
         )}
       </div>
-      <div className="shop-requests-slot"><ShopRequestList gameId={game.id} live={live} /></div>
+      <div className="shop-requests-slot">
+        {closeFailed && shop.open && <p role="alert">Couldn’t close the shop. Try again.</p>}
+        <ShopRequestList game={game} live={live} />
+      </div>
       {editing && (
         <ShopStockDialog
           shop={shop}

@@ -2,13 +2,8 @@ import { useState } from "react";
 import { useCombatStore } from "@/features/play/store/combatStore";
 import type { Combatant, EnemyTemplate, GameParticipant } from "@/types";
 import { resolveMatchups, type EncounterPlan, type Opponent } from "@/features/campaignDesk/battles/lib/encounters";
+import { SessionDialog } from "./SessionDialog";
 import "@/features/campaignDesk/battles/battle-picker.css";
-
-function showPicker(dialog: HTMLDialogElement | null) {
-  if (!dialog) return;
-  dialog.showModal();
-  return () => dialog.close();
-}
 
 export function StartBattleDialog({
   templates,
@@ -60,10 +55,7 @@ export function StartBattleDialog({
   }
 
   return (
-    <dialog ref={showPicker} className="game-dialog-backdrop cs-battle-picker" aria-modal="true"
-      aria-labelledby="start-battle-title" aria-describedby="start-battle-description" aria-busy={busy}
-      onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}
-      onMouseDown={event => { if (!busy && event.target === event.currentTarget) onClose(); }}>
+    <SessionDialog className="cs-battle-picker" titleId="start-battle-title" descriptionId="start-battle-description" busy={busy} onClose={onClose}>
       <section className="game-dialog game-start-battle">
         <header>
           <div>
@@ -119,6 +111,6 @@ export function StartBattleDialog({
           </button>
         </footer>
       </section>
-    </dialog>
+    </SessionDialog>
   );
 }

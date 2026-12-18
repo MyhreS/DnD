@@ -93,7 +93,7 @@ export function GameWaitingRoom({
             <h3 id="waiting-hunters-title">Hunters</h3>
             <span>{joinedLabel}{invitations.length ? ` · ${invitations.length} invited` : ""}</span>
           </div>
-          {onManagePlayers && <button className="game-text-button" type="button" aria-label="Manage players" onClick={onManagePlayers}>Manage</button>}
+          {onManagePlayers && <button className="game-text-button" type="button" aria-label="Manage players" onClick={onManagePlayers}>Manage players</button>}
         </header>
 
         <div className="game-waiting-list">

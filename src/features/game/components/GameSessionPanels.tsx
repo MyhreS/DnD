@@ -1,3 +1,4 @@
+import { SessionDialog } from "./SessionDialog";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { claimSessionLoot, createSessionLoot, subscribeSessionLoot, type SessionItemDraft } from "@/api/sessionLoot";
@@ -54,6 +55,7 @@ export function ManagePlayersDialog({
   invitations,
   unavailableOwnerUids,
   switchableOwnerUids,
+  error,
   busy,
   onAdd,
   onRemove,
@@ -66,7 +68,8 @@ export function ManagePlayersDialog({
   unavailableOwnerUids: Set<string>;
   switchableOwnerUids: Set<string>;
   busy: boolean;
-  onAdd: (card: HunterCard, invite?: boolean) => Promise<void>;
+  error: string | null;
+  onAdd: (card: HunterCard, invite?: boolean) => Promise<boolean>;
   onRemove: (uid: string) => Promise<void>;
   onClose: () => void;
 }) {
@@ -83,10 +86,15 @@ export function ManagePlayersDialog({
   }, [characters, currentUids, query]);
   const locked = game.combat?.active === true;
 
+  async function seat(card: HunterCard, invite: boolean) {
+    if (await onAdd(card, invite)) setQuery(current => current === query ? "" : current);
+  }
+
   return createPortal(
     <div className="game-dialog-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <section className="game-dialog game-manage-dialog" role="dialog" aria-modal="true" aria-labelledby="manage-players-title">
         <header><div><p className="eyebrow">Session roster</p><h2 id="manage-players-title">Manage players</h2></div><button className="game-dialog-close" type="button" onClick={onClose} aria-label="Close">×</button></header>
+        {error && <div className="banner-error" role="alert">{error}</div>}
         {locked && <p className="game-dialog-note">Finish the current battle before changing the roster. Character sheets remain available below.</p>}
         <label className="game-field"><span>Add a player</span><input className="input" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search player or Hunter…" /></label>
         {query.trim() && <div className="game-dialog-results">{results.map((card) => {
@@ -95,16 +103,17 @@ export function ManagePlayersDialog({
           return <div className="session-candidate" key={card.id}>
             <span><strong>{card.name}</strong><small>{card.ownerName || card.ownerEmail} · {cardClassName(card) || "Hunter"} · Level {card.level}</small></span>
             {unavailable ? <span>Running session</span> : <>
-              <button className="game-text-button" type="button" disabled={busy || locked}
-                aria-label={`${switchable ? "Ask to switch" : "Invite"} ${card.name}`} onClick={() => void onAdd(card, true)}>
+              <button className="btn btn-primary" type="button" disabled={busy || locked}
+                title={switchable ? "Ask to leave the other session and join yours" : "Let the player accept or decline"}
+                aria-label={`${switchable ? "Ask to switch" : "Invite"} ${card.name}`} onClick={() => void seat(card, true)}>
                 {switchable ? "Ask to switch" : "Invite"}
               </button>
               {!switchable && <button className="btn btn-ghost" type="button" disabled={busy || locked}
-                aria-label={`Add ${card.name}`} onClick={() => void onAdd(card)}>Add</button>}
+                aria-label={`Add ${card.name} now`} title="Seat this player immediately" onClick={() => void seat(card, false)}>Add now</button>}
             </>}
           </div>;
         })}{results.length === 0 && <p className="muted">No available Hunters match.</p>}</div>}
-        <div className="game-dialog-roster">
+        <div className="game-dialog-roster" aria-live="polite">
           {participants.length === 0 && invitations.length === 0 ? <p className="muted">No players have been added.</p> : participants.map((participant) => {
             const card = participant.characterId ? byId.get(participant.characterId) : undefined;
             return <div className="game-dialog-player" key={participant.uid}><button type="button" disabled={!card} onClick={() => card && setOpenCard(card)}><strong>{participant.name}</strong><span>{participant.playerName || "Player"} · {participantClassName(participant, card)} · Level {participant.level}</span></button><button className="game-text-button" type="button" disabled={busy || locked} onClick={() => void onRemove(participant.uid)}>Remove</button></div>;
@@ -153,7 +162,7 @@ export function CreateItemDialog({ gameId, onClose }: { gameId: string; onClose:
     finally { setBusy(false); }
   }
 
-  return <div className="game-dialog-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}><form className="game-dialog" role="dialog" aria-modal="true" aria-labelledby="create-item-title" onSubmit={submit}>
+  return <SessionDialog titleId="create-item-title" onClose={onClose} busy={busy}><form className="game-dialog" onSubmit={submit}>
     <header><div><p className="eyebrow">Session item</p><h2 id="create-item-title">Create an item</h2></div><button className="game-dialog-close" type="button" onClick={onClose} aria-label="Close">×</button></header>
     <p className="muted">Players will see this immediately and one Hunter can take it.</p>
     {error && <div className="banner-error" role="alert">{error}</div>}
@@ -167,7 +176,7 @@ export function CreateItemDialog({ gameId, onClose }: { gameId: string; onClose:
       <label className="game-field game-dialog-wide"><span>Notes</span><textarea className="input" value={note} maxLength={1000} onChange={(event) => setNote(event.target.value)} /></label>
     </div>
     <footer><button className="btn btn-ghost" type="button" onClick={onClose}>Cancel</button><button data-haptic="success" className="btn btn-primary" type="submit" disabled={busy || !name.trim()}>{busy ? "Creating…" : "Create item"}</button></footer>
-  </form></div>;
+  </form></SessionDialog>;
 }
 
 export function SessionLootFeed({ game, characterId, isDm, threats = [] }: { game: Game; characterId?: string | null; isDm: boolean; threats?: Combatant[] }) {

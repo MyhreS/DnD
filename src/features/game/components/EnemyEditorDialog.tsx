@@ -1,3 +1,4 @@
+import { SessionDialog } from "./SessionDialog";
 import { useState, type FormEvent } from "react";
 import type { EnemyStats, EnemyTemplate } from "@/types";
 
@@ -52,8 +53,8 @@ export function EnemyEditorDialog({
   }
 
   return (
-    <div className="game-dialog-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <form className="game-dialog game-enemy-editor" role="dialog" aria-modal="true" aria-labelledby="enemy-editor-title" onSubmit={submit}>
+    <SessionDialog titleId="enemy-editor-title" onClose={onClose} busy={busy}>
+      <form className="game-dialog game-enemy-editor" onSubmit={submit}>
         <header><div><p className="eyebrow">Enemy library</p><h2 id="enemy-editor-title">{template ? "Edit enemy" : "New enemy"}</h2></div><button className="game-dialog-close" type="button" onClick={onClose} aria-label="Close">×</button></header>
         <p className="muted">Saved enemies can be reused in future battles. Leave Max HP or AC blank if you don't know them yet.</p>
         <div className="game-dialog-grid game-enemy-editor-fields">
@@ -71,6 +72,6 @@ export function EnemyEditorDialog({
         {canAddToBattle && <label className="game-check"><input type="checkbox" checked={addToBattle} onChange={(event) => setAddToBattle(event.target.checked)} /><span>Add to the current battle after saving</span></label>}
         <footer><button className="btn btn-ghost" type="button" onClick={onClose}>Cancel</button>{canAddToBattle && !template && <button className="btn btn-ghost" type="button" disabled={busy || !name.trim()} onClick={() => void addOnce()}>Add to battle only</button>}<button className="btn btn-primary" type="submit" disabled={busy || !name.trim()}>Save enemy</button></footer>
       </form>
-    </div>
+    </SessionDialog>
   );
 }

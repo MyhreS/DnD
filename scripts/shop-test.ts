@@ -4,6 +4,7 @@ import {
   catalogPrice,
   emptyShop,
   lineItem,
+  matchesShopRequest,
   nextLineId,
   normalizeShopState,
   parsePriceInput,
@@ -103,5 +104,12 @@ assert.equal(normalized.lines[1].priceGp, 0, "non-numeric prices clamp");
 assert.ok(!("note" in normalized.lines[1]), "a whitespace note is dropped");
 assert.equal(normalizeShopState({ open: true, lines: [] })!.name, undefined);
 assert.equal(normalizeShopState({ lines: Array.from({ length: 80 }, (_, i) => ({ id: `line-${i + 1}`, name: "x", priceGp: 1 })) })!.lines.length, MAX_SHOP_LINES);
+
+const quote = { lineId: "line-1", lineName: "Rope", itemId: "rope", priceGp: 3.5, note: "Tarred" };
+const rope = { id: "line-1", name: "Rope", itemId: "rope", priceGp: 3.5, note: "Tarred" };
+assert.equal(matchesShopRequest(rope, quote), true);
+for (const edit of [{ id: "line-2" }, { name: "Cord" }, { note: "" }, { priceGp: 4 }, { itemId: "belt" }]) {
+  assert.equal(matchesShopRequest({ ...rope, ...edit }, quote), false);
+}
 
 console.log(`shop ok — ${MAX_SHOP_LINES}-line cap, catalog prefill, price overrides, custom wares`);

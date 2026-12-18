@@ -226,7 +226,7 @@ export interface EncounterState {
   active: boolean;
   /** Increments for each battle in a session so completed encounters remain saved. */
   encounterId: number;
-  /** Increments on resume, so old turn controls cannot end a reopened battle.
+  /** Advances on turns, active roster removals, closing and resuming.
    * Legacy encounters have no revision until they are played again. */
   revision?: number;
   round: number;
@@ -271,6 +271,7 @@ export interface ShopRequest {
   lineId: string;
   lineName: string;
   itemId: string | null;
+  note?: string;
   priceGp: number;
   status: "pending" | "approved" | "declined";
   createdAt: number;

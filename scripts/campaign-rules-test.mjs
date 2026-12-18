@@ -148,6 +148,9 @@ async function run() {
     dmName: "Host", title: "Session one", worldId: campaign, worldName: "Spoofed", hunterIds: ["sample"],
   });
   await fixtures.doc("characters/sample").set({
+    coins: 25, inventory: [
+      { itemId: "blood-vial", qty: 3, purity: "stirred" }, { itemId: "blood-vial", qty: 2, purity: "pure" },
+    ],
     id: "sample", ownerUid: player.uid, ownerName: "Guest", name: "Hunter", level: 1, classId: "scout",
     abilities: { str: 10, dex: 14, con: 10, int: 10, wis: 12, cha: 10 },
     skillProficiencies: [], mainArmorId: null, addonArmorIds: [], studdedAddonIds: [], extraArmorIds: [],
@@ -196,8 +199,47 @@ async function run() {
   await denied(other.list(chat));
   await denied(addDoc(collection(other.db, chat), { ...message, authorUid: other.uid }));
 
+  const offer = { id: "line-1", name: "Blood Vial", itemId: "blood-vial", priceGp: 3.5, note: "From the quay" };
+  const stock = (who, lines = [offer], open = true) => who.call("setSessionShop", {
+    gameId, shop: { open, name: "The chandler", lines },
+  });
+  const reject = (code) => e => e.code === "functions/" + code;
+  await assert.rejects(stock(dm), reject("failed-precondition"));
   const combat = { ...data.combat, active: false, encounterId: 0, round: 3 };
   await updateDoc(dm.at(game), { status: "active", combat });
+  await denied(updateDoc(dm.at(game), { shop: { open: true, lines: [offer] } }));
+  for (const who of [player, other]) await assert.rejects(stock(who), reject("permission-denied"));
+  await assert.rejects(stock(dm, [offer, offer]), reject("invalid-argument"));
+  await assert.rejects(stock(dm, [{ ...offer, priceGp: -1 }]), reject("invalid-argument"));
+  await assert.rejects(stock(dm, Array.from({ length: 41 }, (_, i) => ({ ...offer, id: "i" + i }))), reject("invalid-argument"));
+  await stock(dm);
+  assert.deepEqual((await player.get(game)).get("shop.lines"), [offer]);
+  const buy = (who, expected = offer) => who.call("requestShopPurchase", {
+    gameId, lineId: offer.id, characterId: "sample", offer: expected,
+  });
+  const approve = (who, requestId) => who.call("resolveShopPurchase", { gameId, requestId, approve: true });
+  await assert.rejects(buy(other), reject("permission-denied"));
+  await assert.rejects(buy(player, { ...offer, priceGp: 3 }), reject("failed-precondition"));
+  const sale = await buy(player);
+  assert.deepEqual(await buy(player), sale, "a repeat tap while waiting reuses the same request");
+  assert.equal((await fixtures.collection(game + "/shopRequests").get()).size, 1);
+  await assert.rejects(approve(player, sale.requestId), reject("permission-denied"));
+  await stock(dm, [{ ...offer, priceGp: 5 }]);
+  await assert.rejects(approve(dm, sale.requestId), reject("failed-precondition"));
+  await stock(dm, [offer], false);
+  await assert.rejects(approve(dm, sale.requestId), reject("failed-precondition"));
+  assert.equal((await fixtures.doc("characters/sample").get()).get("coins"), 25);
+  await stock(dm);
+  await approve(dm, sale.requestId);
+  await assert.rejects(approve(dm, sale.requestId), reject("failed-precondition"));
+  const card = (await fixtures.doc("characters/sample").get()).data();
+  assert.equal(card.coins, 21.5);
+  assert.deepEqual(card.inventory, [
+    { itemId: "blood-vial", qty: 3, purity: "stirred" }, { itemId: "blood-vial", qty: 2, purity: "pure" },
+    { itemId: "blood-vial", qty: 1 },
+  ]);
+  const pendingPurchase = await buy(player);
+  assert.notEqual(pendingPurchase.requestId, sale.requestId, "a new purchase is allowed after approval");
   const archive = dm.at(game + "/battles/0");
   const projection = dm.at(game + "/battleView/foe");
   const row = { kind: "monster", name: "Foe", encounterId: 1, note: null, revealHp: false, revealStats: false };
@@ -224,6 +266,8 @@ async function run() {
   await denied(deleteDoc(archive));
   await dm.call("finishStandaloneGameSession", { gameId, endedPhase: "exploration", endedLocation: "wild" });
   await denied(other.get(game));
+  await assert.rejects(stock(dm), reject("failed-precondition"));
+  await assert.rejects(approve(dm, pendingPurchase.requestId), reject("failed-precondition"));
   const resume = (actor) => actor.call("resumeStandaloneGameSession", { gameId });
   await assert.rejects(resume(player), (e) => e.code === "functions/permission-denied");
   await denied(updateDoc(dm.at(game), { status: "active" }));
@@ -255,7 +299,7 @@ async function run() {
   await deleteDoc(media);
   await deleteDoc(matchup);
   await deleteDoc(page);
-  console.log("Invitations, two sessions, exclusive seats, resume, chat isolation and immutable battle archive passed.");
+  console.log("Invitations, two sessions, exclusive seats, resume, shop permissions and prices, chat isolation and immutable battle archive passed.");
 }
 
 run().then(() => process.exit(0)).catch((error) => {

@@ -28,13 +28,18 @@ async function actor(uid, width) {
     iss: signer, sub: signer, iat, exp: iat + 3600, uid,
     aud: "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit",
   }].map(part => Buffer.from(JSON.stringify(part)).toString("base64url"));
-  await page.goto(BASE + "/?testToken=" + [...parts, "emulator-signature"].join("."));
+  await page.goto(BASE + "/?testToken=" + [...parts, "emulator-signature"].join("."), { waitUntil: "domcontentloaded" });
   await page.getByRole("navigation", { name: "Main menu" }).getByRole("link", { name: /as hunter/i }).waitFor();
   return page;
 }
 
 let dm, hunter;
 try {
+  // A sparse pre-sheet character without a mirrored id or ability map used
+  // to abort the subscription, making every other hunter disappear as well.
+  const older = db.doc("characters/legacy-invite");
+  const original = { ownerUid: "old-player", ownerName: "Visitor", name: "Marlowe", level: 2 };
+  await older.set(original);
   await db.doc("characters/live-test").set({
     id: "live-test", ownerUid: "wanderer", ownerName: "Test Player", name: "Aster", level: 3,
     classId: "warden", campaignId: null, subclassId: null, background: "Old Hunter",
@@ -117,10 +122,14 @@ try {
   await dm.getByLabel("Session name").fill("Shallows");
   await choose("Create session");
   await choose("Manage players");
-  await dm.getByPlaceholder("Search player or Hunter…").fill("Aster");
+  const search = dm.getByPlaceholder("Search player or Hunter…");
+  await search.fill("Marlowe");
+  await wait("Invite Marlowe");
+  await search.fill("Aster");
   await choose("Invite Aster");
   await wait("Cancel request");
   await choose("Done");
+  assert.deepEqual((await older.get()).data(), original);
   await button(hunter, "Join").waitFor();
   assert.equal(await hunter.getByRole("searchbox", { name: "Search campaigns" }).count(), 0);
   assert.equal(await hunter.getByRole("button", { name: "Show previous campaigns" }).count(), 0);

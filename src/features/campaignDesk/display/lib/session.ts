@@ -108,13 +108,13 @@ export class DisplaySession extends Store<Presentation> {
     this.update({ ...waiting, scene: this.state.scene === "blackout" ? "blackout" : "ready", notice: hidden });
   };
 
-  stop = (channel: CueChannel) => {
+  stop = (channel: CueChannel, welcome = this.state.scene !== "blackout") => {
     this.players[channel].stop();
-    if (channel === "screen") this.update({ ...waiting, notice: null });
+    if (channel === "screen" && welcome) this.update({ ...waiting, notice: null });
     this.permission();
   };
 
-  ready = () => this.stop("screen");
+  ready = () => this.stop("screen", true);
 
   blackout = () => {
     this.players.screen.stop();
@@ -147,12 +147,21 @@ export class DisplaySession extends Store<Presentation> {
     }
     const tv = this.ensureWindow();
     if (!tv) return delivery?.(false);
-    if (media.kind === "image" || media.kind === "video") {
+    const scene = media.kind;
+    if (scene === "image" || scene === "video") {
       tv.host.hidden = false;
-      this.update({ ...waiting, scene: media.kind });
+      // Keep a visible welcome screen during downloads. A deliberate blackout
+      // stays black until the image or first video frame is actually ready.
+      const backdrop = this.state.scene === "blackout" ? "blackout" : "ready";
+      this.update({ ...waiting, scene: backdrop, notice: null });
+      void this.players.screen.cue(this.scope, media, tv.host, delivered => {
+        if (delivered) this.update({ ...waiting, scene });
+        delivery?.(delivered);
+      });
+    } else {
+      this.update({ notice: null });
+      void this.players[channel].cue(this.scope, media, tv.host, delivery);
     }
-    this.update({ notice: null });
-    void this.players[channel].cue(this.scope, media, tv.host, delivery);
     this.permission();
   };
 

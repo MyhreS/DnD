@@ -34,6 +34,7 @@ interface CombatState {
   _unsub: (() => void) | null;
   _gameId: string | null;
   _publicView: boolean;
+  committedTurn: EncounterState | null;
   sync: (gameId: string | null, publicView?: boolean) => void;
   stop: () => void;
   startSessionEncounter: (gameId: string, request: BattleRequest) => Promise<boolean>;
@@ -44,6 +45,23 @@ interface CombatState {
   toggleCondition: (gameId: string, c: Combatant, conditionId: string, round: number) => Promise<boolean>;
   nextTurn: (gameId: string, game: Game, combatants: Combatant[]) => Promise<boolean>;
   closeSessionEncounter: (gameId: string, encounter: EncounterState) => Promise<boolean>;
+}
+
+/** The DM's transaction can finish before the games listener delivers it.
+ * Only use a newer, acknowledged turn for this encounter and this DM. */
+export function currentTurn(state: CombatState, game: Game | null, uid?: string): EncounterState | undefined {
+  const live = game?.combat;
+  const saved = state.committedTurn;
+  if (!game || !live || !saved || !uid || game.dmUid !== uid || game.status !== "active"
+    || state._gameId !== game.id || state._publicView || state.preview || live.encounterId !== saved.encounterId) return live;
+  if (saved.active && saved.turnId && !state.combatants.some(row => row.id === saved.turnId)) return live;
+  return (saved.revision ?? 0) > (live.revision ?? 0) ? saved : live;
+}
+
+function nextRevision(current: EncounterState) {
+  const revision = (current.revision ?? 0) + 1;
+  if (!Number.isSafeInteger(revision)) throw new BattleError();
+  return revision;
 }
 
 export const useCombatStore = create<CombatState>((set, get) => {
@@ -60,7 +78,7 @@ export const useCombatStore = create<CombatState>((set, get) => {
       && state.preview === Boolean(isPreviewActive());
   }
 
-  async function run(gameId: string, work: () => Promise<void>, message: string): Promise<boolean> {
+  async function run(gameId: string, work: () => Promise<void | EncounterState>, message: string): Promise<boolean> {
     if (!canWrite(gameId)) return false;
     const scope = generation;
     set({ busy: true, error: null });
@@ -68,8 +86,10 @@ export const useCombatStore = create<CombatState>((set, get) => {
       // Finishing a turn or encounter must include the last damage tap.
       const saves = await Promise.all([...edits.values()].map(queue => queue.at(-1)?.done));
       if (scope !== generation || saves.some(ok => !ok) || get().preview !== Boolean(isPreviewActive())) return false;
-      await work();
-      return scope === generation;
+      const committedTurn = await work();
+      if (scope !== generation) return false;
+      if (committedTurn) set({ committedTurn });
+      return true;
     } catch (err) {
       if (scope === generation) set({ error: err instanceof BattleError ? err.message : message });
       return false;
@@ -101,8 +121,11 @@ export const useCombatStore = create<CombatState>((set, get) => {
   function move(gameId: string, current: EncounterState, next: EncounterState) {
     return run(gameId, async () => {
       if (!current.active) throw new BattleError();
-      const updated = { ...next, revision: current.revision ?? 1 };
-      if (!get().preview) return moveBattle(gameId, current, updated);
+      const updated = { ...next, revision: nextRevision(current) };
+      if (!get().preview) {
+        await moveBattle(gameId, current, updated);
+        return updated;
+      }
       previewEncounter(gameId, current);
       savePreview(gameId, get().combatants, updated);
     }, "Couldn't save this turn. Check your connection and try again.");
@@ -118,6 +141,7 @@ export const useCombatStore = create<CombatState>((set, get) => {
     _unsub: null,
     _gameId: null,
     _publicView: false,
+    committedTurn: null,
 
     sync: (gameId, publicView = false) => {
       const preview = Boolean(isPreviewActive());
@@ -165,7 +189,7 @@ export const useCombatStore = create<CombatState>((set, get) => {
       confirmed = [];
       edits.clear();
       get()._unsub?.();
-      set({ _unsub: null, _gameId: null, _publicView: false, combatants: [], loaded: false, busy: false, error: null });
+      set({ _unsub: null, _gameId: null, _publicView: false, committedTurn: null, combatants: [], loaded: false, busy: false, error: null });
     },
 
     startSessionEncounter: (gameId, request) => run(gameId, async () => {
@@ -247,12 +271,15 @@ export const useCombatStore = create<CombatState>((set, get) => {
       if (idx < 0 || game.id !== gameId) throw new BattleError();
       const rest = order.filter(row => row.id !== id);
       const next = { ...encounter };
-      if (next.active) next.revision ??= 1;
+      if (next.active) next.revision = nextRevision(encounter);
       if (encounter.turnId === id) {
         next.turnId = rest[idx]?.id ?? rest[0]?.id ?? null;
         if (rest.length && idx >= rest.length) next.round++;
       }
-      if (!get().preview) return removeCombatant(gameId, id, encounter, next);
+      if (!get().preview) {
+        await removeCombatant(gameId, id, encounter, next);
+        return next.active ? next : undefined;
+      }
       previewEncounter(gameId, encounter);
       checkEditable(encounter);
       savePreview(gameId, get().combatants.filter(row => row.id !== id), next);

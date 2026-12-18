@@ -1,26 +1,10 @@
-import { collection, doc, updateDoc, type DocumentData } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { httpsCallable } from "firebase/functions";
+import { functions } from "@/lib/firebase";
 import type { ShopState } from "@/types";
 
-const gamesCol = collection(db, "games");
+const save = httpsCallable<{ gameId: string; shop: ShopState }, { ok: boolean }>(functions, "setSessionShop");
 
-/** Firestore rejects `undefined`, so optional fields are written only when set. */
-function toShopDoc(shop: ShopState): DocumentData {
-  return {
-    open: shop.open,
-    ...(shop.name ? { name: shop.name } : {}),
-    lines: shop.lines.map((line) => ({
-      id: line.id,
-      ...(line.itemId ? { itemId: line.itemId } : {}),
-      name: line.name,
-      priceGp: line.priceGp,
-      ...(line.note ? { note: line.note } : {}),
-    })),
-  };
-}
-
-/** Set the session shop (stock + open/closed) on the game doc. The game's DM
- * is the only writer; every member reads it, so no rules change is needed. */
+/** The callable validates the active DM and writes only the shop field. */
 export async function setGameShop(gameId: string, shop: ShopState): Promise<void> {
-  await updateDoc(doc(gamesCol, gameId), { shop: toShopDoc(shop) });
+  await save({ gameId, shop });
 }

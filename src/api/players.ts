@@ -108,7 +108,7 @@ export function subscribeMyCharacters(
   }
   return onSnapshot(
     query(charsCol, where("ownerUid", "==", ownerUid)),
-    (snap) => cb(snap.docs.map((d) => normalizeCard(d.data() as HunterCard))),
+    (snap) => cb(snap.docs.map((d) => normalizeCard({ ...d.data(), id: d.id } as HunterCard))),
     (err) => {
       console.error("Characters subscription failed", err);
       onError?.(err);
@@ -135,7 +135,7 @@ export function subscribeAllCharacters(
   const q = campaignId ? query(charsCol, where("campaignId", "==", campaignId)) : charsCol;
   return onSnapshot(
     q,
-    (snap) => cb(realCards(snap.docs.map((d) => normalizeCard(d.data() as HunterCard)))),
+    (snap) => cb(realCards(snap.docs.map((d) => normalizeCard({ ...d.data(), id: d.id } as HunterCard)))),
     (err) => {
       console.error("Party subscription failed", err);
       onError?.(err);
