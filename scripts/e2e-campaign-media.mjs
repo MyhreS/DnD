@@ -45,6 +45,16 @@ async function run(engine) {
     }
     await tv.waitForFunction(() => [...document.querySelectorAll("audio")].every(node => !node.paused));
     assert.deepEqual(await tv.locator("audio").evaluateAll(rows => rows.map(row => row.loop)), [true, true, false]);
+    await click("Journal");
+    await click("Presentation controls");
+    const drawer = page.getByRole("dialog", { name: "Presentation controls" });
+    await drawer.getByLabel("Music volume").fill("26");
+    await tv.waitForFunction(() => Math.abs(document.querySelector("audio").volume - .26) < .01);
+    await click("Mute music");
+    await tv.waitForFunction(() => document.querySelector("audio").muted);
+    await click("Unmute music");
+    await click("Close controls");
+    await drawer.waitFor({ state: "hidden" });
     await click("Display");
     await click("Pause music");
     await click("Mute ambience");

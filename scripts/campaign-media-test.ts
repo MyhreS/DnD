@@ -348,3 +348,50 @@ musicTrack.volume(45);
 await new Promise(resolve => setTimeout(resolve, 120));
 assert.equal(sent.length, 4, "A delayed adjustment cannot cross into another game");
 console.log("Remote playback, queue privacy, channel controls and session isolation passed.");
+
+// Player handouts share the same private, manual queue, but unlike library
+// records each copy is frozen at the time the DM adds it.
+const { audienceFor } = await import("../src/features/campaignDesk/display/lib/audience");
+assert.equal(audienceFor(false, false), "Opens TV");
+assert.equal(audienceFor(true, false), "TV only");
+assert.equal(audienceFor(false, true), "Live hunters");
+assert.equal(audienceFor(true, true), "TV + live hunters");
+const handouts = new DisplaySession(scope);
+const story = handouts.queue;
+story.addHandout("   ");
+story.addHandout("x".repeat(50_001));
+assert.equal(story.snapshot().items.length, 0);
+handouts.editDraft("The tower falls at dawn.");
+story.addHandout(handouts.getDraft());
+handouts.editDraft("Private revision");
+story.add(image, "screen");
+story.addHandout("Last call");
+story.sync([image]);
+assert.deepEqual(story.snapshot().items.map(item => item.media.kind), ["handout", "image", "handout"]);
+story.sync([]);
+assert.deepEqual(story.snapshot().items.map(item => item.media.title), ["The tower falls at dawn.", "Last call"]);
+assert.doesNotMatch(JSON.stringify(story.snapshot()), /Private revision/);
+const prior = sent.length;
+Object.defineProperty(globalThis, "document", { configurable: true, value: { hidden: false } });
+try {
+  story.next(handouts.cue);
+  assert.equal(story.snapshot().items.length, 2, "A missing popup must leave the handout in place");
+  assert.equal(story.snapshot().pending, null);
+  handouts.remote({ isConnected: true } as HTMLElement);
+  const detach = handouts.share(new LiveTable("remote", () => assert.fail("Unexpected remote failure")));
+  assert.equal(sent.length, prior, "A new audience must not automatically receive a queued handout");
+  story.next(handouts.cue);
+  assert.equal(story.snapshot().items.length, 1);
+  assert.equal(sent.length, prior + 1);
+  assert.deepEqual(Object.keys(sent.at(-1)!.cue!).sort(), ["kind", "nonce", "text"]);
+  assert.equal(sent.at(-1)!.cue!.text, "The tower falls at dawn.");
+  assert.equal(handouts.snapshot().text, "The tower falls at dawn.");
+  handouts.ready();
+  assert.equal(handouts.snapshot().scene, "ready");
+  assert.deepEqual(sent.at(-1), { id: "remote", channel: "screen", cue: null });
+  assert.equal(story.snapshot().items.length, 1, "Clearing the picture must preserve queued items");
+  detach();
+} finally {
+  Reflect.deleteProperty(globalThis, "document");
+}
+console.log("Handout copies, audience labels, remote-only sharing and failed popup recovery passed.");

@@ -155,13 +155,67 @@ async function testQueue(engine) {
     await click("Delete");
     await click("Delete file");
     await bar.waitFor({ state: "detached" });
+    await checkHandouts(page, context, click, button);
     assert.deepEqual(errors, []);
-    console.log(engine.name(), "passed manual image, audio and video queue, editing, popup recovery and blackout.");
+    console.log(engine.name(), "passed manual media and handout queues, editing, popup recovery, panel and blackout.");
   } catch (error) {
     await shot("failure");
     throw error;
   } finally {
     await close();
   }
+}
+
+async function checkHandouts(page, context, click, button) {
+  const title = "The clockmaker’s private ledger";
+  const handout = "The bell strikes midnight.";
+  const revision = "Unsent revision.";
+  await click("Journal");
+  await click("New entry");
+  await page.getByLabel("Entry title").fill(title);
+  await page.getByLabel("Private notes", { exact: true }).fill("Hide the missing pages");
+  await click("Player handout");
+  const text = page.getByLabel("Player handout", { exact: true });
+  await text.fill(handout);
+  await click("Queue handout");
+  await text.fill(revision);
+  await click("Display");
+  await page.getByLabel("Handout text").fill("A raven calls.");
+  await click("Queue handout");
+  await page.getByLabel("Handout text").fill(revision);
+  await click("Sessions");
+  await button("Queue (2)").waitFor();
+  assert.equal(context.pages().length, 1, "Preparing handouts must not open the TV");
+  const open = context.waitForEvent("page");
+  await click("Show next");
+  const tv = await open;
+  await tv.getByText(handout, { exact: true }).waitFor();
+  assert.doesNotMatch(await tv.content(), /clockmaker|missing pages|revision|raven/);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const panel = page.locator(".desk-console");
+  await panel.getByText(handout, { exact: true }).waitFor();
+  await click("Collapse controls");
+  await panel.waitFor({ state: "hidden" });
+  await click("Presentation controls");
+  await panel.waitFor();
+  await click("Journal");
+  await panel.getByText(handout, { exact: true }).waitFor();
+  assert.equal(await text.inputValue(), revision);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await panel.waitFor({ state: "hidden" });
+  await click("Presentation controls");
+  const drawer = page.getByRole("dialog", { name: "Presentation controls" });
+  await click("Queue (1)", drawer);
+  const queue = page.getByRole("dialog", { name: "Media queue" });
+  await queue.waitFor();
+  await page.keyboard.press("Escape");
+  await queue.waitFor({ state: "hidden" });
+  await click("Show next", drawer);
+  await tv.getByText("A raven calls.", { exact: true }).waitFor();
+  await click("Blank", drawer);
+  await tv.getByRole("heading", { name: "Table display ready" }).waitFor();
+  await page.keyboard.press("Escape");
+  await drawer.waitFor({ state: "hidden" });
+  await tv.close();
 }
 for (const engine of [chromium, webkit]) await testQueue(engine);
