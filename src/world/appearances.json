@@ -11,6 +11,8 @@
   { "id": "cinder", "name": "Cinder Magus", "classId": "deepcaller", "center": 307, "spell": "Throw fire" },
   { "id": "moonveil", "name": "Moonveil Oracle", "classId": "deepcaller", "center": 315, "spell": "Raise eclipse" },
   { "id": "mothwitch", "name": "Moth Witch", "classId": "deepcaller", "center": 294, "spell": "Call moths" },
+  { "id": "frostthorn", "name": "Frostthorn", "classId": "deepcaller", "center": 337, "spell": "Shape ice" },
+  { "id": "bonecaller", "name": "Bonecaller", "classId": "deepcaller", "center": 307, "spell": "Raise spirits" },
   { "id": "stalker", "name": "Shade", "classId": "stalker", "center": 321 },
   { "id": "rook", "name": "Rook", "classId": "stalker", "center": 307 },
   { "id": "crimson", "name": "Crimson Duke", "classId": "bloodbound", "center": 304 },

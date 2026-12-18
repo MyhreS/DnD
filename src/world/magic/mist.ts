@@ -3,9 +3,8 @@ import type { Radiance } from "./radiance";
 import type { CastingHand } from "./gesture";
 
 const p = new T.Vector3();
-export function mist(fx: Radiance, right: CastingHand, left: CastingHand, t: number, charge: number, witch: boolean) {
-  const haze = witch ? 0x49eeb5 : 0xa388fa;
-  const accent = witch ? 0xbefb83 : 0xffcf79;
+export function mist(fx: Radiance, right: CastingHand, left: CastingHand, t: number, charge: number,
+  haze: number, accent: number) {
   for (let i = 0; i < 14; i++) {
     const layer = i % 3;
     const a = t*(.37+layer*.054) + i*2.4;

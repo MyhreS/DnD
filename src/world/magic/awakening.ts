@@ -3,11 +3,17 @@ import * as T from "three";
 // Each mask uses the rest-space projections of the skin. The first three
 // numbers locate the pupils in the front painting (centre, height, offset).
 const colours = {
+  frostthorn: { eyes: [337,120,17], start: [.025,.59,1], end: [.3,1,.87], jewel: [339,253,21] },
+  bonecaller: { eyes: [307,125,16], start: [.8,.09,1], end: [1,.24,.41], jewel: [307,279,20] },
   stormbinder: { eyes: [307.5,76.5,15.5], start: [.06,.53,1], end: [.61,.23,1], jewel: [311,204,19] },
   cinder: { eyes: [308,57.5,16.8], start: [1,.19,.009], end: [1,.78,.15], jewel: [311,266,27] },
   moonveil: { eyes: [316,88,17], start: [.68,.36,1], end: [1,.58,.16], jewel: [319,248,24] },
   mothwitch: { eyes: [294,120,17.5], start: [.09,1,.45], end: [.27,.9,1], jewel: [294,218,13] },
 };
+
+export function isCaster(id: string): id is keyof typeof colours {
+  return Object.hasOwn(colours, id);
+}
 
 export function awakening(material: T.MeshStandardMaterial, id: keyof typeof colours) {
   const charge = { value: 0 };
@@ -20,13 +26,14 @@ export function awakening(material: T.MeshStandardMaterial, id: keyof typeof col
     shader.uniforms.fire = { value: id === "cinder" };
     shader.uniforms.storm = { value: id === "stormbinder" };
     shader.uniforms.witch = { value: id === "mothwitch" };
+    shader.uniforms.rime = { value: id === "frostthorn" };
     shader.uniforms.brow = { value: new T.Vector3().fromArray(eyes) };
     shader.uniforms.gem = { value: new T.Vector3().fromArray(jewel) };
     shader.uniforms.spark = { value: new T.Vector3().fromArray(start) };
     shader.uniforms.lit = { value: new T.Vector3().fromArray(end) };
     shader.fragmentShader = `
       uniform float ignition;
-      uniform bool fire, storm, witch;
+      uniform bool fire, storm, witch, rime;
       uniform vec3 brow, gem, spark, lit;
     ` + shader.fragmentShader.replace(
       "#include <opaque_fragment>",
@@ -54,6 +61,10 @@ export function awakening(material: T.MeshStandardMaterial, id: keyof typeof col
         if (witch && vLayer.x == 13. && abs(xy.x-294.) < 74.) {
           float flow = smoothstep(.73,1.29,ignition + (xy.y-113.)*.004);
           outgoingLight = mix(outgoingLight, outgoingLight*vec3(.52,1.04,.89)+.065*spark,flow*.83);
+        }
+        if (rime && vLayer.x == 13.) {
+          float mask = 1.-smoothstep(ignition*110.-13., ignition*110.+8., xy.y);
+          outgoingLight += .93*spark*mask + lit*1.12*smoothstep(525.,551.,xy.y);
         }
         if (vLayer.x == 8. || (vLayer.x == 13. && xy.y > 400.)) {
           float veins = max(0., fire ? diffuseColor.r - diffuseColor.g : diffuseColor.b - diffuseColor.r);

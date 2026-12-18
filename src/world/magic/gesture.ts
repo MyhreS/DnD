@@ -31,7 +31,22 @@ function arm(skeleton: T.Skeleton, s: number, id: string) {
       const aim = envelope(age, .09, 1.04, 1.08, release + .1);
       const thrust = envelope(age, 1.1, 1.46, 1.59, 2.52);
       const settle = envelope(age, 1.55, 1.91, 1.96, 2.88);
-      if (ritual) {
+      if (id === "frostthorn" || id === "bonecaller") {
+        // Pull the spirits up by the fingertips. The frost mage instead
+        // pushes the wall of ice outward with the heels of both palms.
+        const bone = id === "bonecaller";
+        const spread = envelope(age, .84, 1.69, 1.9, 2.87);
+        const pull = envelope(age, .21, .94, .96, 1.65);
+        clavicle.rotation.z += s * .092 * lift;
+        upper.rotation.z += s * (.12 * lift + .22 * spread);
+        upper.rotation.x -= (bone ? .36 : .24) * lift + .12 * spread;
+        upper.rotation.y = s * (-.41 * lift + .39 * spread);
+        elbow.rotation.x -= (bone ? 1.21 : 1.11) * lift + .28 * spread;
+        elbow.rotation.z = -s * .09 * pull;
+        hand.rotation.y += s * ((bone ? .67 : 1.28) * lift - .48 * spread);
+        hand.rotation.x = bone ? .47 * pull - .44 * spread : -.49 * lift - .22 * spread;
+        hand.rotation.z = s * (.13 * aim - .17 * spread);
+      } else if (ritual) {
         // Cup the object, then spread both hands to free it. The witch
         // sends her swarm a little ahead of the opening of her left hand.
         const part = envelope(age, 1.03, 1.76, 2.04, 2.83);
@@ -92,6 +107,8 @@ export function gesture(mesh: T.SkinnedMesh, id: string) {
   const curls = skeleton.bones.filter(b => b.name.endsWith("Curl"));
   const drops = skeleton.bones.filter(b => b.name.endsWith("Earring"));
   const veil = skeleton.getBoneByName("VeilHem");
+  const jaw = skeleton.getBoneByName("Jaw");
+  const braids = skeleton.bones.filter(b => b.name.endsWith("Plait"));
   const inverse = new T.Matrix4();
   return {
     right, left,
@@ -126,6 +143,16 @@ export function gesture(mesh: T.SkinnedMesh, id: string) {
           veil.rotation.x = .026 * Math.sin(2.3*t) + .17 * charge;
           veil.rotation.z = .04 * Math.sin(1.25*t) + .14 * draw;
         }
+      }
+      if (jaw || braids.length) {
+        head.rotation.y -= .12 * send;
+        chest.rotation.x -= .12 * send;
+        chest.rotation.y = .045 * (draw-send);
+        if (jaw) jaw.rotation.x = .018 + (.16 + .036*Math.sin(t*9)) * charge;
+        braids.forEach((plait, i) => {
+          plait.rotation.z = (i ? 1 : -1) * (.028*Math.sin(2.2*t+i) + .14*charge);
+          plait.rotation.x = -.02*Math.cos(t*2.37+i) - .084*draw;
+        });
       }
       right.pose(age);
       left.pose(age);
