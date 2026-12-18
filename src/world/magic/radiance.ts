@@ -96,7 +96,7 @@ const fragmentShader = /* glsl */ `
     gl_FragColor = vec4(light, a * colour.a);
   }`;
 
-export function radiance(parent: T.Object3D, capacity = 384) {
+export function radiance(parent: T.Object3D, capacity = 384, name = "Spell light") {
   const geometry = new T.InstancedBufferGeometry();
   geometry.setAttribute("position", new T.Float32BufferAttribute([-1,-1,0, 1,-1,0, -1,1,0, 1,1,0], 3));
   geometry.setIndex([0, 1, 2, 2, 1, 3]);
@@ -112,7 +112,7 @@ export function radiance(parent: T.Object3D, capacity = 384) {
     transparent: true, blending: T.AdditiveBlending, side: T.DoubleSide, forceSinglePass: true,
   });
   const mesh = new T.Mesh(geometry, material);
-  mesh.name = "Spell light";
+  mesh.name = name;
   mesh.frustumCulled = false;
   mesh.renderOrder = 3;
   parent.add(mesh);
@@ -138,6 +138,7 @@ export function radiance(parent: T.Object3D, capacity = 384) {
     },
     paint(t: number) {
       seconds.value = t % 600;
+      mesh.visible = count > 0;
       geometry.instanceCount = count;
       for (const data of [start, finish, tint, brush]) data.needsUpdate = true;
       count = 0;
