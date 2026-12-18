@@ -21,7 +21,8 @@ function petals(kit: Equipment, t: number, strength: number) {
     const u = (t*.35 + i*.416) % 1, a = i*2.4 + t*.83;
     const r = 173 + 67 * Math.sin(8*u + i);
     part.position.set(r * Math.cos(a), 1050 * (1-u), r * Math.sin(a));
-    part.rotation.set(6*a, 3*t + 4*i, 3*a);
+    // The fan ribs reuse this transform with a different rotation order.
+    part.rotation.set(6*a, 3*t + 4*i, 3*a, "XYZ");
     part.scale.setScalar(strength * (1.1 - .29 * Math.cos(i)) * Math.sin(Math.PI*u));
     part.updateMatrix();
     petals.setMatrixAt(petals.count++, part.matrix);

@@ -58,7 +58,11 @@ export function checkActions(look: typeof hunterLooks[number], rig: ReturnType<t
   };
   const bones = mesh.skeleton.bones;
   const pose = () => bones.flatMap(b => b.matrix.elements);
-  const visible = () => mesh.children.filter(c => c.visible && c instanceof Mesh && c !== light).map(c => c.name).sort();
+  const visible = () => mesh.children.filter(c => c.visible && c instanceof Mesh && c !== light).map(c => ({
+    name: c.name,
+    matrix: c.matrix.toArray(),
+    parts: c instanceof InstancedMesh ? c.instanceMatrix.array.slice(0, c.count * 16) : undefined,
+  }));
   sample(0, -1);
   const rest = pose(), idle = geometry.instanceCount;
   if (!look.magic) assert.equal(idle, 0);
@@ -101,7 +105,11 @@ export function checkActions(look: typeof hunterLooks[number], rig: ReturnType<t
     const props = visible();
     // Switch mid-gesture, then replay at a fixed time. No old weapon,
     // summoned creature or lingering transform should survive the switch.
-    sample((i+1)%3,1.6);
+    const next = (i + 1) % actions.length;
+    sample(next, 1.6);
+    const first = visible();
+    sample(next, 1.6);
+    assert.deepEqual(visible(), first, actions[next].name + " changed on an identical frame");
     sample(i,duration/2);
     assert.deepEqual(visible(),props,name + " left another action visible");
     assert.deepEqual(pose(),peak,name + " drifted on replay");
