@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { usePlayerStore } from "../store/playerStore";
 import { HunterListCard } from "./HunterListCard";
+import { RosterAppearance } from "./appsheet/HunterAppearance";
 import { SheetCharacterView } from "./SheetCharacterView";
 import { CharacterDeleteDialog } from "./papersheet/CharacterDeleteDialog";
 import type { HunterCard } from "@/types";
@@ -96,6 +97,7 @@ export function CharacterView({
             }} />
             <div className="hunter-choices">
               <button type="button" aria-label={"Edit " + (c.name || "unnamed hunter")} onClick={() => onOpen(c.id)}>Edit</button>
+              <RosterAppearance card={c} />
               <button type="button" aria-label={"Delete character " + c.name} onClick={() => openDelete(c)}>Delete</button>
             </div>
           </div>

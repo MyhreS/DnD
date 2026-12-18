@@ -57,6 +57,45 @@ async function checkLayouts(page, label, capture) {
   await page.setViewportSize({ width: 1280, height: 720 });
 }
 
+async function rosterFigure(page, capture) {
+  const change = button(page, "Change figure for Eileen the Crow");
+  const dialog = chooser(page);
+  await change.waitFor();
+  for (const width of [320, 390, 600, 980, 1440]) {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : width === 980 ? 540 : 844 });
+    await change.scrollIntoViewIfNeeded();
+    assert(await change.evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      return rect.height >= 44 && rect.left >= 0 && rect.right <= innerWidth &&
+        el.scrollWidth <= el.clientWidth + 1 && el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+    }), "Roster figure control doesn't fit at " + width);
+    if (capture) await shot(page, "roster-figure-" + width);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  const stats = await page.locator(".hunter-slot").innerText();
+  await change.click();
+  await button(dialog, "Tide Reader Deepcaller").click();
+  await button(dialog, "Cancel").click();
+  await dialog.waitFor({ state: "hidden" });
+  await page.locator('.hunter-slot img[src="/world/wayfinder.webp"]').waitFor();
+  await change.click();
+  await button(dialog, "Tide Reader Deepcaller").click();
+  await button(dialog, "Use appearance").click();
+  await dialog.waitFor({ state: "hidden" });
+  await page.locator('.hunter-slot img[src="/world/tidereader.webp"]').waitFor();
+  assert.equal(await page.locator(".hunter-slot").innerText(), stats);
+  await button(page, "Edit Eileen the Crow").click();
+  await model(page, "tidereader").waitFor({ state: "attached" });
+  await button(page.getByTestId("character-sheet"), "Back").click();
+  await change.click();
+  assert.equal(await button(dialog, "Tide Reader Deepcaller").getAttribute("aria-pressed"), "true");
+  await button(dialog, "Class default").click();
+  await button(dialog, "Use appearance").click();
+  await dialog.waitFor({ state: "hidden" });
+  await page.locator('.hunter-slot img[src="/world/wayfinder.webp"]').waitFor();
+  await page.setViewportSize({ width: 1280, height: 720 });
+}
+
 async function existingHunter(page, capture, fallback) {
   const sheet = page.getByTestId("character-sheet");
   const dialog = chooser(page);
@@ -221,6 +260,7 @@ for (const engine of [chromium, webkit]) {
       page.on("pageerror", error => errors.push(String(error)));
       await page.goto(BASE + "/play/hunter?preview=user.player");
       await page.evaluate(() => document.fonts.ready);
+      await rosterFigure(page, capture && !fallback);
       await existingHunter(page, capture, fallback);
       if (!fallback) await newHunter(page, capture);
       assert.deepEqual(errors, []);

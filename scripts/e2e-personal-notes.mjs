@@ -117,12 +117,23 @@ try {
   const legacy = { ...before, id: legacyRef.id, name: "Pilgrim of Dawn", classId: "bloodbound" };
   delete legacy.sheet;
   await legacyRef.set(legacy);
+  // Change the second hunter from the roster without opening its editor.
+  // The first hunter and the unconverted sheet-less record stay intact.
+  const first = await savedNotes();
+  await page.goto(BASE + "/character");
+  await page.getByRole("button", { name: "Change figure for Pilgrim of Dawn" }).click();
+  await appearance.getByRole("button", { name: "Tide Reader Deepcaller" }).click();
+  await appearance.getByRole("button", { name: "Use appearance" }).click();
+  await appearance.waitFor({ state: "hidden" });
+  const fromRoster = (await legacyRef.get()).data();
+  assert.deepEqual(fromRoster, { ...legacy, appearanceId: "tidereader", updatedAt: fromRoster.updatedAt });
+  assert.deepEqual(await savedNotes(), first);
   const openLegacy = async () => {
     await page.goto(BASE + "/character");
     await page.getByRole("button", { name: /Edit Pilgrim of Dawn/ }).click();
     await page.getByRole("button", { name: "Change appearance", exact: true }).click();
   };
-  let checked = "Crimson Duke Bloodbound";
+  let checked = "Tide Reader Deepcaller";
   for (const [label, id] of [
     ["Red Tusk Bloodbound", "redtusk"],
     ["Gravehand Bloodbound", "gravehand"],

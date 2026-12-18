@@ -1,6 +1,8 @@
 import { useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
+import { patchCharacterSheet } from "@/api/players";
 import { getClass } from "@/data/classes";
+import type { HunterCard } from "@/types";
 import { hunterArt, hunterLook, hunterLooks, portraitFrame } from "@/world/hunterArt";
 import { TurnHunter } from "@/world/TurnHunter";
 import { createRotation } from "@/world/useHunterScene";
@@ -10,18 +12,35 @@ import { portraitClass, portraitLook } from "../../lib/papersheet";
 import type { AppSheetModel } from "./appSheetShared";
 
 export function HunterAppearance({ model, iconOnly = false }: { model: AppSheetModel; iconOnly?: boolean }) {
+  if (model.readOnly) return null;
+  return <AppearancePicker card={model.card} iconOnly={iconOnly}
+    onUse={appearanceId => model.setFields({}, { appearanceId })} />;
+}
+
+export function RosterAppearance({ card }: { card: HunterCard }) {
+  return <AppearancePicker card={card} roster
+    onUse={appearanceId => patchCharacterSheet(card.id, card.sheet ?? {}, [], {}, { appearanceId })} />;
+}
+
+function AppearancePicker({ card, iconOnly, roster, onUse }: {
+  card: HunterCard;
+  iconOnly?: boolean;
+  roster?: boolean;
+  onUse: (id: string | null) => void | Promise<void>;
+}) {
   // Browsing never stages a change. An empty string follows the class.
   const [selection, select] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
   const dialog = useAppearanceDialog(selection !== null);
-  if (model.readOnly) return null;
-  const current = portraitLook(model.card);
-  const klass = portraitClass(model.card);
+  const current = portraitLook(card);
+  const klass = portraitClass(card);
   const preview = hunterLook(klass?.id ?? "warden", selection) ?? hunterLooks[0];
-  const preferred = klass ? hunterLooks.filter(look => look.classId === klass.id) : [];
-  const looks = [...preferred, ...hunterLooks.filter(look => look.classId !== klass?.id)];
+  const label = roster ? "Change figure for " + (card.name || "unnamed hunter") : "Change appearance";
 
   function open() {
-    select(current && model.card.appearanceId === current.id ? current.id : "");
+    setFailed(false);
+    select(current && card.appearanceId === current.id ? current.id : "");
   }
 
   function reset() {
@@ -31,20 +50,32 @@ export function HunterAppearance({ model, iconOnly = false }: { model: AppSheetM
     dialog.current?.querySelector(".look-choices")?.scrollTo({ top: 0 });
   }
 
-  function apply() {
-    if (selection === null || model.readOnly) return;
-    if (selection !== (model.card.appearanceId ?? "")) model.setFields({}, { appearanceId: selection || null });
-    dialog.current?.close();
+  async function apply() {
+    if (selection === null || saving) return;
+    setFailed(false);
+    setSaving(true);
+    try {
+      if (selection !== (card.appearanceId ?? "")) await onUse(selection || null);
+      dialog.current?.close();
+    } catch {
+      setFailed(true);
+    } finally {
+      setSaving(false);
+    }
   }
 
+  const looks = selection === null ? [] : [
+    ...hunterLooks.filter(look => look.classId === klass?.id),
+    ...hunterLooks.filter(look => look.classId !== klass?.id),
+  ];
   return <>
-    <button type="button" className="look-trigger" aria-haspopup="dialog"
-      aria-label="Change appearance" title="Change appearance" onClick={open}>
-      <svg viewBox="0 0 24 24" aria-hidden="true">
+    <button type="button" className={roster ? "roster-figure" : "look-trigger"} aria-haspopup="dialog" disabled={saving}
+      aria-label={label} title={label} onClick={open}>
+      {!roster && <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M7 19c0-3 2-5 5-5s5 2 5 5M12 13a3.7 4.3 0 1 1 0-8.6 3.7 4.3 0 0 1 0 8.6Z" />
         <path d="M6 3H3v4m15-4h3v4M6 21H3v-4m15 4h3v-4" />
-      </svg>
-      {!iconOnly && "Change appearance"}
+      </svg>}
+      {roster ? (saving ? "Saving…" : failed ? "Retry figure" : "Change figure") : !iconOnly && "Change appearance"}
     </button>
     {selection !== null && createPortal(
       <dialog ref={dialog} className="look-dialog" aria-label="Hunter appearance" onClose={() => select(null)}
@@ -54,11 +85,13 @@ export function HunterAppearance({ model, iconOnly = false }: { model: AppSheetM
           <section>
             <header>
               <h2>Appearance</h2>
-              <p>Browse {looks.length} looks. Your class and abilities stay the same.</p>
+              {failed ? <p role="alert">Couldn’t save this figure. Please try again.</p>
+                : <p>Browse {looks.length} looks. Your class and abilities stay the same.</p>}
             </header>
             <div className="look-choices" role="group" aria-label="Hunter looks">
               {looks.map(look => (
                 <button key={look.id} type="button" aria-pressed={preview.id === look.id}
+                  disabled={saving}
                   aria-label={look.name + " " + getClass(look.classId)?.name}
                   onClick={() => select(look.id)}>
                   <span className="look-detail" data-look={look.id}><img alt="" draggable={false} src={hunterArt(look.id)} /></span>
@@ -68,9 +101,9 @@ export function HunterAppearance({ model, iconOnly = false }: { model: AppSheetM
               ))}
             </div>
             <footer>
-              <button type="button" aria-pressed={selection === ""} onClick={reset}>Class default</button>
-              <button type="button" onClick={() => dialog.current?.close()}>Cancel</button>
-              <button type="button" onClick={apply}>Use appearance</button>
+              <button type="button" disabled={saving} aria-pressed={selection === ""} onClick={reset}>Class default</button>
+              <button type="button" onClick={() => dialog.current?.close()}>{saving ? "Close" : "Cancel"}</button>
+              <button type="button" disabled={saving} onClick={apply}>{saving ? "Saving…" : "Use appearance"}</button>
             </footer>
           </section>
         </div>
