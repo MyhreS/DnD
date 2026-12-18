@@ -310,6 +310,14 @@ assert.deepEqual(playbackTarget(track, "screen", 10, 32_000, true), { position: 
 assert.deepEqual(playbackTarget({ ...track, position: 10, playing: false }, "screen", 10, 32_000, true),
   { position: 9.92, finished: true });
 
+// The bytes can arrive on either side of the TV's final cue update.
+assert.deepEqual(playbackTarget(track, "screen", 10, 19_960, true), { position: 9.92, finished: true });
+assert.deepEqual(playbackTarget({ ...track, position: 9.96, playing: false }, "screen", 10, 19_960, true),
+  { position: 9.92, finished: false });
+assert.deepEqual(playbackTarget({ ...track, position: 0 }, "screen", .05, stamp, true),
+  { position: 0, finished: false });
+assert.equal(playbackTarget(track, "music", 10, 19_960, true).finished, false);
+
 const sent: { id: string; channel: string; cue: Record<string, unknown> | null }[] = [];
 mock.module("../src/api/tablePresentation", () => ({
   channels: ["screen", "music", "ambience", "effect"],
