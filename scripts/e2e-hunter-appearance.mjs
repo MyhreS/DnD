@@ -7,7 +7,7 @@ import { previewFixture } from "./preview-fixture.mjs";
 
 const sizes = [
   [320, 568], [360, 681], [402, 714], [390, 844], [667, 375], [768, 1024], [819, 900], [820, 1000],
-  [979, 670], [980, 540], [1024, 600], [1280, 720], [1440, 900], [1920, 1080],
+  [979, 670], [980, 540], [1024, 600], [1180, 1000], [1280, 720], [1372, 872], [1440, 900], [1920, 1080],
 ];
 const button = (scope, name) => scope.getByRole("button", { name, exact: true });
 const chooser = page => page.getByRole("dialog", { name: "Hunter appearance" });
@@ -30,7 +30,7 @@ async function checkLayouts(page, label, capture) {
         if (el.scrollWidth > el.clientWidth + 2) problems.push([el.className, el.scrollWidth, el.clientWidth]);
       }
       for (const el of root.querySelectorAll(
-        ".look-dialog footer button, .look-filter button, .look-dialog .hunter-spell, .character-sheet-back, .look-trigger, .character-sheet-upgrade-actions button",
+        ".look-dialog footer button, .look-dialog .hunter-spell, .character-sheet-back, .look-trigger, .character-sheet-upgrade-actions button",
       )) {
         if (getComputedStyle(el).visibility !== "visible") continue;
         const { top, left, right, bottom, width, height } = el.getBoundingClientRect();
@@ -41,6 +41,18 @@ async function checkLayouts(page, label, capture) {
       }
       for (const label of root.querySelectorAll(".creation-classes b")) {
         if (label.clientHeight > parseFloat(getComputedStyle(label).lineHeight) + 2) problems.push(label.textContent);
+      }
+      // The gallery must crop the original at layout size. Enlarging an
+      // already painted thumbnail loses the eyes and fine costume details.
+      for (const image of root.querySelectorAll(".look-detail img")) {
+        const frame = image.parentElement.getBoundingClientRect();
+        const portrait = image.getBoundingClientRect();
+        const center = portrait.left + portrait.width / 2;
+        if (!frame.height || portrait.width < Math.min(2 * frame.height, 3 * frame.width) ||
+            Math.abs(portrait.width - portrait.height) > 1 ||
+            Math.abs(image.offsetWidth - portrait.width) > 1 || Math.abs(portrait.top - frame.top) > 1 ||
+            Math.abs(center - frame.left - frame.width / 2) > frame.width * 0.2)
+          problems.push(["portrait crop", image.parentElement.dataset.look, frame.width, frame.height, portrait.width, portrait.height]);
       }
       const list = root.querySelector(".look-choices, .character-sheet-upgrade-step");
       if (list.clientHeight < 70) problems.push("no usable space to scroll");
@@ -124,11 +136,9 @@ async function existingHunter(page, capture, fallback) {
     return imgs.map(img => img.getAttribute("src"));
   });
   assert.deepEqual(new Set(images), new Set(appearances.map(({ id }) => "/world/" + id + ".webp")));
-  await button(dialog, "Magic").click();
-  assert.equal(await options.count(), appearances.filter(look => look.spell).length);
-  assert.deepEqual(await options.locator("small").allTextContents(), appearances.filter(look => look.spell).map(look => look.spell));
-  assert.equal(await button(dialog, "Magic").getAttribute("aria-pressed"), "true");
-  await button(dialog, "Stormbinder Call lightning").click();
+  assert.equal(await dialog.getByRole("button", { name: /^(All|Magic)$/ }).count(), 0);
+  await button(dialog, "Stormbinder Deepcaller").click();
+  assert.equal(await options.count(), appearances.length);
   if (hasGL) {
     const view = dialog.locator('canvas[data-painted][data-model="stormbinder"]');
     await view.waitFor();
@@ -137,18 +147,17 @@ async function existingHunter(page, capture, fallback) {
     await button(dialog, "Call lightning").click();
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     assert.notDeepEqual(await view.screenshot(), still, "No spell pose with reduced motion");
-    await button(dialog, "Cinder Magus Throw fire").click();
+    await button(dialog, "Cinder Magus Deepcaller").click();
     await dialog.locator('canvas[data-painted][data-model="cinder"]').waitFor();
     await button(dialog, "Throw fire").click();
     assert.equal(await button(dialog, "Call lightning").count(), 0);
     for (const look of appearances.filter(item => item.spell && !["stormbinder", "cinder"].includes(item.id))) {
-      await button(dialog, look.name + " " + look.spell).click();
+      await button(dialog, look.name + " Deepcaller").click();
       await dialog.locator('canvas[data-painted][data-model="' + look.id + '"]').waitFor();
       await button(dialog, look.spell).click();
     }
   } else assert.equal(await button(dialog, "Call lightning").count(), 0);
   await button(dialog, "Class default").click();
-  assert.equal(await button(dialog, "All").getAttribute("aria-pressed"), "true");
   assert.equal(await options.count(), appearances.length);
   if (fallback) assert.equal(hasGL, false);
   for (const choice of await options.all()) {

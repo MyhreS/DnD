@@ -89,8 +89,6 @@
 }
 .look-book header {
   display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
   gap: 3px;
 }
 .look-book h2 {
@@ -98,10 +96,7 @@
   color: #ffe3af;
   margin: 0;
 }
-.look-book p { grid-column: 1 / -1; color: #d4c5b1; margin: 0; }
-.look-filter { display: flex; }
-.look-filter button { min-width: 48px; min-height: 44px; padding-inline: 12px; }
-.look-filter span { color: #edbb64; }
+.look-book p { color: #d4c5b1; margin: 0; }
 .look-book button {
   color: #e5ceb1;
   border: 1px solid transparent;
@@ -144,36 +139,24 @@
   line-height: 1.1;
 }
 .look-detail {
-  container-type: inline-size;
-  display: block;
+  container-type: size;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
   width: 100%;
   height: clamp(88px, 14dvh, 155px);
   overflow: hidden;
   mask-image: linear-gradient(black 73%, transparent);
 }
+/* Size the square original before painting. Scaling a small, masked image
+   afterwards can enlarge a low-resolution raster of the face in WebKit.
+   Frame the shoulders by width, keeping the head visible on short rows. */
 .look-detail img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center top;
-  transform-origin: center top;
-  transform: scale(2.48);
+  flex: none;
+  width: clamp(260cqh, 420cqw, 345cqh);
+  max-width: 460cqw;
+  height: auto;
   pointer-events: none;
-}
-.look-choices[data-magic] {
-  container-type: size;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-auto-rows: minmax(min-content, 1fr);
-}
-.look-choices[data-magic] .look-detail {
-  container-type: size;
-  height: clamp(55px, 50cqh - 64px, 232px);
-}
-.look-choices[data-magic] .look-detail img {
-  margin-inline: auto;
-  max-width: 155cqh;
-  transform: scale(1.89);
 }
 .look-stand .turn-hunter .hunter-spell {
   position: absolute;
@@ -191,10 +174,10 @@
   .look-stand .turn-hunter .hunter-spell { font-size: 14px; padding-inline: 3px; }
   .look-stand .turn-hunter:has(.hunter-spell) span { font-size: 12px; padding-inline: 4px; }
 }
+/* Leave room for the eye on Gravehand's shoulder. */
 .look-detail[data-look="gravehand"] img {
-  max-height: 138cqw;
-  object-position: 58% top;
-  transform: translateX(-7%) scale(2.13);
+  width: min(380cqw, 295cqh);
+  margin-right: 30cqw;
 }
 .look-choices button > span:not(.look-detail) { min-height: 1.12em; }
 .look-choices small {
@@ -228,8 +211,8 @@
 .look-book footer button:last-child:hover { background: #993b2d; }
 /* Fit three rows on a laptop, including room for two-line names. */
 @media (min-width: 1180px) and (orientation: landscape) {
-  .look-choices:not([data-magic]) { container-type: size; }
-  .look-choices:not([data-magic]) .look-detail { height: clamp(66px, 100cqh / 3 - 73px, 155px); }
+  .look-choices { container-type: size; }
+  .look-choices .look-detail { height: clamp(66px, 100cqh / 3 - 73px, 155px); }
 }
 @media (max-width: 1179px) {
   .look-choices { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: auto; }
@@ -262,14 +245,7 @@
   .look-book footer { gap: 3px; }
   .look-book footer button { padding-inline: 5px; font-size: clamp(14px, 4vw, 16px); }
   .look-book p { font-size: 16px; }
-  .look-filter button { padding-inline: 7px; }
   .look-stand .turn-hunter .hunter-spell { font-size: 14px; padding-inline: 8px; gap: 4px; }
-  .look-choices[data-magic] .look-detail img { transform: scale(2.28); }
-}
-@container (height < 307px) {
-  .look-choices[data-magic] button { padding-block: 3px; gap: 1px; }
-  .look-choices[data-magic] small { font-size: 13px; }
-  .look-choices[data-magic] .look-detail { height: clamp(50px, 50cqh - 57px, 95px); }
 }
 
 /* The close-up has the same projection as the camera in scene.ts, so a

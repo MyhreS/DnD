@@ -15,7 +15,7 @@ Choose **Change figure** beside any saved hunter on **Choose a hunter**. You can
 
 Drag the figure to turn it, or use the arrow keys. The magnifying glass shows a close-up. Choose **Use appearance** to keep a look across class changes. To follow your class again, select **Class default** and then **Use appearance**. Changing your appearance leaves your class, abilities and gear alone.
 
-Choose **Magic** to see the spellcasters. Any class can wear these looks. On a 3D figure, press its spell button to see it cast again. With reduced motion enabled, the button shows a still pose. Devices without 3D support show the illustrated portrait. The spells are visual effects only.
+All figures share one gallery, with your class first. Any class can choose a spellcaster. Select a mage such as Stormbinder or Cinder Magus and press the spell button beside the 3D figure to cast again. With reduced motion enabled, the button shows a still pose. Devices without 3D support show the illustrated portrait. The spells are visual effects only.
 
 | Chapter | What to look for |
 | --- | --- |
