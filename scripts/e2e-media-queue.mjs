@@ -180,6 +180,9 @@ async function checkHandouts(page, context, click, button) {
   await text.fill(handout);
   await click("Queue handout");
   await queued.filter({ hasText: "Queued ×1" }).waitFor();
+  await page.setViewportSize({ width: 980, height: 540 });
+  assert.ok(await page.locator(".cj-editor").evaluate(el => el.scrollWidth <= el.clientWidth + 1),
+    "Queued status and both handout actions must fit the editor");
   await text.fill(revision);
   assert.equal(await queued.textContent(), "", "An unsent revision is not a queued copy");
   await click("Display");
@@ -213,6 +216,12 @@ async function checkHandouts(page, context, click, button) {
   await click("Journal");
   await panel.getByText(handout, { exact: true }).waitFor();
   assert.equal(await text.inputValue(), revision);
+  await page.setViewportSize({ width: 1301, height: 768 });
+  await text.fill("A raven calls.");
+  await queued.filter({ hasText: "Queued ×1" }).waitFor();
+  assert.ok(await page.locator(".cj-editor").evaluate(el => el.scrollWidth <= el.clientWidth + 1),
+    "The handout actions must still fit beside the dock");
+  await text.fill(revision);
   await page.setViewportSize({ width: 390, height: 844 });
   await panel.waitFor({ state: "hidden" });
   const chapter = page.locator(".campaign-chapter");

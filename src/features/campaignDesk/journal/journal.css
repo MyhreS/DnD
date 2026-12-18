@@ -316,10 +316,11 @@
   @keyframes cj-develop { from { opacity: .35; transform: translateY(5px); } }
 }
 
-.cj-present { display: flex; align-items: center; gap: 8px; }
+.cj-present { display: flex; flex: none; align-items: center; gap: 8px; }
 .cj-present .cj-link { font-size: 1.04rem; }
 .cj-present .cj-link + .cj-link { color: #ffe8bc; }
 .cj-handout .cj-margin { line-height: 1.18; }
+.cj-handout .cj-margin small { min-width: 0; }
 @media (max-width: 979px) {
   .cj-handout .cj-present { width: 100%; justify-content: space-between; }
 }
