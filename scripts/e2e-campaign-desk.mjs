@@ -56,12 +56,21 @@ async function run(browser) {
     await chapter("Battles");
     await page.getByTestId("session-battle-screen").waitFor();
 
+    const dock = page.getByRole("complementary", { name: "Presentation controls" });
+    const toolbar = dock.getByRole("group", { name: "Table display controls" });
+    assert.deepEqual(await toolbar.getByRole("button").allTextContents(), ["Open TV", "Blank"]);
+    await button(page, "Collapse controls").click();
+    assert.equal(await page.getByRole("button", { name: /^(Open|Close|Blank|Focus|Blackout) TV$/ }).count(), 0);
+    await checkDeskBounds(page);
+    await button(page, "Presentation controls").click();
     const opened = context.waitForEvent("page");
     await button(page, "Open TV").click();
     const tv = await opened;
     await tv.locator("main").waitFor({ state: "attached" });
-    const ready = tv.getByRole("heading", { name: "Table display ready" });
+    const ready = tv.locator(".table-ready");
     await ready.waitFor();
+    await dock.getByText("Hall · 2 Hunters", { exact: true }).waitFor();
+    assert.equal(await dock.locator(".monitor-hall i").count(), 2);
     await tv.evaluate(() => {
       document.documentElement.requestFullscreen = async () => { window.fullscreenRequested = true; };
     });
@@ -70,20 +79,39 @@ async function run(browser) {
     assert.equal(await tv.evaluate(() => !!window.fullscreenRequested), false, "Focusing the TV must leave the window size alone");
     await checkDeskBounds(page);
     assert.deepEqual(await tv.evaluate(() => [location.href, window.opener]), ["about:blank", null]);
-    assert.doesNotMatch(await tv.content(), /preview-world|preview-game|Ashen Marches|Sunless Vault|Cleric Beast/);
+    assert.doesNotMatch(await tv.content(), /preview-world|preview-game|Ashen Marches|Sunless Vault|Cleric Beast|preview-uid|preview-p2|Eileen|Gascoigne|@local/);
     await tv.waitForFunction(() => ["--table-title", "--table-painting"].every(key =>
       document.querySelector("main").style.getPropertyValue(key).includes("blob:")));
+    await tv.waitForFunction(() => {
+      const figures = document.querySelectorAll(".hall-hunter");
+      return figures.length === 2 && [...figures].every(node => node.style.getPropertyValue("--portrait").includes("blob:"));
+    });
+    assert.equal(await ready.locator("canvas").count(), 0, "Reduced motion starts with the illustrations");
+    await tv.emulateMedia({ reducedMotion: "no-preference" });
+    const webGL = await tv.evaluate(() => !!document.createElement("canvas").getContext("webgl2"));
+    if (webGL) {
+      await tv.waitForFunction(() => document.querySelectorAll(".hall-hunter[data-painted]").length === 2);
+      assert.equal(await ready.locator("canvas").count(), 1, "The party shares a single surface");
+      assert.deepEqual(await ready.locator(".hall-hunter").evaluateAll(nodes => nodes.map(n => n.dataset.model)),
+        ["wayfinder", "crimson"], "Use the selected costume including legacy class fallbacks");
+    }
     for (const [width, height] of [[1280, 720], [390, 844], [844, 390], [1920, 1080]]) {
       await tv.setViewportSize({ width, height });
-      const fits = await tv.locator(".table-ready").evaluate(el => {
-        const welcome = el.firstElementChild.getBoundingClientRect();
-        const hint = el.querySelector("small").getBoundingClientRect();
-        return welcome.top >= 0 && welcome.bottom <= hint.top && hint.bottom <= innerHeight && el.scrollWidth <= innerWidth;
+      await tv.waitForFunction(() => {
+        const code = document.querySelector(".table-code").getBoundingClientRect();
+        const figures = [...document.querySelectorAll(".hall-hunter")].map(node => node.getBoundingClientRect());
+        return figures.length === 2 && Math.abs(figures[0].bottom - figures[1].bottom) < 1 && figures.every(({ x, top, width, bottom }) =>
+          width > innerHeight * .25 && top > code.bottom && bottom < innerHeight && x + width / 2 > 0 &&
+          x + width / 2 < innerWidth) && document.documentElement.scrollWidth <= innerWidth;
       });
-      assert.ok(fits, "Ready screen fits " + width + " × " + height);
+      assert.equal((await tv.locator("body").innerText()).trim(), "3DE-393");
       if (browser === chromium) await tv.screenshot({ path: "screenshots/table-ready-" + width + ".png" });
     }
     await tv.setViewportSize({ width: 1280, height: 720 });
+    await tv.emulateMedia({ reducedMotion: "reduce" });
+    await tv.locator(".hall-party canvas").waitFor({ state: "detached" });
+    assert.equal(await ready.evaluate(e => e.getAnimations({ subtree: true }).length), 0);
+    assert.equal(await ready.locator(".hall-hunter").count(), 2);
     const hideDesk = () => page.evaluate(() => {
       Object.defineProperty(document, "hidden", { configurable: true, value: true });
       document.dispatchEvent(new Event("visibilitychange"));
@@ -98,20 +126,18 @@ async function run(browser) {
     await button(page, "Display").click();
     const status = page.getByRole("region", { name: "Table display" }).getByRole("status");
     await status.filter({ hasText: /^Ready$/ }).waitFor();
-    await button(page, "Blackout TV").click();
-    await ready.waitFor({ state: "detached" });
-    await status.filter({ hasText: /^Blackout$/ }).waitFor();
-    assert.equal((await tv.locator("body").innerText()).trim(), "3DE-393");
-    await button(page, "Focus TV").click();
-    assert.equal((await tv.locator("body").innerText()).trim(), "3DE-393", "Focusing never overrides a deliberate blackout");
-    // No network is required for the status or fullscreen instruction.
-    const paintings = /\/world\/(citadel|title)\.webp$/;
+    assert.deepEqual(await toolbar.getByRole("button").allTextContents(), ["Close TV", "Blank"]);
+    assert.equal(await button(page, "Close TV").count(), 1);
+    await button(page, "Show battle on TV").click();
+    await tv.locator(".table-battle").waitFor();
+    // The join code and frame are local even if the decorative art is unavailable.
+    const paintings = /\/world\/(gathering|title)\.webp$/;
     await page.route(paintings, route => route.abort());
     const missingArt = page.waitForEvent("requestfailed", req => paintings.test(req.url()));
     await button(page, "Blank TV").click();
     await missingArt;
     await ready.waitFor();
-    assert.ok(await tv.getByText("Use the window controls for full screen").isVisible());
+    assert.equal((await tv.locator("body").innerText()).trim(), "3DE-393");
     await page.unroute(paintings);
     await button(page, "Show battle on TV").click();
     await ready.waitFor({ state: "detached" });
@@ -163,19 +189,27 @@ async function run(browser) {
     await button(page.getByRole("region", { name: "Private preview" }), "Saved to session").waitFor();
     assert.ok(await ready.isVisible(), "Saving a file must never present it");
     await button(page, "Display").click();
-    await button(page, "Blackout TV").click();
+    await button(page, "Collapse controls").click();
+    assert.equal(await page.getByRole("button", { name: /^(Open|Close|Blank|Focus|Blackout) TV$/ }).count(), 0);
     await hideDesk();
-    await ready.waitFor({ state: "detached" });
-    assert.equal((await tv.locator("body").innerText()).trim(), "3DE-393");
-    await button(page, "Blank TV").click();
-    await ready.waitFor();
+    assert.ok(await ready.isVisible());
+    await button(page, "Presentation controls").click();
     await chapter("Journal");
     await button(page, "Private notes").click();
     assert.equal(await textBox(page, "Private notes").inputValue(), privateText);
 
     const closed = tv.waitForEvent("close");
-    await page.getByRole("link", { name: /Campaigns/ }).click();
+    await button(dock, "Close TV").click();
     await closed;
+    assert.ok(await button(dock, "Open TV").isVisible());
+    const reopened = context.waitForEvent("page");
+    await button(dock, "Open TV").click();
+    const next = await reopened;
+    await next.locator(".table-ready").waitFor();
+    assert.equal((await next.locator("body").innerText()).trim(), "3DE-393");
+    const leftCampaign = next.waitForEvent("close");
+    await page.getByRole("link", { name: /Campaigns/ }).click();
+    await leftCampaign;
     await page.setViewportSize({ width: 390, height: 844 });
     await textBox(page, "New campaign").fill("Another journey");
     await button(page, "Create campaign").click();

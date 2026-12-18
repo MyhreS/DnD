@@ -24,6 +24,8 @@ export function SessionHeading({ game, actions, back, preview }: {
   const lobby = game.status === "lobby";
   const requests = useShopRequests(game.id, live && !preview);
   const waiting = requests.filter(request => request.status === "pending").length;
+  const shopLabel = waiting ? "Shop · " + waiting + (waiting === 1 ? " request" : " requests")
+    : game.shop?.open ? "Shop open · Manage" : "Shop & loot";
 
   return (
     <div className="prep-heading">
@@ -31,9 +33,9 @@ export function SessionHeading({ game, actions, back, preview }: {
         <button className="game-text-button" type="button" onClick={back}>‹ Sessions</button>
         {lobby && <button className="game-text-button" type="button" disabled={actions.busy}
           onClick={actions.onDiscard}>Discard session</button>}
-        {live && <button className="game-text-button" type="button" onClick={() => setShop(true)}>
-          {waiting ? <span role="status">Shop · {waiting} request{waiting === 1 ? "" : "s"}</span>
-            : game.shop?.open ? "Shop open · Manage" : "Shop & loot"}
+        {live && <button className="game-text-button" type="button" onClick={() => setShop(true)}
+          aria-live="polite" aria-label={shopLabel}>
+          {shopLabel}
         </button>}
       </div>
       {live ? (

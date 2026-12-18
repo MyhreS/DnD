@@ -1,4 +1,5 @@
-.desk-bar aside .desk-panel-toggle {
+.desk-bar .desk-panel-toggle {
+  padding-inline: 10px;
   color: var(--gold);
   background: #c3985221;
   box-shadow: inset 0 0 0 1px var(--border-strong);
@@ -63,7 +64,7 @@
 .desk-console .monitor-art { width: clamp(65px, 6vw, 92px); }
 .desk-console .desk-tv {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin-top: 12px;
   background: #070a0f94;
   border: 1px solid var(--border-strong);
@@ -103,10 +104,11 @@
 .desk-destination {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
+  margin: 0;
   border-top: 1px solid var(--border-strong);
   color: var(--ink-dim);
-  min-height: 38px;
+  min-height: 32px;
 }
 @media (min-width: 980px) {
   .campaign-desk:has(> .desk-console:not([hidden])) {
@@ -134,9 +136,6 @@
   .desk-console .desk-destination { min-height: 34px; }
   .desk-console .desk-seek input { height: 24px; }
 }
-@media (min-width: 980px) and (max-width: 1360px), (width < 390px) {
-  .desk-console .desk-tv svg { display: none; }
-}
 @media (width < 980px) {
   /* Keep both work areas in view without covering the chapter or trapping
      keyboard focus. Each can be scrolled independently to its very end. */
@@ -156,7 +155,7 @@
   .desk-control-sections { grid-area: 1/1; }
   .desk-control-sections button { padding-inline: 2px; font-size: clamp(.71rem, 3vw, .9rem); }
   .desk-fold { min-width: 60px; margin-left: 5px; gap: 4px; justify-content: center; font-size: .94rem; }
-  .desk-fold b { transform: rotate(90deg); }
+  .desk-fold b { display: grid; place-items: center; width: 16px; line-height: 16px; transform: rotate(90deg); }
   .desk-console > header { grid-template-columns: minmax(0, 1fr) auto; }
   .desk-console-body { padding-block: 9px; gap: 8px; }
   .desk-console .desk-tv { margin-top: 6px; }
@@ -167,11 +166,13 @@
   .desk-write .desk-share { grid-template-rows: 1fr auto; }
   .desk-write label { display: none; }
   .desk-write textarea { min-height: 68px; }
-  .desk-bar:has(.campaign-party) nav { grid-row: auto; }
 }
-@media (width <= 470px) {
-  .desk-bar:has(.campaign-party) .desk-tv button { padding-inline: 3px; font-size: .72rem; }
-  .desk-bar:has(.campaign-party) .desk-tv svg { display: none; }
+@media (width < 540px) {
+  .desk-bar .desk-panel-toggle { width: 44px; padding: 0; }
+  .desk-bar .desk-panel-toggle span { display: none; }
+}
+@media (width < 480px) and (height <= 640px) {
+  .campaign-desk:has(> .desk-console:not([hidden])) { grid-template-rows: auto minmax(0, 1fr) 30dvh; }
 }
 @media (height < 480px) and (width < 980px) {
   .campaign-desk:has(> .desk-console:not([hidden])) { grid-template-rows: auto minmax(0, 1fr) 38dvh; }
@@ -192,7 +193,6 @@
   .campaign-desk:has(> .desk-console:not([hidden])) > .desk-bar { grid-column: 1/-1; margin-bottom: 0; }
   .campaign-desk:has(> .desk-console:not([hidden])) > .desk-bar nav { order: 0; flex: 1 1 auto; }
   .campaign-desk:has(> .desk-console:not([hidden])) > .desk-bar nav button { padding-inline: 3px; font-size: .76rem; }
-  .desk-console .desk-tv svg { display: none; }
   .desk-fold span { display: none; }
   .desk-fold { min-width: 44px; }
   .desk-fold b { transform: none; }

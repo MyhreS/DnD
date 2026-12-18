@@ -163,7 +163,7 @@ async function run(browser) {
     await dialog.locator("select").selectOption({ index: 1 });
     await click("Start new battle", dialog);
     await page.getByTestId("session-battle-screen").waitFor();
-    await tv.getByRole("heading", { name: "Table display ready" }).waitFor();
+    await tv.locator(".table-ready").waitFor();
     assert.equal(await tv.locator(".table-battle").count(), 0, "the next encounter needs another cue");
     await chapter("Battles");
     await click("Battle history");

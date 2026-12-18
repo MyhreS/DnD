@@ -51,7 +51,7 @@ Open **Battles** to prepare an encounter or run combat. During a live session, u
 
 Move the pointer over the TV window and open **Battle controls**. Select a name to switch targets, change conditions or manage an enemy’s health. **Next turn** and **Previous turn** update the desk and the hunters together. Press **Escape** to dismiss the controls. The pop-out runs on the DM’s computer, so keep its mouse and keyboard with the DM. Hidden stats and private notes stay on the desk.
 
-Choose **Open TV** and move the second window to the table display. **Table display ready** means it’s connected and waiting. If your browser asks, choose **Click for sound** on the TV. Use the window’s own controls to enter or leave full screen. Keep the DM tab visible while sharing. **Blank TV** brings back the welcome screen. **Blackout** leaves just the campaign code on black. Both stop video and keep audio playing.
+Choose **Open TV** and move the second window to the table display. The hall shows the campaign code and the Hunters who have joined. When a session is open, only that session’s Hunters appear. The same button changes to **Close TV** while the window is open. If your browser asks, choose **Click for sound** on the TV. Use the window’s own controls to enter or leave full screen. Keep the DM tab visible while sharing. **Blank** returns to the hall, stops video and keeps audio playing.
 
 In **Media**, open a file for a private preview. Choose **Save to session** to keep it handy. The action beside each file starts it immediately and brings its controls into view. Audio in the **Ambience** and **Effects** folders uses those channels. Other tracks default to music. Open an audio file to pick any of the three channels.
 
@@ -71,7 +71,7 @@ With Node 22, Bun, the Firebase CLI and Java 21 installed, run `bun install --fr
 2. On port 5461, choose **Play as DM** and **The Last Ferry · Test**. Choose **Journal → Start here · The Last Ferry** for a walkthrough.
 3. On port 5462, choose **Play as Hunter** and open **Silas Reed**.
 4. Enter the DM’s campaign code in the hunter tab. Open **Players** on the DM’s desk to check Silas’s sheet. Create and start the session as DM.
-5. Send a handout, try a purchase, or open **Battles → 01 · Something on the line → Review battle**. **Open TV** presents a separate player screen. **Blank** restores its welcome screen and **Blackout** leaves the code on black.
+5. Send a handout, try a purchase, or open **Battles → 01 · Something on the line → Review**. **Open TV** presents a separate player screen. **Blank** returns to Silas in the hall with the join code.
 
 The two local test accounts share a temporary set of Firebase emulators. Stop with Ctrl+C. Restart for a fresh adventure. Only one emulator suite can use these ports at a time.
 

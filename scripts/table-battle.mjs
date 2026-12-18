@@ -93,10 +93,9 @@ export async function testBattleShortcut(page, tv, browser) {
   const battle = button(controls, "Show battle on TV");
   for (const width of [1301, 320]) {
     await page.setViewportSize({ width, height: width === 320 ? 568 : 768 });
-    await button(page, "Blackout TV").click();
     assert.ok(await controls.isVisible(), "The panel remains open through a resize");
-    await controls.getByRole("status").filter({ hasText: /^Blackout$/ }).waitFor();
-    assert.equal((await tv.locator("body").innerText()).trim(), "3DE-393", "Opening controls must preserve blackout");
+    await controls.getByRole("status").filter({ hasText: /^Ready$/ }).waitFor();
+    assert.equal((await tv.locator("body").innerText()).trim(), "3DE-393", "The welcome screen shows only the join code over artwork");
     await battle.click();
     await tv.locator(".table-battle").waitFor();
     assert.equal(await battle.getAttribute("aria-pressed"), "true");

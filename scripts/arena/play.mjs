@@ -59,9 +59,14 @@ async function presentation(dm, context) {
   await resize(tv, 1280, 720);
   const code = await dm.locator(".desk-code strong").innerText();
   assert.match(code, /^[A-Z0-9]{3}-[A-Z0-9]{3}$/);
-  const ready = tv.getByRole("heading", { name: "Table display ready" });
+  const ready = tv.locator(".table-ready");
   await ready.waitFor();
   await tv.locator(".table-code").filter({ hasText: code }).waitFor();
+  await tv.waitForFunction(() => ["--table-title", "--table-painting"].every(key =>
+    document.querySelector("main").style.getPropertyValue(key).includes("blob:")));
+  assert.equal((await tv.locator("body").innerText()).trim(), code);
+  assert.equal(await ready.locator(".hall-hunter").count(), 0);
+  await dm.getByText("Empty hall", { exact: true }).waitFor();
   await shot(tv, "welcome");
   await chapter(dm, "Journal");
   const handout = dm.getByRole("button", { name: /^Player handout/ });
@@ -72,10 +77,9 @@ async function presentation(dm, context) {
   await tv.getByText(journal[0].handout, { exact: true }).waitFor();
   assert.doesNotMatch(await tv.content(), secrets);
   await shot(tv, "handout");
-  await click(dm, "Blackout TV");
+  await click(dm, "Blank TV");
   await tv.locator(".table-handout").waitFor({ state: "detached" });
   assert.equal((await tv.locator("body").innerText()).trim(), code);
-  await click(dm, "Blank TV");
   await ready.waitFor();
   await chapter(dm, "Media");
   const select = title => dm.getByRole("group", { name: "Media files" })
@@ -111,18 +115,25 @@ async function presentation(dm, context) {
   await click(file("Rain at Lantern Quay"), "Play video now");
   await tv.waitForFunction(() => (document.querySelector("video")?.currentTime ?? 0) > .05);
   assert.equal(await tv.locator("video").evaluate(el => el.videoWidth), 1280);
-  await click(dm, "Blackout TV");
+  await click(dm, "Blank TV");
   await tv.locator("video").waitFor({ state: "detached" });
   assert.equal(await tv.locator("audio").evaluate(el => el.paused), false);
-  await click(dm, "Blank TV");
   await ready.waitFor();
-  await tv.close();
+  const closed = tv.waitForEvent("close");
+  await click(dm, "Close TV");
+  await closed;
+  await button(dm, "Open TV").waitFor();
   await chapter(dm, "Sessions");
-  console.log("DM notes stayed private. PDF search, handout, private previews, audio, video, welcome and blackout passed.");
+  console.log("DM notes stayed private. PDF search, handout, private previews, audio, video, welcome and TV toggle passed.");
 }
 
 async function join(dm, hunter) {
   const code = await dm.locator(".desk-code strong").innerText();
+  const opened = dm.context().waitForEvent("page");
+  await click(dm, "Open TV");
+  const tv = await opened;
+  await resize(tv, 1280, 720);
+  await tv.locator(".table-ready .table-title").waitFor();
   const field = hunter.getByLabel("Campaign code");
   await inView(field);
   await field.pressSequentially("3dE--393");
@@ -138,6 +149,17 @@ async function join(dm, hunter) {
   const waiting = hunter.getByText("The session hasn’t started yet.");
   await waiting.waitFor();
   await shot(hunter, "waiting-hunter");
+  await tv.waitForFunction(() => {
+    const figure = document.querySelector(".hall-hunter");
+    return figure?.style.getPropertyValue("--portrait").includes("blob:") &&
+      (!document.querySelector(".hall-party canvas") || figure.dataset.painted);
+  });
+  assert.equal((await tv.locator("body").innerText()).trim(), code);
+  assert.doesNotMatch(await tv.content(), /Silas Reed|Hugo Ash|arena-hunter|arena-silas|example.test/);
+  await dm.getByText("Hall · 1 Hunter", { exact: true }).waitFor();
+  await shot(tv, "lobby");
+  await click(dm, "Close TV");
+  await button(dm, "Open TV").waitFor();
   assert.equal(await hunter.getByLabel("Table message").count(), 0);
   await hunter.getByRole("region", { name: "Selected hunter" }).waitFor();
   await click(dm, "Campaign players (1)");
@@ -393,6 +415,7 @@ async function battle(dm, hunter) {
   const opened = dm.context().waitForEvent("page");
   await click(dm, "Open TV");
   const tv = await opened;
+  await tv.locator(".hall-hunter").waitFor();
   await click(dm, "Display");
   await click(dm, "Show battle on TV");
   await tv.locator(".table-battle").waitFor();

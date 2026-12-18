@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useSyncExternalStore } from "react";
 import type { CampaignScope } from "../../types";
 import { DisplaySession } from "../lib/session";
+import { paint } from "../lib/painting";
 import { LiveTable } from "../lib/liveTable";
 
 export function useDisplaySession({ uid, worldId, preview }: CampaignScope, battleSource: string, chatSource: string, liveId?: string) {
@@ -11,7 +12,7 @@ export function useDisplaySession({ uid, worldId, preview }: CampaignScope, batt
     const live = new LiveTable(liveId, () => session.missing("Couldn’t reach the hunters. Check the connection and share again."));
     return session.share(live);
   }, [liveId, session, preview]);
-  const painting = view.scene === "ready" ? "citadel" : view.scene === "handout" ? "archive"
+  const painting = view.scene === "ready" ? "gathering" : view.scene === "handout" ? "archive"
     : view.scene === "battle" || view.scene === "chat" ? "council" : null;
   useTablePainting(view.host, painting, "--table-painting");
   useTablePainting(view.host, view.scene === "ready" ? "title" : null, "--table-title");
@@ -49,26 +50,11 @@ export function useDisplaySession({ uid, worldId, preview }: CampaignScope, batt
  * a blank popup never needs network access, cookies or the app's base URL. */
 function useTablePainting(
   host: HTMLElement | null,
-  painting: "archive" | "council" | "citadel" | "title" | null,
+  painting: "archive" | "council" | "gathering" | "title" | null,
   property: "--table-painting" | "--table-title",
 ) {
   useEffect(() => {
     if (!host || !painting) return;
-    const load = new AbortController();
-    let url: string | undefined;
-    void fetch(`/world/${painting}.webp`, {
-      signal: load.signal, credentials: "omit", referrerPolicy: "no-referrer",
-    }).then(async (response) => {
-      if (!response.ok) return;
-      const image = await response.blob();
-      if (load.signal.aborted || !host.isConnected) return;
-      url = URL.createObjectURL(image);
-      host.style.setProperty(property, `url("${url}")`);
-    }).catch(() => { /* The dark background also works offline. */ });
-    return () => {
-      load.abort();
-      host.style.removeProperty(property);
-      if (url) URL.revokeObjectURL(url);
-    };
+    return paint(host, "/world/" + painting + ".webp", property);
   }, [host, painting, property]);
 }

@@ -23,10 +23,17 @@
 .monitor-art > * { grid-area: 1/1; }
 .monitor-art img { width: 100%; height: 100%; min-height: 0; min-width: 0; object-fit: contain; }
 .monitor-art svg { width: 28px; height: 28px; filter: drop-shadow(0 1px 2px black); }
-.desk-monitor[data-scene="ready"] .monitor-art { background: #0a0d11 url("/world/citadel.webp") center / cover; }
+.desk-monitor[data-scene="ready"] .monitor-art { background: #0a0d11 url("/world/gathering.webp") center / cover; }
+.monitor-hall { position: relative; overflow: hidden; width: 100%; height: 100%; }
+.monitor-hall:empty { background: url("/world/title.webp") center / contain no-repeat; }
+.monitor-hall i {
+  position: absolute;
+  aspect-ratio: 1;
+  transform: translate(-50%, -100%);
+  background: center / contain no-repeat;
+}
 .desk-monitor[data-scene="handout"] .monitor-art { background: #0a0d11 url("/world/archive.webp") center / cover; }
 .desk-monitor:is([data-scene="chat"], [data-scene="battle"]) .monitor-art { background: #0a0d11 url("/world/council.webp") center / cover; }
-.desk-monitor[data-scene="blackout"] .monitor-art { background: black; }
 .monitor-copy { flex: 1; min-width: 0; }
 .monitor-copy > div { display: flex; align-items: baseline; gap: 3px 12px; flex-wrap: wrap; }
 .monitor-copy [role="status"] { font-size: 1rem; color: var(--ink); }

@@ -96,6 +96,20 @@ async function sessionPrep(engine) {
     await page.getByRole("navigation", { name: "Saved sessions" }).getByRole("button", { name: /Glasswake/ }).click();
     assert.match(await items.getByRole("listitem").first().innerText(), /West ridge/);
     assert.equal(await items.getByRole("listitem").count(), 4);
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+      const first = items.getByRole("listitem").first();
+      assert.ok(await first.evaluate(item => {
+        const panel = document.querySelector(".desk-console").getBoundingClientRect();
+        return item.getBoundingClientRect().bottom <= panel.top;
+      }), "The first material is visible above Controls at " + width);
+      await click("+ Add");
+      await click("New artifact");
+      await page.keyboard.press("Escape");
+      await click("Close", page.locator(".prep-tools"));
+      if (width === 390) await page.screenshot({ path: "screenshots/" + engine.name() + "-prep-lobby-390.png" });
+    }
+    await page.setViewportSize({ width: 1280, height: 720 });
     await click("Start session");
     assert.equal(await items.getByRole("listitem").count(), 4);
     assert.equal(await page.getByTestId("session-battle-screen").count(), 0);
@@ -132,7 +146,7 @@ async function sessionPrep(engine) {
     assert.ok(await tv.getByText(key, { exact: true }).isVisible());
     await click("Blank TV");
 
-    // Hold decoding through a scene change. Late frames must respect Blackout.
+    // Hold decoding through a scene change. Late frames must not replace the welcome screen.
     await tv.evaluate(() => {
       const decode = HTMLImageElement.prototype.decode;
       HTMLImageElement.prototype.decode = async function () {
@@ -149,7 +163,7 @@ async function sessionPrep(engine) {
     await show();
     await pending();
     assert.ok(await tv.locator(".table-ready").isVisible());
-    await click("Blackout TV");
+    await click("Blank TV");
     await release();
     assert.equal(await tv.locator("img").count(), 0);
     await show();

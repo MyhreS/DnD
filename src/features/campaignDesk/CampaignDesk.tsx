@@ -16,10 +16,11 @@ import { Bestiary } from "./bestiary/Bestiary";
 import type { EnemyLibrary } from "./bestiary/lib/enemies";
 import type { BattleCommands } from "./lib/battleCommands";
 import type { useTableChat } from "./hooks/useTableChat";
-import { DisplayToolbar } from "./display/components/DisplayToolbar";
+import { RestoreControls } from "./display/components/DisplayToolbar";
 import { PresentationPanel } from "./display/components/PresentationPanel";
 import { useControlPanel } from "./display/hooks/useControlPanel";
 import { audienceFor } from "./display/lib/audience";
+import { lobbyLooks } from "./display/lib/hall";
 import { useTableDisplay } from "./display/useTableDisplay";
 import { CampaignJournal } from "./journal/CampaignJournal";
 import { MediaLibrary } from "./media/MediaLibrary";
@@ -69,7 +70,7 @@ export function CampaignDesk(props: Props) {
   const liveId = !scope.preview && active?.status === "active" ? active.id : undefined;
   const display = useTableDisplay({
     ...scope, liveId, joinCode: props.world.joinCode, sessionId: selected?.id, encounterId: selected?.combat?.encounterId,
-  }, battle, chat.messages, props.commands);
+  }, battle, chat.messages, props.commands, lobbyLooks(active, props.roster.members, props.cards));
   const panel = useControlPanel(
     selected && selected.status !== "ended" ? chat.incoming : undefined,
     display.hasBattle ? selected?.id + ":" + selected?.combat?.encounterId : undefined,
@@ -109,7 +110,7 @@ export function CampaignDesk(props: Props) {
             </button>
           ))}
         </nav>
-        {panel.collapsed && <DisplayToolbar display={display} live={!!liveId} panel={panel} />}
+        {panel.collapsed && <RestoreControls panel={panel} />}
         <CampaignParty code={props.world.joinCode} roster={props.roster} cards={props.cards} active={active} />
       </header>
       <main ref={main} aria-label={props.world.name} className="campaign-chapter">

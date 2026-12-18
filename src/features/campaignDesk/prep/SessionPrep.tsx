@@ -41,6 +41,7 @@ export function SessionPrep({ game, scope, actions, prep, book, catalogue, audie
   const media = useMediaLibrary(scope);
   const [dialog, setDialog] = useState<Dialog>();
   const [ordering, organize] = useState(false);
+  const [adding, setAdding] = useState(false);
   const canEdit = game.status !== "ended";
   const organizing = ordering && canEdit;
   const [query, search] = useState("");
@@ -67,6 +68,7 @@ export function SessionPrep({ game, scope, actions, prep, book, catalogue, audie
     if (canEdit && await save(next)) {
       search("");
       if (!next.length) organize(false);
+      setAdding(false);
       close();
     }
   }
@@ -101,12 +103,18 @@ export function SessionPrep({ game, scope, actions, prep, book, catalogue, audie
       {prep.error && !dialog && <p role="alert">{prep.error} <button className="game-text-button" onClick={prep.retry}>Retry</button></p>}
       {!items ? !prep.error && <p role="status">Opening session materials…</p> : <>
         <div className="prep-tools">
-          <h2>Session materials</h2>
+          <h2 aria-label="Session materials"><span>Session </span>materials</h2>
+          {canEdit && !!items.length && !organizing && !full && (
+            <button type="button" className="game-text-button prep-toggle-add" aria-controls="prep-add"
+              aria-expanded={adding} disabled={busy} onClick={() => setAdding(!adding)}>
+              {adding ? "Close" : "+ Add"}
+            </button>
+          )}
           {canEdit && !!items.length && <button type="button" className="game-text-button" disabled={busy}
-            onClick={() => organize(!organizing)}>{organizing ? "Done" : "Organize"}</button>}
+            onClick={() => { setAdding(false); organize(!organizing); }}>{organizing ? "Done" : "Organize"}</button>}
         </div>
         {canEdit && !organizing && (full ? <p>Remove a material to add another.</p> : (
-          <div className="prep-add" role="group" aria-label="Add material">
+          <div className="prep-add" id="prep-add" data-folded={!!items.length && !adding} role="group" aria-label="Add material">
             {(["media", "entry", "artifact", "note", "encounter"] as const).map(kind => (
               <button key={kind} type="button"
                 aria-label={{ media: "Add media", entry: "Add from journal", artifact: "New artifact", note: "New note", encounter: "Add encounter" }[kind]}

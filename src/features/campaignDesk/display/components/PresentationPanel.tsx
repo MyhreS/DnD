@@ -60,8 +60,8 @@ export function PresentationPanel({ display, panel, live, game, chat, battle, co
       {display.notice && <p className="desk-console-notice" role="status">{display.notice}</p>}
       <div className="desk-console-body" ref={body} data-section={section}>
         <section className="desk-overview" aria-label="Table display">
-          <OnScreen session={session} live={live} />
-          {!collapsed && <DisplayToolbar display={display} panel={panel} live={live} />}
+          <OnScreen session={session} live={live} looks={display.looks} />
+          <DisplayToolbar display={display} live={live} />
           {viewing && <Playback name="Video" track={session.players.screen} stop={session.ready} hideIdle />}
         </section>
         {viewing ? <>
@@ -87,11 +87,7 @@ export function PresentationPanel({ display, panel, live, game, chat, battle, co
             <button type="button" className="game-text-button" onClick={onSessions}>Go to sessions ›</button>
           </div>
         )}
-        {viewing && (live || isOpen) && <div className="desk-destination">
-          <span>{audience}</span>
-          {isOpen && <button type="button" className="game-text-button" onClick={session.close}
-            title="Close the TV and stop sharing media">Close TV</button>}
-        </div>}
+        {viewing && (live || isOpen) && <p className="desk-destination">{audience}</p>}
       </div>
     </aside>
   );

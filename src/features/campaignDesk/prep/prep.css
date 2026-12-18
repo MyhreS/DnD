@@ -143,12 +143,52 @@
   .session-prep .game-text-button { min-height: 36px; }
   .prep-empty { padding-block: 8px; }
 }
+/* Keep the first prepared items within reach above the phone controls. */
+.session-prep .prep-toggle-add { display: none; }
+@media (width < 680px) {
+  .session-prep.desk-panel { padding: 12px 10px; gap: 6px; }
+}
 @container session (width < 540px) {
-  .prep-heading .btn { width: 100%; margin-top: 8px; }
+  .prep-heading :is(.game-session-hero, .prep-title) { padding-block: 4px 10px; }
+  .prep-title:has(.btn) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(86px, 34%);
+    gap: 10px;
+  }
+  .prep-heading .prep-title .btn { min-height: 46px; white-space: normal; padding: 8px; font-size: .9rem; }
+  .prep-heading h1 { font-size: 1.24rem; }
+  .prep-heading :is(.game-session-status, .eyebrow) { margin-bottom: 2px; }
+  .prep-title p:not(.eyebrow) { margin-top: 1px; line-height: 1.15; font-size: 1rem; }
+  .prep-tools { gap: 8px; }
+  .prep-tools h2 { font-size: 1rem; margin-right: auto; }
+  .prep-tools h2::first-letter { text-transform: uppercase; }
+  .prep-tools h2 span, .prep-add[data-folded=true] { display: none; }
+  .session-prep .prep-toggle-add { display: inline-flex; align-items: center; padding-inline: 6px; }
   .prep-add button { flex-basis: 32%; padding-inline: 1px; gap: 1px; }
-  .prep-tools h2 { font-size: 1rem; }
+  .prep-materials .desk-choice-slot {
+    min-height: 78px;
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    padding-right: 6px;
+    gap: 6px;
+  }
+  .prep-materials .desk-choice-art svg { width: 24px; }
+  .prep-materials .desk-choice:has(.desk-choice-shortcuts > :only-child) {
+    grid-template-columns: minmax(0, 1fr) minmax(86px, 30%);
+  }
+  .prep-materials .desk-choice-shortcuts button:only-child {
+    padding: 5px;
+    border: 1px solid var(--border-strong);
+    border-left: 0;
+    overflow-wrap: anywhere;
+  }
   .prep-empty { font-size: 1.08rem; padding-block: 14px; }
   .prep-empty .cj-mark { width: 36px; height: 36px; }
+}
+@media (width < 480px) and (height <= 640px) {
+  .session-prep.desk-panel { gap: 4px; padding-block: 9px; }
+  .prep-heading :is(.game-session-hero, .prep-title) { padding-block: 0 6px; }
+  .prep-heading h1 { font-size: 1.12rem; }
+  .prep-materials .desk-choice-caption { padding-block: 5px; }
 }
 @media (width < 480px) {
   .prep-modal > footer .btn { width: 100%; }

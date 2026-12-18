@@ -95,16 +95,14 @@
 }
 .desk-bar a { color: var(--gold); }
 .desk-bar :is(a, button):hover:not(:disabled) { color: var(--ink); }
-.desk-bar button[aria-current=page], .desk-bar aside button[aria-pressed=true] {
+.desk-bar button[aria-current=page] {
   color: var(--gold);
   border-bottom-color: var(--gold);
   background: linear-gradient(transparent 60%, #b78c4038);
 }
 .desk-bar button:disabled { opacity: 0.48; cursor: default; }
-.desk-bar nav, .desk-bar aside { display: flex; align-items: center; gap: 6px; }
+.desk-bar nav { display: flex; align-items: center; gap: 6px; }
 .desk-bar nav { justify-content: center; flex-wrap: wrap; }
-.desk-bar aside { margin-left: auto; }
-.desk-bar aside svg { flex: none; }
 .desk-notice {
   position: fixed;
   z-index: 25;
@@ -125,10 +123,6 @@
   .desk-bar { row-gap: 2px; }
   .desk-bar nav { flex-wrap: nowrap; }
   .desk-bar nav button { padding-inline: 1px; font-size: clamp(.66rem, 3.15vw, .94rem); }
-}
-@media (max-width: 1300px) {
-  .desk-bar aside button span { display: none; }
-  .desk-bar aside button { width: 44px; }
 }
 @media (min-width: 980px) {
   .campaign-desk {

@@ -38,7 +38,7 @@ async function run(engine) {
       await click("Play as " + name);
       await tv.waitForFunction(count => document.querySelectorAll("audio").length === count, i + 1);
     }
-    await tv.getByRole("heading", { name: "Table display ready" }).waitFor();
+    await tv.locator(".table-ready").waitFor();
     await tv.waitForFunction(() => [...document.querySelectorAll("audio")].every(node => node.readyState > 0));
     if (await tv.evaluate(() => [...document.querySelectorAll("audio")].some(node => node.paused))) {
       await tv.mouse.click(10, 10);
@@ -79,16 +79,15 @@ async function run(engine) {
       el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1),
       "All four playback channels must fit in the open panel on a laptop");
     await click("Stop sound effect");
-    await click("Blackout TV");
+    await click("Blank TV");
     assert.equal(await tv.locator("video").count(), 0);
     assert.equal(await tv.locator("audio").count(), 2);
     assert.equal((await tv.locator("body").innerText()).trim(), "3DE-393");
-    await click("Blank TV");
-    await tv.getByRole("heading", { name: "Table display ready" }).waitFor();
+    await tv.locator(".table-ready").waitFor();
     assert.equal(await tv.locator("audio").count(), 2);
     await click("Display");
     await click("Stop all");
-    await tv.getByRole("heading", { name: "Table display ready" }).waitFor();
+    await tv.locator(".table-ready").waitFor();
     assert.equal(await tv.locator("audio,video,img").count(), 0);
     assert.equal(await panel.locator(".desk-playback[data-active=true]").count(), 0);
     await page.setViewportSize({ width: 320, height: 568 });

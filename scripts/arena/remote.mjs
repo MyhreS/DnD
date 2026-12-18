@@ -155,15 +155,14 @@ export async function remote(dm, hunter, context, shot) {
   await click(dm, "Play ambience");
   await alive();
   console.log("Slow film playback, visible last frame and rejoining a paused soundtrack passed.");
-  await click(dm, "Blackout TV");
+  await click(dm, "Blank TV");
   await player.locator("video").waitFor({ state: "detached" });
   await alive();
-  await click(dm, "Blank TV");
-  await tv.getByRole("heading", { name: "Table display ready" }).waitFor();
+  await tv.locator(".table-ready").waitFor();
   await click(dm, "Display");
   await click(dm, "Stop all");
   await player.locator("audio").waitFor({ state: "detached" });
   await tv.close();
   await chapter(dm, "Sessions");
-  console.log("Remote pause, seek, resume, mute, TV handoff, film, blackout and stop passed.");
+  console.log("Remote pause, seek, resume, mute, TV handoff, film, blank and stop passed.");
 }
