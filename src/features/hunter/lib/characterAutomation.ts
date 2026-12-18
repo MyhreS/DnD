@@ -7,7 +7,7 @@ import { ABILITY_KEYS } from "@/lib/ability-keys";
 import { WEAPON_FACTS, weaponDamageLabel } from "@/data/weapons";
 import { armorClassFor, maxHp, maxSanity, proficiencyBonus, studdedAddonIdsOf, weaponAttackBonus, withClassAbilityBonuses } from "@/lib/character";
 import { armorFor } from "@/lib/customItems";
-import { carryCondition, resolveInventory, resolveStorage, totalCarriedWeight } from "@/lib/inventory";
+import { carryCondition, resolveInventory, resolvePack, resolveStorage, totalCarriedWeight } from "@/lib/inventory";
 import { computeSlots } from "@/lib/slots";
 import { catalogIdForName } from "@/lib/startingEquipment";
 import type { AbilityKey, HunterCard, LegacyEquipmentLine, SheetData } from "@/types";
@@ -100,7 +100,7 @@ function equipmentFields(card: HunterCard, fields: SheetData, reasons: Record<st
   const slots = computeSlots(card);
   const legacy = card.sheetAutomation?.legacyEquipment ?? [];
   const lines = [
-    ...resolveInventory(card).map(({ item, qty }) => ({
+    ...resolvePack(card).map(({ item, qty }) => ({
       name: `${qty > 1 ? `${qty} × ` : ""}${item.name}`,
       carrying: item.carry,
       slot: item.carry === "Insignificant" ? "—" : slots.byItem[item.id] ?? item.slotLocation ?? "—",

@@ -111,9 +111,8 @@ export interface SlotComputation {
   byItem: Record<string, string>;
   /** itemId → where its units are, as counts: [{ label: "Right Hand", count: 1 }, { label: "Unassigned", count: 3 }]. */
   placements: Record<string, Array<{ label: string; count: number }>>;
-  /** Item units that found no free slot (no mechanical penalty — a marker).
-   * `clamped` marks a qty capped at MAX_UNITS_PER_ENTRY (render "×99+"). */
-  unstowed: { itemId: string; name: string; count: number; clamped?: boolean }[];
+  /** Exact number of unassigned units, including copies beyond the expansion cap. */
+  unstowed: { itemId: string; name: string; count: number }[];
   /** The valid saved location for each inventory unit, if it was placed. */
   placedAssignments: Record<string, Array<SlotAssignment | null>>;
 }
@@ -122,7 +121,7 @@ export interface SlotComputation {
  * client that renders the card (the party gallery computes slots for everyone).
  * Every pool in the game totals well under 99 slots, so the surplus above the
  * cap could only ever have been Unstowed — the clamp is display-lossless. */
-const MAX_UNITS_PER_ENTRY = 99;
+export const MAX_UNITS_PER_ENTRY = 99;
 
 interface Pool {
   key: string;
@@ -210,23 +209,23 @@ export function computeSlots(
   const entries = resolveInventory(card).filter((e) => e.item.carry !== "Insignificant" && e.item.category !== "Armor");
   type Unit = { itemId: string; name: string; kind: "significant" | "oversized"; index: number; assigned?: SlotAssignment };
   const units: Unit[] = [];
-  const clampedIds = new Set<string>();
+  const overflow = new Map<string, number>();
   for (const { item, qty } of entries) {
     const kind = item.carry === "Oversized" ? "oversized" : "significant";
     const capped = Math.min(qty, MAX_UNITS_PER_ENTRY);
-    if (capped < qty) clampedIds.add(item.id);
+    if (capped < qty) overflow.set(item.id, (overflow.get(item.id) ?? 0) + qty - capped);
     const assignments = card.slotAssignments?.[item.id] ?? [];
     for (let i = 0; i < capped; i++) units.push({ itemId: item.id, name: item.name, kind, index: i, assigned: assignments[i] ?? undefined });
   }
   const ordered = units.sort((a, b) => a.name.localeCompare(b.name));
 
   const placed = new Map<string, Map<string, number>>(); // itemId → poolLabel/unstowed → count
-  const record = (itemId: string, label: string) => {
+  const record = (itemId: string, label: string, count = 1) => {
     const m = placed.get(itemId) ?? new Map<string, number>();
-    m.set(label, (m.get(label) ?? 0) + 1);
+    m.set(label, (m.get(label) ?? 0) + count);
     placed.set(itemId, m);
   };
-  const unstowedMap = new Map<string, { itemId: string; name: string; count: number; clamped?: boolean }>();
+  const unstowedMap = new Map<string, { itemId: string; name: string; count: number }>();
   const placedAssignments: Record<string, Array<SlotAssignment | null>> = {};
 
   for (const u of ordered) {
@@ -249,22 +248,18 @@ export function computeSlots(
     }
   }
 
-  // A clamped qty means units beyond the cap exist but weren't expanded —
-  // they could only have been Unassigned (see MAX_UNITS_PER_ENTRY), so flag the
-  // Unstowed bucket and render its count open-ended ("×94+").
-  for (const id of clampedIds) {
-    const u = unstowedMap.get(id);
-    if (u) u.clamped = true;
+  // There are fewer slots than expanded copies. Count every additional
+  // unit without constructing a potentially huge array for a large stack.
+  for (const [id, count] of overflow) {
+    const line = unstowedMap.get(id);
+    if (line) line.count += count;
+    record(id, "Unassigned", count);
   }
 
-  // Collapse per-item placements into one table label.
   const byItem: Record<string, string> = {};
   for (const [itemId, m] of placed) {
     byItem[itemId] = [...m.entries()]
-      .map(([label, count]) => {
-        const plus = clampedIds.has(itemId) && label === "Unassigned";
-        return count > 1 || plus ? `${label} ×${count}${plus ? "+" : ""}` : label;
-      })
+      .map(([label, count]) => count > 1 ? `${label} ×${count}` : label)
       .join(" · ");
   }
 

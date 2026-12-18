@@ -6,7 +6,7 @@ import { ABILITIES, abilityModifier, formatModifier } from "@/data/abilities";
 import { getClass, isZealot } from "@/data/classes";
 import { skillAbility, SHEET_SKILL_FIELD, SKILLS } from "@/data/skills";
 import { featsOf, isWeaponProficient, proficiencyBonus, weaponAttackParts, withClassAbilityBonuses, wornArmorWeight } from "@/lib/character";
-import { carryCondition, resolveInventory, resolveStorage, totalCarriedWeight, totalWeight } from "@/lib/inventory";
+import { carryCondition, resolvePack, resolveStorage, totalCarriedWeight, totalWeight } from "@/lib/inventory";
 import type { AbilityKey, HunterCard } from "@/types";
 import { saveProficiency, skillProficiencyState } from "./characterAutomation";
 import { classBreakdownFor } from "./classBreakdowns";
@@ -188,9 +188,8 @@ export function breakdownFor(stored: HunterCard, key: string): Breakdown | null 
     case "profBonus": return proficiencyBreakdown(card);
     case "weightCondition": return loadBreakdown(card);
     case "weight": {
-      const worn = new Set([card.mainArmorId, ...(card.addonArmorIds ?? []), ...(card.extraArmorIds ?? [])]);
       const round = (value: number) => Math.round(value * 10) / 10;
-      const carried = round(totalWeight(resolveInventory(card).filter(({ item }) => !worn.has(item.id))));
+      const carried = round(totalWeight(resolvePack(card)));
       const armor = round(wornArmorWeight(card));
       const storage = round(resolveStorage(card).reduce((sum, entry) => sum + entry.weightLb, 0));
       return {

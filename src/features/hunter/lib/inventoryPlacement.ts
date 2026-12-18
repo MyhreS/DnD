@@ -1,4 +1,4 @@
-import { resolveInventory } from "@/lib/inventory";
+import { resolvePack } from "@/lib/inventory";
 import { computeSlots, SLOT_LOCATION_LABEL } from "@/lib/slots";
 import { armorFor, itemFor } from "@/lib/customItems";
 import { STORAGE_BY_ITEM_ID } from "@/data/storage";
@@ -7,7 +7,7 @@ import type { HunterCard, Item } from "@/types";
 /** Inventory units that are not currently placed in a valid equipment slot. */
 export function resolveUnassignedInventory(card: HunterCard) {
   const placed = computeSlots(card).placedAssignments;
-  return resolveInventory(card).flatMap((entry) => {
+  return resolvePack(card).flatMap((entry) => {
     const equippedQty = (placed[entry.item.id] ?? []).filter(Boolean).length;
     const unassignedQty = Math.max(0, entry.qty - equippedQty);
     return unassignedQty > 0 ? [{ ...entry, qty: unassignedQty }] : [];

@@ -110,7 +110,7 @@
   font: 600 clamp(21px, 1.8vw, 27px)/1 var(--font-display);
   color: #ffe7bd;
 }
-.appsheet-stepper button, .appsheet-ability-controls button {
+.appsheet-stepper button:not(.pack-amount), .appsheet-ability-controls button {
   width: 44px;
   height: 44px;
   color: #f1cc92;
@@ -118,7 +118,7 @@
   background: radial-gradient(circle, #8f683f33, #8f683f09 55%, transparent 57%);
   position: relative;
 }
-.appsheet-stepper button::before, .appsheet-ability-controls button::before {
+.appsheet-stepper button:not(.pack-amount)::before, .appsheet-ability-controls button::before {
   content: "";
   position: absolute;
   inset: 5px;
@@ -126,7 +126,7 @@
   border-radius: 50%;
   box-shadow: inset 0 0 0 2px #18130c77, inset 0 0 0 3px #cf9e5733;
 }
-:is(.appsheet-stepper, .appsheet-ability-controls) button:enabled:hover::before { border-color: #ffdf9b; background: #f1bd681c; }
+:is(.appsheet-stepper, .appsheet-ability-controls) button:not(.pack-amount):enabled:hover::before { border-color: #ffdf9b; background: #f1bd681c; }
 :is(.appsheet-stepper, .appsheet-ability-controls) button:disabled { opacity: .35; }
 .sheet-static-value { font: 600 1.25em/1.2 var(--font-display); color: var(--app-warm); }
 .sheet-filters {

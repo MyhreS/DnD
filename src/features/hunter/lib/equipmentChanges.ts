@@ -1,6 +1,7 @@
 import { STORAGE_BY_ITEM_ID } from "@/data/storage";
 import { maxAddonPieces, studdedAddonIdsOf } from "@/lib/character";
 import { armorFor } from "@/lib/customItems";
+import { MAX_UNITS_PER_ENTRY } from "@/lib/slots";
 import type { ExtraSubcategory, HunterCard, SlotAssignment } from "@/types";
 import { mergeInventory } from "./mergeInventory";
 
@@ -18,6 +19,21 @@ export type EquipmentChange =
   | { kind: "studs"; id: string };
 
 type Assignments = NonNullable<HunterCard["slotAssignments"]>;
+
+// Preserve copy numbers when adding items. If a smaller stack would lose
+// a placed copy, use an unassigned copy first and keep the occupied slot.
+export function resizeAssignments(slots: Array<SlotAssignment | null>, quantity: number) {
+  const next = slots.slice(0, quantity);
+  let empty = 0;
+  for (const slot of slots.slice(quantity)) {
+    if (!slot) continue;
+    while (empty < next.length && next[empty]) empty++;
+    if (empty === next.length) break;
+    next[empty++] = slot;
+  }
+  while (next.length && !next.at(-1)) next.pop();
+  return next;
+}
 
 function trimSlots(entries: Assignments, clear: (id: string, slot: SlotAssignment | null, index: number) => boolean) {
   const result: Assignments = {};
@@ -94,7 +110,7 @@ export function equipmentPatch(card: HunterCard, change: EquipmentChange): Parti
       if (!id) return base;
       const qty = base.inventory.find(entry => entry.itemId === id)?.qty ?? 0;
       const index = change.index ?? qty;
-      if (index < 0 || (change.index != null && index >= qty)) return {};
+      if (index < 0 || index >= MAX_UNITS_PER_ENTRY || (change.index != null && index >= qty)) return {};
       const assignments = [...(base.slotAssignments[id] ?? [])];
       while (assignments.length < index) assignments.push(null);
       assignments[index] = change.target;

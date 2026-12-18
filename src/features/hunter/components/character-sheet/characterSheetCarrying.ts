@@ -1,7 +1,7 @@
 import { STORAGE_BY_ITEM_ID } from "@/data/storage";
 import { ITEMS } from "@/data/items";
 import { resolveInventory } from "@/lib/inventory";
-import { availableSlotAssignmentOptions, computeSlots } from "@/lib/slots";
+import { availableSlotAssignmentOptions, computeSlots, MAX_UNITS_PER_ENTRY } from "@/lib/slots";
 import type { HunterCard, Item, SlotAssignment } from "@/types";
 
 export interface CarryUnit {
@@ -14,7 +14,7 @@ export function carryingUnits(card: HunterCard): CarryUnit[] {
   const placed = computeSlots(card).placedAssignments;
   return resolveInventory(card).flatMap(({ item, qty }) => {
     if (item.category === "Armor" || item.carry === "Insignificant" || STORAGE_BY_ITEM_ID[item.id]) return [];
-    return Array.from({ length: Math.min(qty, 99) }, (_, index) => ({
+    return Array.from({ length: Math.min(qty, MAX_UNITS_PER_ENTRY) }, (_, index) => ({
       item,
       index,
       assignment: placed[item.id]?.[index] ?? null,
@@ -46,6 +46,7 @@ export function catalogueItemsForTarget(card: HunterCard, target: SlotAssignment
   return ITEMS.filter((item) => {
     if (item.category === "Armor" || item.carry === "Insignificant" || item.unique || STORAGE_BY_ITEM_ID[item.id]) return false;
     const qty = card.inventory?.find((entry) => entry.itemId === item.id)?.qty ?? 0;
+    if (qty >= MAX_UNITS_PER_ENTRY) return false;
     const inventory = [...(card.inventory ?? []).filter((entry) => entry.itemId !== item.id), { itemId: item.id, qty: qty + 1 }];
     return availableSlotAssignmentOptions(
       { ...card, inventory },

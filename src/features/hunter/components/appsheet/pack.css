@@ -1,0 +1,176 @@
+/* Inventory keeps the Hunter's load, item locations and money together.
+   On a small screen the location controls sit above the list, with a
+   compact weight readout sharing the foot of the page with the purse. */
+.pack-ledger {
+  display: grid;
+  height: 100%;
+  min-height: 0;
+  grid-template-columns: clamp(216px, 22vw, 295px) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "index tools" "index items";
+  gap: clamp(10px, 2dvh, 25px) clamp(21px, 2.7vw, 44px);
+}
+.pack-index {
+  grid-area: index;
+  min-height: 0;
+  display: grid;
+  grid-template: "load" auto "locations" minmax(0, 1fr) "coins" auto / minmax(0, 1fr);
+  row-gap: inherit;
+}
+.character-sheet-page-content:has(> .pack-ledger) {
+  padding: clamp(10px, 2.3dvh, 32px) clamp(16px, 2.3vw, 35px);
+}
+.pack-load {
+  grid-area: load;
+  display: grid;
+  gap: 8px;
+  align-self: start;
+  color: var(--app-warm);
+}
+.pack-weight, .pack-condition {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pack-weight { justify-content: flex-start; gap: 18px; }
+.pack-weight .catalog-icon { width: clamp(36px, 4.7vw, 69px); height: auto; }
+.pack-weight .sheet-explain-value { font: 600 clamp(22px, 2.3vw, 32px)/1.2 var(--font-display); color: #ffe1aa; }
+.pack-condition .sheet-explain-value { font-size: 1em; text-align: left; line-height: 1.12; }
+.pack-condition span { flex-shrink: 0; color: var(--app-muted); }
+.pack-scale {
+  position: relative;
+  height: 9px;
+  margin-block: 5px;
+  background: #100f10;
+  border: 1px solid #9d7a4d;
+  box-shadow: 0 0 0 2px #0009;
+}
+.pack-scale span { display: block; height: 100%; background: linear-gradient(#ac7546,#efc684); }
+.pack-scale span[data-burden=true] { background: linear-gradient(#b6462f,#e59265); }
+.pack-scale i { position: absolute; top: -3px; width: 2px; bottom: -3px; background: #e0bc82; box-shadow: 0 0 2px #05080d; }
+.pack-load p { color: var(--app-muted); margin: 0; }
+.pack-locations {
+  grid-area: locations;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  min-height: 0;
+}
+.pack-locations button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  text-align: left;
+  color: var(--app-muted);
+  gap: 8px;
+  padding-inline: 8px;
+  min-height: clamp(45px, 7.4dvh, 64px);
+  border-block: 1px solid transparent;
+  font: 600 clamp(15px, 1.22vw, 19px)/1.15 var(--font-display);
+}
+.pack-locations button:hover { background: var(--wash); }
+.pack-locations button[aria-pressed=true] {
+  color: #ffe3ad;
+  background: linear-gradient(90deg, #742c2078, #82463328, transparent);
+  border-image: var(--hunter-rule) 1;
+  box-shadow: inset 2px 0 #ddae69;
+}
+.pack-locations strong { font: 600 1.12em/1 var(--font-body); }
+.pack-locations .catalog-icon { width: clamp(23px, 2.2vw, 35px); height: auto; }
+.pack-tools {
+  grid-area: tools;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 12px;
+}
+.pack-tools .catalog-search { flex: 1; min-width: 0; }
+.pack-tools .catalog-search input { width: 100%; }
+.pack-ledger .inventory-groups { grid-area: items; padding-right: 6px; }
+.pack-placement-tip { color: var(--app-muted); margin: 0 0 16px; }
+.pack-ledger .inventory-group {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  column-gap: 26px;
+}
+.pack-ledger .inventory-line { gap: 6px; }
+.pack-ledger .inventory-open { gap: 10px; }
+.inventory-gold-card {
+  grid-area: coins;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 14px;
+  border-top: 1px solid;
+  border-image: var(--hunter-rule) 1;
+}
+.inventory-gold-card > span { display: flex; align-items: center; gap: 8px; color: var(--app-warm); }
+.inventory-gold-card .catalog-icon { width: 30px; height: auto; }
+@media (max-width: 979px) {
+  .pack-ledger { grid-template-columns: 210px minmax(0, 1fr); column-gap: 18px; }
+  .pack-condition { font-size: 16px; }
+  .pack-ledger .inventory-group { grid-template-columns: minmax(0, 1fr); }
+  .inventory-gold-card b { display: none; }
+}
+@media (max-height: 680px) {
+  .pack-load { gap: 4px; }
+  .pack-load p { display: none; }
+  .pack-weight .catalog-icon { width: 34px; }
+  .inventory-gold-card { padding-top: 5px; }
+}
+@media (max-width: 700px) and (min-height: 451px), (max-width: 555px) {
+  .pack-ledger {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "tools tools" "locations locations" "items items" "load coins";
+    gap: 8px;
+  }
+  .pack-index { display: contents; }
+  .character-sheet-page-content:has(> .pack-ledger) { padding-inline: 12px; }
+  .pack-load { gap: 0; align-self: center; }
+  .pack-locations { flex-direction: row; }
+  .pack-locations button {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    padding: 3px;
+    font-size: clamp(12px, 3.6vw, 15px);
+    min-height: 48px;
+  }
+  .pack-locations button[aria-pressed=true] { box-shadow: inset 0 -2px #ddae69; }
+  .pack-locations .catalog-icon, .pack-scale, .pack-condition span, .pack-load p, .pack-weight .catalog-icon { display: none; }
+  .pack-weight .sheet-explain-value { font-size: 19px; line-height: 1.1; }
+  .pack-condition .sheet-explain-value { font-size: 15px; }
+  .pack-load .sheet-explain-value { min-height: 29px; padding: 1px; }
+  .inventory-gold-card { padding: 0; border-top: none; flex-wrap: nowrap; }
+  .inventory-gold-card .catalog-icon { width: 24px; }
+  .pack-tools .sheet-primary { padding-inline: 8px; }
+}
+@media (max-height: 450px) and (min-width: 556px) {
+  .pack-ledger { grid-template-columns: 165px minmax(0, 1fr); gap: 6px 14px; }
+  .pack-load { gap: 3px; }
+  .pack-weight .sheet-explain-value { font-size: 18px; }
+  .pack-weight .catalog-icon { width: 26px; }
+  .pack-condition .sheet-explain-value { font-size: 14px; }
+  .pack-load .sheet-explain-value { min-height: 25px; }
+  .pack-condition span, .pack-scale { display: none; }
+  .pack-locations button { min-height: 37px; padding: 3px; font-size: 14px; }
+  .pack-locations .catalog-icon { width: 20px; }
+  .inventory-gold-card { flex-wrap: nowrap; }
+  .inventory-gold-card .catalog-icon { width: 22px; }
+}
+@media (max-height: 360px) and (min-width: 556px) {
+  .character-sheet-page-content:has(> .pack-ledger) { padding-block: 5px; }
+  .pack-ledger { row-gap: 4px; }
+  .pack-load { display: flex; align-items: center; justify-content: space-between; }
+  .pack-weight { flex-shrink: 0; }
+  .pack-weight .catalog-icon { display: none; }
+  .pack-weight .sheet-explain-value { font-size: 16px; }
+  .pack-load .sheet-explain-value { padding: 1px; }
+  .inventory-gold-card { padding-top: 1px; }
+}

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { HunterCard, SheetData } from "@/types";
+import { PackAmount } from "./PackAmount";
 
 export interface AppSheetModel {
   card: HunterCard;
@@ -40,19 +41,21 @@ export function PendingNotice({ children }: { children: ReactNode }) {
   return <div className="appsheet-pending"><span aria-hidden="true">!</span><div>{children}</div></div>;
 }
 
-export function NumericStepper({ value, onChange, disabled = false, label, min = 0, max }: {
+export function NumericStepper({ value, onChange, disabled = false, label, min = 0, max, editable }: {
   value: number;
   onChange: (next: number) => void;
   disabled?: boolean;
   label: string;
   min?: number;
   max?: number;
+  editable?: "coins" | "quantity";
 }) {
   if (disabled) return <output className="sheet-static-value" aria-label={label}>{value}</output>;
   return <div className="appsheet-stepper">
     <button data-haptic type="button" aria-label={`Decrease ${label}`} disabled={value <= min}
       onClick={() => onChange(Math.max(min, value - 1))}>−</button>
-    <output aria-label={label}>{value}</output>
+    {editable ? <PackAmount value={value} kind={editable} label={label} onChange={onChange} />
+      : <output aria-label={label}>{value}</output>}
     <button data-haptic type="button" aria-label={`Increase ${label}`} disabled={max != null && value >= max}
       onClick={() => onChange(value + 1)}>+</button>
   </div>;
