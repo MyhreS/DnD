@@ -16,6 +16,9 @@ export function animateHall(host: HTMLElement, figures: HTMLElement[], ids: stri
   const moving = ids.some(id => hunterLooks.some(look => look.id === id && look.magic));
   const renderer = new T.WebGLRenderer({ canvas, context, alpha: true });
   renderer.autoClear = false;
+  // The first manual clear precedes Three's scene background setup.
+  // A motionless party may only draw once, so keep that frame transparent.
+  renderer.setClearColor(0x000000, 0);
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 30);
   camera.position.set(0, 0.89, 9);
   camera.lookAt(0, 0, 0);

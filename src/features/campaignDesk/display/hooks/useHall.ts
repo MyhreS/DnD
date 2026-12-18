@@ -30,12 +30,11 @@ export function useHall(looks: string[]) {
     function position() {
       if (!host || !host.clientWidth || !host.clientHeight) return;
       places = arrangeHunters(ids, host.clientWidth / host.clientHeight);
-      places.forEach(({ x, feet, height }, i) => {
-        const { style } = figures[i];
-        style.left = 100 * x + "%";
-        style.top = 100 * feet + "%";
-        style.height = 100 * height + "%";
-      });
+      // Share the same floor line and scale with the foreground mist.
+      const { feet, height } = places[0];
+      host.style.setProperty("--boot-line", 100 * feet + "%");
+      host.style.setProperty("--figure-height", 100 * height + "%");
+      places.forEach(({ x }, i) => { figures[i].style.left = 100 * x + "%"; });
       scene?.resize(places);
     }
 
@@ -61,6 +60,8 @@ export function useHall(looks: string[]) {
     motion();
     return () => {
       mounted = false;
+      host.style.removeProperty("--boot-line");
+      host.style.removeProperty("--figure-height");
       resize.disconnect();
       still.removeEventListener("change", motion);
       scene?.dispose();

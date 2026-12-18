@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import sharp from "sharp";
 import { chromium, webkit } from "playwright";
 import { previewFixture } from "./preview-fixture.mjs";
 import { testBattleShortcut, testTableBattle } from "./table-battle.mjs";
@@ -38,6 +39,23 @@ async function checkDeskBounds(page) {
   }
   await styles.evaluate(node => node.remove());
   await page.setViewportSize({ width: 1280, height: 720 });
+}
+
+async function checkMist(ready, moving) {
+  const layers = await ready.evaluate(hall => {
+    const party = hall.querySelector(".hall-party");
+    const back = getComputedStyle(party, "::before");
+    const front = getComputedStyle(party, "::after");
+    const floor = getComputedStyle(hall, "::after");
+    const hunter = party.querySelector(".hall-hunter").getBoundingClientRect();
+    const fogTop = parseFloat(front.top);
+    return {
+      loaded: [back, front, floor].every(layer => layer.backgroundImage.includes("blob:")),
+      moving: [back, front, floor].every(layer => layer.animationName !== "none"),
+      acrossCoats: fogTop > hunter.top + .1 * hunter.height && fogTop + parseFloat(front.height) >= hunter.bottom,
+    };
+  });
+  assert.deepEqual(layers, { loaded: true, moving, acrossCoats: true });
 }
 
 async function run(browser) {
@@ -80,20 +98,30 @@ async function run(browser) {
     await checkDeskBounds(page);
     assert.deepEqual(await tv.evaluate(() => [location.href, window.opener]), ["about:blank", null]);
     assert.doesNotMatch(await tv.content(), /preview-world|preview-game|Ashen Marches|Sunless Vault|Cleric Beast|preview-uid|preview-p2|Eileen|Gascoigne|@local/);
-    await tv.waitForFunction(() => ["--table-title", "--table-painting"].every(key =>
+    await tv.waitForFunction(() => ["--table-title", "--table-painting", "--hall-mist"].every(key =>
       document.querySelector("main").style.getPropertyValue(key).includes("blob:")));
     await tv.waitForFunction(() => {
       const figures = document.querySelectorAll(".hall-hunter");
       return figures.length === 2 && [...figures].every(node => node.style.getPropertyValue("--portrait").includes("blob:"));
     });
     assert.equal(await ready.locator("canvas").count(), 0, "Reduced motion starts with the illustrations");
+    await checkMist(ready, false);
     await tv.emulateMedia({ reducedMotion: "no-preference" });
+    await checkMist(ready, true);
     const webGL = await tv.evaluate(() => !!document.createElement("canvas").getContext("webgl2"));
     if (webGL) {
       await tv.waitForFunction(() => document.querySelectorAll(".hall-hunter[data-painted]").length === 2);
       assert.equal(await ready.locator("canvas").count(), 1, "The party shares a single surface");
       assert.deepEqual(await ready.locator(".hall-hunter").evaluateAll(nodes => nodes.map(n => n.dataset.model)),
         ["wayfinder", "crimson"], "Use the selected costume including legacy class fallbacks");
+      // Before any resize or animation can force a second draw, the
+      // arch must still be visible above these two motionless Hunters.
+      const sky = await tv.evaluate(() => ({
+        x: Math.round(innerWidth * .47), y: Math.round(innerHeight * .14),
+        width: Math.round(innerWidth * .06), height: Math.round(innerHeight * .1),
+      }));
+      const { channels } = await sharp(await tv.screenshot({ clip: sky })).stats();
+      assert.ok(channels[2].mean > 5, "The first draw must not cover the hall with opaque black");
     }
     for (const [width, height] of [[1280, 720], [390, 844], [844, 390], [1920, 1080]]) {
       await tv.setViewportSize({ width, height });
@@ -105,6 +133,7 @@ async function run(browser) {
           x + width / 2 < innerWidth) && document.documentElement.scrollWidth <= innerWidth;
       });
       assert.equal((await tv.locator("body").innerText()).trim(), "3DE-393");
+      await checkMist(ready, true);
       if (browser === chromium) await tv.screenshot({ path: "screenshots/table-ready-" + width + ".png" });
     }
     await tv.setViewportSize({ width: 1280, height: 720 });
@@ -131,7 +160,8 @@ async function run(browser) {
     await button(page, "Show battle on TV").click();
     await tv.locator(".table-battle").waitFor();
     // The join code and frame are local even if the decorative art is unavailable.
-    const paintings = /\/world\/(gathering|title)\.webp$/;
+    await tv.waitForFunction(() => !document.querySelector("main").style.getPropertyValue("--hall-mist"));
+    const paintings = /\/world\/(gathering|title|hall-mist)\.webp$/;
     await page.route(paintings, route => route.abort());
     const missingArt = page.waitForEvent("requestfailed", req => paintings.test(req.url()));
     await button(page, "Blank TV").click();
