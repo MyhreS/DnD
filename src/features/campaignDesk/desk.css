@@ -21,7 +21,8 @@
   color: var(--ink);
   min-height: 100dvh;
   background: linear-gradient(180deg, #05070ce0, #080b1024 40%, #080b1059);
-  padding: max(10px, env(safe-area-inset-top)) max(3.5vw, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(3.5vw, env(safe-area-inset-left));
+  padding-block: max(10px, var(--safe-top)) max(32px, var(--safe-bottom));
+  padding-inline: max(3.5vw, env(safe-area-inset-left)) max(3.5vw, env(safe-area-inset-right));
 }
 .campaign-chapter, .desk-bar {
   min-width: 0;
@@ -136,7 +137,7 @@
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
     grid-template-columns: minmax(0, 1fr);
-    padding-block: clamp(2px, 1.2dvh, 18px) clamp(12px, 2.2dvh, 26px);
+    padding-block: max(clamp(2px, 1.2dvh, 18px), var(--safe-top)) max(clamp(12px, 2.2dvh, 26px), var(--safe-bottom));
   }
   /* The desk stops growing at 1190px. Let the chapters wrap before pushing the join code off the edge. */
   .desk-bar { margin-bottom: clamp(4px, 1.6dvh, 20px); flex-wrap: nowrap; gap: 12px; }
