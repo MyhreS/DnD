@@ -9,6 +9,8 @@ import { swarm } from "./moths";
 import { radiance } from "./radiance";
 import { winter } from "./ice";
 import { spirits } from "./spirits";
+import { repertoire } from "./repertoire";
+import { hunterLooks } from "../hunterArt";
 
 function summon(id: Spellcaster, mesh: T.Object3D, map: T.Texture) {
   switch (id) {
@@ -25,19 +27,25 @@ export function casting(id: string, mesh: T.SkinnedMesh<T.BufferGeometry, T.Mesh
   if (!isCaster(id)) return;
   const { object, haze, sparks } = summon(id, mesh, map);
   const ignition = awakening(mesh.material, id);
-  const light = radiance(mesh, id === "stormbinder" ? 768 : 384);
+  const actions = hunterLooks.find(look => look.id === id)!.actions;
+  const other = repertoire(mesh,haze);
+  const light = radiance(mesh, id === "stormbinder" ? 768 : 576);
   const hands = gesture(mesh, id);
   const key = new T.PointLight(haze, 0, 1.16);
   const fill = new T.PointLight(haze, 0, .77);
   mesh.add(key, fill);
   return {
-    animate(t: number, elapsed: number) {
+    animate(t: number, elapsed: number, index: number) {
       const age = spellPhase(elapsed);
-      const charge = hands.pose(t, age);
+      const slot = elapsed >= 0 && actions[index] ? index : 0;
+      const charge = hands.pose(t, age, slot);
       ignition.value = charge;
       const { right, left } = hands;
       if (sparks) mist(light, right, left, t, charge, haze, sparks);
-      const centre = object.cast(light, right, left, t, age, charge);
+      // Keep signature idle effects on the hands even during another
+      // spell. A negative age also releases the previous summon immediately.
+      const base = object.cast(light, right, left, t, slot ? -1 : age, charge);
+      const centre = other.perform(light, slot ? actions[slot].move : undefined, right.palm, left.palm, t, age) ?? base;
       light.paint(t);
       key.position.copy(centre);
       key.position.z += 69;
@@ -48,6 +56,7 @@ export function casting(id: string, mesh: T.SkinnedMesh<T.BufferGeometry, T.Mesh
     },
     dispose() {
       mesh.remove(key, fill);
+      other.dispose();
       object.dispose();
       light.dispose();
     },

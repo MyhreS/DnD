@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { InstancedBufferGeometry, InstancedMesh, Mesh, Vector3 } from "three";
 import type { buildHunter } from "../src/world/rig";
-import { duration, spellPhase } from "../src/world/magic/gesture";
+import { duration } from "../src/world/actionClock";
+import { spellPhase } from "../src/world/magic/gesture";
 import { portraitFrame } from "../src/world/hunterArt";
 
 export function checkSpell(id: string, rig: ReturnType<typeof buildHunter>) {

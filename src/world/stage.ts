@@ -31,6 +31,7 @@ export function makeStage(scene: T.Scene, canvas: HTMLCanvasElement, wake: () =>
 
   let model: ReturnType<typeof buildHunter> | undefined;
   let mirror: ReturnType<typeof wetStone> | undefined;
+  let lamp: T.Bone | undefined;
   const loader = new T.TextureLoader();
   let current = "",
     turn = 0;
@@ -53,6 +54,7 @@ export function makeStage(scene: T.Scene, canvas: HTMLCanvasElement, wake: () =>
       footprints.clear();
       model.dispose();
       model = undefined;
+      lamp = undefined;
     }
     const url = hunterAtlas(id);
     if (!url) return;
@@ -76,6 +78,7 @@ export function makeStage(scene: T.Scene, canvas: HTMLCanvasElement, wake: () =>
       map.colorSpace = T.SRGBColorSpace;
       map.anisotropy = 16;
       model = buildHunter(id, map);
+      lamp = model.mesh.skeleton.getBoneByName("Lantern");
       mirror = wetStone(model.mesh, map);
       group.add(model.mesh, mirror);
       const scale = model.mesh.scale.x;
@@ -99,6 +102,7 @@ export function makeStage(scene: T.Scene, canvas: HTMLCanvasElement, wake: () =>
   }
   return {
     show,
+    get angle() { return turn; },
     rotate(angle: number) {
       if (turn === angle) return;
       turn = angle;
@@ -107,17 +111,21 @@ export function makeStage(scene: T.Scene, canvas: HTMLCanvasElement, wake: () =>
 
       wake();
     },
-    update(t: number, castAge = -1) {
+    update(t: number, castAge = -1, action = 0) {
       if (!model || !mirror) return;
       footprints.rotation.y = turn;
       shade.uniforms.angle.value = turn;
       mirror.material.uniforms.yaw.value = Math.cos(turn);
-      model.animate(t, 1, castAge);
+      model.animate(t, 1, castAge, action);
       if (floor.visible) shadow.update(model.mesh);
       candles.intensity = 1.02 + 0.11 * Math.sin(t * 4.2) + 0.042 * Math.sin(t * 13.5);
       spill.intensity = 0.7 + 0.12 * Math.sin(t * 6.1);
-      lantern.intensity = current === "deepcaller" ? 0.044 + 0.006 * Math.sin(3.8 * t) : 0;
-      if (lantern.intensity) lantern.position.set(-0.38, 0.77, 0.27).applyAxisAngle(group.up, turn);
+      lantern.intensity = lamp ? .044 + .006 * Math.sin(3.8 * t) : 0;
+      if (lamp) {
+        lantern.position.set(0, -117, 0);
+        group.worldToLocal(lamp.localToWorld(lantern.position));
+        lantern.position.z += .1;
+      }
     },
     dispose() {
       show("");

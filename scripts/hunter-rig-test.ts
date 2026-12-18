@@ -5,11 +5,13 @@ import assert from "node:assert/strict";
 import { Texture, Vector2, Vector3 } from "three";
 import { buildHunter } from "../src/world/rig";
 import { checkSpell } from "./check-spell";
+import { checkActions, checkPlayback } from "./check-action";
 import { CLASSES } from "../src/data/classes";
 import { portraitLook } from "../src/features/hunter/lib/papersheet";
 import { characterSheetUpdate } from "../src/features/hunter/lib/sheetPersistence";
 import { hunterArt, hunterAtlas, hunterLook, hunterLooks as appearances, portraitFrame } from "../src/world/hunterArt";
 
+checkPlayback();
 const defaults = ["brute", "wayfinder", "stalker", "deepcaller", "crimson", "warden"];
 assert.equal(new Set(appearances.map(look => look.id)).size, appearances.length, "Duplicate costume id");
 assert.equal(new Set(appearances.map(look => look.name)).size, appearances.length, "Duplicate costume name");
@@ -29,7 +31,7 @@ for (const id of bloodbound) {
   assert.equal(hunterLook("scout", id)?.classId, "bloodbound");
   assert.equal(portraitLook({ classId: "warden", appearanceId: id })?.id, id);
 }
-const magic = appearances.filter(look => look.spell).map(look => look.id);
+const magic = appearances.filter(look => look.magic).map(look => look.id);
 assert(magic.includes("stormbinder") && magic.includes("cinder"));
 for (const appearanceId of [...bloodbound, ...magic, null]) {
   assert.deepEqual(characterSheetUpdate({ hpCur: "11" }, [], {}, { appearanceId }, undefined, 7),
@@ -159,6 +161,7 @@ for (const { id, classId } of appearances) {
   assert.equal(new Set(bones.map((b) => b.name)).size, bones.length);
   if (magic.includes(id)) checkSpell(id, rig);
   else assert(!mesh.getObjectByName("Spell light"), id + " gained spell effects");
+  checkActions(hunterLook(classId,id)!,rig);
   if (id === "gravehand" || id === "palesaint") {
     const bone = (name: string) => {
       const found = mesh.skeleton.getBoneByName(name);

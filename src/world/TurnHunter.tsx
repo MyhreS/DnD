@@ -2,10 +2,34 @@ import { useRef } from "react";
 import { useStore } from "zustand";
 import { sceneRotation } from "./useHunterScene";
 import { hunterLooks } from "./hunterArt";
+import { actionIcons } from "./actionIcons";
+import { useFigureAction } from "./hooks/useFigureAction";
+
+function Actions({ rotation, actions }: {
+  rotation: typeof sceneRotation;
+  actions: { name: string; move: string; icon?: string }[];
+}) {
+  const { playing, preview, setPreview, play } = useFigureAction(rotation);
+  return <>
+    <div className="hunter-actions" role="group" aria-label="Figure animations">
+      {actions.map(({ name, move, icon }, i) => (
+        <button type="button" key={name} aria-label={name} data-playing={i === playing || undefined}
+          onPointerEnter={e => { if (e.pointerType === "mouse") setPreview(i); }}
+          onPointerLeave={() => setPreview(undefined)}
+          onFocus={e => { if (e.currentTarget.matches(":focus-visible")) setPreview(i); }}
+          onBlur={() => setPreview(undefined)}
+          onClick={() => play(i)}>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d={actionIcons[icon ?? move]} /></svg>
+        </button>
+      ))}
+    </div>
+    <span>{actions[preview ?? playing ?? -1]?.name ?? "↔ Drag to turn"}</span>
+  </>;
+}
 
 export function TurnHunter({ rotation = sceneRotation }: { rotation?: typeof sceneRotation }) {
   const angle = useStore(rotation, (s) => Math.round((s.turn * 180) / Math.PI));
-  const spell = useStore(rotation, s => hunterLooks.find(look => look.id === s.turnFor)?.spell);
+  const look = useStore(rotation, s => hunterLooks.find(item => item.id === s.turnFor));
   const drag = useRef(0);
   function turn(value: number) {
     const degrees = ((Math.round(value) % 360) + 360) % 360;
@@ -37,15 +61,7 @@ export function TurnHunter({ rotation = sceneRotation }: { rotation?: typeof sce
           if (event.currentTarget.hasPointerCapture(event.pointerId)) turn(drag.current + event.clientX);
         }}
       />
-      {spell && <button type="button" className="hunter-spell"
-        onClick={() => rotation.setState(s => ({ cast: s.cast + 1 }))}>
-        <svg aria-hidden="true" viewBox="0 0 24 24">
-          <path d="M12 1 14.3 9.7 23 12l-8.7 2.3L12 23l-2.3-8.7L1 12l8.7-2.3Z" />
-          <circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" />
-        </svg>
-        {spell}
-      </button>}
-      <span>↔ Drag to turn</span>
+      {look && <Actions key={look.id} rotation={rotation} actions={look.actions} />}
     </div>
   );
 }

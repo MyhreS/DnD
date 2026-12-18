@@ -158,21 +158,8 @@
   height: auto;
   pointer-events: none;
 }
-.look-stand .turn-hunter .hunter-spell {
-  position: absolute;
-  inset: auto auto max(3%, 11px) 3cqw;
-  max-width: 35cqw;
-  padding-inline: 7px;
-  text-wrap: balance;
-}
-.look-stand .hunter-render[data-model] ~ .turn-hunter:has(.hunter-spell) {
-  justify-content: flex-end;
-  padding: 0 3cqw 2%;
-}
 @container (width < 344px) {
-  .look-stand .hunter-spell svg { display: none; }
-  .look-stand .turn-hunter .hunter-spell { font-size: 14px; padding-inline: 3px; }
-  .look-stand .turn-hunter:has(.hunter-spell) span { font-size: 12px; padding-inline: 4px; }
+  .look-stand .turn-hunter span { font-size: 12px; padding-inline: 4px; }
 }
 /* Leave room for the eye on Gravehand's shoulder. */
 .look-detail[data-look="gravehand"] img {
@@ -245,7 +232,6 @@
   .look-book footer { gap: 3px; }
   .look-book footer button { padding-inline: 5px; font-size: clamp(14px, 4vw, 16px); }
   .look-book p { font-size: 16px; }
-  .look-stand .turn-hunter .hunter-spell { font-size: 14px; padding-inline: 8px; gap: 4px; }
 }
 
 /* The close-up has the same projection as the camera in scene.ts, so a
