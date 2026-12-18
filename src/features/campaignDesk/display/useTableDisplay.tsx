@@ -1,6 +1,8 @@
 import { formatCampaignCode } from "@/features/game/lib/campaignCode";
 import { createPortal } from "react-dom";
 import type { CampaignScope, PublicBattle, TableMessage } from "../types";
+import type { BattleCommands } from "../lib/battleCommands";
+import { TableBattleControls } from "./components/TableBattleControls";
 import { DisplayControls } from "./components/DisplayControls";
 import { Battle, Chat, Handout, ReadyScreen } from "./components/TableViews";
 import { useDisplaySession } from "./hooks/useDisplaySession";
@@ -8,7 +10,9 @@ import { autoplay } from "./lib/session";
 
 type DisplayScope = CampaignScope & { joinCode?: string; sessionId?: string; encounterId?: number; liveId?: string };
 
-export function useTableDisplay(scope: DisplayScope, battle: PublicBattle | null, chat: TableMessage[]) {
+export function useTableDisplay(
+  scope: DisplayScope, battle: PublicBattle | null, chat: TableMessage[], commands: BattleCommands | null,
+) {
   const hasBattle = !!battle?.rows.length;
   const hasChat = chat.length > 0;
   const battleSource = hasBattle ? JSON.stringify([scope.sessionId, scope.encounterId]) : "";
@@ -32,6 +36,7 @@ export function useTableDisplay(scope: DisplayScope, battle: PublicBattle | null
   const projection = view.host && !stale && createPortal(
     <>
       {view.scene === "ready" && <ReadyScreen />}
+      {view.scene === "battle" && battle && commands && <TableBattleControls battle={battle} commands={commands} />}
       {view.scene === "battle" && battle && hasBattle && <Battle battle={battle} />}
       {view.scene === "chat" && hasChat && <Chat messages={chat} />}
       {view.scene === "handout" && <Handout text={view.text} page={view.page} countPages={session.countPages} />}

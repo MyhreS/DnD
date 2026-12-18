@@ -77,6 +77,7 @@ mock.module("../src/lib/firebase", () => ({ db: root }));
 mock.module("../src/dev/preview", () => ({ isPreviewActive: () => preview, previewCombatants: () => [] }));
 const api = await import("../src/api/combat");
 const { currentTurn, useCombatStore } = await import("../src/features/play/store/combatStore");
+const { battleCommands } = await import("../src/features/campaignDesk/lib/battleCommands");
 
 const enemy: EnemyTemplate = {
   id: "beast", name: "Moon Beast", archived: false, ac: 14, maxHp: 30, initiative: 30,
@@ -313,6 +314,25 @@ const localStart = sample("start", [enemy]);
 assert.deepEqual(await Promise.all([state().startSessionEncounter("preview-a", localStart),
   state().startSessionEncounter("preview-a", localStart)]), [true, false]);
 const foe = state().combatants.find(row => row.kind === "monster")!;
+const tableGame = { id: "preview-a", dmUid: "dm", status: "active", combat: turn } as Game;
+assert.equal(battleCommands(tableGame, "player", state().combatants, false), null);
+assert.equal(battleCommands({ ...tableGame, status: "ended" }, "dm", state().combatants, false), null);
+const controls = battleCommands(tableGame, "dm", state().combatants, false)!;
+assert.doesNotMatch(JSON.stringify(controls), /Secret weakness|maxHp|currentHp|baseStats/);
+const enemyControl = controls.targets.find(target => target.key === foe.id)!;
+assert(controls.targets.some(target => !target.health), "the DM cannot edit a Hunter's health from the TV");
+assert(!await enemyControl.health!("damage", -3));
+assert(await enemyControl.health!("temporary", 5));
+assert(await enemyControl.health!("damage", 8));
+const health = () => state().combatants.find(row => row.id === foe.id)!;
+assert.equal(health().currentHp, 27);
+assert.equal(health().tempHp, 0);
+assert(await enemyControl.health!("heal", 4));
+assert.equal(health().currentHp, 30);
+assert(await enemyControl.toggle("blinded"));
+assert(health().conditions.includes("blinded"));
+assert(await controls.next());
+assert.notEqual(turn.turnId, tableGame.combat!.turnId);
 assert(await state().patch("preview-a", foe.id, { currentHp: 1 }));
 assert(await state().closeSessionEncounter("preview-a", turn));
 assert(await state().startSessionEncounter("preview-a", sample("resume", [hound])));
@@ -321,7 +341,9 @@ assert(await state().closeSessionEncounter("preview-a", turn));
 assert(await state().startSessionEncounter("preview-a", sample("new", [hound])));
 assert.equal(state().previewSessions["preview-a"].history[0].combatants.find(c => c.id === foe.id)?.currentHp, 1);
 assert(!state().combatants.some(row => row.id === foe.id));
+assert(!await enemyControl.health!("damage", 4), "an old TV target must not reach another battle");
 state().sync("preview-b");
+assert(!await controls.next(), "an old TV command cannot advance a different session");
 assert.deepEqual(state().combatants, []);
 assert(!await state().closeSessionEncounter("preview-a", turn));
 state().sync("preview-a", true);

@@ -348,9 +348,22 @@ async function battle(dm, hunter) {
   await hunter.locator('[aria-label="Cable Leech health"][aria-valuenow="6"]').waitFor();
   assert.equal(await button(hunter, "Next turn").count(), 0);
   assert.equal(await dm.getByLabel("Battle options").count(), 1);
-  await click(dm, "Next turn");
+  const opened = dm.context().waitForEvent("page");
+  await click(dm, "Open TV");
+  const tv = await opened;
+  await chapter(dm, "Display");
+  await click(dm, "Battle");
+  await tv.locator(".table-battle").waitFor();
+  await chapter(dm, "Sessions");
+  await tv.mouse.move(210, 240);
+  await click(tv, "Battle controls");
+  await shot(tv, "battle-controls");
+  assert.doesNotMatch(await tv.content(), secrets);
+  await click(tv, "Next turn");
   await hunter.getByRole("region", { name: "Current turn" }).getByText(/Turn 1 of 2/i).waitFor();
+  await dm.getByRole("region", { name: "Current turn" }).getByText(/Turn 1 of 2/i).waitFor();
   assert.equal(await acting(dm), await acting(hunter), "Both seats must keep receiving live turns after a reload");
+  await tv.close();
   console.log("Prepared battle, shared damage and conditions, end, reload of both roles and resume passed.");
 }
 

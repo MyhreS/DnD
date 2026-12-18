@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 import { previewFixture } from "./preview-fixture.mjs";
+import { testTableBattle } from "./table-battle.mjs";
 
 const privateText = "Keep the tunnel behind the altar secret";
 const handout = "A bell sounds in the east tower.";
@@ -106,6 +107,8 @@ async function run(browser) {
     const monster = tv.locator(".table-turn").filter({ hasText: "Cleric Beast" });
     await monster.waitFor();
     assert.doesNotMatch(await monster.innerText(), /Claws|howl|52|80|14 AC/i);
+    await hideDesk();
+    await testTableBattle(page, tv, chapter, browser);
 
     await chapter("Journal");
     await button(page, "New entry").first().click();
@@ -133,6 +136,7 @@ async function run(browser) {
     await tv.getByText("This edit is still a draft.", { exact: true }).waitFor();
     await button(page, "Show chat on TV").click();
     await tv.getByRole("log").getByText(message, { exact: true }).waitFor();
+    assert.equal(await button(tv, "Battle controls").count(), 0, "A TV cue must retire the battle controls");
     await chapter("Media");
     await page.getByLabel("Choose media files").setInputFiles(map);
     await page.getByRole("button", { name: /Secret-map/i }).click();

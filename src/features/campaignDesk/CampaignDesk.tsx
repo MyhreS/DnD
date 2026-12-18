@@ -9,6 +9,7 @@ import { BattlesChapter } from "./battles/BattlesChapter";
 import type { useEncounterPlans } from "./battles/hooks/useEncounterPlans";
 import { Bestiary } from "./bestiary/Bestiary";
 import type { EnemyLibrary } from "./bestiary/lib/enemies";
+import type { BattleCommands } from "./lib/battleCommands";
 import { TableChat } from "./chat/TableChat";
 import type { useTableChat } from "./hooks/useTableChat";
 import { QueueBar } from "./display/components/QueueBar";
@@ -40,6 +41,7 @@ interface Props {
   onCreate: () => void;
   chat: ReturnType<typeof useTableChat>;
   battle: PublicBattle | null;
+  commands: BattleCommands | null;
   children: ReactNode;
 }
 
@@ -54,7 +56,7 @@ export function CampaignDesk(props: Props) {
   const liveId = !scope.preview && active?.status === "active" ? active.id : undefined;
   const display = useTableDisplay({
     ...scope, liveId, joinCode: props.world.joinCode, sessionId: selected?.id, encounterId: selected?.combat?.encounterId,
-  }, battle, chat.messages);
+  }, battle, chat.messages, props.commands);
   function pausePreview() {
     media.current?.querySelectorAll("video, audio").forEach((node) => (node as HTMLMediaElement).pause());
   }
