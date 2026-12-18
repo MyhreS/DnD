@@ -11,11 +11,13 @@ const colours = {
   mothwitch: { eyes: [294,120,17.5], start: [.09,1,.45], end: [.27,.9,1], jewel: [294,218,13] },
 };
 
-export function isCaster(id: string): id is keyof typeof colours {
+export type Spellcaster = keyof typeof colours;
+
+export function isCaster(id: string): id is Spellcaster {
   return Object.hasOwn(colours, id);
 }
 
-export function awakening(material: T.MeshStandardMaterial, id: keyof typeof colours) {
+export function awakening(material: T.MeshStandardMaterial, id: Spellcaster) {
   const charge = { value: 0 };
   const { eyes, start, end, jewel } = colours[id];
   const compile = material.onBeforeCompile;

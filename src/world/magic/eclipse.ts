@@ -1,10 +1,12 @@
 import * as T from "three";
 import { ease, envelope, type CastingHand } from "./gesture";
+import { lunarArc } from "./lunarArc";
 import type { Radiance } from "./radiance";
 
 // The moon is an opaque sphere. Light, stars and the far arc of the
 // orrery disappear behind it, including when seen edge-on.
 export function eclipse(parent: T.Object3D) {
+  const arc = lunarArc(parent);
   const phase = { value: 0 };
   const body = new T.Mesh(new T.SphereGeometry(1, 56, 36), new T.ShaderMaterial({
     uniforms: { phase },
@@ -41,6 +43,7 @@ export function eclipse(parent: T.Object3D) {
   const gold = 0xffc75b, lilac = 0xca86ff;
   return {
     cast(fx: Radiance, right: CastingHand, left: CastingHand, t: number, age: number) {
+      arc.paint(fx, t, age);
       const strength = envelope(age, .48, 1.36, 2.21, 2.98);
       body.visible = strength > .005;
       if (!body.visible) return right.palm;
@@ -79,6 +82,7 @@ export function eclipse(parent: T.Object3D) {
       return centre;
     },
     dispose() {
+      arc.dispose();
       body.removeFromParent();
       orbit.geometry.dispose();
       orbit.material.dispose();

@@ -29,7 +29,7 @@ export function createWorld(canvas: HTMLCanvasElement) {
     if (!magical || !active) return -1;
     // With Reduce Motion, an intentional press shows the illuminated
     // pose as a single still, then restores the original portrait.
-    if (motion.matches) return still ? 1.67 : -1;
+    if (motion.matches) return still ? duration / 2 : -1;
     if (requested) {
       castAt = now;
       requested = false;
@@ -105,7 +105,7 @@ export function createWorld(canvas: HTMLCanvasElement) {
       if (!active || !magical || !canvas.dataset.painted) return;
       if (motion.matches) {
         clearTimeout(still);
-        still = window.setTimeout(() => { still = 0; wake(); }, 2300);
+        still = window.setTimeout(() => { still = 0; wake(); }, 3500);
       } else requested = true;
       wake();
     },
