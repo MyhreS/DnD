@@ -101,6 +101,12 @@ async function run() {
   await denied(upload(dm, path + "/media/name.png"));
   await denied(upload(dm, doc(collection(dm.db, path + "/media")).path, { contentType: "image/svg+xml" }));
   await denied(upload(dm, doc(collection(dm.db, path + "/media")).path, { customMetadata: { extra: "no" } }));
+  await denied(upload(dm, doc(collection(dm.db, path + "/media")).path, {
+    customMetadata: { firebaseStorageDownloadTokens: randomUUID(), extra: "no" },
+  }));
+  await denied(deleteObject(other.file(media.path)));
+  await denied(upload(other, media.path));
+  assert.deepEqual(new Uint8Array(await getBytes(file)), bytes);
   await denied(listAll(dm.file(path + "/media")));
   await setDoc(media, { title: "The tower", contentType: options.contentType, kind: "image",
     size: bytes.length, createdAt: serverTimestamp() });
