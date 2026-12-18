@@ -1,5 +1,6 @@
 import { BACKGROUNDS } from "@/data/backgrounds";
-import { CLASSES } from "@/data/classes";
+import { CreationClasses } from "./CreationArtwork";
+import { SheetChoices } from "./SheetChoices";
 import { TOOL_PROFICIENCIES } from "@/data/characterOptions";
 import { ORIGIN_FEATS } from "@/data/feats";
 import { SKILLS } from "@/data/skills";
@@ -17,11 +18,30 @@ export function CharacterSheetUpgradeChoices({ kind, target }: { kind: UpgradeCh
   const classSkills = state.classSkills ?? [];
   const expertise = state.expertiseSkills ?? [];
 
-  if (kind === "class") return <div className="character-sheet-upgrade-choice-page"><label className="character-sheet-upgrade-select"><span>Hunter class</span><select value={card.classId} onChange={(event) => automation.chooseClass(event.target.value)}><option value="">Choose...</option>{CLASSES.map((entry) => <option key={entry.id} value={entry.id}>{entry.title}</option>)}</select></label>{klass && <article className="character-sheet-upgrade-detail"><b>{klass.tagline}</b><p>{klass.blurb}</p><small>d{klass.hitDie} hit die · {klass.primaryAbility} · {klass.maxSanity} sanity</small></article>}</div>;
+  if (kind === "class") return <div className="character-sheet-upgrade-choice-page">
+    <CreationClasses />
+    {klass && <article className="character-sheet-upgrade-detail">
+      <b>{klass.tagline}</b><p>{klass.blurb}</p>
+      <small>d{klass.hitDie} hit die · {klass.primaryAbility} · {klass.maxSanity} sanity</small>
+    </article>}
+  </div>;
 
   if (kind === "background") {
-    const originFeat = ORIGIN_FEATS.find((feat) => feat.name === background?.feat);
-    return <div className="character-sheet-upgrade-choice-page"><label className="character-sheet-upgrade-select"><span>Background</span><select value={card.backgroundId ?? ""} onChange={(event) => automation.chooseBackground(event.target.value)}><option value="">Choose...</option>{BACKGROUNDS.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label>{background && <article className="character-sheet-upgrade-detail"><p>{background.text}</p><dl><div><dt>Skills</dt><dd>{background.skills.join(", ")}</dd></div><div><dt>Feat</dt><dd>{background.feat ?? "None"}</dd></div></dl>{originFeat && <p className="character-sheet-upgrade-inline-rule">{originFeat.description}</p>}</article>}</div>;
+    const originFeat = ORIGIN_FEATS.find(feat => feat.name === background?.feat);
+    return <div className="character-sheet-upgrade-choice-page choice-and-rule">
+      <SheetChoices label="Background" value={card.backgroundId ?? ""}
+        options={BACKGROUNDS.map(entry => ({ value: entry.id, label: entry.name, detail: entry.skills.join(" · ") }))}
+        onChange={automation.chooseBackground} />
+      {background && <article className="character-sheet-upgrade-detail">
+        <b>{background.name}</b><p>{background.text}</p>
+        <dl>
+          <div><dt>Abilities</dt><dd>{background.abilityScores.join(" · ").toUpperCase()}</dd></div>
+          <div><dt>Skills</dt><dd>{background.skills.join(", ")}</dd></div>
+          <div><dt>Feat</dt><dd>{background.feat ?? "None"}</dd></div>
+        </dl>
+        {originFeat && <p>{originFeat.description}</p>}
+      </article>}
+    </div>;
   }
 
   if (kind === "background-abilities") return <CharacterSheetBackgroundAbilities />;
@@ -33,12 +53,23 @@ export function CharacterSheetUpgradeChoices({ kind, target }: { kind: UpgradeCh
     const selected = klass.subclasses.find((entry) => entry.id === card.subclassId);
     const gainedNow = selected?.features.filter((feature) => feature.level <= target) ?? [];
     const later = selected?.features.filter((feature) => feature.level > target) ?? [];
-    return <div className="character-sheet-upgrade-choice-page"><label className="character-sheet-upgrade-select"><span>{klass.name} path</span><small>Selecting a path does not save or advance this page. Review its effects below, then press Next.</small><select value={card.subclassId ?? ""} onChange={(event) => automation.chooseSubclass(event.target.value)}><option value="">Choose...</option>{klass.subclasses.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label>{selected && <article className="character-sheet-upgrade-detail"><b>{selected.tagline}</b><p>{selected.blurb}</p><div className="character-sheet-upgrade-subclass-features"><SubclassFeatureGroup title="You gain now" features={gainedNow} /><SubclassFeatureGroup title="Later path features" features={later} /></div></article>}</div>;
+    const options = klass.subclasses.map(entry => ({ value: entry.id, label: entry.name, detail: entry.tagline }));
+    if (klass.subclassOptional) options.unshift({ value: "", label: "Keep " + klass.name, detail: "Stay on the base path." });
+    return <div className="character-sheet-upgrade-choice-page choice-and-rule">
+      <SheetChoices label={klass.name + " path"} options={options} value={card.subclassId ?? ""} onChange={automation.chooseSubclass} />
+      {selected && <article className="character-sheet-upgrade-detail">
+        <b>{selected.name}</b><p>{selected.blurb}</p>
+        <div className="character-sheet-upgrade-subclass-features">
+          <SubclassFeatureGroup title="You gain now" features={gainedNow} />
+          <SubclassFeatureGroup title="Later path features" features={later} />
+        </div>
+      </article>}
+    </div>;
   }
 
   if (kind === "expertise") return <CharacterSheetSkillChoices kind="expertise" intro={`Choose ${automation.expertiseLimit} skill${automation.expertiseLimit === 1 ? "" : "s"} for Expertise.`} options={SKILLS.filter((skill) => card.skillProficiencies.includes(skill.name)).map((skill) => skill.name)} selected={expertise} limit={automation.expertiseLimit} onToggle={automation.toggleExpertise} />;
   if (kind === "mastery") return <CharacterSheetWeaponMasteryChoices />;
-  if (kind === "whispers") return <CharacterSheetWhisperChoices intro={`Prepare ${automation.whisperLimit} Whispers. Each effect is shown here.`} />;
+  if (kind === "whispers") return <CharacterSheetWhisperChoices intro={`Prepare ${automation.whisperLimit} Whispers.`} />;
   return <p>No choice is required on this step through level {target}.</p>;
 }
 

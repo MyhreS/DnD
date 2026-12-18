@@ -1,7 +1,9 @@
 import { ABILITIES, ABILITY_NAME, abilityModifier, formatModifier } from "@/data/abilities";
+import { useHapticOnComplete } from "../../hooks/useHapticOnComplete";
 import { finalCreationMaximum } from "../../lib/abilityBuy";
 import { SKILL_BY_NAME } from "@/data/skills";
 import { proficiencyBonus } from "@/lib/character";
+import { AbilityMark } from "../appsheet/AbilityMark";
 import { useCharacterAutomation } from "../papersheet/characterAutomationContext";
 
 export function CharacterSheetBackgroundAbilities() {
@@ -34,6 +36,7 @@ export function CharacterSheetBackgroundAbilities() {
 
         return <article key={key} className={`character-sheet-guided-ability${amount > 0 ? " selected" : ""}`}>
           <header>
+            <AbilityMark ability={key} />
             <span><b>{ability.name}</b><small>{ability.description}</small></span>
             <strong>{base[key]} <i>to</i> {finalScore}</strong>
           </header>
@@ -45,7 +48,7 @@ export function CharacterSheetBackgroundAbilities() {
               aria-pressed={amount === value}
               disabled={amount !== value && (otherPoints + value > 3 || base[key] + value > maximum)}
               onClick={() => automation.setBonus(key, value)}
-            >{value === 0 ? "None" : `+${value}`}</button>)}
+            >{value === 0 ? "0" : `+${value}`}</button>)}
           </div>
           <footer><span>{impact}</span>{classFocus && <em>Class focus</em>}</footer>
         </article>;
@@ -100,7 +103,7 @@ export function CharacterSheetSkillChoices({
 
         return <label key={skill.name} className={`character-sheet-guided-skill${checked ? " selected" : ""}${backgroundSkill ? " from-background" : ""}`}>
           <input data-haptic type="checkbox" aria-label={skill.name} checked={checked} disabled={disabled} onChange={() => onToggle(skill.name)} />
-          <span className="character-sheet-guided-skill-mark" aria-hidden="true" />
+          <AbilityMark ability={skill.ability} />
           <span className="character-sheet-guided-skill-copy">
             <span className="character-sheet-guided-skill-title"><b>{skill.name}</b><small>{ABILITY_NAME[skill.ability]}</small></span>
             <span>{skill.description}</span>
@@ -113,8 +116,9 @@ export function CharacterSheetSkillChoices({
 }
 
 export function ChoiceIntro({ text, help, count, complete }: { text: string; help: string; count: string; complete: boolean }) {
+  useHapticOnComplete(complete);
   return <header className="character-sheet-guided-choice-intro">
-    <span><p>{text}</p><small>{help}</small></span>
+    <div><p>{text}</p><small>{help}</small></div>
     <strong className={complete ? "complete" : ""}>{count}</strong>
   </header>;
 }

@@ -59,11 +59,10 @@ export function CharacterSheetStorageRack({ storageId, units, readOnly }: { stor
     });
   }
 
-  return <details className="character-sheet-storage-rack" open>
-    <summary><span><strong>{ITEM_BY_ID[storageId]?.name ?? storageId}</strong><small>{LOCATION_LABEL[definition.gives.location]} storage · {used}/{definition.gives.count} filled</small></span><b>{used}/{definition.gives.count}</b></summary>
+  return <section className="character-sheet-storage-rack">
+    <header><span><strong>{ITEM_BY_ID[storageId]?.name ?? storageId}</strong><small>{LOCATION_LABEL[definition.gives.location]} storage</small></span><b>{used}/{definition.gives.count} filled</b></header>
     <div className={`character-sheet-storage-cells${definition.gives.count > 8 ? " is-dense" : ""}`}>
       {slots.map(({ target, unit }, index) => <div className={`character-sheet-storage-cell${unit ? " is-filled" : ""}`} key={target}>
-        <small>{index + 1}</small>
         <CharacterSheetEquipmentSocket
           label={`Slot ${index + 1}`}
           name={unit ? unitLabel(unit, units) : undefined}
@@ -76,5 +75,5 @@ export function CharacterSheetStorageRack({ storageId, units, readOnly }: { stor
       </div>)}
     </div>
     {definition.gives.only && <p>Only {definition.gives.only.map((id) => ITEM_BY_ID[id]?.name ?? id).join(" or ")} can use this slot.</p>}
-  </details>;
+  </section>;
 }

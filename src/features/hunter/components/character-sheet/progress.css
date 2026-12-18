@@ -1,0 +1,80 @@
+.character-sheet-progress-page {
+  display: grid;
+  width: min(100%, 920px);
+  margin: 0 auto;
+  height: 100%;
+  overflow-y: auto;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  align-content: safe center;
+  gap: clamp(14px, 5dvh, 50px) clamp(24px,4vw,60px);
+}
+.character-sheet-level-summary {
+  grid-column: 1 / -1;
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  gap: 5%;
+  padding-block: 14px;
+  background: radial-gradient(ellipse 32% 88% at 10% center, #87552f26, transparent);
+}
+.character-sheet-level-summary > div:first-child .sheet-explain-value { display: block; text-decoration: none; }
+.character-sheet-level-summary .hunter-seal { width: clamp(112px, 20dvh, 182px); }
+.character-sheet-proficiency {
+  grid-column: 3;
+  text-align: center;
+  display: grid;
+  color: var(--app-muted);
+}
+.character-sheet-proficiency strong { font: 600 clamp(26px,3vw,42px)/1.2 var(--font-display); }
+.character-sheet-proficiency span { font-size: .9em; }
+.character-sheet-insight-progress { grid-area: 1 / 2; display: grid; gap: 12px; }
+.character-sheet-insight-progress b, .character-sheet-history-launch b, .character-sheet-upgrade-launch b {
+  display: block;
+  font: 600 clamp(18px,1.8vw,24px)/1.2 var(--font-display);
+  color: #f9d8a3;
+  margin-bottom: 4px;
+}
+.character-sheet-insight-progress > i {
+  display: block;
+  height: 6px;
+  background: #211e1d;
+  outline: 1px solid #a6754291;
+  outline-offset: 3px;
+}
+.character-sheet-insight-progress > i span { display: block; height: 100%; background: linear-gradient(90deg,#a8532b,#ffce76); }
+.character-sheet-progress-page .character-sheet-resource { border-bottom: none; }
+.character-sheet-progress-page .character-sheet-resource:has(.sheet-static-value) { grid-column: 1/-1; }
+.character-sheet-upgrade-launch {
+  display: grid;
+  text-align: center;
+  padding: clamp(16px,2.6dvh,24px) 18px;
+  border-block: 1px solid;
+  border-image: var(--hunter-rule) 1;
+  background: var(--wash);
+}
+.character-sheet-upgrade-launch.pending {
+  background: radial-gradient(ellipse at 50% 100%, #7e3b23ab, transparent 80%), var(--wash);
+}
+.character-sheet-upgrade-launch.pending:hover { filter: brightness(1.2); }
+.character-sheet-progress-page .character-sheet-upgrade-launch:disabled { opacity: .86; }
+.character-sheet-history-launch {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  text-align: left;
+  border-top: 1px solid;
+  border-image: var(--line-fade) 1;
+  padding: 18px 8px;
+}
+.character-sheet-history-launch:hover { background: var(--wash); }
+.character-sheet-history-launch i { flex: none; color: var(--app-warm); font-size: 1.5em; }
+@media (max-width: 979px) {
+  .character-sheet-progress-page { max-width: 580px; height: auto; gap: 18px; overflow: visible; grid-template-columns: minmax(0,1fr); }
+  .character-sheet-level-summary { grid-template-columns: 40% 1fr; text-align: center; justify-items: center; gap: 15px 0; padding-block: 4px; }
+  .character-sheet-proficiency { grid-column: 2; }
+  .character-sheet-insight-progress { grid-area: 2 / 1 / 3 / 3; width: 94%; }
+  .character-sheet-level-summary .hunter-seal { width: clamp(96px, 28vw, 140px); }
+}

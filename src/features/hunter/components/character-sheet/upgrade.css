@@ -1,0 +1,172 @@
+.character-sheet-upgrade-flow { gap: 14px; }
+.upgrade-index { display: none; }
+.character-sheet-upgrade-step-header {
+  display: grid;
+  grid-template-columns: auto minmax(40px, 1fr);
+  gap: 10px 16px;
+  align-items: center;
+}
+.character-sheet-upgrade-step-header > span {
+  color: var(--app-warm);
+  font-variant-numeric: lining-nums;
+}
+.character-sheet-upgrade-step-header i { height: 2px; background: var(--app-line); }
+.character-sheet-upgrade-step-header i b {
+  display: block;
+  height: 100%;
+  background: #e7b66a;
+  box-shadow: 0 0 9px #de924394;
+}
+.character-sheet-upgrade-step-header h3 {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #ffe2af;
+  font-size: clamp(21px, 2.25vw, 34px);
+}
+.character-sheet-upgrade-step {
+  container: creation-step / inline-size;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 0 5px 18px;
+  overscroll-behavior: contain;
+}
+.character-sheet-upgrade-actions {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid;
+  border-image: var(--hunter-rule) 1;
+  padding-top: 16px;
+  text-align: center;
+}
+.character-sheet-upgrade-actions span { color: var(--app-muted); }
+.character-sheet-upgrade-actions button {
+  min-height: 46px;
+  padding: 9px clamp(14px, 2vw, 36px);
+  background: linear-gradient(#8c3225, #4e150f);
+  box-shadow: inset 0 0 0 3px #48130c, inset 0 0 0 4px #e2ba7d69;
+  color: #fff1d1;
+  font: 600 clamp(15px, 1.3vw, 19px)/1.15 var(--font-display);
+  border: 1px solid #ca9154;
+}
+.character-sheet-upgrade-actions .back {
+  color: var(--app-warm);
+  background: transparent;
+  box-shadow: none;
+  border-color: var(--app-line);
+}
+.character-sheet-upgrade-actions button:enabled:hover { filter: brightness(1.25); }
+.character-sheet-upgrade-actions .back:disabled { visibility: hidden; }
+.creating-hunter .character-sheet-upgrade-flow { gap: 0; }
+.character-sheet-creation-name { margin-inline: auto; }
+.character-sheet-creation-name label { display: grid; gap: 8px; }
+.character-sheet-upgrade-todo {
+  border-left: 2px solid #d79963;
+  background: linear-gradient(90deg, #c3945521, transparent);
+  padding: 10px 14px;
+  margin-block: 4px 14px;
+}
+.character-sheet-upgrade-automatic article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto 2em;
+  gap: clamp(6px,1.5vw,18px);
+  align-items: center;
+  padding: clamp(14px, 2.5dvh, 25px) 4px;
+  border-bottom: 1px solid;
+  border-image: var(--line-fade) 1;
+}
+.character-sheet-upgrade-automatic span small { display: block; }
+.character-sheet-upgrade-automatic strong { color: #ffdea1; font-size: 1.24em; }
+.character-sheet-upgrade-automatic em { color: var(--app-positive); font-style: normal; text-align: right; }
+.character-sheet-upgrade-review, .character-sheet-upgrade-review-subclass {
+  display: grid;
+  gap: clamp(12px, 2.2dvh, 25px);
+}
+.character-sheet-upgrade-review-values {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 14px 24px;
+  padding-block: 16px;
+  border-block: 1px solid;
+  border-image: var(--line-fade) 1;
+}
+.character-sheet-upgrade-review-values span,
+.character-sheet-upgrade-review-subclass article { display: grid; gap: 2px; align-content: start; }
+.character-sheet-upgrade-review b { color: #ffdfaa; }
+.character-sheet-upgrade-review ul { list-style: none; padding: 0; margin: 0; }
+.character-sheet-upgrade-review li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-block: 12px;
+  border-bottom: 1px solid;
+  border-image: var(--line-fade) 1;
+}
+.character-sheet-upgrade-review li p { flex: 0 0 100%; }
+.character-sheet-upgrade-review li small { margin-right: 10px; }
+.character-sheet-upgrade-review-pending button {
+  display: flex;
+  text-align: left;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  gap: 10px;
+  padding: 10px;
+  justify-content: space-between;
+}
+.character-sheet-upgrade-review-pending button:hover { background: var(--wash); }
+.character-sheet-upgrade-review-pending small { display: block; }
+@container creation-step (max-width: 540px) {
+  .character-sheet-upgrade-review-values { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+  .character-sheet-upgrade-automatic article { padding-inline: 0; gap: 5px; }
+}
+@media (min-width: 980px) {
+  .character-sheet-upgrade-flow:has(.upgrade-index) {
+    grid-template-columns: minmax(210px, 26%) minmax(0, 1fr);
+    column-gap: 4%;
+  }
+  .upgrade-index {
+    display: flex;
+    flex-direction: column;
+    grid-row: 1 / -1;
+    align-items: center;
+    gap: 15px;
+    border-right: 1px solid var(--app-line);
+    padding-right: clamp(14px, 2vw, 32px);
+    background: radial-gradient(ellipse 75% 30% at 50% 12%, #ac783f1c, transparent);
+    min-height: 0;
+  }
+  .upgrade-index .hunter-seal { width: clamp(86px,18dvh,165px); flex: none; }
+  .upgrade-index ol { width: 100%; list-style: none; margin: 0; padding: 0; overflow-y: auto; }
+  .upgrade-index button {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    text-align: left;
+    color: var(--app-text);
+    font-size: max(16px, .96em);
+  }
+  .upgrade-index button span { text-align: center; color: var(--app-warm); }
+  .upgrade-index button:disabled { opacity: .74; }
+  .upgrade-index button:enabled:hover, .upgrade-index [aria-current] button {
+    opacity: 1;
+    color: #ffdfae;
+    background: var(--wash);
+  }
+  .upgrade-index [aria-current] span { background: #681f17; border: 1px solid var(--gold-dim); }
+}
+@media (max-width: 590px) {
+  .character-sheet-upgrade-actions { padding-top: 8px; gap: 6px; font-size: 15px; }
+  .character-sheet-upgrade-actions button { padding-inline: 10px; max-width: 124px; }
+  .character-sheet-upgrade-step-header > span { font-size: 16px; }
+}
+@media (max-height: 480px) {
+  .character-sheet-upgrade-flow, .character-sheet-upgrade-step-header { gap: 6px; }
+  .character-sheet-upgrade-actions { padding-top: 6px; }
+}

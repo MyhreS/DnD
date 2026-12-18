@@ -4,11 +4,11 @@ import { useModalDialog } from "@/hooks/common/useModalDialog";
 import type { Breakdown } from "../../lib/calculationBreakdowns";
 
 /** A calculated value the player can tap to see how it is worked out. */
-export function ExplainValue({ breakdown, children, className = "" }: { breakdown: Breakdown | null; children: ReactNode; className?: string }) {
+export function ExplainValue({ breakdown, children, description, className = "" }: { breakdown: Breakdown | null; children: ReactNode; description?: string; className?: string }) {
   const [open, setOpen] = useState(false);
   if (!breakdown) return <>{children}</>;
   return <>
-    <button type="button" className={`sheet-explain-value ${className}`.trim()} aria-label={`${breakdown.title}: ${breakdown.total}. Show how it is calculated`} onClick={() => setOpen(true)}>
+    <button type="button" className={`sheet-explain-value ${className}`.trim()} aria-description={description} aria-label={`${breakdown.title}: ${breakdown.total}. Show how it is calculated`} onClick={() => setOpen(true)}>
       {children}
     </button>
     {open && <ExplainSheet breakdown={breakdown} onClose={() => setOpen(false)} />}

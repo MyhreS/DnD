@@ -12,9 +12,9 @@ export function CharacterSheetResourceControl({ label, labelNode, value, min, ma
   onChange: (value: number) => void;
   disabled: boolean;
 }) {
-  return <label className="character-sheet-resource">
+  return <div className="character-sheet-resource">
     <span>{labelNode ?? label}</span>
     <NumericStepper label={label} value={value} min={min} max={max} disabled={disabled} onChange={onChange} />
     {(note || max != null) && <small>{note ?? `Maximum ${max}`}</small>}
-  </label>;
+  </div>;
 }

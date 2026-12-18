@@ -13,8 +13,19 @@ import "../character-sheet/character-sheet.css";
 import "./book.css";
 import "./hunter.css";
 import "./ledger.css";
+import "./chapters.css";
 import "./detail-leaf.css";
 import "./appearance.css";
+import "./catalog-browser.css";
+import "./item-detail.css";
+import "../character-sheet/equipment.css";
+import "../character-sheet/training.css";
+import "../character-sheet/reference.css";
+import "../character-sheet/journal.css";
+import "../character-sheet/resources.css";
+import "../character-sheet/progress.css";
+import "../character-sheet/upgrade.css";
+import "../character-sheet/decisions.css";
 import "../character-sheet/creation.css";
 import "../character-sheet/creation-steps.css";
 import "../character-sheet/creation-responsive.css";
@@ -83,7 +94,8 @@ function StagedCharacterSheet({ model, creating, onCreationComplete, onBack, bac
     <div className="character-app-sheet" data-testid="app-character-sheet">
       {creating
           ? <div className="appsheet-workspace"><CharacterSheetCreationSheet model={stageModel} onBack={onBack} onComplete={() => onCreationComplete?.()} /></div>
-          : <CharacterSheetHome model={stageModel} directModel={model} panel={panel} onPanelChange={onPanelChange} onBack={onBack} backRef={backRef} saveMsg={saveMsg} />}
+          : <CharacterSheetHome model={stageModel} directModel={model} panel={model.readOnly && panel === "upgrade" ? "progress" : panel}
+            onPanelChange={onPanelChange} onBack={onBack} backRef={backRef} saveMsg={saveMsg} />}
     </div>
   </CharacterAutomationProvider>;
 }

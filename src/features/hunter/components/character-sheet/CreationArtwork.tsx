@@ -52,7 +52,7 @@ export function CreationName({ model, next }: { model: AppSheetModel; next: () =
   );
 }
 
-/** A quick visual comparison alongside the native class picker. */
+/** Compare the classes independently of the chosen portrait. */
 export function CreationClasses() {
   const { chooseClass, card } = useCharacterAutomation();
   const selected = portraitLook(card);

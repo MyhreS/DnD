@@ -282,8 +282,8 @@
 .hunter-book .ledger-upgrade > button:last-child {
   display: grid;
   place-items: center;
-  width: 38px;
-  min-height: 38px;
+  width: 44px;
+  min-height: 44px;
   color: #deb781;
 }
 .ledger-upgrade > button:last-child svg { width: 17px; }
@@ -308,6 +308,7 @@
   .hunter-book .sheet-side .ledger-action { padding-block: 3px; }
 }
 @media (width < 980px) {
+  .hunter-book .sheet-side .ledger-vital { min-height: 44px; }
   .character-editor-modal.view-app.character-sheet-modal { overflow-y: auto; }
   .hunter-book .sheet-side :is(.ledger-action, .ledger-list button, .ledger-upgrade button) { min-height: 48px; }
   .hunter-book .sheet-side .ledger-notes { min-height: 45dvh; }

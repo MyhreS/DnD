@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { verifyReadOnlyHunter } from "./hunter-sheet-flows.mjs";
 
 const button = (scope, name) => scope.getByRole("button", { name, exact: true });
 
@@ -12,9 +13,23 @@ export async function checkHunterSheetAccess(owner, newContext, base) {
     await button(book, label).waitFor();
   }
 
+  // A session shortcut opens directly on a detail page, with no book trigger.
+  await owner.goto(base + "/play/hunter/games?preview=user.player&session=preview-game");
+  const battle = owner.getByRole("region", { name: "Your battle" });
+  await button(battle, "Inventory").click();
+  const pack = owner.locator('.character-sheet-page-stack[data-panel="inventory"]');
+  await button(pack, "Back").and(owner.locator(":focus")).waitFor();
+  await owner.keyboard.press("Escape");
+  await button(book, "Back").and(owner.locator(":focus")).waitFor();
+  await owner.keyboard.press("Escape");
+  await book.waitFor({ state: "detached" });
+  await battle.waitFor();
+
   const context = await newContext({ viewport: { width: 980, height: 600 } });
   try {
     const dm = await context.newPage();
+    const errors = [];
+    dm.on("pageerror", (error) => errors.push(error.message));
     await dm.goto(base + "/play/dm?preview=admin.dm&world=preview-world&session=preview-game");
     await dm.getByRole("button", { name: /^Campaign players/ }).click();
     await button(dm, "View Eileen the Crow character sheet").click();
@@ -37,13 +52,16 @@ export async function checkHunterSheetAccess(owner, newContext, base) {
       await button(sheet, label).click();
       const detail = sheet.locator(".character-sheet-page-stack");
       await detail.waitFor();
-      const fields = detail.locator(":is(input, select, textarea):enabled:not([readonly]):visible");
+      // The inventory search filters displayed items without editing the hunter.
+      const fields = detail.locator(':is(input, select, textarea):enabled:not([readonly], input[type="search"][aria-label="Search inventory"]):visible');
       assert.equal(await fields.count(), 0, "The DM must not be able to edit a player's equipment");
       await dm.keyboard.press("Escape");
       await detail.waitFor({ state: "hidden" });
     }
+    await verifyReadOnlyHunter(dm);
     await dm.keyboard.press("Escape");
     await dm.getByRole("dialog", { name: "Players" }).waitFor();
+    assert.deepEqual(errors, []);
   } finally {
     await context.close();
   }

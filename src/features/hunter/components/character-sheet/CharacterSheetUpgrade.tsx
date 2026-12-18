@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { portraitLook } from "../../lib/papersheet";
-import { CreationClasses, CreationName } from "./CreationArtwork";
+import { CreationName } from "./CreationArtwork";
 import { AppAbilitiesSection } from "../appsheet/AppAbilitiesSection";
 import type { AppSheetModel } from "../appsheet/appSheetShared";
 import { useAppEditStage } from "../appsheet/appEditStageContext";
@@ -12,16 +12,16 @@ import { CharacterSheetUpgradeFeatPage } from "./CharacterSheetUpgradeFeatPage";
 import type { UpgradeSummary } from "./CharacterSheetUpgradeCelebration";
 import { CharacterSheetUpgradeTodo, type UpgradeTodo } from "./CharacterSheetUpgradeTodo";
 import { earnedLevel, featureTodos, upgradeFeatureComplete, upgradeFeatures, type UpgradeFeature } from "./upgradeModel";
-import type { LevelFeature, Subclass } from "@/types";
+import { UpgradeHeader } from "./UpgradeHeader";
+import { AutomaticChanges, Review, type Change, type PendingChoice } from "./UpgradeReview";
 
-type Step = { id: string; title: string; kind: "automatic" | "name" | "abilities" | "choice" | "equipment" | "feature" | "review"; choice?: UpgradeChoiceKind; feature?: UpgradeFeature };
-type Change = [label: string, before: unknown, after: unknown, reason: string];
-type PendingChoice = { stepId: string; label: string; detail: string; status: string; count: number };
-
-function numberValue(value: unknown): number | null {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : null;
-}
+type Step = {
+  id: string;
+  title: string;
+  kind: "automatic" | "name" | "abilities" | "choice" | "equipment" | "feature" | "review";
+  choice?: UpgradeChoiceKind;
+  feature?: UpgradeFeature;
+};
 
 export function CharacterSheetUpgrade({ model, onComplete, creating = false }: { model: AppSheetModel; onComplete: (summary: UpgradeSummary) => void; creating?: boolean }) {
   const [requestedStep, setRequestedStep] = useState(0);
@@ -79,6 +79,8 @@ export function CharacterSheetUpgrade({ model, onComplete, creating = false }: {
     ["Appearance", portraitLook(card)?.name ?? "Class default"],
     ["Class", klass?.title ?? "Not chosen"],
     ["Background", automation.background?.name ?? "Not chosen"],
+    ["Trained skills", card.skillProficiencies.join(", ") || "None"],
+    ["Scores", Object.entries(card.abilities).map(([key, score]) => key.toUpperCase() + " " + score).join(" · ")],
     ["Armor", String(result.fields.mainArmor || "Unarmored")],
     ["Armor Class", result.fields.ac ?? "—"],
     ["Carrying", `${String(result.fields.weight ?? "0 lb")} · ${String(result.fields.weightCondition ?? "Unburdened")}`],
@@ -91,8 +93,8 @@ export function CharacterSheetUpgrade({ model, onComplete, creating = false }: {
   const liveChoicePages = {
     // An optional subclass is never *pending*, so without this the opt-in page
     // is never generated at all. core-rulebook.txt [pages 70–71] offers the
-    // Hunter Zealot Prestige Class from level 3; leaving the select on
-    // "Choose..." keeps the hunter on the base path.
+    // Hunter Zealot Prestige Class from level 3; choosing to keep the base path
+    // leaves the subclass unset.
     subclass: needsSubclass || subclassChanged || (!!klass?.subclassOptional && target >= 3 && !card.subclassId),
     expertise: expertiseRemaining > 0 || features.some((feature) => /^expertise$/i.test(feature.name)),
     mastery: masteryRemaining > 0
@@ -133,13 +135,7 @@ export function CharacterSheetUpgrade({ model, onComplete, creating = false }: {
   const stepPending = pendingChoices.find((choice) => choice.stepId === step.id);
   const todos: UpgradeTodo[] = step.kind === "feature" && step.feature
     ? featureTodos(step.feature, state, card, klass)
-    : step.kind === "review"
-      ? remaining > 0
-        ? pendingChoices.map((choice) => ({ label: `${choice.label}: ${choice.detail}`, done: false }))
-        : [{ label: creating ? "Press “Create hunter” to finish" : "Press “Save upgrade” to finish your level-up", done: false }]
-      : step.kind === "choice"
-        ? [{ label: stepPending?.detail ?? `${step.title} — done`, done: !stepPending }]
-        : [];
+    : [];
 
   function saveUpgrade() {
     if (!canSave) return;
@@ -167,15 +163,26 @@ export function CharacterSheetUpgrade({ model, onComplete, creating = false }: {
     if (next >= 0) goToStep(next);
   }
 
+  const reviewing = step.kind === "review";
+  const status = reviewing
+    ? remaining > 0 ? remaining + (remaining === 1 ? " choice left" : " choices left") : creating ? "Ready to create" : "Ready to save"
+    : stepPending?.status ?? (step.kind === "equipment" ? "Armor is optional" : "Step complete");
   return <CharacterSheetPageLayout
     key={step.id}
     className={`character-sheet-upgrade-flow${creating ? " creating-" + step.kind : ""}`}
     contentClassName="character-sheet-upgrade-step"
-    header={<header className="character-sheet-upgrade-step-header"><span>{creating ? <><span className="appsheet-visually-hidden">Character creation · </span>Step {stepIndex + 1}</> : `${target > saved.level ? `Level ${saved.level} → ${target} · ` : ""}Step ${stepIndex + 1} of ${steps.length}`}</span><i><b style={{ width: `${(stepIndex + 1) / steps.length * 100}%` }} /></i><h3>{step.title}</h3></header>}
-    footer={<footer className="character-sheet-upgrade-actions"><button type="button" className="back" disabled={stepIndex === 0} onClick={() => goToStep(stepIndex - 1)}>Previous</button><span>{step.kind === "review" ? (remaining > 0 ? `${remaining} choice${remaining === 1 ? "" : "s"} left` : creating ? "Ready to create" : "Ready to save") : stepPending?.status ?? (step.kind === "equipment" ? "Armor is optional" : "Step complete")}</span>{step.kind === "review" ? <button type="button" className={canSave ? "is-ready" : undefined} disabled={!canSave} data-haptic="success" onClick={saveUpgrade}>{creating ? "Create hunter" : "Save upgrade"}</button> : <button type="button" disabled={!!stepPending} onClick={() => goToStep(stepIndex + 1)}>Next</button>}</footer>}
+    header={<UpgradeHeader creating={creating} target={target} level={saved.level} steps={steps} index={stepIndex} goTo={goToStep} />}
+    footer={<footer className="character-sheet-upgrade-actions">
+      <button type="button" className="back" disabled={stepIndex === 0} onClick={() => goToStep(stepIndex - 1)}>Previous</button>
+      <span role="status">{status}</span>
+      {reviewing
+        ? <button type="button" disabled={!canSave} data-haptic="success" onClick={saveUpgrade}>
+          {creating ? "Create hunter" : "Save upgrade"}
+        </button>
+        : <button type="button" disabled={!!stepPending} onClick={() => goToStep(stepIndex + 1)}>Next</button>}
+    </footer>}
   >
-      {(!creating || step.kind === "feature") && <CharacterSheetUpgradeTodo items={todos} />}
-      {creating && step.choice === "class" && <CreationClasses />}
+      {step.kind === "feature" && <CharacterSheetUpgradeTodo items={todos} />}
       {step.kind === "automatic" && <AutomaticChanges changes={changes} />}
       {step.kind === "name" && <CreationName model={model} next={() => { if (!stepPending) goToStep(stepIndex + 1); }} />}
       {step.kind === "abilities" && <AppAbilitiesSection model={model} view="abilities" creation />}
@@ -188,26 +195,4 @@ export function CharacterSheetUpgrade({ model, onComplete, creating = false }: {
 
 function CreationEquipment({ model }: { model: AppSheetModel }) {
   return <div className="character-sheet-creation-equipment"><p>Equip armor or stay unarmored. Your Background Garments are always the first layer. Check how your gear affects Armor Class and carrying weight below.</p><CharacterSheetEquipment model={model} /></div>;
-}
-
-function AutomaticChanges({ changes }: { changes: Change[] }) {
-  return <div className="character-sheet-upgrade-automatic"><p>These values update automatically when the upgrade is saved. At the table, you reach the new level only after a Long Rest.</p>{changes.map(([label, before, after, reason]) => { const a = numberValue(before); const b = numberValue(after); return <article key={label}><span><b>{label}</b><small>{reason}</small></span><s>{String(before ?? "—")}</s><i>→</i><strong>{String(after ?? "—")}</strong>{a != null && b != null && a !== b && <em>+{b - a}</em>}</article>; })}</div>;
-}
-
-function Review({ changes, creationValues, features, state, remaining, pendingChoices, onResolve, subclass, subclassFeatures }: { changes: Change[]; creationValues: Array<[string, unknown]>; features: UpgradeFeature[]; state: ReturnType<typeof useCharacterAutomation>["state"]; remaining: number; pendingChoices: PendingChoice[]; onResolve: (stepId: string) => void; subclass?: Subclass; subclassFeatures: LevelFeature[] }) {
-  const hasSummary = creationValues.length > 0 || changes.length > 0 || !!subclass || features.length > 0;
-  function selectedChoice(feature: UpgradeFeature) {
-    if (/weapon mastery/i.test(feature.name)) return state.weaponMasteries?.join(", ");
-    if (/^expertise$/i.test(feature.name)) return state.expertiseSkills?.join(", ");
-    return feature.choice ? state.levelChoices?.[feature.key] : undefined;
-  }
-  return <div className="character-sheet-upgrade-review">
-    <p>{remaining > 0 ? "Complete the required decisions below before saving." : creationValues.length ? "Check your choices before you create your hunter." : "Everything below will be applied together."}</p>
-    {pendingChoices.length > 0 && <section className="character-sheet-upgrade-review-pending" aria-label="Required decisions"><header><small>Still needed</small><b>{remaining} choice{remaining === 1 ? "" : "s"} left</b></header>{pendingChoices.map((choice) => <button key={choice.stepId} type="button" onClick={() => onResolve(choice.stepId)}><span><b>{choice.label}</b><small>{choice.detail}</small></span><strong>Complete</strong></button>)}</section>}
-    {creationValues.length > 0 && <div className="character-sheet-upgrade-review-values">{creationValues.map(([label, value]) => <span key={label}><small>{label}</small><b>{String(value)}</b></span>)}</div>}
-    {changes.length > 0 && <div className="character-sheet-upgrade-review-values">{changes.map(([label, before, after]) => <span key={label}><small>{label}</small><b>{before == null ? String(after ?? "—") : `${String(before)} → ${String(after ?? "—")}`}</b></span>)}</div>}
-    {subclass && <section className="character-sheet-upgrade-review-subclass"><small>Subclass selected</small><h4>{subclass.name}</h4><p>{subclass.tagline}</p>{subclassFeatures.map((feature) => <article key={`${feature.level}:${feature.name}`}><span><small>Gained at level {feature.level}</small><b>{feature.name}</b></span><p>{feature.text}</p></article>)}</section>}
-    {features.length > 0 && <ul>{features.map((feature) => { const choice = selectedChoice(feature); return <li key={feature.key}><span><small>Level {feature.level}</small><b>{feature.name}</b><p>{feature.text}</p></span>{choice && <em>{choice}</em>}</li>; })}</ul>}
-    {!hasSummary && <p className="character-sheet-upgrade-review-empty">No character changes are waiting to be saved.</p>}
-  </div>;
 }

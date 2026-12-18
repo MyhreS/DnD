@@ -1,4 +1,5 @@
 import { useCallback, useState, type ReactNode } from "react";
+import { SlotGlyph } from "./CharacterSheetEquipmentSocket";
 import { PickerContext, type EquipmentPickerOption, type EquipmentPickerRequest } from "./characterSheetEquipmentPickerContext";
 import { useCharacterSheetPageNavigation } from "./characterSheetPageNavigation";
 import { CharacterSheetUniquePickerForm } from "./CharacterSheetUniquePickerForm";
@@ -9,13 +10,16 @@ function Picker({ request, close }: { request: EquipmentPickerRequest; close: ()
     ...(request.catalogue ? ["catalogue" as const] : []),
     ...(request.unique ? ["unique" as const] : []),
   ];
-  const firstUsefulTab = request.inventory?.length
+  const alternative = (option: EquipmentPickerOption) => option.id !== request.current?.id;
+  const inventory = request.inventory?.filter(alternative);
+  const catalogue = request.catalogue?.filter(alternative);
+  const firstUsefulTab = inventory?.length
     ? "inventory"
-    : request.catalogue?.length ? "catalogue" : request.unique ? "unique" : tabs[0] ?? "inventory";
+    : catalogue?.length ? "catalogue" : request.unique ? "unique" : tabs[0] ?? "inventory";
   const [tab, setTab] = useState<(typeof tabs)[number]>(firstUsefulTab);
   const [search, setSearch] = useState("");
-  const options = tab === "inventory" ? request.inventory : request.catalogue;
-  const visible = options?.filter((option) => option.name.toLowerCase().includes(search.toLowerCase())) ?? [];
+  const options = tab === "inventory" ? inventory : catalogue;
+  const visible = options?.filter(option => (option.name + " " + (option.detail ?? "")).toLowerCase().includes(search.trim().toLowerCase())) ?? [];
 
   function choose(option: EquipmentPickerOption) {
     option.onChoose();
@@ -24,12 +28,18 @@ function Picker({ request, close }: { request: EquipmentPickerRequest; close: ()
 
   return <section className="character-sheet-slot-picker" aria-label={request.title}>
       {request.hint && <p className="character-sheet-slot-picker-hint">{request.hint}</p>}
-      {request.current && <div className="character-sheet-slot-current"><span><small>Equipped</small><strong>{request.current.name}</strong>{request.current.detail && <em>{request.current.detail}</em>}</span>{request.onRemove && <button type="button" onClick={() => { request.onRemove?.(); close(); }}>Remove</button>}</div>}
-      <nav className="character-sheet-slot-picker-tabs" aria-label="Item source">{tabs.map((entry) => <button type="button" aria-pressed={tab === entry} key={entry} onClick={() => setTab(entry)}>{entry === "catalogue" ? "Game catalogue" : entry}</button>)}</nav>
-      {(tabs.length > 0) && <div className="character-sheet-slot-picker-body">
+      {request.current && <div className="character-sheet-slot-current"><span><small>Equipped</small><strong>{request.current.name}</strong>{request.current.detail && <em>{request.current.detail}</em>}</span>{request.onRemove && <button type="button" className="sheet-secondary" onClick={() => { request.onRemove?.(); close(); }}>Remove</button>}</div>}
+      <nav className="sheet-filters character-sheet-slot-picker-tabs" aria-label="Item source">{tabs.map((entry) => <button type="button" aria-pressed={tab === entry} key={entry} onClick={() => { setTab(entry); setSearch(""); }}>{entry === "catalogue" ? "Game catalogue" : entry}</button>)}</nav>
+      {(tabs.length > 0) && <div className="character-sheet-slot-picker-body" data-unique={tab === "unique" || undefined}>
         {tab !== "unique" && <>
-          {(options?.length ?? 0) > 6 && <input className="character-sheet-slot-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search items" />}
-          <div className="character-sheet-slot-option-list">{visible.map((option) => <button type="button" key={option.id} onClick={() => choose(option)}><span className={`character-sheet-slot-option-icon is-${option.kind ?? "gear"}`}>{option.kind === "storage" ? "▣" : option.kind === "armor" ? "◇" : option.kind === "weapon" ? "†" : "•"}</span><span><strong>{option.name}</strong>{option.detail && <small>{option.detail}</small>}</span><b>{request.current ? "Replace" : "Add"}</b></button>)}</div>
+          {(options?.length ?? 0) > 6 && <input className="character-sheet-slot-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Search equipment" placeholder="Search by name or details" />}
+          {visible.length > 0 && <div className="character-sheet-slot-option-list">
+            {visible.map(option => <button type="button" key={option.id} onClick={() => choose(option)}>
+              <SlotGlyph kind={option.kind} name={option.name} />
+              <span><strong>{option.name}</strong>{option.detail && <small>{option.detail}</small>}</span>
+              <b>{request.current ? "Replace" : "Add"}</b>
+            </button>)}
+          </div>}
           {!visible.length && <p className="character-sheet-slot-empty">No matching items in this source.</p>}
         </>}
         {tab === "unique" && request.unique && <CharacterSheetUniquePickerForm config={request.unique} onDone={close} />}

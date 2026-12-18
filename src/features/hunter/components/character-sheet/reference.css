@@ -1,0 +1,135 @@
+/* An indexed rule book for abilities, rites and level gains. */
+.rule-reader, .character-sheet-hunter-build {
+  display: grid;
+  grid-template-columns: minmax(0, 34%) minmax(0, 1fr);
+  gap: 5%;
+  height: 100%;
+  min-height: 0;
+}
+.rule-index, .rule-copy, .hunter-biography, .character-sheet-hunter-feats-tools { min-height: 0; }
+.hunter-biography .sheet-choice-options { max-height: none; overflow: visible; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+.rule-index { display: flex; flex-direction: column; gap: 7px; }
+.rule-index :is(input,button) { flex: none; }
+.rule-index > div, .rule-copy, .hunter-biography, .character-sheet-hunter-feats-tools {
+  overflow-y: auto;
+  padding-inline: 3px;
+}
+.rule-row { display: flex; }
+.rule-row label { display: grid; place-items: center; width: 46px; flex: none; cursor: pointer; }
+.rule-row label:has(:disabled) { cursor: default; opacity: .62; }
+.rule-row button { flex: 1; min-width: 0; }
+.rule-index button {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px;
+  text-align: left;
+  border-bottom: 1px solid;
+  border-image: var(--line-fade) 1;
+}
+.rule-index button b, .rule-index button small { display: block; }
+.rule-index button i { font: 1.5em/1 var(--font-body); color: var(--app-warm); }
+.rule-index button:hover,
+.rule-index button[aria-pressed=true] {
+  color: #ffe1a8;
+  background: var(--wash);
+  border-image: var(--hunter-rule) 1;
+}
+.rule-index button[aria-pressed=true] { box-shadow: inset 3px 0 #cc9f5d; }
+.rule-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: clamp(12px, 2.4dvh, 24px);
+  padding: 5px 10px 20px;
+}
+.rule-copy > * { flex: none; }
+.rule-copy header small { color: var(--app-warm); }
+.rule-copy header h3 { font-size: clamp(22px, 2.2vw, 33px); }
+.rule-copy > strong { color: #f7e3bd; }
+.rule-copy h4 { margin-bottom: 10px; }
+.rule-copy section > div + div { margin-top: 14px; }
+.rule-copy ul { margin-block: 6px; padding-inline-start: 1.25em; }
+.rule-copy p, .character-sheet-reference-list p { line-height: 1.48; }
+.rule-copy a { color: var(--app-warm); padding-block: 12px; }
+.rule-copy dl > div, .character-sheet-upgrade-detail dl > div {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  padding-block: 9px;
+  border-bottom: 1px solid;
+  border-image: var(--line-fade) 1;
+}
+.rule-copy dt, .character-sheet-upgrade-detail dt { color: var(--app-warm); }
+.rule-copy dd, .character-sheet-upgrade-detail dd { text-align: right; max-width: 67%; }
+.class-abilities { height: 100%; }
+.class-abilities .rule-copy > div:first-child { mask-image: linear-gradient(black 70%, transparent); }
+.appsheet-rites .appsheet-panel { max-width: 780px; margin-inline: auto; padding-top: 8px; }
+.appsheet-rites > p { text-align: center; color: var(--app-muted); }
+.appsheet-rites .sheet-section:has(> .rule-reader) { overflow: hidden; }
+.character-sheet-hunter-build {
+  grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
+  gap: 7%;
+  max-width: 1080px;
+  margin-inline: auto;
+}
+.character-sheet-hunter-name { display: flex; gap: 16px; align-items: center; margin-bottom: 14px; }
+.hunter-profile-portrait {
+  width: 30%;
+  max-width: 145px;
+  height: clamp(116px, 18dvh, 172px);
+  background: center top / 248% auto no-repeat;
+  mask-image: linear-gradient(black 73%, transparent);
+}
+.hunter-profile-portrait[data-look="gravehand"] { background-size: 213% auto; background-position: 58% top; }
+.character-sheet-hunter-name > div { flex: 1; }
+.character-sheet-hunter-name label { display: block; color: var(--app-muted); }
+.character-sheet-hunter-name .look-trigger { margin-top: 5px; font-size: 15px; padding: 8px 12px; min-height: 44px; }
+.character-app-sheet .character-sheet-hunter-name input {
+  padding-inline: 0;
+  border: none;
+  color: #ffe5b3;
+  font-size: clamp(21px,2.2vw,32px);
+  background: transparent;
+}
+.character-sheet-hunter-build-grid, .character-sheet-reference-list, .character-sheet-hunter-feats-tools {
+  display: grid;
+  gap: clamp(12px,2.5dvh,26px);
+  align-content: start;
+}
+.character-sheet-hunter-build-value { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.character-sheet-hunter-build-value span { color: var(--app-muted); }
+.character-sheet-hunter-build-value strong { color: #f8dbac; font-size: 1.1em; text-align: right; }
+.character-sheet-reference-list h4 { color: var(--app-text); font-family: var(--font-body); }
+.character-sheet-reference-list small { color: var(--app-warm); }
+.character-sheet-reference-list p { margin-top: 5px; }
+@media (max-width: 979px) {
+  .class-abilities, .rule-reader, .character-sheet-hunter-build { height: auto; }
+  .rule-index > div { max-height: min(56dvh, 600px); }
+  .character-sheet-hunter-build { grid-template-columns: minmax(0,1fr); gap: 28px; }
+  .hunter-biography, .character-sheet-hunter-feats-tools { overflow: visible; }
+  .rule-copy { overflow: visible; }
+}
+@media (max-width: 700px) {
+  .rule-reader { grid-template-columns: minmax(0,1fr); gap: 16px; }
+  .rule-index > div { max-height: clamp(120px, 24dvh, 220px); }
+  .rule-row { display: flex; }
+.rule-row label { display: grid; place-items: center; width: 46px; flex: none; cursor: pointer; }
+.rule-row label:has(:disabled) { cursor: default; opacity: .62; }
+.rule-row button { flex: 1; min-width: 0; }
+.rule-index button { padding: 8px 12px; }
+  .rule-copy { padding: 4px; }
+  .character-sheet-hunter-name { gap: 10px; }
+  .appsheet-rites > p { text-align: left; }
+}
+
+.whisper-selector { container: whispers / inline-size; }
+.whisper-selector .rule-reader { gap: 16px; grid-template-columns: minmax(0, 42%) minmax(0, 1fr); }
+.whisper-selector .rule-index > div { max-height: min(45dvh, 520px); }
+@container whispers (max-width: 615px) {
+  .whisper-selector .rule-reader { grid-template-columns: minmax(0, 1fr); }
+  .whisper-selector .rule-index > div { max-height: clamp(120px, 24dvh, 220px); }
+}

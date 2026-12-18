@@ -1,0 +1,172 @@
+/* The sockets sit in their own columns, clear of the figure even at high zoom. */
+.character-sheet-equipment { container: equipment / inline-size; }
+.character-sheet-equipment-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0,1fr));
+  gap: 6px;
+  text-align: center;
+}
+.character-sheet-equipment-summary > span { display: grid; align-content: start; gap: .2em; }
+.character-sheet-equipment-summary strong { color: var(--app-warm); font: 600 clamp(18px,2.2cqw,27px)/1.15 var(--font-display); }
+.character-sheet-paper-doll, .character-sheet-carry-stage {
+  display: grid;
+  position: relative;
+  grid-template-columns: minmax(0,1fr) minmax(0,36%) minmax(0,1fr);
+  grid-template-rows: repeat(3, minmax(min-content, 1fr));
+  align-items: center;
+  gap: 4px 2%;
+  min-height: 100%;
+  background: radial-gradient(ellipse 28% 56% at center, #a0794742, transparent);
+}
+.character-sheet-carrying-gear { height: 100%; }
+.character-sheet-figure {
+  grid-area: 1 / 2 / 4 / 3;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 12px #000b);
+}
+.character-sheet-equip-head-gear, .character-sheet-carry-hand { grid-area: 1 / 1; }
+.character-sheet-equip-scarf, .character-sheet-carry-chest { grid-area: 1 / 3; }
+.character-sheet-equip-gloves, .character-sheet-carry-back { grid-area: 2 / 1; }
+.character-sheet-equip-main, .character-sheet-carry-hip { grid-area: 2 / 3; }
+.character-sheet-equip-robe { grid-area: 3 / 1; }
+.character-sheet-equip-boots, .character-sheet-carry-ankle { grid-area: 3 / 3; }
+
+.character-sheet-equipment-socket, .character-sheet-slot-option-list button {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  min-height: 52px;
+  width: 100%;
+  text-align: left;
+  padding: 12px 6px;
+  gap: clamp(6px, 1.6cqw, 20px);
+  border-block: 1px solid;
+  border-image: var(--line-fade) 1;
+}
+.character-sheet-equipment-socket:disabled { opacity: 1; }
+.character-sheet-equipment-socket.is-filled { background: var(--wash); }
+.character-sheet-equipment-socket:enabled:hover,
+.character-sheet-slot-option-list button:hover { color: #ffe6bd; background-color: #c88e491c; border-image: var(--hunter-rule) 1; }
+.character-sheet-slot-glyph {
+  display: grid;
+  justify-content: center;
+  align-items: center;
+  width: clamp(36px,4.75cqw,62px);
+  color: var(--app-warm);
+  font: 400 1.5em/1 var(--font-body);
+}
+.character-sheet-equipment-socket.is-empty .character-sheet-slot-glyph {
+  aspect-ratio: 1;
+  font-size: 26px;
+  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 50'%3E%3Cpath fill='none' stroke='%23bb935c' opacity='.62' d='M25 2 48 25 25 48 2 25zM11 12l13-8 14 8M11 38l13 8 14-8'/%3E%3C/svg%3E");
+}
+.character-sheet-slot-glyph svg { width: 100%; height: auto; }
+.character-sheet-slot-copy, .character-sheet-slot-current > span { display: grid; gap: 3px; }
+.character-sheet-slot-copy small { color: var(--app-warm); }
+.character-sheet-slot-copy strong { font-size: clamp(18px,2.22cqw,25px); line-height: 1.12; }
+.is-empty .character-sheet-slot-copy strong { color: var(--app-muted); font-weight: 400; }
+.character-sheet-slot-copy em, .character-sheet-slot-current em {
+  font: 400 max(15px,.87em)/1.18 var(--font-body);
+  color: var(--app-muted);
+}
+.character-sheet-equipment-socket > span:nth-child(3) { color: var(--app-warm); font-size: 1.45em; }
+.character-sheet-carry-point { padding-block: 6px; }
+.character-sheet-carry-point header, .character-sheet-addon-slots > header,
+.character-sheet-storage-rack > header, .character-sheet-slot-current {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--app-warm);
+}
+.character-sheet-carry-point header { padding-bottom: 6px; }
+.character-sheet-carry-point header small { text-align: right; }
+.character-sheet-carry-point .character-sheet-equipment-socket { padding-block: 5px; border-bottom: 0; }
+.character-sheet-carry-point .character-sheet-slot-copy strong { font-size: 1em; }
+.character-sheet-carry-point .is-empty .character-sheet-slot-copy { display: flex; flex-wrap: wrap; align-items: center; gap: .45em; }
+.character-sheet-carry-point .character-sheet-slot-glyph { width: 34px; }
+.character-sheet-storage-racks, .character-sheet-addon-slots, .character-sheet-armor-rules {
+  margin: 0 auto;
+  width: min(100%, 960px);
+}
+.character-sheet-storage-rack > header { padding: 16px 0; }
+.character-sheet-storage-rack > header small { display: block; }
+.character-sheet-storage-cells, .character-sheet-addon-worn, .character-sheet-armor-rule-list, .character-sheet-armor-effects {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 332px), 1fr));
+  gap: 14px clamp(16px, 3cqw, 42px);
+  margin: 12px 0 20px;
+}
+.character-sheet-storage-cells { grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); }
+.character-sheet-storage-cells .character-sheet-slot-copy strong { font-size: 1em; }
+.character-sheet-studs-control {
+  display: flex;
+  gap: 10px;
+  min-height: 44px;
+  align-items: center;
+  cursor: pointer;
+}
+.character-sheet-armor-rule-list article, .character-sheet-armor-effects > div { display: grid; align-content: start; gap: 6px; }
+.character-sheet-armor-rule-list span, .character-sheet-armor-effects span { color: var(--app-warm); }
+.character-sheet-armor-rule-list p, .character-sheet-armor-effects p { font-size: .95em; }
+
+.character-sheet-slot-picker {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 2dvh, 18px);
+  max-width: 980px;
+  margin-inline: auto;
+  height: 100%;
+}
+.character-sheet-slot-current {
+  border-top: 1px solid;
+  border-image: var(--line-fade) 1;
+  padding: 10px;
+  background: var(--wash);
+}
+.character-sheet-slot-picker-tabs button { text-transform: capitalize; }
+.character-sheet-slot-picker-body { min-height: 0; display: flex; flex-direction: column; gap: 9px; }
+.character-sheet-slot-picker-body[data-unique] { overflow-y: auto; }
+.character-sheet-slot-option-list { overflow-y: auto; }
+.character-sheet-slot-option-list button { border-top: 0; min-height: 76px; }
+.character-sheet-slot-option-list small { display: block; }
+.character-sheet-slot-option-list :is(b,svg) { color: var(--app-warm); }
+.character-sheet-slot-option-list svg { width: clamp(28px, 3.4vw, 46px); height: auto; }
+.character-sheet-creation-equipment > p { margin-block: 0 10px; }
+.character-sheet-creation-equipment .character-sheet-equipment {
+  height: auto;
+  grid-template-rows: auto;
+}
+.character-sheet-creation-equipment :is(.character-sheet-paper-doll,.character-sheet-carry-stage) { min-height: 360px; }
+
+@container equipment (max-width: 715px) {
+  .character-sheet-equipment-summary { grid-template-columns: 1fr 1fr; text-align: left; gap: 7px 14px; }
+  .character-sheet-equipment-summary > span { gap: 0; }
+  .character-sheet-equipment-summary strong { font: 600 18px/1.15 var(--font-body); }
+  :is(.character-sheet-paper-doll,.character-sheet-carry-stage) {
+    grid-template-columns: 38% minmax(0, 1fr);
+    grid-template-rows: none;
+    min-height: 0;
+    gap: 4px 3%;
+    background-position: -30cqw center;
+  }
+  .character-sheet-figure { position: sticky; top: 4px; align-self: center; grid-area: 1 / 1 / span 6; aspect-ratio: 3/5; height: auto; object-fit: cover; }
+  .character-sheet-carry-stage .character-sheet-figure { grid-row-end: span 5; }
+  .character-sheet-equip-slot, .character-sheet-carry-point { grid-area: auto / 2; }
+  .character-sheet-equip-main { grid-row: 3; }
+  .character-sheet-equip-boots { grid-row: 6; }
+  .character-sheet-equipment-socket { padding: 6px 2px; gap: 5px; }
+  .character-sheet-slot-copy strong { font-size: 17px; }
+  .character-sheet-carry-point header { flex-wrap: wrap; gap: 3px 10px; }
+  .character-sheet-equipment-socket .character-sheet-slot-glyph { width: 28px; }
+  .character-sheet-equipment-socket > span:nth-child(3) { font-size: 1.1em; }
+}
+@media (max-width: 979px) {
+  .character-sheet-carrying-gear, .character-sheet-slot-picker { height: auto; }
+  .character-sheet-slot-option-list { overflow: visible; }
+}

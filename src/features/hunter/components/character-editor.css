@@ -2,104 +2,145 @@
   position: fixed;
   inset: 0;
   z-index: 70;
-  overflow: auto;
   -webkit-overflow-scrolling: touch;
-  padding: calc(max(18px, env(safe-area-inset-top)) + var(--app-top-gap)) 8px calc(env(safe-area-inset-bottom) + 80px);
-  font-family: "Alegreya Sans SC", sans-serif;
 }
-
-.character-delete-backdrop {
+.character-delete-backdrop, .sheet-explain-backdrop, .upgrade-celebration {
   position: fixed;
-  inset: 0;
+  inset: 0 0 auto;
   z-index: 110;
+  height: var(--app-height, 100dvh);
   display: grid;
   place-items: center;
-  padding: calc(max(20px, env(safe-area-inset-top)) + var(--app-top-gap)) 16px max(20px, env(safe-area-inset-bottom));
-  background: rgba(12, 10, 8, 0.78);
+  padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+    max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  background: #040609bb;
+  backdrop-filter: blur(7px);
 }
-
-.character-delete-dialog {
-  width: min(420px, 100%);
+.character-delete-dialog, .sheet-explain, .upgrade-celebration-card, .papersheet-open .confirm-dialog {
+  position: relative;
+  width: min(490px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: clamp(20px, 3vw, 34px);
   margin: 0;
-  padding: 24px;
-  border: 1px solid #8f826d;
-  border-radius: 6px;
-  background: #f6f1e5;
-  color: #211d17;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
-  font-family: "Alegreya Sans SC", sans-serif;
+  border: 1px solid #cd9f5f99;
+  background: radial-gradient(ellipse at center top, #89603942, transparent 54%), linear-gradient(125deg,#11131b,#0a0c10);
+  color: #f7ead2;
+  border-radius: 0;
+  box-shadow: inset 0 0 0 4px #090a0b9e, inset 0 0 0 5px #d9ac6438, 0 10px 55px #0009;
+  font: clamp(18px, 1.48vw, 21px)/1.36 var(--font-body);
+  text-align: left;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  scrollbar-color: #ad895a transparent;
 }
-
-.character-delete-dialog h2 {
-  margin: 0 0 10px;
-  color: inherit;
-  font-size: 1.45rem;
-  line-height: 1.15;
+.character-delete-dialog h2, .sheet-explain h2, .upgrade-celebration-card h2, .papersheet-open .confirm-dialog h2 {
+  margin: 0;
+  color: #ffdfa8;
+  font: 600 clamp(21px, 2.1vw, 28px)/1.18 var(--font-display);
 }
-
-.character-delete-dialog p {
-  margin: 0 0 20px;
-  color: #4a443a;
-  font-size: 0.98rem;
-  line-height: 1.5;
-}
-
-.character-delete-dialog label {
-  display: block;
-  margin-bottom: 7px;
-  color: inherit;
-  font-size: 0.9rem;
-}
-
+.character-delete-dialog p, .sheet-explain p, .upgrade-celebration-card p,
+.papersheet-open .confirm-dialog-description { margin: 14px 0; color: #e2d3bf; }
+.character-delete-dialog label { display: block; margin-bottom: 6px; }
 .character-delete-dialog input {
   width: 100%;
-  min-height: 42px;
+  min-height: 46px;
   margin: 0;
-  padding: 9px 10px;
-  border: 1px solid #8f826d;
-  border-radius: 4px;
-  background: #fffdf8;
-  color: #211d17;
+  padding: 10px;
+  border: 1px solid #aa8a5e;
+  background: #07090f;
+  color: #fff0d0;
+  border-radius: 0;
   font: inherit;
 }
-
-.character-delete-dialog input:focus-visible {
-  outline: 2px solid #8e1f1f;
+:is(.character-delete-dialog, .upgrade-celebration-card) :is(input,button):focus-visible {
+  outline: 2px solid #ffdf98;
   outline-offset: 2px;
 }
-
-.character-delete-dialog .character-delete-error {
-  margin: 10px 0 0;
-  color: #8e1f1f;
-  font-weight: 700;
-}
-
-.character-delete-actions {
+.character-delete-dialog .character-delete-error { margin: 10px 0 0; color: #ffac9c; }
+.character-delete-actions, .papersheet-open .confirm-dialog-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
-  margin-top: 22px;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
 }
-
-.character-delete-actions button {
+.character-delete-actions button, .upgrade-celebration-card button, .papersheet-open .confirm-dialog-actions button {
   width: auto;
-  min-height: 40px;
-  padding: 8px 14px;
-  border: 1px solid #8f826d;
-  border-radius: 4px;
+  flex: 1 1 auto;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: 1px solid #be955f96;
+  border-radius: 0;
+  color: #f3d4a6;
+  font: 600 clamp(15px,1.25vw,17px)/1.18 var(--font-display);
+  background: #171510;
+  cursor: pointer;
+  letter-spacing: 0;
+  white-space: normal;
+}
+.character-delete-actions .character-delete-confirm,
+.upgrade-celebration-card button,
+.papersheet-open .confirm-dialog-actions .confirm-dialog-confirm {
+  background: linear-gradient(#88322a,#50151a);
+  color: #fff0d8;
+  border-color: #d0a265;
+  box-shadow: inset 0 0 0 3px #290e1080;
+}
+.character-delete-actions button:enabled:hover, .upgrade-celebration-card button:hover,
+.papersheet-open .confirm-dialog-actions button:hover { filter: brightness(1.25); }
+.character-delete-actions button:disabled { cursor: default; opacity: .55; }
+.sheet-explain header { position: relative; padding-right: 48px; }
+.sheet-explain header small, .upgrade-celebration-card small { color: #dac8b0; }
+.sheet-explain-close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  color: #ffdea0;
   background: transparent;
-  color: #211d17;
-  font: 700 0.9rem/1 "Alegreya Sans SC", sans-serif;
+  border: 1px solid #b8976359;
+  border-radius: 50%;
+  font: 400 26px/1 var(--font-body);
   cursor: pointer;
 }
-
-.character-delete-actions .character-delete-confirm {
-  border-color: #711919;
-  background: #8e1f1f;
-  color: #fff8ed;
+.sheet-explain dl, .upgrade-celebration-gains { margin: 18px 0 0; list-style: none; padding: 0; }
+.sheet-explain dl div, .upgrade-celebration-gains li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid #b094673d;
 }
-
-.character-delete-actions button:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
+.sheet-explain dd, .upgrade-celebration-gains b {
+  flex: none;
+  color: #ffd28a;
+  margin: 0;
+  max-width: 48%;
+  text-align: right;
+  font-weight: 600;
+}
+.sheet-explain dl .is-total { color: #ffdfa8; border-top-color: #efc47fac; font-size: 1.15em; }
+.sheet-explain p { margin: 4px 0 0; font-size: .95em; }
+.character-sheet-upgrade-complete { position: absolute; clip-path: inset(50%); overflow: hidden; width: 1px; height: 1px; }
+.upgrade-celebration-card { text-align: center; width: min(530px,100%); }
+.upgrade-celebration-card .hunter-seal { margin: 0 auto 16px; width: clamp(116px,20dvh,170px); }
+.upgrade-celebration-card h2 { margin-top: 6px; }
+.upgrade-celebration-card button { width: min(245px,100%); margin-top: 8px; }
+.upgrade-celebration-gains li { text-align: left; padding-block: 8px; }
+@media (prefers-reduced-motion: no-preference) {
+  .upgrade-celebration-card .hunter-seal { animation: seal-reveal .55s ease-out; }
+  .sheet-explain, .character-delete-dialog { animation: hunter-dialog-in .18s ease-out; }
+}
+@keyframes seal-reveal {
+  from { opacity: .2; transform: scale(.82); filter: brightness(2); }
+}
+@keyframes hunter-dialog-in {
+  from { opacity: 0; transform: translateY(12px); }
+}
+@media (max-height: 500px) {
+  .upgrade-celebration-card .hunter-seal { display: none; }
 }

@@ -1,775 +1,128 @@
-.appsheet-toggle-line {
-  display: flex;
-  gap: 20px;
-  flex-wrap: wrap;
-}
-
-.appsheet-toggle-line label {
-  display: flex;
-  gap: 7px;
-  color: var(--app-muted);
-}
-
-.appsheet-death-saves > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 7px 0;
-}
-
-.appsheet-death-saves > div > div {
-  display: flex;
-  gap: 8px;
-}
-
-.appsheet-death-saves label span {
-  display: none;
-}
-
-.appsheet-death-saves input {
-  width: 19px;
-  height: 19px;
-  accent-color: var(--app-accent);
-}
-
-.appsheet-armor-options {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 15px;
-}
-
-.appsheet-studs-toggle {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  color: var(--app-muted);
-  font-size: var(--sheet-fs-12);
-}
-
-.appsheet-read-list,
-.appsheet-read-copy,
-.appsheet-storage-list,
-.appsheet-slot-list,
-.appsheet-pending-list {
-  display: grid;
-  gap: 12px;
-}
-
-.appsheet-read-list > span,
-.appsheet-read-copy {
-  display: block;
-}
-
-.appsheet-read-list b,
-.appsheet-read-list strong,
-.appsheet-read-copy b {
-  display: block;
-}
-
-.appsheet-read-list b,
-.appsheet-read-copy b {
-  color: var(--app-muted);
-  font-size: var(--sheet-fs-12);
-}
-
-.appsheet-read-list strong,
-.appsheet-read-copy p {
-  margin: 3px 0 0;
-  color: var(--app-text);
-  font: var(--sheet-fs-14)/1.45 "Alegreya", serif;
-}
-
-.appsheet-catalog-add {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 12px;
-  align-items: end;
-}
-
-.appsheet-inventory-add {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 30px;
-  padding: 5px 9px !important;
-}
-
-.appsheet-inventory-add svg {
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-width: 1.8;
-}
-
-.appsheet-add-choices { display: grid; gap: 8px; }
-
-.appsheet-add-choices > button {
-  display: grid;
-  gap: 3px;
-  width: 100% !important;
-  padding: 13px 14px !important;
-  border: 1px solid var(--app-line) !important;
-  background: var(--app-control) !important;
-  color: var(--app-text) !important;
-  text-align: left;
-}
-
-.appsheet-add-choices > button:hover { background: var(--app-control-hover) !important; }
-.appsheet-add-choices b { font-size: var(--sheet-fs-14); }
-.appsheet-add-choices span { color: var(--app-muted); font: var(--sheet-fs-14)/1.35 "Alegreya", serif; }
-.appsheet-add-form { display: grid; gap: 14px; }
-.appsheet-add-form .appsheet-form-intro { margin-top: 0; }
-
-@media (max-width: 640px) {
-  .appsheet-add-form .appsheet-catalog-add { grid-template-columns: 1fr; }
-  .appsheet-add-form .appsheet-catalog-add > button { width: 100% !important; }
-}
-
-.appsheet-inventory-list {
-  display: grid;
-  gap: 4px;
-}
-
-.appsheet-inventory-list > div {
-  display: grid;
-  grid-template-columns: 28px minmax(140px, 1.5fr) minmax(90px, 1fr) 60px auto;
-  gap: 10px;
-  align-items: center;
-  padding: 8px 6px;
-  border-radius: 4px;
-}
-
-.appsheet-inventory-list.appsheet-inventory-loose > div {
-  grid-template-columns: 28px minmax(140px, 1.5fr) 60px auto;
-}
-
-.appsheet-inventory-list > div:hover {
-  background: var(--app-subtle);
-}
-
-/* Keep quantity controls level with the item heading instead of vertically
-   centering them across carrying and weight details. */
-.appsheet-inventory-list .appsheet-stepper {
-  align-self: start;
-}
-
-.appsheet-item-mark {
-  color: var(--app-warm);
-  font-weight: 700;
-  text-align: center;
-}
-
-.appsheet-item-name b,
-.appsheet-item-name small {
-  display: block;
-}
-
-.appsheet-item-name small,
-.appsheet-item-slot,
-.appsheet-item-weight {
-  color: var(--app-muted);
-  font-size: var(--sheet-fs-11);
-}
-
-.appsheet-item-assignments {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  margin-top: 5px;
-}
-
-.appsheet-item-assignments label {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--app-muted);
-  font-size: var(--sheet-fs-10);
-}
-
-.appsheet-item-assignments select {
-  width: auto;
-  min-width: 92px;
-  padding: 3px 5px;
-  font-size: var(--sheet-fs-11);
-}
-
-.appsheet-coin-editor {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  margin-top: 18px;
-  padding-top: 2px;
-}
-
-.appsheet-coin-editor span b,
-.appsheet-coin-editor span small {
-  display: block;
-}
-
-.appsheet-coin-editor small {
-  color: var(--app-muted);
-  font: var(--sheet-fs-11) "Alegreya", serif;
-}
-
-.appsheet-storage-list > div,
-.appsheet-slot-list > div,
-.appsheet-pending-list > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.appsheet-storage-list span b,
-.appsheet-storage-list span small,
-.appsheet-slot-list span b,
-.appsheet-slot-list span small,
-.appsheet-pending-list span b,
-.appsheet-pending-list span small {
-  display: block;
-}
-
-.appsheet-storage-list small,
-.appsheet-slot-list small,
-.appsheet-pending-list small {
-  color: var(--app-muted);
-  font: var(--sheet-fs-11)/1.3 "Alegreya", serif;
-}
-
-.appsheet-storage-list .equipped {
-  color: var(--app-positive);
-}
-
-.appsheet-slot-list strong {
-  color: var(--app-warm);
-}
-
-.appsheet-weapon-table {
-  display: grid;
-  gap: 3px;
-}
-
-.appsheet-weapon-table > div {
-  display: grid;
-  grid-template-columns: 1.1fr .5fr .8fr 2fr .6fr;
-  gap: 12px;
-  padding: 8px 6px;
-  border-radius: 4px;
-  color: var(--app-muted);
-  font: var(--sheet-fs-12)/1.35 "Alegreya", serif;
-}
-
-.appsheet-weapon-table > div:not(.heading):hover {
-  background: var(--app-subtle);
-}
-
-.appsheet-weapon-table .heading {
-  color: var(--app-faint);
-  font: 700 var(--sheet-fs-11)/1.2 "Alegreya Sans SC", sans-serif;
-}
-
-.appsheet-weapon-table b {
-  color: var(--app-text);
-}
-
-.appsheet-weapon-label {
-  display: none;
-}
-
-.appsheet-form-intro,
-.appsheet-empty-copy {
-  color: var(--app-muted);
-  font: var(--sheet-fs-14)/1.45 "Alegreya", serif;
-}
-
-.appsheet-form-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 13px;
-}
-
-.appsheet-secondary-action {
-  background: var(--app-secondary) !important;
-  color: var(--app-text) !important;
-}
-
-.appsheet-inline-error {
-  color: var(--app-danger);
-  font-weight: 700;
-}
-
-.appsheet-feature-hero {
-  display: grid;
-  grid-template-columns: 1.5fr 1fr;
-  gap: 24px;
-  padding: 20px;
-  margin-bottom: 18px;
-  border-radius: 7px;
-  background: var(--app-surface);
-}
-
-.appsheet-feature-hero > div:first-child > span {
-  color: var(--app-muted);
-  font-size: var(--sheet-fs-12);
-}
-
-.appsheet-feature-hero h3 {
-  margin: 7px 0;
-  color: var(--app-text);
-  font: 700 22px "Cinzel", serif;
-}
-
-.appsheet-feature-hero p {
-  color: var(--app-muted);
-  font: var(--sheet-fs-15)/1.45 "Alegreya", serif;
-}
-
-.appsheet-abilities-intro {
-  margin: 0 0 10px;
-  color: var(--app-muted);
-  font: var(--sheet-fs-15)/1.45 "Alegreya", serif;
-}
-
-.appsheet-feature-timeline {
-  display: grid;
-  gap: 4px;
-}
-
-.appsheet-feature-timeline details {
-  border-radius: 4px;
-}
-
-.appsheet-feature-timeline details[open] {
-  background: var(--app-subtle);
-}
-
-.appsheet-feature-timeline summary {
-  display: grid;
-  grid-template-columns: 65px 1fr auto;
-  gap: 10px;
-  padding: 11px 8px;
-  cursor: pointer;
-}
-
-.appsheet-feature-timeline summary span {
-  color: var(--app-warm);
-  font-size: var(--sheet-fs-11);
-}
-
-.appsheet-feature-timeline summary b {
-  color: var(--app-text);
-}
-
-.appsheet-feature-timeline summary em {
-  color: var(--app-positive);
-  font-size: var(--sheet-fs-11);
-}
-
-.appsheet-feature-timeline details p {
-  margin: 0 16px 15px 73px;
-  max-width: 680px;
-  white-space: pre-line;
-  color: var(--app-muted);
-  font: var(--sheet-fs-14)/1.55 "Alegreya", serif;
-}
-
-.appsheet-token-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.appsheet-token-list span {
-  padding: 4px 7px;
-  border-radius: 4px;
-  background: var(--app-token-bg);
-  color: var(--app-token-text);
-  font-size: var(--sheet-fs-12);
-}
-
-.appsheet-large-readout {
+/* Single-choice lists and custom items share the same paper and ink. */
+.sheet-choices {
+  border: none;
+  padding: 0;
   margin: 0;
-  color: var(--app-text);
-  font: var(--sheet-fs-17)/1.45 "Alegreya", serif;
+  min-inline-size: 0;
 }
-
-.appsheet-notes-panel textarea {
-  min-height: 330px;
+.sheet-choices legend, .sheet-choice-value > span,
+.appsheet-decision > span, .character-sheet-slot-unique label > span {
+  color: var(--app-warm);
+  padding: 0 0 5px;
+  font: 600 clamp(15px, 1.13vw, 17px)/1.25 var(--font-display);
+  letter-spacing: .025em;
 }
-
-.appsheet-edit-tray {
-  position: fixed;
-  z-index: 80;
-  left: 50%;
-  bottom: max(14px, env(safe-area-inset-bottom));
-  width: min(880px, calc(100vw - 24px));
-  transform: translateX(-50%);
+.sheet-choice-options {
   display: grid;
-  grid-template-columns: minmax(150px, auto) minmax(0, 1fr) auto;
-  gap: 16px;
-  align-items: center;
-  padding: 14px 16px;
-  border-radius: 7px;
-  background: var(--app-tray);
-  box-shadow: var(--app-shadow);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 218px), 1fr));
+  column-gap: clamp(8px, 2.3vw, 38px);
+  max-height: clamp(170px, 31dvh, 380px);
+  overflow-y: auto;
+  padding: 1px;
 }
-
-.appsheet-edit-title span,
-.appsheet-edit-title b {
-  display: block;
-}
-
-.appsheet-edit-title span {
-  color: var(--app-text);
-  font-weight: 700;
-}
-
-.appsheet-edit-title b {
-  color: var(--app-muted);
-  font: var(--sheet-fs-11) "Alegreya", serif;
-  font-size: 0;
-}
-
-.appsheet-edit-title b::after {
-  content: "Changes are only saved after you apply.";
-  font-size: var(--sheet-fs-11);
-}
-
-.appsheet-change-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
-  gap: 8px;
-}
-
-.appsheet-change-list > span {
-  display: grid;
-  grid-template-columns: auto auto;
-  gap: 2px 8px;
-  padding: 6px 8px;
-  border-radius: 4px;
-  background: var(--app-tray-item);
-}
-
-.appsheet-change-list > span b {
-  grid-column: 1 / -1;
-  color: var(--app-muted);
-  font-size: var(--sheet-fs-10);
-}
-
-.appsheet-change-list s {
-  color: var(--app-faint);
-}
-
-.appsheet-change-list strong {
-  color: var(--app-text);
-}
-
-.appsheet-change-list .positive strong {
-  color: var(--app-positive);
-}
-
-.appsheet-change-list .negative strong {
-  color: var(--app-danger);
-}
-
-.appsheet-edit-actions {
+.sheet-choices[data-compact] .sheet-choice-options {
   display: flex;
-  gap: 7px;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: none;
+  overflow: visible;
 }
-
-.appsheet-edit-actions .cancel {
-  background: var(--app-cancel) !important;
-  color: var(--app-text) !important;
-}
-
-.appsheet-edit-actions .apply {
-  background: var(--app-apply) !important;
-  color: #fffdf8 !important;
-}
-
-@media (max-width: 900px) {
-  .appsheet-section {
-    margin-bottom: 14px;
-  }
-
-  .appsheet-combat-strip {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .appsheet-choice-list.compact {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .appsheet-edit-tray {
-    grid-template-columns: 1fr auto;
-  }
-
-  .appsheet-change-list {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-}
-
-@media (max-width: 640px) {
-  .character-app-sheet input:not([type="checkbox"], .appsheet-character-name),
-  .character-app-sheet select,
-  .character-app-sheet textarea {
-    font-size: var(--sheet-fs-16);
-  }
-
-  .appsheet-overview-layout,
-  .appsheet-two-column,
-  .appsheet-notes-layout,
-  .appsheet-feature-hero,
-  .appsheet-form-grid,
-  .appsheet-inline-fields {
-    grid-template-columns: 1fr;
-  }
-
-  .background-details dl {
-    grid-template-columns: 1fr;
-  }
-
-  .appsheet-background-details {
-    text-align: left;
-  }
-
-  .appsheet-background-details .background-details-heading {
-    align-items: flex-start;
-    flex-direction: column;
-    justify-content: flex-start;
-    gap: 4px;
-  }
-
-  .appsheet-overview-layout {
-    grid-template-areas:
-      "state"
-      "battle"
-      "death"
-      "build";
-    gap: 24px;
-  }
-
-  .appsheet-current-state .appsheet-vital-editors,
-  .appsheet-current-state .appsheet-metric-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .appsheet-overview-layout.setup-incomplete {
-    grid-template-areas:
-      "state"
-      "build"
-      "battle"
-      "death";
-  }
-
-  .appsheet-character-profile {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .appsheet-character-meta {
-    justify-content: flex-start;
-    padding-bottom: 0;
-  }
-
-  .appsheet-metric-grid,
-  .appsheet-combat-strip,
-  .appsheet-focus-strip,
-  .appsheet-final-abilities {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .appsheet-armor-summary .appsheet-derived:nth-child(2) {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
-
-  .appsheet-disclosure > summary {
-    grid-template-columns: minmax(0, 1fr) auto 16px;
-    min-height: 62px;
-  }
-
-  .appsheet-disclosure-aside {
-    max-width: 90px;
-    text-align: right;
-  }
-
-  .appsheet-choice-list,
-  .appsheet-choice-list.compact,
-  .appsheet-armor-options {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .appsheet-skill-table > div {
-    grid-template-columns: 18px 1fr 38px;
-  }
-
-  .appsheet-skill-table .appsheet-auto-reason {
-    grid-column: 2 / -1;
-  }
-
-  .appsheet-ability-builder { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .appsheet-ability-builder > article { padding: 10px; }
-  .appsheet-ability-builder article > header em { font-size: var(--sheet-fs-10); }
-  .appsheet-ability-controls { grid-template-columns: 38px minmax(44px, 1fr) 38px; }
-
-  .appsheet-catalog-add {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .appsheet-catalog-add > button {
-    width: auto !important;
-  }
-
-  .appsheet-inventory-list > div {
-    grid-template-columns: 25px minmax(0, 1fr) auto;
-  }
-
-  .appsheet-inventory-list.appsheet-inventory-loose > div {
-    grid-template-columns: 25px minmax(0, 1fr) auto;
-  }
-
-  .appsheet-item-slot,
-  .appsheet-item-weight {
-    grid-column: 2;
-  }
-
-  .appsheet-inventory-list .appsheet-stepper {
-    grid-column: 3;
-    grid-row: 1 / 4;
-  }
-
-  .appsheet-weapon-table {
-    overflow: visible;
-  }
-
-  .appsheet-weapon-table > div {
-    min-width: 0;
-  }
-
-  .appsheet-weapon-table .heading {
-    display: none;
-  }
-
-  .appsheet-weapon-table > div:not(.heading) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 10px 16px;
-    margin-bottom: 8px;
-    padding: 12px;
-    border-radius: 5px;
-    background: var(--app-subtle);
-  }
-
-  .appsheet-weapon-label {
-    display: block;
-    margin-bottom: 2px;
-    color: var(--app-faint);
-    font: 700 var(--sheet-fs-10)/1.2 "Alegreya Sans SC", sans-serif;
-  }
-
-  .appsheet-weapon-table > div:not(.heading) span:nth-child(1) {
-    grid-column: 1 / -1;
-  }
-
-  .appsheet-weapon-table > div:not(.heading) span:nth-child(2) {
-    grid-column: 1;
-    grid-row: 2;
-  }
-
-  .appsheet-weapon-table > div:not(.heading) span:nth-child(3) {
-    grid-column: 2;
-    grid-row: 2;
-  }
-
-  .appsheet-weapon-table > div:not(.heading) span:nth-child(4) {
-    grid-column: 1 / -1;
-    grid-row: 3;
-  }
-
-  .appsheet-weapon-table > div:not(.heading) span:nth-child(5) {
-    grid-column: 1 / -1;
-    grid-row: 4;
-  }
-
-  .appsheet-feature-timeline details p {
-    margin-left: 8px;
-  }
-
-  .appsheet-edit-title b {
-    display: none;
-  }
-
-  .appsheet-edit-tray {
-    gap: 10px;
-    padding: 12px;
-  }
-
-  .appsheet-change-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .appsheet-edit-actions {
-    justify-content: flex-end;
-  }
-}
-
-@media (max-width: 390px) {
-  .appsheet-current-state,
-  .appsheet-identity-panel {
-    padding: 16px;
-  }
-
-  .appsheet-choice-list,
-  .appsheet-choice-list.compact {
-    grid-template-columns: 1fr;
-  }
-
-  .appsheet-coin-editor {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .character-app-sheet * {
-    scroll-behavior: auto;
-  }
-}
-
-/* What this Hunter chose for a class ability, shown on the row itself. */
-.appsheet-ability-choice {
-  display: block;
-  margin-top: 3px;
-  color: var(--app-positive);
-  font: 600 var(--sheet-fs-13)/1.35 "Alegreya", serif;
-}
-.appsheet-ability-choice.is-missing { color: var(--app-warm); }
-
-/* Bloodvial line: spend one (it leaves an empty Vial). */
-.appsheet-spend-vial {
-  justify-self: start;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-  min-height: 40px;
-  margin-top: 8px;
-  padding: 8px 14px !important;
-  border: 1px solid var(--app-warm) !important;
-  border-radius: 10px !important;
-  background: color-mix(in srgb, var(--app-warm) 12%, transparent) !important;
-  color: var(--app-warm) !important;
-  font: 700 var(--sheet-fs-13)/1.2 "Alegreya Sans SC", sans-serif;
-  letter-spacing: .04em;
+.sheet-choice-options label, .appsheet-choice {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 7px 9px;
+  gap: 12px;
   cursor: pointer;
+  color: var(--app-text);
+  border-bottom: 1px solid var(--app-line);
 }
-.appsheet-spend-vial small { color: var(--app-muted); font: var(--sheet-fs-12)/1.2 "Alegreya", serif; letter-spacing: 0; text-transform: none; }
-.appsheet-spend-vial { white-space: nowrap; }
-.appsheet-spend-vial small { white-space: normal; text-align: left; }
+.sheet-choices[data-compact] .sheet-choice-options label {
+  flex: 1 1 auto;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 8px;
+  font-size: clamp(16px, 1.2vw, 19px);
+}
+.sheet-choice-options label:has(:checked), .appsheet-choice.selected {
+  color: #ffe1a3;
+  background: var(--wash);
+  border-color: var(--app-warm);
+}
+.sheet-choice-options label:hover, .appsheet-choice:has(:enabled):hover { background-color: #c5925015; }
+.sheet-choice-options small, .appsheet-choice small { display: block; padding-top: 3px; color: var(--app-muted); }
+.sheet-choice-options input, .character-app-sheet input[type=checkbox] {
+  appearance: none;
+  flex: none;
+  margin: 3px;
+  width: 16px;
+  height: 16px;
+  border: 1px solid #c79f62a6;
+  background: var(--app-input);
+  border-radius: 2px;
+  cursor: inherit;
+}
+.sheet-choice-options input { width: 13px; height: 13px; transform: rotate(45deg); }
+.sheet-choice-options input:checked, .character-app-sheet input[type=checkbox]:checked {
+  border-color: #ffd998;
+  background: radial-gradient(#fee3a1 6%, #de9f52 37%, #883318 70%);
+  box-shadow: inset 0 0 0 2px #221315, 0 0 9px #cf8e433d;
+}
+.character-app-sheet label:has(:is(input[type=radio], input[type=checkbox]):focus-visible) {
+  outline: 2px solid var(--app-warm);
+  outline-offset: -2px;
+}
+.character-app-sheet input:is([type=radio],[type=checkbox]):focus-visible { outline: none; }
+.appsheet-choice:has(:disabled:not(:checked)) { opacity: .66; cursor: default; }
+.sheet-choice-filter { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+.sheet-choice-filter input { flex: 1 1 50%; }
+.sheet-choice-filter span { flex: 0 1 auto; max-width: 48%; color: var(--app-warm); }
+.sheet-choice-value { display: grid; gap: 5px; }
+.character-sheet-slot-unique, .character-sheet-inventory-add-page form {
+  display: grid;
+  gap: clamp(12px, 2.8dvh, 28px);
+  width: min(100%, 860px);
+  margin-inline: auto;
+}
+.appsheet-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 30px; }
+.appsheet-form-grid:has(.sheet-choices) { grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); }
+.appsheet-decision, .character-sheet-slot-unique label { display: grid; align-content: start; gap: 6px; }
+.character-sheet-slot-unique .sheet-choices label { display: flex; }
+.character-sheet-slot-unique .sheet-choices label > span { font: inherit; color: inherit; padding: 0; }
+.appsheet-form-actions { display: flex; gap: 12px; justify-content: end; }
+.character-sheet-slot-unique .sheet-primary { justify-self: end; }
+.character-sheet-inventory-add-page textarea, .character-sheet-slot-unique textarea { min-height: 100px; }
+.character-sheet-inventory-add-menu {
+  width: min(100%, 680px);
+  margin-inline: auto;
+  display: grid;
+}
+.character-sheet-inventory-add-menu button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 5px 20px;
+  align-items: center;
+  padding-block: clamp(18px,4dvh,44px);
+  text-align: left;
+  border-bottom: 1px solid var(--app-line);
+}
+.character-sheet-inventory-add-menu button:last-child { border: none; }
+.character-sheet-inventory-add-menu button:hover { background: var(--wash); }
+.character-sheet-inventory-add-menu b {
+  font: 600 clamp(18px, 2vw, 24px)/1.16 var(--font-display);
+  color: var(--app-warm);
+}
+.character-sheet-inventory-add-menu span { grid-column: 2; color: var(--app-muted); }
+.character-sheet-inventory-add-menu button::after { content: "›"; grid-area: 1 / 3 / 3; font-size: 32px; color: var(--app-warm); }
+.character-sheet-inventory-add-menu svg { width: 42px; height: 42px; color: var(--app-warm); grid-row: span 2; }
+
+@media (min-width: 980px) and (max-height: 650px) {
+  .character-sheet-inventory-add-page form, .appsheet-form-grid { row-gap: 8px; }
+  .character-sheet-inventory-add-page textarea { min-height: 58px; height: 10dvh; }
+}
+@media (max-width: 700px) {
+  .appsheet-form-grid, .appsheet-form-grid:has(.sheet-choices) { grid-template-columns: minmax(0,1fr); gap: 16px; }
+  .sheet-choices[data-compact] .sheet-choice-options label { padding-inline: 5px; gap: 4px; }
+  .sheet-choices[data-compact] .sheet-choice-options:has(label:nth-child(4)) label { flex-basis: 42%; }
+  .character-sheet-inventory-add-menu button { gap: 6px 12px; }
+}

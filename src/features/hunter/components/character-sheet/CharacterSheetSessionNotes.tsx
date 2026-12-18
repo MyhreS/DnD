@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useAuthStore } from "@/features/auth/store/authStore";
 import { useCharacterSessions } from "@/features/hunter/hooks/useCharacterSessions";
 import { useCharacterSheetSessionNotes } from "@/features/hunter/hooks/useCharacterSheetSessionNotes";
+import { SheetChoices } from "./SheetChoices";
 import type { Game, HunterCard } from "@/types";
 
 function sessionDate(game: Game): string {
@@ -36,18 +37,17 @@ export function CharacterSheetSessionNotes({ card, readOnly }: { card: HunterCar
   </section>;
 
   return <div className="character-sheet-session-notes">
-    <label className="character-sheet-session-picker">
-      <span>Session</span>
-      <select value={selected?.id ?? ""} onChange={(event) => setChosenId(event.target.value)}>
-        {sessions.map((session) => <option key={session.id} value={session.id}>{session.title} · {sessionDate(session)}</option>)}
-      </select>
+    <div className="character-sheet-session-picker">
+      {sessions.length > 1 ? <SheetChoices label="Session" value={selected?.id ?? ""} onChange={setChosenId}
+        options={sessions.map(session => ({ value: session.id, label: session.title, detail: sessionDate(session) }))} />
+        : <h3>{sessions[0].title} · {sessionDate(sessions[0])}</h3>}
       {selected && <small>{selected.status === "ended" ? "Finished session · notes are read-only" : "Current session · shared with the table"}</small>}
-    </label>
+    </div>
 
     {writable && <form className="character-sheet-session-compose" onSubmit={addNote}>
       <label htmlFor={`character-sheet-session-note-${selected?.id}`}>Add to this session</label>
       <textarea id={`character-sheet-session-note-${selected?.id}`} value={body} maxLength={2000} rows={3} placeholder="What should the table remember?" onChange={(event) => setBody(event.target.value)} />
-      <footer><span>{body.length}/2000</span><button type="submit" disabled={!body.trim() || sending}>{sending ? "Saving…" : "Add note"}</button></footer>
+      <footer><span>{body.length}/2000</span><button className="sheet-primary" type="submit" disabled={!body.trim() || sending}>{sending ? "Saving…" : "Add note"}</button></footer>
     </form>}
 
     {(sessionsError || error) && <p className="character-sheet-session-error" role="alert">{sessionsError || error}</p>}

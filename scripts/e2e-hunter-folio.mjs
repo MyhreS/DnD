@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 import { previewFixture } from "./preview-fixture.mjs";
 import { checkHunterSheetAccess } from "./hunter-sheet-access.mjs";
+import { verifyDeleteCancel, verifyHunterDetails } from "./hunter-sheet-flows.mjs";
 
 const engine = process.argv.includes("--webkit") ? webkit : chromium;
 const { BASE, newContext, close } = await previewFixture(engine === chromium ? 5239 : 5240, engine);
@@ -30,6 +31,16 @@ async function fits(page, label) {
     const hint = document.querySelector(".hunter-stage .turn-hunter span")?.getBoundingClientRect();
     const crest = document.querySelector(".hunter-stage .hunter-crest")?.getBoundingClientRect();
     if (hint?.width && crest && hint.bottom > crest.top + 1) result.push("rotation hint overlaps title");
+    const back = document.querySelector('.hunter-controls button[aria-label="Back"]');
+    if (back && !back.closest(".character-sheet-modal")?.scrollTop) {
+      const corner = back.getBoundingClientRect();
+      for (const action of document.querySelectorAll(".hunter-stage .hunter-actions button")) {
+        const rect = action.getBoundingClientRect();
+        if (rect.width && rect.x < corner.right && rect.right > corner.x && rect.y < corner.bottom && rect.bottom > corner.y) {
+          result.push(["figure action overlaps Back", action.ariaLabel]);
+        }
+      }
+    }
     const left = document.querySelector(".live-hunter")?.getBoundingClientRect();
     const right = document.querySelector(".hunter-lobby")?.getBoundingClientRect();
     if (left && right && (desktop ? left.right > right.left : left.top < right.bottom - 1)) result.push("overlapping columns");
@@ -105,6 +116,7 @@ try {
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(BASE + "/play/hunter?preview=user.player");
   const book = page.getByTestId("character-sheet");
+  await verifyDeleteCancel(page);
   await button(page, "Edit Eileen the Crow").click();
   await book.waitFor();
   await page.evaluate(() => document.fonts.ready);
@@ -156,9 +168,11 @@ try {
   await button(page, "Edit Eileen the Crow").click();
   await meter.waitFor();
   assert.match(await meter.innerText(), /21\s*\/\s*31/, "The full sheet lost the compact edit");
+  await verifyHunterDetails(page);
   await checkHunterSheetAccess(page, newContext, BASE);
+  await context.close();
   assert.deepEqual(errors, []);
-  console.log(`${engine.name()}: ${sizes.length} sizes, seven chapters, both layouts, equipment and autosave passed.`);
+  console.log(`${engine.name()}: ${sizes.length} sizes, seven chapters, both layouts, editing, keyboard navigation and read-only inspection passed.`);
 } finally {
   await close();
 }

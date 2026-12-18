@@ -19,6 +19,6 @@ export function CharacterSheetCarryingGear({ model }: { model: AppSheetModel }) 
       <CharacterSheetCarryPoint location="ankle" units={units} readOnly={model.readOnly} />
     </div>
     {storage.length > 0 && <div className="character-sheet-storage-racks">{storage.map((storageId) => <CharacterSheetStorageRack storageId={storageId} units={units} readOnly={model.readOnly} key={storageId} />)}</div>}
-    {!storage.length && !units.some((unit) => unit.assignment) && <p className="character-sheet-carrying-tip">Choose a body slot to carry gear. Equipping storage opens its extra compartments here.</p>}
+    {!model.readOnly && !storage.length && !units.some((unit) => unit.assignment) && <p className="character-sheet-carrying-tip">Choose a body slot to carry gear. Equipping storage opens its extra compartments here.</p>}
   </div>;
 }
