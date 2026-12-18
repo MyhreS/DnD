@@ -1,12 +1,16 @@
 import type { CampaignMedia, CueChannel } from "../../types";
 import { Store } from "./store";
 
-export type Cue = { id: number; media: CampaignMedia; channel: CueChannel };
+// A handout is a copy of the player-facing text at the time of the click.
+// Never take a journal record, its private title, or a reference to a draft.
+export const handoutLimit = 50_000;
+type Handout = { kind: "handout"; title: string; text: string };
+export type Cue = { id: number; media: CampaignMedia | Handout; channel: CueChannel };
 type State = { items: Cue[]; pending: number | null };
-type Deliver = (media: CampaignMedia, channel: CueChannel, settle: (delivered: boolean) => void) => void;
+type Deliver = (media: Cue["media"], channel: CueChannel, settle: (delivered: boolean) => void) => void;
 
 export function canPresent(media: CampaignMedia, channel: CueChannel) {
-  return media.kind !== "pdf" && (media.kind === "audio") === (channel !== "screen");
+  return channel === "screen" ? media.kind === "image" || media.kind === "video" : media.kind === "audio";
 }
 
 /** One private list per open campaign desk. Entries keep references to library
@@ -21,6 +25,14 @@ export class MediaQueue extends Store<State> {
   add = (media: CampaignMedia, channel: CueChannel) => {
     if (!canPresent(media, channel)) return;
     const entry = { id: ++this.sequence, media, channel };
+    this.update({ items: [...this.state.items, entry] });
+  };
+
+  addHandout = (value: string) => {
+    const text = value.trim();
+    if (!text || text.length > handoutLimit) return;
+    const title = text.slice(0, 100).replace(/\s+/g, " ") + (text.length > 100 ? "…" : "");
+    const entry: Cue = { id: ++this.sequence, media: { kind: "handout", text, title }, channel: "screen" };
     this.update({ items: [...this.state.items, entry] });
   };
 
@@ -42,7 +54,8 @@ export class MediaQueue extends Store<State> {
   sync = (files: CampaignMedia[]) => {
     if (!this.state.items.length) return;
     const library = new Map(files.map(file => [file.id, file]));
-    const items = this.state.items.flatMap(item => {
+    const items = this.state.items.flatMap<Cue>(item => {
+      if (item.media.kind === "handout") return [item];
       const media = library.get(item.media.id);
       return media && canPresent(media, item.channel) ? [{ ...item, media }] : [];
     });

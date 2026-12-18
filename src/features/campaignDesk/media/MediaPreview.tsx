@@ -5,10 +5,11 @@ import { useMediaPreview } from "./hooks/useMediaPreview";
 import { mediaDetails, mediaErrorMessage, titleLimit } from "./lib/mediaFiles";
 import { PdfReader } from "./PdfReader";
 import { MediaActions } from "./MediaActions";
-import { MediaMark } from "./MediaMark";
+import { Lyre } from "./Lyre";
 
 interface Props {
-  live: boolean;
+  audience: string;
+  queued?: number;
   scope: CampaignScope;
   media: CampaignMedia;
   folders: string[];
@@ -19,7 +20,7 @@ interface Props {
   onCue: (media: CampaignMedia, channel: CueChannel) => void;
 }
 
-export function MediaPreview({ scope, live, media, folders, onClose, onCue, onQueue, pending, onPending }: Props) {
+export function MediaPreview({ scope, audience, queued, media, folders, onClose, onCue, onQueue, pending, onPending }: Props) {
   const { url, error: previewError, retry, unsupported, attach, pause } = useMediaPreview(scope, media);
   const [mode, setMode] = useState<"rename" | "delete" | null>(null);
   const [title, setTitle] = useState(media.title);
@@ -85,7 +86,7 @@ export function MediaPreview({ scope, live, media, folders, onClose, onCue, onQu
       <div className="media-heading">
         <h2 dir="auto">{media.title}</h2>
         <p>{mediaDetails(media)} · {media.kind === "pdf" ? "DM only" : "Private preview"}
-          {live && media.kind !== "pdf" && " · Show or play to share with live hunters"}
+          {queued && <em aria-live="polite"> · Queued ×{queued}</em>}
           {media.kind === "pdf" && playable && <a className="pdf-original" href={url} download={media.title + ".pdf"}>Download PDF</a>}
         </p>
       </div>
@@ -107,7 +108,7 @@ export function MediaPreview({ scope, live, media, folders, onClose, onCue, onQu
             aria-label={media.title} onError={unsupported} />
         ) : (
           <div className="media-audio">
-            <MediaMark name="audio" />
+            <Lyre />
             <audio ref={attach} aria-label={media.title} controlsList="nodownload noremoteplayback"
               controls preload="metadata" onError={unsupported} />
           </div>
@@ -139,7 +140,7 @@ export function MediaPreview({ scope, live, media, folders, onClose, onCue, onQu
           </div>
         </form>
       ) : media.kind !== "pdf" && (
-        <MediaActions audio={media.kind === "audio"} playable={playable} send={cue}
+        <MediaActions kind={media.kind} audience={audience} playable={playable} send={cue}
           enqueue={channel => { pause(); onQueue(media, channel); }} />
       )}
     </section>

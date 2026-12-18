@@ -4,6 +4,8 @@ import { Store } from "./store";
 
 const idle = {
   title: "",
+  kind: "" as "" | "image" | "video" | "audio",
+  artwork: "",
   loading: false,
   playing: false,
   blocked: false,
@@ -92,7 +94,7 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
       if (this.node) this.node.style.removeProperty("opacity");
       this.settle(true);
     };
-    if (media.kind !== "image") this.update({ title: media.title, loading: true });
+    this.update({ title: media.title, kind: media.kind, loading: true });
     try {
       const blob = await loadCampaignMedia(scope, media);
       if (!current()) return;
@@ -111,6 +113,9 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
         if (!current()) return;
         if (!this.outlet.isConnected || this.outlet.ownerDocument.defaultView?.closed || document.hidden) return fail();
         this.move(this.outlet);
+        // Reuse the decoded blob for a private DM thumbnail. Never set a
+        // filename, title or description on the public image element.
+        this.update({ artwork: this.url, loading: false });
         loaded();
         return;
       }
@@ -133,11 +138,11 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
           position: player.currentTime,
           duration: Number.isFinite(player.duration) ? player.duration : 0,
           playing: !player.paused && !player.ended,
-          loading: false,
+          loading: !this.state.blocked && player.readyState < player.HAVE_CURRENT_DATA,
         });
       };
       player.onerror = fail;
-      player.onloadeddata = loaded;
+      player.onloadeddata = () => { sync(); loaded(); };
       player.onloadedmetadata = player.ondurationchange = player.ontimeupdate = sync;
       player.onplaying = player.onpause = player.onended = sync;
       player.src = this.url;

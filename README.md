@@ -43,13 +43,17 @@ The DM can open a shop during a session. Choose **Open shop**, search the catalo
 
 In your campaign, open **Media** and select **PDFs** to find a book or sheet. Use **Upload files** to add one. Select a PDF to read it, turn pages, enter a page number or zoom in. **Expand PDF** opens the full reader, where you can search pages that contain text. Scans without a text layer can still be read and zoomed. PDFs stay on the DM’s screen.
 
-During a live session, use **Display** to share a handout, or **Media** to send an image, film or sound. Connected hunters can follow along with or without a TV. Drafts and the queue stay on your desk. **Stop all** clears the shared media and stops the sound.
+During a live session, connected hunters can follow along with or without a TV. Check the audience beside the send action before you share. Open **Controls** from any chapter to see the current picture, check the next item and adjust each sound. On a wide screen you can leave this panel open beside your work. **Display** has the full controls. **Stop all** clears the shared media and stops the sound.
 
-During a battle, choose **Display → Battle**. Move the pointer over the TV window and open **Battle controls**. Select a name to switch targets, change conditions or manage an enemy’s health. **Next turn** updates the desk and the hunters together. Press **Escape** to dismiss the controls. The pop-out runs on the DM’s computer, so keep its mouse and keyboard with the DM. Hidden stats and private notes stay on the desk.
+With the TV open, choose **Battle** in the side panel or under **Controls** to put the turn order on screen. It replaces the current picture and leaves music playing. You can also use **Display → Battle** to open the TV directly.
+
+Move the pointer over the TV window and open **Battle controls**. Select a name to switch targets, change conditions or manage an enemy’s health. **Next turn** and **Previous turn** update the desk and the hunters together. Press **Escape** to dismiss the controls. The pop-out runs on the DM’s computer, so keep its mouse and keyboard with the DM. Hidden stats and private notes stay on the desk.
 
 Choose **Open TV** and move the second window to the table display. **Table display ready** means it’s connected and waiting. If your browser asks, choose **Click for sound** on the TV. Use the window’s own controls to enter or leave full screen. Keep the DM tab visible while sharing. **Blank TV** brings back the welcome screen. **Blackout** leaves just the campaign code on black. Both stop video and keep audio playing.
 
-In **Media**, select a file to preview it privately. **Add to queue** lines up an image, video or sound without changing the TV. For audio, choose music, ambience or effect. Use **Queue** to change the order or remove files. **Show next** or **Play next** sends one file at a time from any campaign chapter. The queue stays available if you close the TV and clears when you leave or reload the campaign.
+In **Media**, select a file to preview it privately. **Add to queue** lines up an image, video or sound. For audio, choose music, ambience or effect. To queue a handout, open **Player handout** in **Journal** or write one in **Display**. **Queue handout** copies only the player text. Later edits stay in your draft.
+
+Use **Queue** to review the order, read a queued handout or remove items. **Show next** or **Play next** sends one item at a time from any campaign chapter. The queue stays private and survives closing the TV. Leaving or reloading the campaign clears it.
 
 ## Install on a phone
 

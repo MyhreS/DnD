@@ -10,7 +10,7 @@ import { MediaPreview } from "./MediaPreview";
 import "./media.css";
 
 interface Props {
-  live: boolean;
+  audience: string;
   queue: MediaQueue;
   scope: CampaignScope;
   onCue: (media: CampaignMedia, channel: CueChannel) => void;
@@ -24,8 +24,8 @@ export function MediaLibrary(props: Props) {
   return <ScopedLibrary key={JSON.stringify([scope.uid, scope.worldId, scope.preview])} {...props} />;
 }
 
-function ScopedLibrary({ scope, live, queue, onCue }: Props) {
-  const { files, error, retry } = useMediaLibrary(scope, queue.sync);
+function ScopedLibrary({ scope, audience, queue, onCue }: Props) {
+  const { files, error, retry, queued } = useMediaLibrary(scope, queue);
   const { upload, transfer, cancel, notice, dismiss } = useMediaUpload(scope);
   const [dragging, setDragging] = useState(false);
   const [query, setQuery] = useState("");
@@ -167,7 +167,12 @@ function ScopedLibrary({ scope, live, queue, onCue }: Props) {
                   aria-current={file.id === current ? "true" : undefined}
                   onClick={() => { setCurrent(file.id); dismiss(); }}>
                   <MediaMark name={file.kind} />
-                  <span><strong dir="auto">{file.title}</strong><small>{file.folder && file.folder + " · "}{mediaDetails(file)}</small></span>
+                  <span>
+                    <strong dir="auto" title={file.title}>{file.title}</strong>
+                    <small>{file.folder && file.folder + " · "}{mediaDetails(file)}
+                      {queued.has(file.id) && <em> · Queued ×{queued.get(file.id)}</em>}
+                    </small>
+                  </span>
                 </button>
               ))}
               {!results.length && <div className="media-none">
@@ -177,7 +182,8 @@ function ScopedLibrary({ scope, live, queue, onCue }: Props) {
             </div>
           </section>
           {selected ? (
-            <MediaPreview key={selected.id} scope={scope} live={live} media={selected} folders={folders} onClose={close} onCue={onCue}
+            <MediaPreview key={selected.id} scope={scope} audience={audience} media={selected} folders={folders}
+              queued={queued.get(selected.id)} onClose={close} onCue={onCue}
               onQueue={queue.add} pending={!!saving} onPending={setSaving} />
           ) : (
             <section className="desk-panel media-idle">

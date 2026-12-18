@@ -38,10 +38,12 @@ export async function workspaceSignoutBrowser({ db, owner, player, origin, signe
     await play.waitFor();
     assert.equal(await page.locator(`a[href^="${origin}"]`).count(), 0, "The main menu has no workspace shortcut");
     await play.click();
-    await page.getByText("Create a campaign to prepare your first session.").waitFor();
+    const campaignName = page.getByRole("textbox", { name: "New campaign", exact: true });
+    await campaignName.waitFor();
+    assert.equal(await page.getByRole("navigation", { name: "Saved campaigns" }).count(), 0);
     assert.equal((await worlds.get()).size, 0, "Opening the library cannot provision a campaign");
     const title = "The quiet shore";
-    await page.getByLabel("New campaign").fill(title);
+    await campaignName.fill(title);
     await page.getByRole("button", { name: "Create campaign" }).click();
     // One account already runs a session elsewhere. Both can prepare a campaign.
     await page.getByRole("heading", { name: title, exact: true }).waitFor();

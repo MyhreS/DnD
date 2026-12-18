@@ -4,42 +4,66 @@
   grid-template-rows: minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
 }
-.desk-library-book {
-  width: min(560px, 100%);
-  display: grid;
-  gap: clamp(10px, 2dvh, 22px);
-  grid-template-columns: minmax(0, 1fr);
+.desk-library .desk-library-book {
+  width: min(590px, 100%);
+  height: auto;
+  max-height: min(100%, 760px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 2.6dvh, 26px);
+  padding: clamp(18px, min(3.4vw, 4dvh), 42px);
   line-height: 1.35;
 }
 .desk-library-book :is(h1, p) { margin: 0; }
-.desk-library-book h1 { font-size: clamp(1.65rem, min(3vw, 5.5dvh), 2.65rem); color: var(--gold); }
+.desk-library-book h1 { font-size: clamp(1.9rem, min(4vw, 6.3dvh), 2.85rem); color: #ffe4b5; }
 .desk-library-book :is(p, small) { color: var(--ink-dim); }
-.desk-library-book .input { padding: 10px 12px; min-width: 0; }
+.desk-library-book .eyebrow { display: flex; gap: 12px; align-items: center; color: var(--gold); margin-bottom: 6px; }
+.desk-library-book .eyebrow::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--gold-dim), transparent);
+}
+.desk-library-book .input { padding: 10px 12px; min-width: 0; min-height: 44px; }
+.desk-library-book .input::placeholder { opacity: 1; color: var(--ink-faint); }
 .desk-worlds a {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
   align-items: center;
-  border-bottom: 1px solid var(--border);
-  color: var(--ink);
-  padding: 10px 8px;
-  font: 600 clamp(1rem, 1.7vw, 1.3rem)/1.25 var(--font-display);
+  padding: 13px 6px;
+  font: 600 clamp(1rem, 1.7vw, 1.22rem)/1.25 var(--font-display);
   gap: 14px;
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
+.desk-worlds a + a { border-top: 1px solid var(--border); }
+.desk-worlds a svg { width: 28px; height: 28px; color: var(--gold-dim); }
 .desk-worlds a span + span { font: 1.65rem/1 var(--font-body); color: var(--gold); }
-.desk-worlds a:hover { background: #d3ab571e; color: var(--gold); }
+.desk-worlds a:hover, .desk-worlds a:focus-visible { background: #d3ab571e; color: var(--gold); outline-offset: -2px; }
 .desk-library-book form {
   display: grid;
-  gap: 8px;
+  gap: 10px;
   border-top: 1px solid var(--border-strong);
-  padding-top: clamp(8px, 1.8dvh, 22px);
+  padding-top: clamp(14px, 2.6dvh, 26px);
 }
 .desk-library-book label { font: 600 1.1rem var(--font-display); color: var(--gold); }
+.desk-library-book form p { line-height: 1.25; text-wrap: pretty; }
 .desk-library-book form > div { display: flex; gap: 10px; }
 .desk-library-book form .btn { width: auto; flex: none; padding: 8px 14px; }
+@media (width < 980px) {
+  .desk-library .desk-library-book { margin-block-start: clamp(4px, 9dvh, 80px); max-height: none; }
+  .desk-worlds { max-height: 32dvh; overflow-y: auto; }
+}
 @media (width < 580px) {
   .desk-library-book form > div { display: grid; }
+  .desk-worlds a { gap: 10px; padding-inline: 0; }
 }
-@media (min-width: 980px) {
-  .desk-library-book { grid-template-rows: auto auto minmax(0, 1fr) auto; max-height: 720px; }
+@media (height <= 650px) {
+  .desk-library .desk-library-book { margin-block-start: 0; gap: 12px; }
+  .desk-library-book form { gap: 7px; padding-top: 12px; }
+  .desk-worlds a { padding-block: 9px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .desk-worlds a span + span, .desk-prepare button > span:last-child { transition: transform .18s ease-out; }
+  .desk-worlds a:hover span + span, .desk-prepare button:hover > span:last-child { transform: translateX(3px); }
 }

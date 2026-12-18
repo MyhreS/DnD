@@ -67,6 +67,7 @@
   gap: 10px;
 }
 .media-bar h1 { font-size: clamp(1.55rem, 2.5vw, 2.1rem); }
+.media-catalogue { container-type: inline-size; }
 .media-notice, .media-progress {
   width: 100%;
   min-width: 0;
@@ -115,6 +116,12 @@
   overflow-wrap: anywhere;
 }
 .media-results button:focus-visible { outline-offset: -2px; }
+.media-results button strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
 .media-results button svg { color: var(--gold-dim); }
 .media-results button small { display: block; color: var(--ink-dim); margin-top: 4px; font-size: 0.87rem; }
 .media-catalogue select.input { width: 100%; min-width: 0; min-height: 44px; margin: 0; font-size: 1rem; }
@@ -142,14 +149,10 @@
 }
 .media-stage :is(img, video) { display: block; width: 100%; height: 100%; object-fit: contain; }
 .media-audio { width: min(400px, 94%); display: grid; justify-items: center; gap: 20px; }
-.media-audio svg { width: 60px; height: 60px; stroke-width: 0.8; color: var(--gold); }
+.media-lyre { width: min(200px, 60%); height: 84px; color: var(--gold); }
 .media-audio audio { display: block; width: 100%; }
 .media-actions { display: flex; justify-content: center; gap: 10px; }
 .media-actions .btn { width: 100%; max-width: 295px; white-space: normal; }
-@media (width < 610px) {
-  .media-actions:has(> :nth-child(3)) { flex-direction: column; }
-  .media-actions:has(> :nth-child(3)) .btn { max-width: none; }
-}
 .media-edit { display: grid; gap: 10px; }
 .media-edit label { display: flex; gap: 12px; align-items: center; white-space: nowrap; }
 .media-edit input { min-width: 0; min-height: 44px; padding: 10px; }
@@ -166,6 +169,7 @@
   .media-library .media-cover { margin-inline: auto 0; }
   .media-library .media-idle { align-self: end; }
   .media-stage { flex: 1; container-type: size; }
+  .media-lyre { height: min(142px, 50cqh); }
   .media-stage :is(img, video) { position: absolute; inset: 0; }
   .media-library .game-text-button { min-height: 34px; }
   .media-library .media-tools { padding-bottom: 6px; }
@@ -173,6 +177,11 @@
 
 @container (height < 150px) {
   .media-audio svg { display: none; }
+}
+@container (width < 310px) {
+  .media-bar h1 { font-size: 1.62rem; }
+  .media-bar .media-upload { padding-inline: 8px; gap: 6px; }
+  .media-filters button { font-size: .81rem; }
 }
 
 @media screen and (min-width: 980px) and (max-height: 650px) {
@@ -215,4 +224,50 @@
   .media-results button, .media-filters button { transition: color 150ms, border-color 150ms; }
   .media-stage > :is(img, video, .media-audio) { animation: media-reveal 180ms ease-out; }
   @keyframes media-reveal { from { opacity: 0; } to { opacity: 1; } }
+}
+
+.media-heading em, .media-results em { color: var(--gold); font-style: normal; white-space: nowrap; }
+.media-send {
+  display: grid;
+  gap: 12px;
+  align-items: stretch;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.media-send .btn, .media-pick .btn {
+  min-width: 0;
+  white-space: normal;
+  font: 600 clamp(.83rem, 1.1vw, .97rem)/1.18 var(--font-display);
+  letter-spacing: .01em;
+}
+.media-send > .btn { flex-direction: column; gap: 3px; }
+.media-send > .btn small { color: var(--ink-dim); font: 400 .94rem/1.1 var(--font-body); }
+.media-send .media-add { color: var(--gold); }
+.media-send[data-audio="true"] { grid-template-columns: minmax(130px, .8fr) minmax(0, 1.7fr); }
+.media-immediate { display: grid; gap: 5px; }
+.media-immediate p { color: var(--ink-dim); }
+.media-immediate > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.media-immediate .btn { gap: 5px; padding-inline: 3px; font: 600 1.03rem/1.2 var(--font-body); }
+.media-immediate svg { color: var(--gold); }
+.media-pick {
+  width: min(365px, 94vw);
+  max-width: none;
+  max-height: calc(100dvh - max(16px, var(--safe-top)) - max(16px, var(--safe-bottom)));
+  color: var(--ink);
+  background: #0d111a;
+  padding: clamp(18px, 3vw, 28px);
+  border: 1px solid var(--gold-dim);
+  box-shadow: inset 0 0 0 4px var(--bg), inset 0 0 0 5px var(--border), var(--shadow);
+}
+.media-pick[open] { display: grid; gap: 10px; }
+.media-pick::backdrop { background: #030509b5; }
+.media-pick p { color: var(--ink-dim); margin-bottom: 6px; }
+.media-pick .game-text-button { justify-self: center; }
+@media (max-width: 570px) {
+  .media-send { gap: 8px; }
+  .media-send[data-audio="true"] { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .media-send > .btn { padding-inline: 4px; }
+  .media-immediate .btn { font-size: 1rem; }
+}
+@media (max-width: 360px) {
+  .media-immediate svg { display: none; }
 }

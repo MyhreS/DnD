@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 import { previewFixture } from "./preview-fixture.mjs";
-import { testTableBattle } from "./table-battle.mjs";
+import { testBattleShortcut, testTableBattle } from "./table-battle.mjs";
 
 const privateText = "Keep the tunnel behind the altar secret";
 const handout = "A bell sounds in the east tower.";
@@ -83,6 +83,7 @@ async function run(browser) {
     assert.ok(await ready.isVisible(), "Focusing the TV can hide the DM tab");
     // Chromium may name the blank launcher frame, never the DM's page.
     assert.ok(["", "about:srcdoc"].includes(await tv.evaluate(() => document.referrer)));
+    await testBattleShortcut(page, tv, browser);
     await chapter("Display");
     const status = page.getByRole("region", { name: "Table display" }).getByRole("status");
     await status.filter({ hasText: /^Ready$/ }).waitFor();
