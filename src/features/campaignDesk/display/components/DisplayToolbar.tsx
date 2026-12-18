@@ -8,9 +8,10 @@ interface Props {
 }
 
 export function DisplayToolbar({ display, live, panel }: Props) {
-  const toggle = (
-    <button type="button" ref={panel.trigger} className="desk-panel-toggle" onClick={panel.toggle}
-      aria-expanded={panel.docked || panel.overlay} aria-label="Presentation controls"
+  const { trigger, enabled, docked, overlay, toggle } = panel;
+  const controls = (
+    <button type="button" ref={trigger} className="desk-panel-toggle" onClick={toggle}
+      aria-expanded={docked || overlay} aria-label="Presentation controls"
       title="Current picture, queue and playback controls">
       <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" aria-hidden="true">
         <path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h6m4 0h8" />
@@ -21,7 +22,7 @@ export function DisplayToolbar({ display, live, panel }: Props) {
   );
   return (
     <aside aria-label="Table display controls">
-      {panel.enabled && display.isOpen ? toggle : (
+      {enabled && display.isOpen ? controls : (
         <button type="button" onClick={display.open} aria-label={display.isOpen ? "Focus TV" : "Open TV"}
           title={display.isOpen ? "Focus the TV window" : "Open the TV window"}>
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
@@ -39,7 +40,7 @@ export function DisplayToolbar({ display, live, panel }: Props) {
         </svg>
         <span>Blank</span>
       </button>
-      {panel.enabled && !display.isOpen ? toggle : (
+      {enabled && !display.isOpen ? controls : (
         <button type="button" aria-label="Blackout TV" onClick={display.blackout} disabled={!display.isOpen}
           aria-pressed={display.isOpen && display.scene === "blackout"} title="Turn the screen black and keep audio playing">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
