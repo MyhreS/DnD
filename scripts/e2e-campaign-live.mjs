@@ -49,7 +49,9 @@ try {
   const chapter = name => click(dm.getByRole("navigation", { name: "Campaign chapters" }), name);
   const wait = name => button(dm, name).waitFor();
   await dm.getByRole("link", { name: /as DM/i }).click();
-  await hunter.goto(BASE + "/game");
+  await hunter.getByRole("link", { name: /as hunter/i }).click();
+  await click(hunter, "Open Aster");
+  await hunter.getByRole("region", { name: "Selected hunter" }).waitFor();
   await dm.getByLabel("New campaign").fill("The Sunken City");
   await choose("Create campaign");
   await wait("New session");
@@ -171,7 +173,7 @@ try {
     assert.doesNotMatch(JSON.stringify(row.data()), /targetId|baseStats|enemyTemplateId|canary|Private shoreline/);
   }
   assert.deepEqual(errors, []);
-  console.log("Campaign persisted after reload. Two browsers passed invitations, search, chat, private matchups, two battles and resume.");
+  console.log("Campaign persisted after reload. Two browsers passed hunter selection, invitations, chat, private matchups, two battles and resume.");
 } catch (error) {
   for (const page of [dm, hunter]) if (page) console.error((await page.locator("body").innerText().catch(() => "")).slice(0, 750));
   console.error(errors);

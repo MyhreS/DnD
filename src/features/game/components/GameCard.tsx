@@ -16,7 +16,7 @@ function statusOf(game: Game): { label: string; tone: "live" | "waiting" | "ende
 }
 
 /** One game as an illustrated card: status, a sigil banner, the Hunters at the
- * table and the DM. */
+ * table and the DM. The same card serves the current and previous lists. */
 export function GameCard({ game, onOpen }: { game: Game; onOpen: () => void }) {
   const status = statusOf(game);
   const date = gameDate(game);

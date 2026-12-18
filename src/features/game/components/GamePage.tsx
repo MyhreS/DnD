@@ -94,6 +94,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   const [selectedId, setSelectedId] = useUrlState("session");
   const [dismissedBattleKey, setDismissedBattleKey] = useState<string | null>(null);
   const [lastCombatActive, setLastCombatActive] = useState(false);
+  const [showingPrevious, setShowingPrevious] = useState(false);
   const [participants, setParticipants] = useState<GameParticipant[]>([]);
   const [previewRosters, setPreviewRosters] = useState<Record<string, GameParticipant[]>>({
     "preview-game": previewParticipants(),
@@ -189,6 +190,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   const canAdd = selected?.status === "active" && (selected.combat?.active || !hasSavedBattle(selected.combat ?? emptyEncounter()));
   const currentGames = joinedGames.filter((game) => game.status !== "ended");
   const activeGame = currentGames[0] ?? null;
+  const history = joinedGames.filter((game) => game.status === "ended");
   const effectiveSeats = useMemo(() => {
     if (!preview) return activeSeats;
     const seats = new Map<string, ActiveGameSeat>();
@@ -675,7 +677,13 @@ export function GamePage({ world }: { world?: SavedWorld }) {
           invitations={pendingInvitations}
           busy={busy}
           onRespond={respondToInvite}
+          previousGames={history}
+          showingPrevious={showingPrevious}
           loading={loading}
+          onTogglePrevious={() => {
+            setError(null);
+            setShowingPrevious((current) => !current);
+          }}
           onOpen={(id) => {
             setError(null);
             const session = sessions.find((item) => item.id === id);

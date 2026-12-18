@@ -27,7 +27,7 @@ Ordinary edits save automatically. Earned levels can wait. Select the level seal
 
 ## Campaigns
 
-A campaign can contain many sessions. A session can include multiple battles. Choose **Play as DM** from the main menu to create or continue a campaign.
+A campaign can contain many sessions. A session can include multiple battles. Choose **Play as DM** from the main menu to create or continue a campaign. Under **My sessions**, you can search by campaign, session or DM and choose **Previous** to revisit earlier sessions.
 
 In your campaign, open **Media** and select **PDFs** to find a book or sheet. Use **Upload files** to add one. Select a PDF to read it, turn pages, enter a page number or zoom in. **Expand PDF** opens the full reader, where you can search pages that contain text. Scans without a text layer can still be read and zoomed. PDFs stay on the DM’s screen.
 

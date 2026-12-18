@@ -93,7 +93,7 @@ try {
   });
   const owner = await ownerContext.newPage();
   watch(owner, errors);
-  await owner.goto(`${BASE}/game?preview=user.player&game=invite`, { waitUntil: "domcontentloaded" });
+  await owner.goto(`${BASE}/play/hunter/games?preview=user.player&game=invite`, { waitUntil: "domcontentloaded" });
   const desktopRequest = owner.getByRole("region", { name: "Session requests" });
   await desktopRequest.getByText("The Ashen Cathedral", { exact: true }).waitFor();
   await desktopRequest.getByText("Second DM invited you. Accepting will leave your current session.", { exact: true }).waitFor();
@@ -103,7 +103,7 @@ try {
   await assertRoomForInvitations(owner, desktopRequest);
   await desktopRequest.getByRole("button", { name: "Decline", exact: true }).click();
   await desktopRequest.waitFor({ state: "detached" });
-  await owner.goto(`${BASE}/game?preview=user.player&game=empty`, { waitUntil: "domcontentloaded" });
+  await owner.goto(`${BASE}/play/hunter/games?preview=user.player&game=empty`, { waitUntil: "domcontentloaded" });
   await owner.getByRole("heading", { name: "Campaigns", exact: true }).waitFor();
   await owner.getByText("No current campaigns.", { exact: true }).waitFor();
   await assertHunterLobby(owner);
@@ -369,7 +369,7 @@ try {
   });
   const player = await playerContext.newPage();
   watch(player, errors);
-  await player.goto(`${BASE}/game?preview=user.player&game=invite`, { waitUntil: "domcontentloaded" });
+  await player.goto(`${BASE}/play/hunter/games?preview=user.player&game=invite`, { waitUntil: "domcontentloaded" });
   const mobileRequest = player.getByRole("region", { name: "Session requests" });
   await mobileRequest.getByRole("button", { name: "Join and switch", exact: true }).waitFor();
   await assertNoHorizontalOverflow(player, "Mobile session request");
@@ -377,7 +377,7 @@ try {
   await mobileRequest.getByRole("button", { name: "Join and switch", exact: true }).click();
   await player.getByRole("heading", { name: "The Ashen Cathedral", exact: true }).waitFor();
   await mobileRequest.waitFor({ state: "detached" });
-  await player.goto(`${BASE}/game?preview=user.player`, { waitUntil: "domcontentloaded" });
+  await player.goto(`${BASE}/play/hunter/games?preview=user.player`, { waitUntil: "domcontentloaded" });
   await player.getByRole("heading", { name: "Campaigns", exact: true }).waitFor();
   await player.getByRole("navigation", { name: "Current campaigns" }).getByRole("button", { name: /The Sunless Vault/ }).waitFor();
   await player.waitForTimeout(400);
@@ -392,7 +392,7 @@ try {
   await player.waitForURL(`${BASE}/`);
   await player.getByRole("navigation", { name: "Main menu" }).waitFor();
   await player.screenshot({ path: "screenshots/main-menu-mobile.png", fullPage: true });
-  await player.goto(`${BASE}/game?preview=user.player&game=history`, { waitUntil: "domcontentloaded" });
+  await player.goto(`${BASE}/play/hunter/games?preview=user.player&game=history`, { waitUntil: "domcontentloaded" });
   await player.getByRole("heading", { name: "Campaigns", exact: true }).waitFor();
   await player.getByRole("navigation", { name: "Current campaigns" }).getByRole("button", { name: /The Sunless Vault/ }).click();
   await player.getByRole("heading", { name: "The Sunless Vault", exact: true }).waitFor();
@@ -419,6 +419,28 @@ try {
   await assertHunterLobby(player);
   await assertNoHorizontalOverflow(player, "Mobile Hunter lobby");
   await player.screenshot({ path: "screenshots/games-menu-current-only-mobile.png", fullPage: true });
+
+  // The DM's My sessions link is still a complete session browser.
+  await player.goto(`${BASE}/game?preview=user.player&game=history`, { waitUntil: "domcontentloaded" });
+  await player.getByRole("link", { name: /Play as DM/ }).waitFor();
+  const campaignSearch = player.getByRole("searchbox", { name: "Search campaigns" });
+  const activeSession = player.getByRole("button", { name: /The Sunless Vault/ });
+  await activeSession.waitFor();
+  await campaignSearch.fill("no match");
+  await activeSession.waitFor({ state: "hidden" });
+  await campaignSearch.clear();
+  await activeSession.waitFor();
+  await player.getByRole("button", { name: "Show previous campaigns", exact: true }).click();
+  await player.getByRole("navigation", { name: "Previous campaigns" }).getByRole("button", { name: /The Old Cathedral/ }).waitFor();
+  await assertNoHorizontalOverflow(player, "Mobile previous Games menu");
+  await player.screenshot({ path: "screenshots/games-menu-previous-mobile.png", fullPage: true });
+  await player.getByText("The Old Cathedral", { exact: true }).click();
+  await player.getByText("Session history", { exact: true }).waitFor();
+  if (await player.getByRole("button", { name: "Return to battle", exact: true }).count()) {
+    throw new Error("A previous game should not offer a return to its ended battle");
+  }
+  await assertNoHorizontalOverflow(player, "Mobile Game page");
+  await player.screenshot({ path: "screenshots/game-page-player-mobile.png", fullPage: true });
 
   await player.goto(`${BASE}/dm?preview=user.player`, { waitUntil: "domcontentloaded" });
   await player.waitForURL(/\/play\/dm(?:\?|$)/);
