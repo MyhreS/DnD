@@ -9,8 +9,8 @@ const [out, ...selection] = process.argv.slice(2);
 if (!out) throw Error("Give an output directory for the intermediate mesh data.");
 mkdirSync(out, { recursive: true });
 for (const look of hunterLooks) {
-  if (selection.length && !selection.includes(look.id)) continue;
-  const rig = buildHunter(look.id, new Texture());
+  if (!look.magic || (selection.length && !selection.includes(look.id))) continue;
+  const rig = buildHunter(look.id, new Texture(), true);
   const { skeleton, geometry } = rig.mesh;
   const bones = skeleton.bones.map(bone => ({
     name: bone.name,

@@ -98,13 +98,11 @@ export function makeStage(scene: T.Scene, canvas: HTMLCanvasElement, wake: () =>
   }
   return {
     show,
-    get angle() { return turn; },
     rotate(angle: number) {
       if (turn === angle) return;
       turn = angle;
       if (!model) return;
       model.mesh.rotation.y = turn;
-
       wake();
     },
     update(t: number, castAge = -1, action = 0) {
@@ -112,7 +110,7 @@ export function makeStage(scene: T.Scene, canvas: HTMLCanvasElement, wake: () =>
       footprints.rotation.y = turn;
       shade.uniforms.angle.value = turn;
       mirror.material.uniforms.yaw.value = Math.cos(turn);
-      model.animate(t, 1, castAge, action);
+      model.animate(t, castAge, action);
       if (floor.visible) shadow.update(model.mesh);
       candles.intensity = 1.02 + 0.11 * Math.sin(t * 4.2) + 0.042 * Math.sin(t * 13.5);
       spill.intensity = 0.7 + 0.12 * Math.sin(t * 6.1);

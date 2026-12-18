@@ -154,13 +154,6 @@ export function headwear(cut: Tailor, fit: Costume, id: string, head: Joint, nec
       layer: "face",
       sides: 72,
       metal: 0,
-      // Cover the top of Veteran's scalp when he lowers his head.
-      texel: id === "brute" ? p => {
-        const edge = Math.max(0, 1 - (p.y - top) / 35);
-        const x = p.x * (1 - .23 * edge);
-        return [fit.face + x, fit.side - p.z * (1 - .33 * edge), fit.back - x,
-          p.y * fit.floor/1000 + 11 * edge];
-      } : undefined,
       shape(v, a, row) {
         const front = Math.max(0, Math.cos(a));
         const ridge = [0, 0, 0, 0, 0, 1, 3, 5, 11, 15, 12, 1, 3, 1, 0, 0, 0][row];

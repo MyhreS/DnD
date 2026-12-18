@@ -88,6 +88,7 @@ export function claws(cut: Tailor, wrist: Joint, side: number, kind: keyof typeo
   const grave = kind === "grave";
   const palm = grave ? 462 : kind === "inner" ? 431 : 547;
   const scale = 1000 / (grave ? 1015 : 1018);
+  const threads: ReturnType<typeof ichor>[] = [];
   const flex = hands[kind].map((path, index) => {
     const knots = path.map(([x, y, z, r]): Knot => [wrist.x + (x - palm) * side, y * scale, wrist.z + z, r]);
     // Each root nests inside the palm, even when the hand is flexed.
@@ -144,7 +145,7 @@ export function claws(cut: Tailor, wrist: Joint, side: number, kind: keyof typeo
     }
     if (grave && index >= 1 && index <= 3) {
       const [tx, ty, tz] = knots[knots.length - 2];
-      ichor(cut, phalanges[2], "ClawDrip" + index, [tx, ty, tz], [0, 62, 88, 51][index], index);
+      threads.push(ichor(cut, phalanges[2], "ClawDrip" + index, [tx, ty, tz], [0, 62, 88, 51][index], index));
     }
     return phalanges;
   });
@@ -156,5 +157,6 @@ export function claws(cut: Tailor, wrist: Joint, side: number, kind: keyof typeo
       phalanges[1].bone.rotation.z = -side * 0.59 * bend;
       phalanges[2].bone.rotation.x = 0.028 * Math.sin(phase - 0.45);
     });
+    for (const drip of threads) drip(t);
   };
 }

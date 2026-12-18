@@ -89,7 +89,7 @@ export function gravehand(cut: Tailor, chest: Joint) {
   const threads = [[187, 195, 9, 62], [114, 381, -62, 53], [135, 402, -35, 74],
   [154, 415, -38, 85], [223, 420, -75, 42], [160, 530, 20, 118],
   [182, 538, 3, 74], [214, 545, -20, 58]];
-  threads.forEach(([x, y, z, length], i) =>
+  const drops = threads.map(([x, y, z, length], i) =>
     ichor(cut, y < 240 ? collar : y < 460 ? lower : hand, "Ichor" + i, [x, y, z], length, i + 4));
   return (t: number, stride: number, breath: number) => {
     collar.bone.rotation.z = 0.007 * breath;
@@ -103,5 +103,6 @@ export function gravehand(cut: Tailor, chest: Joint) {
       bone.rotation.x = 0.105 * Math.sin(1.88 * t + i * 1.51);
       bone.rotation.z = 0.074 * Math.sin(2.16 * t - i);
     });
+    for (const drip of drops) drip(t);
   };
 }

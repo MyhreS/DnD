@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { Bone, InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh, OrthographicCamera, PointLight, Vector3 } from "three";
+import { Bone, InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh, PointLight, Vector3 } from "three";
 import { actionClock, duration } from "../src/world/actionClock";
-import { actionFrame } from "../src/world/actionFrame";
 import { actionIcons } from "../src/world/actionIcons";
 import { hunterLooks, portraitFrame } from "../src/world/hunterArt";
 import clips from "../src/world/motion/actions.json";
@@ -34,7 +33,12 @@ export function checkPlayback() {
   clock.reset();
   assert.equal(clock.age(now + 1220), -1);
   assert.equal(clock.index, 0);
-  const actions = hunterLooks.flatMap(look => look.actions);
+  clock.reset(0);
+  assert(!clock.request(0));
+  assert.equal(clock.age(now + 100000), -1);
+  const mages = hunterLooks.filter(look => look.magic);
+  assert.deepEqual(Object.keys(clips).sort(), mages.map(look => look.id).sort());
+  const actions = mages.flatMap(look => look.actions!);
   assert.equal(new Set(actions.map(a => a.move)).size, actions.length);
   for (const action of actions) assert(actionIcons[action.icon ?? action.move], action.name + " has no icon");
 }
@@ -42,12 +46,28 @@ export function checkPlayback() {
 export function checkActions(look: typeof hunterLooks[number], rig: ReturnType<typeof buildHunter>) {
   const { id, actions } = look;
   const { mesh } = rig;
-  assert.equal(actions.length, 3);
-  assert.equal(new Set(actions.map(a => a.name)).size, 3);
   const light = mesh.getObjectByName("Spell light");
-  const geometry = light instanceof Mesh && light.geometry instanceof InstancedBufferGeometry
-    ? light.geometry as InstancedBufferGeometry : undefined;
-  assert.equal(!!geometry, !!look.magic);
+  if (!look.magic) {
+    assert(!actions, id + " should have no actions");
+    assert(!light);
+    const pose = () => {
+      mesh.updateMatrixWorld(true);
+      return mesh.skeleton.bones.flatMap(b => b.matrixWorld.elements);
+    };
+    const still = pose();
+    for (const age of [-1, 0, .7, 2.25, 4.5, 21]) {
+      for (const slot of [0, 1, 2]) {
+        rig.animate(6 + age, age, slot);
+        assert.deepEqual(pose(), still, id + " moved without a spell");
+        mesh.traverse(child => assert(child === mesh || child instanceof Bone, id + " attached an unexpected model"));
+      }
+    }
+    return;
+  }
+  assert(actions && actions.length === 3);
+  assert.equal(new Set(actions.map(a => a.name)).size, 3);
+  assert(light instanceof Mesh && light.geometry instanceof InstancedBufferGeometry);
+  const geometry = light.geometry as InstancedBufferGeometry;
   // No animation may attach a second model to a hand, any other joint,
   // or the character root. Only these specific spells add visible effects.
   const spells: Record<string, string[]> = {
@@ -58,31 +78,18 @@ export function checkActions(look: typeof hunterLooks[number], rig: ReturnType<t
     frostthorn: ["Frost crystals"],
     bonecaller: ["Wandering souls", "Summoning circle"],
   };
-  const allowed = new Set(look.magic ? ["Spell light", ...spells[id]] : []);
-  if (!look.magic) {
-    const entry = clips[id as keyof typeof clips];
-    assert(entry, id + " needs its own Blender actions");
-    assert(existsSync(new URL(`../art-src/motion/figures/${id}.blend`, import.meta.url)), id + " has no editable scene");
-    assert.deepEqual(Object.keys(entry.takes).sort(), actions.map(a => a.move).sort());
-    assert.equal(entry.sculpt.length % 4, 0);
-    for (let i = 0; i < entry.sculpt.length; i += 4) {
-      const index = entry.sculpt[i];
-      assert(Number.isInteger(index) && index >= 0 && index < mesh.geometry.attributes.position.count,
-        id + " has a sculpt for a missing vertex");
-    }
-  }
-  const camera = new OrthographicCamera();
-  const frame = actionFrame(camera);
-  const { full } = portraitFrame(id);
-  frame.size(256, 610, .5, 536.8, 256*full);
+  const allowed = new Set(["Spell light", ...spells[id]]);
+  const entry = clips[id as keyof typeof clips];
+  assert(existsSync(new URL(`../art-src/motion/figures/${id}.blend`, import.meta.url)), id + " has no editable scene");
+  assert.deepEqual(Object.keys(entry).sort(), actions.map(a => a.move).sort());
+  const radius = 500 / portraitFrame(id).full;
   const p = new Vector3(), inverse = new Matrix4();
-  const angles = [0, .57, 1.14, Math.PI / 2, -1.14, -Math.PI/2, 2.7, Math.PI];
   const sample = (index: number, age: number) => {
-    rig.animate(5.4, 1, age, index);
+    rig.animate(5.4, age, index);
     mesh.updateMatrixWorld(true);
     inverse.copy(mesh.matrixWorld).invert();
     mesh.traverse(child => {
-      if (child === mesh || child instanceof Bone || (look.magic && child instanceof PointLight)) return;
+      if (child === mesh || child instanceof Bone || child instanceof PointLight) return;
       assert(child instanceof Mesh && allowed.has(child.name), id + " attached an unexpected model " + child.name);
       if (child instanceof InstancedMesh && child.visible) {
         assert(child.count <= child.instanceMatrix.count, id + " too many instances");
@@ -100,70 +107,39 @@ export function checkActions(look: typeof hunterLooks[number], rig: ReturnType<t
       parts: c instanceof InstancedMesh ? c.instanceMatrix.array.slice(0, c.count * 16) : undefined,
     }));
   sample(0, -1);
-  const rest = pose(), idle = geometry?.instanceCount ?? 0;
-  const joints = ["LeftHand", "RightHand", "Head", "Hips"];
-  const neutral = joints.map(point);
+  const rest = pose(), idle = geometry.instanceCount;
   const ankles = ["LeftFoot", "RightFoot"].map(point);
   const peaks: number[][] = [];
-  for (const [i, { name, move }] of actions.entries()) {
+  for (const [i, { name }] of actions.entries()) {
     let max = idle;
     for (let step=0; step<=36; step++) {
       const age = step * duration / 36;
       sample(i,age);
       const held = age >= 1.69 && age <= 2.81;
-      if (geometry) {
-        const { start, finish, tint } = geometry.attributes;
-        const n = geometry.instanceCount;
-        max = Math.max(max,n);
-        assert(n < start.count, name + " overflowed the particle budget");
-        if (held) assert(n > idle || visible().length, name + " ended early");
-        for (let k=0; k<n; k++) for (const attr of [start,finish,tint]) {
-          p.fromBufferAttribute(attr,k);
-          assert(Number.isFinite(p.lengthSq()) && attr.getW(k) > 0, name + " invalid light stroke");
-        }
-      } else {
-        if (held) assert(joints.some((joint, j) => point(joint).distanceTo(neutral[j]) > 40),
-          name + " dropped the gesture early");
-        if (age >= .25 && age <= duration - .25) {
-          for (const [j, joint] of ["LeftFoot", "RightFoot"].entries()) {
-            const foot = point(joint);
-            if (move === "stomp" && j === 1) {
-              assert(foot.y >= ankles[j].y - 1, name + " boot sank into floor");
-            } else {
-              assert(foot.distanceTo(ankles[j]) < 1, name + " slid its " + joint);
-            }
-          }
-        }
+      const { start, finish, tint } = geometry.attributes;
+      const n = geometry.instanceCount;
+      max = Math.max(max,n);
+      assert(n < start.count, name + " overflowed the particle budget");
+      if (held) assert(n > idle || visible().length, name + " ended early");
+      for (let k=0; k<n; k++) for (const attr of [start,finish,tint]) {
+        p.fromBufferAttribute(attr,k);
+        assert(Number.isFinite(p.lengthSq()) && attr.getW(k) > 0, name + " invalid light stroke");
       }
-      if (age < .8 || age > duration - .8) continue;
-      const positions = bones.map(bone => point(bone.name));
-      for (const angle of angles) {
-        frame.compose(move,age,angle);
-        for (const [k, pos] of positions.entries()) {
-          const x = (pos.x*Math.cos(angle) + pos.z*Math.sin(angle)) * .00225;
-          assert(x > camera.left && x < camera.right, name + " clips " + bones[k].name + " at " + angle);
-        }
+      for (const [j, joint] of ["LeftFoot", "RightFoot"].entries()) {
+        assert(point(joint).distanceTo(ankles[j]) < .001, name + " shifted a foot");
+      }
+      for (const bone of bones) {
+        const pos = point(bone.name);
+        assert(Math.hypot(pos.x, pos.z) < radius, name + " clips " + bone.name + " when turned");
       }
     }
-    if (geometry) assert(max > idle, name + " lacks a visible spell");
+    assert(max > idle, name + " lacks a visible spell");
     sample(i,duration/2);
     const peak = pose();
     assert.notDeepEqual(peak,rest,name + " is motionless");
     assert(peak.every(Number.isFinite),name + " contains an invalid transform");
     for (const other of peaks) assert.notDeepEqual(peak,other,name + " duplicates another pose");
     peaks.push(peak);
-    if (move === "flex") {
-      assert((mesh.morphTargetInfluences?.[0] ?? 0) > .8, "Veteran stopped flexing");
-      for (const side of ["Left","Right"]) {
-        assert(point(side+"Hand").y > point(side+"Forearm").y + 65);
-        assert(Math.abs(point(side+"Forearm").x) > 245);
-      }
-    }
-    if (move === "hush") {
-      const mouth = new Vector3(0, 1, 76).applyMatrix4(mesh.skeleton.getBoneByName("Head")!.matrixWorld)
-        .applyMatrix4(inverse);
-      assert(point("RightTip1").distanceTo(mouth) < 40, "Shade missed the mask");
-    }
     const effects = visible(), next = (i+1) % actions.length;
     sample(next, 1.6);
     const first = visible(), firstPose = pose();
@@ -175,7 +151,7 @@ export function checkActions(look: typeof hunterLooks[number], rig: ReturnType<t
     assert.deepEqual(pose(),peak,name + " drifted on replay");
     sample(i,-1);
     assert.deepEqual(visible(),[],name + " left an effect behind");
-    if (geometry) assert.equal(geometry.instanceCount,idle);
+    assert.equal(geometry.instanceCount,idle);
     assert.deepEqual(pose(),rest,name + " never returned to rest");
   }
 }

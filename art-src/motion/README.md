@@ -1,28 +1,27 @@
-# Hunter figure animation
+# Mage casting gestures
 
-Open a scene in `figures/` with Blender 4.5 LTS. It contains the character’s weighted game mesh, its armature and three Actions. The surface uses the original turnaround in `art-src/hunters/`, so keep the relative folders together. Use **File → External Data → Pack Resources** before sharing a scene on its own.
+Only the six mages have spells. Each scene in `figures/` holds one weighted game mesh, its own armature and three Blender Actions. The skin uses a relative link to the original turnaround in `art-src/hunters/`. Pack resources before sharing a scene outside the repository.
 
-## Edit a take
+## Edit a spell in Blender 4.5 LTS
 
-1. Select the armature in the Outliner. In **Dope Sheet → Action Editor**, select one of the three named Actions. Leave the reference strips in the NLA muted. Turn on **Show Overlays** in the 3D Viewport if you need to see the rig.
-2. Scrub frames 1–109 at 24 fps. Start and end at rest, settle into the gesture near the middle and leave time to read it. Check both profiles, the hands, clothing, foot contact and the transition back to idle.
-3. Key local bone rotations and the location of **Hips**. Keep the Action’s `figure` and `move` properties in sync with the appearance list. Veteran’s `contraction` on the armature drives the biceps shape key. Preserve the vertex order when sculpting.
-4. Keep every figure unarmed. Do not add a shared model or an item overlay. The exporter reads the motion of one rig and its own skin. Spell effects are rendered separately in `src/world/magic/`.
+1. Select the armature in the Outliner. In the Dope Sheet, switch to the Action Editor and select a named spell. Leave the NLA reference strips muted. Turn on Show Overlays in the 3D Viewport to see the rig.
+2. Scrub frames 1–109 at 24 fps. Keep the feet planted and use a small upper-body gesture. Start and end at rest, hold the central pose, then ease out. The game samples the middle frame for reduced motion.
+3. Key local joint rotations. Keep the root, positions and scales fixed. Preserve the Action’s `figure` and `move` properties. Check front and side views for hand, sleeve and shoulder clearance.
+4. Keep the character unarmed. The game renders light, mist and summons around the posed hands and fingertips. No shared item models or overlays belong in the scene.
 
-## Send changes to the game
+## Export
 
-Run these commands from the repository root. A local Python installation with the official Blender module is sufficient for export. The app does not need Python or Blender at runtime.
+Run from the repository root. The game does not require Blender or Python at runtime.
 
 ```sh
 python3.11 -m venv /tmp/hunter-blender
 /tmp/hunter-blender/bin/python -m pip install bpy==4.5.3
-/tmp/hunter-blender/bin/python art-src/motion/export.py art-src/motion/figures/stalker.blend art-src/motion/figures/brute.blend
-bun art-src/motion/framing.ts
+/tmp/hunter-blender/bin/python art-src/motion/export.py
 bun run test:hunter-rig
 ```
 
-Pass each modified scene to the exporter. To rebuild all takes, use `art-src/motion/figures/*.blend`. Commit the scenes with the generated tracks and framing data in `src/world/motion/`. Check the moves in the game on a narrow screen and with the figure turned sideways. The app shades the skin from three directions and blends in breathing and cloth movement.
+Pass one or more scene paths to export only those spells. Commit the modified scenes and `src/world/motion/actions.json` together. Check the release, hold and return to rest in the appearance picker, including mobile widths, manual rotation and switching to a still figure during a cast.
 
-## Start a new scene
+## Refresh the bind pose
 
-To transfer the actual rest mesh, skeleton, UV projections and skin weights into Blender, run `bun art-src/motion/mesh.ts art-src/motion/bind stalker` with the desired figure ID. In a fresh Blender process, import `figure` from `skin.py` and pass it the exported JSON path. This resets the open scene and returns the appearance data, armature, skin and rest transforms. Save it separately until its three actions are complete. The intermediate bind files are local scratch data.
+If the game mesh changes, run `bun art-src/motion/mesh.ts art-src/motion/bind stormbinder` with the mage ID you need. In a new Blender process, import `figure` from `skin.py` and pass the generated JSON path. This resets the scene and returns the appearance data, armature, skin and rest transforms. Save separately until the three Actions have been transferred and checked.

@@ -61,7 +61,9 @@ export function TurnHunter({ rotation = sceneRotation }: { rotation?: typeof sce
           if (event.currentTarget.hasPointerCapture(event.pointerId)) turn(drag.current + event.clientX);
         }}
       />
-      {look && <Actions key={look.id} rotation={rotation} actions={look.actions} />}
+      {look?.magic && look.actions
+        ? <Actions key={look.id} rotation={rotation} actions={look.actions} />
+        : <span>↔ Drag to turn</span>}
     </div>
   );
 }

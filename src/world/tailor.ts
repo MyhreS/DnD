@@ -195,7 +195,6 @@ export function tailor(fit: Costume, id: string) {
   }
 
   // Gravity and other secondary motion must see the finished pose.
-  const afterPose: ((t: number) => void)[] = [];
-  return { joint, loft, finish, afterPose };
+  return { joint, loft, finish };
 }
 export type Tailor = ReturnType<typeof tailor>;

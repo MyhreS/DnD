@@ -2,7 +2,7 @@ import * as T from "three";
 import { awakening, isCaster, type Spellcaster } from "./awakening";
 import { eclipse } from "./eclipse";
 import { embers } from "./embers";
-import { gesture, spellPhase } from "./gesture";
+import { envelope, gesture, spellPhase } from "./gesture";
 import { storm } from "./lightning";
 import { mist } from "./mist";
 import { swarm } from "./moths";
@@ -11,6 +11,7 @@ import { winter } from "./ice";
 import { spirits } from "./spirits";
 import { repertoire } from "./repertoire";
 import { hunterLooks } from "../hunterArt";
+import { spellPoses } from "../motion/play";
 
 function summon(id: Spellcaster, mesh: T.Object3D, map: T.Texture) {
   switch (id) {
@@ -27,18 +28,23 @@ export function casting(id: string, mesh: T.SkinnedMesh<T.BufferGeometry, T.Mesh
   if (!isCaster(id)) return;
   const { object, haze, sparks } = summon(id, mesh, map);
   const ignition = awakening(mesh.material, id);
-  const actions = hunterLooks.find(look => look.id === id)!.actions;
+  const actions = hunterLooks.find(look => look.id === id)!.actions!;
+  const poses = spellPoses(id, mesh, actions);
   const other = repertoire(mesh,haze);
   const light = radiance(mesh, id === "stormbinder" ? 768 : 576);
-  const hands = gesture(mesh, id);
+  const hands = gesture(mesh);
   const key = new T.PointLight(haze, 0, 1.16);
   const fill = new T.PointLight(haze, 0, .77);
   mesh.add(key, fill);
   return {
+    reset: poses.reset,
     animate(t: number, elapsed: number, index: number) {
       const age = spellPhase(elapsed);
       const slot = elapsed >= 0 && actions[index] ? index : 0;
-      const charge = hands.pose(t, age, slot);
+      hands.idle(t);
+      poses.animate(elapsed, slot);
+      hands.follow();
+      const charge = envelope(age, .01, 1.13, 1.7, 3.22);
       ignition.value = charge;
       const { right, left } = hands;
       if (sparks) mist(light, right, left, t, charge, haze, sparks);

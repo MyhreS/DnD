@@ -203,10 +203,11 @@ These conventions keep parallel agents from colliding and keep `main` clean.
 
 ## Hunter figure animation
 
-Author body actions in Blender with the actual figure, its skin weights and its
-skeleton in the scene. Keep the editable action with that character. Animate
-the posture, hands, fingers and clothing. Inspect it from the front and side in
-the game, including the return to rest.
+Only the six mages have animations or spell controls. Keep the other figures
+still and let players turn them by hand. Author casting gestures in Blender on
+the mage’s own skeleton and weighted skin. Keep the movement restrained and
+the feet planted. Check the front, both sides and the return to rest. See
+[the mage animation guide](art-src/motion/README.md) for the export steps.
 
 Never attach a stock or shared prop to a figure. Do not recreate a runtime
 armoury or layer weapons, books or other items over the body. Keep the figures

@@ -179,13 +179,10 @@ for (const { id, classId } of appearances) {
       }
     }
     if (id === "gravehand") {
-      rig.animate(4.08);
-      assert(bone("UpperLid").rotation.x > 0.7 && bone("LowerLid").rotation.x < -0.5, "Eye did not blink");
-      rig.animate(0);
-      assert.equal(bone("UpperLid").rotation.x, 0, "Eye stays shut in reduced motion");
+      assert.equal(bone("UpperLid").rotation.x, 0, "The still portrait keeps the eye open");
       assert.equal(bone("ShoulderEye").parent, bone("ShoulderSocket"));
       for (const t of [0, 1.4, 3.75, 5.6]) {
-        rig.animate(t, t / 6);
+        rig.animate(t);
         for (const strand of ["Ichor0", "Ichor5", "ClawDrip1", "ClawDrip3"]) {
           const top = bone(strand).getWorldPosition(new Vector3());
           const bead = bone(strand + "Bead").getWorldPosition(new Vector3());
@@ -217,15 +214,7 @@ for (const { id, classId } of appearances) {
       }
     }
   }
-  // At every point of the entrance one foot carries the weight. Test
-  // actual skinned vertices so an accidental ankle rotation is visible.
-  const contact = rest.flatMap((v, i) => (Math.abs(v.y) < 1e-6 ? [i] : []));
-  for (let step = 0; step <= 30; step++) {
-    rig.animate(1, step / 30);
-    mesh.updateMatrixWorld(true);
-    const low = Math.min(...contact.map((i) => mesh.getVertexPosition(i, new Vector3()).y));
-    assert(Math.abs(low) < 0.05, id + " lost contact at " + step + ": " + low);
-  }
+  // Only mages breathe or cast. Manual rotation is available to all figures.
   rig.animate(1);
   mesh.updateMatrixWorld(true);
   let moving = 0;
@@ -235,7 +224,8 @@ for (const { id, classId } of appearances) {
     if (v.y < 4) assert(distance < 0.001, id + " feet slipped");
     if (distance > 0.01) moving++;
   });
-  assert(moving > rest.length / 2);
+  if (magic.includes(id)) assert(moving > rest.length / 2, id + " lost idle motion");
+  else assert.equal(moving, 0, id + " should remain still");
   console.log(id, bones.length, "joints,", position.count, "weighted vertices");
   const shadow = traceWindowShadow(mesh);
   const alpha = shadow.image.data!.filter((_, i) => i % 4 === 3);
@@ -257,7 +247,8 @@ for (const { id, classId } of appearances) {
   const still = shadowOffset.array.slice();
   rig.animate(2.93);
   floor.update(mesh);
-  assert(shadowOffset.array.some((v, i) => Math.abs(v - still[i]) > 0.001), id + " motionless idle shadow");
+  assert.equal(shadowOffset.array.some((v, i) => Math.abs(v - still[i]) > 0.001), magic.includes(id),
+    id + " shadow should move only for mages");
   mesh.rotation.y += 2 * Math.PI;
   rig.animate(0);
   floor.update(mesh);

@@ -1,5 +1,4 @@
 import { nativeRatio, quality } from "./quality";
-import { actionFrame } from "./actionFrame";
 import { makeStage } from "./stage";
 import { hunterLooks, portraitFrame } from "./hunterArt";
 import { actionClock, duration, stillMs } from "./actionClock";
@@ -13,7 +12,6 @@ export function createWorld(canvas: HTMLCanvasElement) {
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 30);
   camera.position.set(0, 0.89, 9);
   camera.lookAt(0, 0, 0);
-  const view = actionFrame(camera);
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const stage = makeStage(scene, canvas, wake);
   let selected: typeof hunterLooks[number] | undefined;
@@ -26,7 +24,7 @@ export function createWorld(canvas: HTMLCanvasElement) {
     clock.reset(count);
   }
   function actionAge(now: number) {
-    if (!active) return -1;
+    if (!active || !selected?.magic) return -1;
     if (!motion.matches) return clock.age(now);
     // Reduce Motion only shows the chosen action at its peak, on demand.
     return still ? duration / 2 : -1;
@@ -56,7 +54,14 @@ export function createWorld(canvas: HTMLCanvasElement) {
     // the rendered canvas. Keep tall crests and turned muzzles in the frame.
     const span = detail ? Math.min(2.26 * h, framing.detail * w) : Math.min(figure, w * framing.full);
     const floor = detail ? span + 0.035 * h : editor ? 0.88 * h : mobile ? h - 108 : 0.845 * h;
-    view.size(w, h, x, floor, span);
+    // A spell stays inside the same frame as the relaxed pose. Turning or
+    // lifting a hand never moves the camera or changes the figure's scale.
+    const units = 2.25 / Math.max(1, span);
+    camera.left = -w * x * units;
+    camera.right = w * (1 - x) * units;
+    camera.top = floor * units;
+    camera.bottom = (floor - h) * units;
+    camera.updateProjectionMatrix();
     const ratio = nativeRatio(w, h, renderer.capabilities.maxTextureSize);
     if (canvas.width !== Math.floor(w * ratio) || canvas.height !== Math.floor(h * ratio))
       renderer.setDrawingBufferSize(w, h, ratio);
@@ -65,12 +70,12 @@ export function createWorld(canvas: HTMLCanvasElement) {
   function draw(now: number) {
     frame = 0;
     if (document.hidden || disposed || !canvas.dataset.model || renderer.getContext().isContextLost()) return;
-    if (active && !motion.matches) frame = requestAnimationFrame(draw);
+    const animated = active && selected?.magic && !motion.matches;
+    if (animated) frame = requestAnimationFrame(draw);
     if (now - previous < 1000 / 30 - 0.5) return;
     previous = now;
     const age = actionAge(now);
-    if (!detail) view.compose(selected?.actions[clock.index]?.move, age, stage.angle);
-    stage.update(motion.matches ? 0 : now / 1000, age, clock.index);
+    stage.update(animated ? now / 1000 : 0, age, clock.index);
     renderer.render(scene, camera);
     // Start the hold once the pose has rendered. Compiling the first
     // shader for an effect should never consume its time on screen.
@@ -103,7 +108,7 @@ export function createWorld(canvas: HTMLCanvasElement) {
       else resetAction();
     },
     cast(index = 0) {
-      if (!active || !canvas.dataset.painted || !clock.request(index)) return;
+      if (!active || !selected?.magic || !canvas.dataset.painted || !clock.request(index)) return;
       if (motion.matches) {
         clearTimeout(restore);
         restore = 0;
@@ -115,7 +120,7 @@ export function createWorld(canvas: HTMLCanvasElement) {
     visit(appearanceId: string, editing: boolean, closeUp = false) {
       if (appearanceId !== selected?.id) {
         selected = hunterLooks.find(look => look.id === appearanceId);
-        resetAction(selected?.actions.length ?? 0);
+        resetAction(selected?.actions?.length ?? 0);
       }
       framing = portraitFrame(appearanceId);
       editor = editing;

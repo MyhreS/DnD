@@ -1,67 +1,27 @@
 [
   {
-    "id": "warden", "name": "Gatekeeper", "classId": "warden", "center": 295,
-    "actions": [
-      { "name": "Knight’s oath", "move": "oath" },
-      { "name": "Cross guard", "move": "brace", "icon": "cross" },
-      { "name": "Halt", "move": "halt", "icon": "palm" }
-    ]
+    "id": "warden", "name": "Gatekeeper", "classId": "warden", "center": 295
   },
   {
-    "id": "bellknight", "name": "Bell Knight", "classId": "warden", "center": 277,
-    "actions": [
-      { "name": "Keep vigil", "move": "vigil", "icon": "kneel" },
-      { "name": "Hands in prayer", "move": "prayer" },
-      { "name": "Stand tall", "move": "resolve", "icon": "rise" }
-    ]
+    "id": "bellknight", "name": "Bell Knight", "classId": "warden", "center": 277
   },
   {
-    "id": "wayfinder", "name": "Wayfinder", "classId": "scout", "center": 336,
-    "actions": [
-      { "name": "Scan the ridge", "move": "ridge", "icon": "eye" },
-      { "name": "Mark the trail", "move": "trail", "icon": "point" },
-      { "name": "Follow me", "move": "follow", "icon": "beckon" }
-    ]
+    "id": "wayfinder", "name": "Wayfinder", "classId": "scout", "center": 336
   },
   {
-    "id": "scout", "name": "Falconer", "classId": "scout", "center": 347,
-    "actions": [
-      { "name": "Falcon whistle", "move": "whistle", "icon": "wind" },
-      { "name": "Offer a perch", "move": "perch", "icon": "wing" },
-      { "name": "Take flight", "move": "flight", "icon": "rise" }
-    ]
+    "id": "scout", "name": "Falconer", "classId": "scout", "center": 347
   },
   {
-    "id": "brute", "name": "Veteran", "classId": "brute", "center": 292,
-    "actions": [
-      { "name": "Double biceps", "move": "flex" },
-      { "name": "Show of strength", "move": "curl", "icon": "fist" },
-      { "name": "Chest beat", "move": "drum", "icon": "pulse" }
-    ]
+    "id": "brute", "name": "Veteran", "classId": "brute", "center": 292
   },
   {
-    "id": "ironwright", "name": "Ironwright", "classId": "brute", "center": 283,
-    "actions": [
-      { "name": "Crack knuckles", "move": "knuckles", "icon": "fist" },
-      { "name": "Wipe brow", "move": "brow", "icon": "wind" },
-      { "name": "Wind up", "move": "windup", "icon": "flex" }
-    ]
+    "id": "ironwright", "name": "Ironwright", "classId": "brute", "center": 283
   },
   {
-    "id": "deepcaller", "name": "Lamplighter", "classId": "deepcaller", "center": 315,
-    "actions": [
-      { "name": "Cup the light", "move": "cradle", "icon": "star" },
-      { "name": "Seek the lost", "move": "seek", "icon": "eye" },
-      { "name": "Benediction", "move": "blessing", "icon": "palm" }
-    ]
+    "id": "deepcaller", "name": "Lamplighter", "classId": "deepcaller", "center": 315
   },
   {
-    "id": "tidereader", "name": "Tide Reader", "classId": "deepcaller", "center": 281,
-    "actions": [
-      { "name": "Rolling swell", "move": "swell", "icon": "wave" },
-      { "name": "Hear the deep", "move": "listen", "icon": "ear" },
-      { "name": "Part the sea", "move": "part", "icon": "wind" }
-    ]
+    "id": "tidereader", "name": "Tide Reader", "classId": "deepcaller", "center": 281
   },
   {
     "id": "stormbinder", "name": "Stormbinder", "classId": "deepcaller", "center": 307, "magic": true,
@@ -112,67 +72,27 @@
     ]
   },
   {
-    "id": "stalker", "name": "Shade", "classId": "stalker", "center": 321,
-    "actions": [
-      { "name": "Hush", "move": "hush" },
-      { "name": "Low evasion", "move": "evade", "icon": "foot" },
-      { "name": "Hide in the hood", "move": "conceal", "icon": "eye" }
-    ]
+    "id": "stalker", "name": "Shade", "classId": "stalker", "center": 321
   },
   {
-    "id": "rook", "name": "Rook", "classId": "stalker", "center": 307,
-    "actions": [
-      { "name": "Study the mark", "move": "study", "icon": "eye" },
-      { "name": "Inspect the hand", "move": "inspect", "icon": "palm" },
-      { "name": "Raven’s bow", "move": "ravenbow", "icon": "wing" }
-    ]
+    "id": "rook", "name": "Rook", "classId": "stalker", "center": 307
   },
   {
-    "id": "crimson", "name": "Crimson Duke", "classId": "bloodbound", "center": 304,
-    "actions": [
-      { "name": "Courtly bow", "move": "deference", "icon": "kneel" },
-      { "name": "Come closer", "move": "invite", "icon": "beckon" },
-      { "name": "Straighten cuffs", "move": "cuffs", "icon": "fist" }
-    ]
+    "id": "crimson", "name": "Crimson Duke", "classId": "bloodbound", "center": 304
   },
   {
-    "id": "gravehand", "name": "Gravehand", "classId": "bloodbound", "center": 258,
-    "actions": [
-      { "name": "Wake the eye", "move": "awaken", "icon": "eye" },
-      { "name": "Long reach", "move": "reach", "icon": "claw" },
-      { "name": "Fight the curse", "move": "resist", "icon": "cross" }
-    ]
+    "id": "gravehand", "name": "Gravehand", "classId": "bloodbound", "center": 258
   },
   {
-    "id": "palesaint", "name": "Pale Saint", "classId": "bloodbound", "center": 270,
-    "actions": [
-      { "name": "Fourfold prayer", "move": "devotion", "icon": "prayer" },
-      { "name": "Unfold", "move": "unfold", "icon": "wing" },
-      { "name": "Seal the vow", "move": "pledge", "icon": "oath" }
-    ]
+    "id": "palesaint", "name": "Pale Saint", "classId": "bloodbound", "center": 270
   },
   {
-    "id": "greyfang", "name": "Greyfang", "classId": "bloodbound", "center": 297,
-    "actions": [
-      { "name": "Full howl", "move": "howl", "icon": "roar" },
-      { "name": "Rake", "move": "rake", "icon": "claw" },
-      { "name": "Catch a scent", "move": "scent", "icon": "wind" }
-    ]
+    "id": "greyfang", "name": "Greyfang", "classId": "bloodbound", "center": 297
   },
   {
-    "id": "redtusk", "name": "Red Tusk", "classId": "bloodbound", "center": 279,
-    "actions": [
-      { "name": "Puff up", "move": "puff", "icon": "rise" },
-      { "name": "Prepare to charge", "move": "charge", "icon": "foot" },
-      { "name": "Heavy stomp", "move": "stomp", "icon": "pulse" }
-    ]
+    "id": "redtusk", "name": "Red Tusk", "classId": "bloodbound", "center": 279
   },
   {
-    "id": "bloodbound", "name": "Countess", "classId": "bloodbound", "center": 340,
-    "actions": [
-      { "name": "Curtsey", "move": "curtsey", "icon": "kneel" },
-      { "name": "Bid rise", "move": "bid", "icon": "rise" },
-      { "name": "Blow a kiss", "move": "kiss", "icon": "heart" }
-    ]
+    "id": "bloodbound", "name": "Countess", "classId": "bloodbound", "center": 340
   }
 ]
