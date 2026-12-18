@@ -1,0 +1,65 @@
+import type { ReactNode } from "react";
+import { useDrawer, type useControlPanel } from "../hooks/useControlPanel";
+import { audienceFor } from "../lib/audience";
+import type { useTableDisplay } from "../useTableDisplay";
+import { Mixer } from "./Mixer";
+import { OnScreen, ScreenActions } from "./OnScreen";
+import { QueueBar } from "./QueueBar";
+import "../panel.css";
+
+interface Props {
+  display: ReturnType<typeof useTableDisplay>;
+  panel: ReturnType<typeof useControlPanel>;
+  live: boolean;
+  pausePreview: () => void;
+  turn: (chapter: "Media" | "Display") => void;
+}
+
+export function PresentationPanel({ display, panel, live, pausePreview, turn }: Props) {
+  const { session, isOpen } = display;
+  const audience = audienceFor(isOpen, live);
+  const expanded = panel.docked || panel.overlay;
+  const queue = <QueueBar session={session} audience={audience} compact={expanded} pausePreview={pausePreview} />;
+  if (!expanded) return queue;
+
+  function go(chapter: "Media" | "Display") {
+    if (panel.overlay) panel.close();
+    turn(chapter);
+  }
+
+  const controls = (
+    <aside className="desk-panel desk-console" aria-label="Presentation controls">
+      <header className="desk-display-heading">
+        <h2>{audience}</h2>
+        <button type="button" className="game-text-button" aria-label={panel.docked ? "Collapse controls" : "Close controls"}
+          onClick={panel.close}>{panel.docked ? "Collapse ›" : "Close ×"}</button>
+      </header>
+      <div className="desk-console-body">
+        <OnScreen session={session} live={live} />
+        <div className="desk-share-actions">
+          <ScreenActions session={session} live={live} />
+          {isOpen && <button type="button" className="btn btn-ghost" onClick={session.open}>Focus TV</button>}
+        </div>
+        {queue}
+        <Mixer session={session} active compact />
+        {panel.overlay && display.notice && <p role="status">{display.notice}</p>}
+      </div>
+      <footer>
+        <button type="button" className="game-text-button" onClick={() => go("Media")}>Choose media</button>
+        <button type="button" className="game-text-button" onClick={() => go("Display")}>Full controls ›</button>
+      </footer>
+    </aside>
+  );
+  return panel.docked ? controls : <Drawer close={panel.close}>{controls}</Drawer>;
+}
+
+function Drawer({ children, close }: { children: ReactNode; close: () => void }) {
+  const dialog = useDrawer();
+  return (
+    <dialog className="desk-drawer" ref={dialog} aria-label="Presentation controls"
+      onCancel={event => { if (event.target === event.currentTarget) close(); }}
+      onClick={event => { if (event.target === event.currentTarget) close(); }}>
+      {children}
+    </dialog>
+  );
+}

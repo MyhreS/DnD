@@ -10,7 +10,9 @@ import "./journal.css";
 
 interface JournalProps {
   scope: CampaignScope;
+  audience: string;
   onPresent: (text: string) => void;
+  onQueue: (text: string) => void;
 }
 
 export function CampaignJournal(props: JournalProps) {
@@ -18,7 +20,7 @@ export function CampaignJournal(props: JournalProps) {
   return <JournalBook key={JSON.stringify([preview, uid, worldId])} {...props} />;
 }
 
-function JournalBook({ scope, onPresent }: JournalProps) {
+function JournalBook({ scope, audience, onPresent, onQueue }: JournalProps) {
   const { journal, state, retry } = useJournal(scope);
   const [query, setQuery] = useState("");
   const [action, setAction] = useState<JournalAction | null>(null);
@@ -64,7 +66,7 @@ function JournalBook({ scope, onPresent }: JournalProps) {
             })} />
           <JournalEditor key={active.id} entry={active} journal={journal}
             preview={scope.preview} draft={dirty} conflict={hasConflict(state, active.id)}
-            busy={state.busy} onPresent={onPresent}
+            busy={state.busy} audience={audience} onPresent={onPresent} onQueue={onQueue}
             onRemove={() => setAction({ type: dirty ? "discard" : "delete", entry: active })} />
         </div>
       )}

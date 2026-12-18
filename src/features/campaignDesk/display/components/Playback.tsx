@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { Player } from "../lib/player";
+import "../playback.css";
 
 const paths = {
   Play: "M6 4 20 12 6 20Z",
@@ -32,31 +33,44 @@ function clock(seconds: number) {
   return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 }
 
-export function Playback({ name, track, stop }: { name: string; track: Player; stop: () => void }) {
-  const { title, playing, volume, loop, muted, position, duration, loading, blocked } =
+interface Props {
+  name: string;
+  track: Player;
+  stop: () => void;
+  hideIdle?: boolean;
+}
+
+export function Playback({ name, track, stop, hideIdle }: Props) {
+  const { title, kind, playing, volume, loop, muted, position, duration, loading, blocked } =
     useSyncExternalStore(track.subscribe, track.snapshot);
+  const active = kind === "video" || kind === "audio";
+  if (!active && hideIdle) return null;
   const time = `${clock(position)} / ${clock(duration)}`;
+  const status = loading ? "Loading…" : blocked ? "Click TV for sound" : playing ? "Playing" : track.ended ? "Ended" : "Paused";
   return (
-    <section className="desk-playback" aria-label={name}>
+    <section className="desk-playback" data-active={active} aria-label={name}>
       <div className="desk-playback-head">
         <h4>{name}</h4>
-        <span title={title}>{loading ? "Loading…" : blocked ? "Click the TV to play" : title}</span>
-        <span>{time}</span>
+        {active && <>
+          <span dir="auto" title={title}>{title}</span>
+          <small data-playing={playing}>{status}</small>
+        </>}
       </div>
-      <div className="desk-transport">
-        <Button name={name} icon={playing ? "Pause" : "Play"} onClick={track.toggle} disabled={!title || loading} />
-        <Button name={name} icon="Stop" onClick={stop} disabled={!title} />
-        <input
-          type="range" min={0} max={duration || 1} step={0.1} value={position} disabled={!duration}
+      {active && <div className="desk-seek">
+        <input type="range" min={0} max={duration || 1} step={0.1} value={position} disabled={!duration}
           aria-label={`Seek ${name.toLowerCase()}`} aria-valuetext={time}
-          onChange={(event) => track.seek(event.currentTarget.valueAsNumber)}
-        />
+          onChange={(event) => track.seek(event.currentTarget.valueAsNumber)} />
+        <span>{time}</span>
+      </div>}
+      <div className="desk-transport">
+        {active && <>
+          <Button name={name} icon={playing ? "Pause" : "Play"} onClick={track.toggle} disabled={loading} />
+          <Button name={name} icon="Stop" onClick={stop} />
+        </>}
         <Button name={name} icon="Loop" onClick={track.repeat} pressed={loop} />
         <Button name={name} icon={muted ? "Unmute" : "Mute"} onClick={track.mute} />
-        <input
-          type="range" min={0} max={100} value={volume} aria-label={`${name} volume`}
-          aria-valuetext={`${volume}%`} onChange={(event) => track.volume(event.currentTarget.valueAsNumber)}
-        />
+        <input type="range" min={0} max={100} value={volume} aria-label={`${name} volume`}
+          aria-valuetext={`${volume}%`} onChange={(event) => track.volume(event.currentTarget.valueAsNumber)} />
         <span>{volume}%</span>
       </div>
     </section>

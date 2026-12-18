@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { isPreviewActive } from "@/dev/preview";
 import { useAuthStore } from "@/features/auth/store/authStore";
 import { GamePage } from "@/features/game/components/GamePage";
+import { Mark } from "./journal/components/JournalArt";
 import { useWorlds } from "./hooks/useWorlds";
 import "./desk.css";
 import "./library.css";
@@ -34,7 +35,7 @@ function Library({ uid }: { uid: string }) {
       <main className="campaign-chapter desk-library">
         <section className="desk-panel desk-library-book">
           <header>
-            <p className="eyebrow">Play as DM</p>
+            <p className="eyebrow">DM workshop</p>
             <h1>Campaigns</h1>
             {id && worlds && <p role="alert">This campaign isn’t available. Choose a saved campaign below.</p>}
           </header>
@@ -45,16 +46,17 @@ function Library({ uid }: { uid: string }) {
             </div>
           ) : !worlds ? <p role="status">Loading campaigns…</p> : (
             <>
-              <input className="input" type="search" aria-label="Search campaigns" placeholder="Find a campaign…"
-                value={search} onChange={(event) => setSearch(event.currentTarget.value)} />
-              <nav className="desktop-list desk-worlds" aria-label="Saved campaigns">
+              {worlds.length > 1 && <input className="input" type="search" aria-label="Search campaigns" placeholder="Find a campaign…"
+                value={search} onChange={(event) => setSearch(event.currentTarget.value)} />}
+              {!!worlds.length && <nav className="desktop-list desk-worlds" aria-label="Saved campaigns">
                 {matches?.map((entry) => (
                   <Link key={entry.id} to={`?world=${encodeURIComponent(entry.id)}`}>
+                    <Mark name="plan" />
                     <span>{entry.name}</span><span aria-hidden="true">›</span>
                   </Link>
                 ))}
-                {!matches?.length && <p>{worlds.length ? "No campaigns match your search." : "Create a campaign to prepare your first session."}</p>}
-              </nav>
+                {!matches?.length && <p>No campaigns match your search.</p>}
+              </nav>}
               <form onSubmit={async (event) => {
                 event.preventDefault();
                 const saved = await create(name);
@@ -64,12 +66,12 @@ function Library({ uid }: { uid: string }) {
                 navigate(`?world=${encodeURIComponent(saved)}`);
               }}>
                 <label htmlFor="campaign-name">New campaign</label>
-                <p>Players join with a code. Your preparations stay private.</p>
                 <div>
-                  <input className="input" id="campaign-name" autoComplete="off" maxLength={80} disabled={saving}
+                  <input className="input" id="campaign-name" autoComplete="off" required maxLength={80} disabled={saving}
                     placeholder="Campaign name" value={name} onChange={(event) => setName(event.currentTarget.value)} />
                   <button className="btn btn-primary" disabled={!name.trim() || saving}>{saving ? "Saving…" : "Create campaign"}</button>
                 </div>
+                <p>Prepare in private. Share the join code when you’re ready.</p>
                 {error && <p role="alert">{error}</p>}
               </form>
             </>

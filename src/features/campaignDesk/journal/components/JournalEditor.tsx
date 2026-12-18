@@ -11,11 +11,13 @@ interface EditorProps {
   preview: boolean;
   busy: "save" | "delete" | "import" | null;
   onRemove: () => void;
+  audience: string;
   onPresent: (text: string) => void;
+  onQueue: (text: string) => void;
 }
 
 export function JournalEditor({
-  entry, journal, draft, conflict, preview, busy, onRemove, onPresent,
+  entry, journal, draft, conflict, preview, busy, onRemove, audience, onPresent, onQueue,
 }: EditorProps) {
   const group = useId();
   const [publicPage, setPublicPage] = useState(false);
@@ -152,11 +154,17 @@ export function JournalEditor({
             }} />
           <div className="cj-margin">
             {pasteLimit === "handout" ? <small role="alert">Paste too long. Handouts hold 2,000 characters.</small>
-              : <small>Only this text goes to the table. <span>{entry.handout.length} / {limits.handout}</span></small>}
-            <button type="button" className="cj-link" disabled={!!busy || !entry.handout.trim()}
-              onClick={() => onPresent(entry.handout)}>
-              <Mark name="screen" /> Present handout
-            </button>
+              : <small>Only this text · {audience} <span>{entry.handout.length} / {limits.handout}</span></small>}
+            <div className="cj-present">
+              <button type="button" className="cj-link" disabled={!!busy || !entry.handout.trim()}
+                onClick={() => onQueue(entry.handout)} title="Keep a private copy in the queue for later">
+                <Mark name="plus" /> Queue handout
+              </button>
+              <button type="button" className="cj-link" disabled={!!busy || !entry.handout.trim()}
+                onClick={() => onPresent(entry.handout)}>
+                <Mark name="screen" /> Present handout
+              </button>
+            </div>
           </div>
         </div>
       </div>
