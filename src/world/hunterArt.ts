@@ -5,6 +5,7 @@ export const hunterLooks = appearances;
 // Width limits in multiples of the display area. Allow room for the
 // outer pair of arms, and for the eye when its shoulder turns forward.
 export function portraitFrame(id: string) {
+  if (id === "moonveil" || id === "mothwitch") return { full: 1.34, detail: 2.55 };
   if (id === "stormbinder" || id === "cinder") return { full: 1.34, detail: 2.46 };
   if (id === "palesaint") return { full: 1.39, detail: 2.38 };
   if (id === "gravehand") return { full: 1.54, detail: 2.38 };

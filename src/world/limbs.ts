@@ -1,6 +1,7 @@
 import type { Costume } from "./costume";
 import { crookedLeg } from "./crookedLeg";
 import { pinions } from "./magic/regalia";
+import { capes } from "./magic/gowns";
 import type { Joint, Ring, Tailor } from "./tailor";
 
 export function legs(cut: Tailor, fit: Costume, id: string, root: Joint, s: number) {
@@ -132,6 +133,8 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
     w = wrist * s;
   const h = fit.handY ?? (mage && s < 0 ? 465 : brute ? 456 : 481);
   const boar = id === "redtusk";
+  const casting = id === "stormbinder" || id === "cinder";
+  const openHand = casting || id === "moonveil" || id === "mothwitch";
   // Fit the wrist to the hand in the profile. Keep both the joints and the
   // fabric on that same line so the cuff follows the hand during the stride.
   const setback = (y: number) => {
@@ -144,6 +147,7 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
   const loft: Tailor["loft"] = (bones, rows, options) => {
     if (!fit.pattern) return sew(bones, rows, options);
     const sections = rows.map(([y, x, r, d, z = 0]): Ring => [y, x, r, d, z - setback(y)]);
+    if (openHand && options?.layer === "solid") return sew(bones, sections, options);
     sew(bones, sections, {
       ...options, layer: "sleeve",
       // His human arm is completely obscured in the profile painting.
@@ -159,7 +163,6 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
   const lower = joint(side + "Forearm", upper, e, 345);
   const hand = joint(side + "Hand", lower, w, h, 41);
   const arm = [clavicle, upper, lower, hand];
-  const casting = id === "stormbinder" || id === "cinder";
   const r = brute || boar ? 49 : knight || mage || casting ? 40 : 31;
   const d = id === "ironwright" ? 36 : gauntlet || mage || boar || casting ? 30 : 22;
   const metal = knight ? 0.77 : brute ? 0.55 : 0.19;
@@ -235,6 +238,7 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
     const layers = knight || id === "ironwright" || (brute && s < 0) ? 3 : 1;
     const width = brute ? 65 : knight ? 51 : id === "gravehand" ? 38 : blood ? 35 : 34;
     if (casting) pinions(loft, arm, s, id === "cinder");
+    else if (id === "moonveil" || id === "mothwitch") capes(loft, arm, s, id === "moonveil");
     else if (!boar && (id !== "brute" || s < 0))
       for (let i = 0; i < layers; i++) {
         const y = knight || brute ? 231 + 28 * i : id === "gravehand" ? 230 : 250;
@@ -291,13 +295,22 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
       [h + 41, w, handWidth - 2, 27, z],
       [h + 51, w, handWidth - 6, 23, z],
     ],
-    { sides: 36, metal, sideOffset },
+    openHand ? {
+      // A casting palm turns through almost 180 degrees. Reconstruct the
+      // hidden skin from the painted back of the hand, clear of the gaps
+      // in the original finger silhouette.
+      layer: "solid", sides: 36, metal: .07,
+      texel(p, a) {
+        const drift = Math.max(0, (p.y-h)*.15);
+        return [fit.face + w + s*drift + Math.sin(a)*11, (p.y - .15*drift)*fit.floor/1000];
+      },
+    } : { sides: 36, metal, sideOffset },
   );
   const digits: Joint[] = [];
   for (let i = 0; i < 5; i++) {
     const thumb = i === 0;
-    const dx = w + s * (thumb ? -handWidth + 2 : 6);
-    const dz = z + (thumb ? 23 : (2.5 - i) * 12);
+    const dx = w + s * (thumb ? -handWidth + (openHand ? 8 : 2) : 6);
+    const dz = z + (thumb ? (openHand ? 17 : 23) : (2.5 - i) * 12);
     const y = h + (thumb ? 16 : 38);
     const len = (thumb ? 41 : [0, 48, 52, 48, 37][i]) * (gauntlet ? 1.03 : 0.89);
     const proximal = joint(side + "Finger" + i, hand, dx, y, dz);
@@ -317,7 +330,13 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
         [y + len * 0.91, end, size - 2, 5, dz],
         [y + len, end - s * 2, 2, 3, dz],
       ],
-      { sides: 14, metal, sideOffset },
+      openHand ? {
+        layer: "solid", sides: 14, metal: .06,
+        texel(p, a) {
+          const offset = (p.y - h) * .17 + (i - 2) * 1.3;
+          return [fit.face + w + s*offset + Math.sin(a)*4, (h+13+(p.y-h)*.48)*fit.floor/1000];
+        },
+      } : { sides: 14, metal, sideOffset },
     );
   }
   let lamp: Joint | undefined;

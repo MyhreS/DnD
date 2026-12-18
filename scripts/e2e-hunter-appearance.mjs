@@ -137,6 +137,11 @@ async function existingHunter(page, capture, fallback) {
     await dialog.locator('canvas[data-painted][data-model="cinder"]').waitFor();
     await button(dialog, "Throw fire").click();
     assert.equal(await button(dialog, "Call lightning").count(), 0);
+    for (const look of appearances.filter(item => item.spell && !["stormbinder", "cinder"].includes(item.id))) {
+      await button(dialog, look.name + " Deepcaller").click();
+      await dialog.locator('canvas[data-painted][data-model="' + look.id + '"]').waitFor();
+      await button(dialog, look.spell).click();
+    }
   } else assert.equal(await button(dialog, "Call lightning").count(), 0);
   await button(dialog, "Class default").click();
   assert.equal(await button(dialog, "All").getAttribute("aria-pressed"), "true");
