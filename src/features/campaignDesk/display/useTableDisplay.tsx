@@ -5,14 +5,14 @@ import { DisplayControls } from "./components/DisplayControls";
 import { Battle, Chat, Handout, ReadyScreen } from "./components/TableViews";
 import { useDisplaySession } from "./hooks/useDisplaySession";
 
-type DisplayScope = CampaignScope & { joinCode?: string; sessionId?: string; encounterId?: number };
+type DisplayScope = CampaignScope & { joinCode?: string; sessionId?: string; encounterId?: number; liveId?: string };
 
 export function useTableDisplay(scope: DisplayScope, battle: PublicBattle | null, chat: TableMessage[]) {
   const hasBattle = !!battle?.rows.length;
   const hasChat = chat.length > 0;
   const battleSource = hasBattle ? JSON.stringify([scope.sessionId, scope.encounterId]) : "";
   const chatSource = hasChat ? JSON.stringify([scope.sessionId]) : "";
-  const { session, view, stale } = useDisplaySession(scope, battleSource, chatSource);
+  const { session, view, stale } = useDisplaySession(scope, battleSource, chatSource, scope.liveId);
   const showBattle = () => hasBattle ? session.show("battle", "", battleSource) : session.missing("Start a battle to show initiative.");
   const showChat = () => hasChat ? session.show("chat", "", chatSource) : session.missing("Send a table message first.");
   const showText = (text: string) => session.show("handout", text);
@@ -21,6 +21,7 @@ export function useTableDisplay(scope: DisplayScope, battle: PublicBattle | null
     <DisplayControls
       key={JSON.stringify([scope.uid, scope.worldId, scope.preview])}
       session={session} view={view} hasBattle={hasBattle} hasChat={hasChat}
+      live={!!scope.liveId}
       showBattle={showBattle} showChat={showChat} showText={showText}
     />
   );
@@ -42,6 +43,7 @@ export function useTableDisplay(scope: DisplayScope, battle: PublicBattle | null
     <>
       <iframe hidden title="Display launcher" ref={(frame) => session.launcher(frame)} referrerPolicy="no-referrer"
         srcDoc='<meta name="referrer" content="no-referrer">' />
+      <div hidden ref={host => session.remote(host)} aria-hidden="true" />
       {projection}
       {view.host && scope.joinCode && createPortal(
         <aside className="table-code" aria-label="Campaign code">{formatCampaignCode(scope.joinCode)}</aside>,

@@ -1,10 +1,16 @@
 import { useEffect, useLayoutEffect, useMemo, useSyncExternalStore } from "react";
 import type { CampaignScope } from "../../types";
 import { DisplaySession } from "../lib/session";
+import { LiveTable } from "../lib/liveTable";
 
-export function useDisplaySession({ uid, worldId, preview }: CampaignScope, battleSource: string, chatSource: string) {
+export function useDisplaySession({ uid, worldId, preview }: CampaignScope, battleSource: string, chatSource: string, liveId?: string) {
   const session = useMemo(() => new DisplaySession({ uid, worldId, preview }), [uid, worldId, preview]);
   const view = useSyncExternalStore(session.subscribe, session.snapshot);
+  useLayoutEffect(() => {
+    if (preview || !liveId) return;
+    const live = new LiveTable(liveId, () => session.missing("Couldn’t reach the hunters. Check the connection and share again."));
+    return session.share(live);
+  }, [liveId, session, preview]);
   const painting = view.scene === "ready" ? "citadel" : view.scene === "handout" ? "archive"
     : view.scene === "battle" || view.scene === "chat" ? "council" : null;
   useTablePainting(view.host, painting, "--table-painting");
