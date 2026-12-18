@@ -516,6 +516,8 @@ export function GamePage({ world }: { world?: SavedWorld }) {
         />
         <SessionBattleView
           game={selected}
+          hunter={ownCard?.ownerUid === user?.uid ? ownCard : undefined}
+          onOpenSheet={setOpenSheet}
           characters={characters ?? []}
           isDm={isSessionDm}
           onBack={() => setDismissedBattleKey(battleKey)}
@@ -672,12 +674,16 @@ export function GamePage({ world }: { world?: SavedWorld }) {
       )}
       {selected && creatingItem && <CreateItemDialog gameId={selected.id} onClose={() => setCreatingItem(false)} />}
       {enemyDialogs}
-      {openSheet && <PaperSheetModal card={openSheet} readOnly={openSheet.ownerUid !== user?.uid} onClose={() => setOpenSheet(null)} />}
       {confirmationDialog}
     </div>
   );
 
-  if (!world || !user) return page;
+  const sheet = selected && openSheet && displayedParticipants.some(player => player.characterId === openSheet.id)
+    ? charactersById.get(openSheet.id) : null;
+  const content = <>{page}
+    {sheet && <PaperSheetModal key={sheet.id} card={sheet} readOnly={sheet.ownerUid !== user?.uid} onClose={() => setOpenSheet(null)} />}
+  </>;
+  if (!world || !user) return content;
   return (
     <CampaignDesk
       roster={party} cards={characters ?? []}
@@ -691,7 +697,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
       onCreate={() => { setError(null); setCreating(true); }}
       chat={chat} battle={publicBattle(selected, combatants, characters ?? [])}
     >
-      {page}
+      {content}
     </CampaignDesk>
   );
 }
