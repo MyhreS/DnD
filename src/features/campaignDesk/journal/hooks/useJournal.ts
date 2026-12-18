@@ -4,7 +4,7 @@ import type { CampaignScope } from "../../types";
 import type { JournalEntry } from "../lib/entries";
 import { journalFor } from "../store/journal";
 
-export function useJournal({ preview, uid, worldId }: CampaignScope) {
+export function useJournal({ preview, uid, worldId }: CampaignScope, enabled: boolean) {
   // The campaign boundary is keyed in CampaignJournal. An old campaign's
   // snapshot or in-flight write can only ever update its own store.
   const [journal] = useState(() => journalFor({ preview, uid, worldId }));
@@ -13,7 +13,7 @@ export function useJournal({ preview, uid, worldId }: CampaignScope) {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (preview) return;
+    if (!enabled || preview) return;
     let active = true;
     let unsubscribe: (() => void) | undefined;
     const fail = () => {
@@ -35,7 +35,7 @@ export function useJournal({ preview, uid, worldId }: CampaignScope) {
       // Only unsaved drafts and the selected ID survive a cloud remount.
       store.setState({ saved: new Map(), phase: "loading" });
     };
-  }, [attempt, preview, uid, worldId, store]);
+  }, [attempt, enabled, preview, uid, worldId, store]);
 
   const unsaved = state.drafts.size > 0 || !!state.busy;
   useEffect(() => {

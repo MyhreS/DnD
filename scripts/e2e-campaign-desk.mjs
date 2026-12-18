@@ -49,7 +49,11 @@ async function run(browser) {
     const page = await context.newPage();
     const nav = page.getByRole("navigation", { name: "Campaign chapters" });
     const chapter = name => button(nav, name).click();
-    await page.goto(BASE + "/play/dm?preview=admin.dm&world=preview-world&session=preview-game");
+    await page.goto(BASE + "/play/dm?preview=admin.dm&world=preview-world&session=preview-game&game=history");
+    await button(page, "Collapse controls").waitFor({ timeout: 60_000 });
+    assert.deepEqual(await nav.getByRole("button").allTextContents(), ["Sessions", "Journal", "Bestiary", "Battles", "Media"]);
+    assert.equal(await page.getByTestId("session-battle-screen").count(), 0);
+    await chapter("Battles");
     await page.getByTestId("session-battle-screen").waitFor();
 
     const opened = context.waitForEvent("page");
@@ -91,7 +95,7 @@ async function run(browser) {
     // Chromium may name the blank launcher frame, never the DM's page.
     assert.ok(["", "about:srcdoc"].includes(await tv.evaluate(() => document.referrer)));
     await testBattleShortcut(page, tv, browser);
-    await chapter("Display");
+    await button(page, "Display").click();
     const status = page.getByRole("region", { name: "Table display" }).getByRole("status");
     await status.filter({ hasText: /^Ready$/ }).waitFor();
     await button(page, "Blackout TV").click();
@@ -104,12 +108,12 @@ async function run(browser) {
     const paintings = /\/world\/(citadel|title)\.webp$/;
     await page.route(paintings, route => route.abort());
     const missingArt = page.waitForEvent("requestfailed", req => paintings.test(req.url()));
-    await button(page, "Blank").click();
+    await button(page, "Blank TV").click();
     await missingArt;
     await ready.waitFor();
     assert.ok(await tv.getByText("Use the window controls for full screen").isVisible());
     await page.unroute(paintings);
-    await button(page, "Battle").click();
+    await button(page, "Show battle on TV").click();
     await ready.waitFor({ state: "detached" });
     await tv.getByRole("heading", { name: "The Sunless Vault" }).waitFor();
     const monster = tv.locator(".table-turn").filter({ hasText: "Cleric Beast" });
@@ -137,7 +141,7 @@ async function run(browser) {
     assert.doesNotMatch(await tv.content(), /A bell sounds|Secret plans|behind the altar/);
     await button(page, "Present handout").click();
     await tv.getByText("This edit is still a draft.", { exact: true }).waitFor();
-    await chapter("Chat");
+    await button(page, "Chat").click();
     await textBox(page, "Table message").fill(message);
     await button(page, "Send").click();
     await page.getByText(message, { exact: true }).waitFor();
@@ -155,10 +159,11 @@ async function run(browser) {
     await button(page, "Blank TV").click();
     await tv.locator("body > img").waitFor({ state: "detached" });
     await ready.waitFor();
-    await button(page, "Add to queue").click();
-    await button(page, "Show next").waitFor();
-    await chapter("Display");
-    await button(page, "Blackout").click();
+    await button(page.getByRole("region", { name: "Private preview" }), "Save to session").click();
+    await button(page.getByRole("region", { name: "Private preview" }), "Saved to session").waitFor();
+    assert.ok(await ready.isVisible(), "Saving a file must never present it");
+    await button(page, "Display").click();
+    await button(page, "Blackout TV").click();
     await hideDesk();
     await ready.waitFor({ state: "detached" });
     assert.equal((await tv.locator("body").innerText()).trim(), "3DE-393");
@@ -174,7 +179,7 @@ async function run(browser) {
     await page.setViewportSize({ width: 390, height: 844 });
     await textBox(page, "New campaign").fill("Another journey");
     await button(page, "Create campaign").click();
-    assert.equal(await button(page, "Show next").count(), 0, "No cue may follow the DM into another campaign");
+    assert.equal(await page.locator(".desk-console").getByText(/Secret-map/).count(), 0);
     await button(page, "New session").click();
     await textBox(page, "Session name").fill("The last crossing");
     await chapter("Journal");
@@ -183,7 +188,7 @@ async function run(browser) {
     await chapter("Sessions");
     assert.equal(await textBox(page, "Session name").inputValue(), "The last crossing");
     await button(page, "Create session").click();
-    await page.getByRole("region", { name: "Waiting room" }).waitFor();
+    await button(page, "Start session").waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     assert.ok(await page.evaluate(value => ![location.href, JSON.stringify(localStorage), JSON.stringify(sessionStorage)]
       .some(data => data.includes(value)), privateText));

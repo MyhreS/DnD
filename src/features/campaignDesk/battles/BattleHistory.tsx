@@ -4,6 +4,8 @@ import { isPreviewActive } from "@/dev/preview";
 import { followBattleTurn } from "@/features/game/lib/followBattleTurn";
 import { useAuthStore } from "@/features/auth/store/authStore";
 import type { Combatant, Game } from "@/types";
+import { BattleEmblem } from "@/features/game/components/BattleEmblem";
+import { DeskChoice } from "../DeskChoice";
 import { useBattleHistory } from "./hooks/useBattleHistory";
 import { initiativeOrder, type BattleRecord } from "./lib/battle";
 import "./battle-history.css";
@@ -29,7 +31,7 @@ function HistoryView({ game, preview, retry }: Props & { retry: () => void }) {
   if (failed || !records?.length) {
     return (
       <section ref={root} className="cs-history-empty desk-panel">
-        <p className="eyebrow">DM only</p>
+        <p className="eyebrow" title={game.title}>{game.title}</p>
         <h2>Battle history</h2>
         {failed ? (
           <>
@@ -39,7 +41,7 @@ function HistoryView({ game, preview, retry }: Props & { retry: () => void }) {
         ) : (
           <p role="status">{!records ? "Loading battles…" : game.status === "ended"
             ? "No battles were recorded in this session."
-            : "No battles yet. Start a battle in the session to see its initiative and conditions here."}</p>
+            : "No battles recorded yet."}</p>
         )}
       </section>
     );
@@ -47,7 +49,6 @@ function HistoryView({ game, preview, retry }: Props & { retry: () => void }) {
 
   const index = Math.max(0, records.findIndex(record => record.id === chosen));
   const selected = records[index];
-  const showDetails = reading || records.length === 1;
 
   function choose(id: string | null) {
     if (id) setChosen(id);
@@ -61,37 +62,32 @@ function HistoryView({ game, preview, retry }: Props & { retry: () => void }) {
   }
 
   return (
-    <section ref={root} className="cs-history" aria-label="Battle history" data-detail={showDetails}>
+    <section ref={root} className="cs-history" aria-label="Battle history" data-detail={reading}>
       <div className="cs-history-index desk-panel">
         <header>
-          <p className="eyebrow">DM only</p>
+          <p className="eyebrow" title={game.title}>{game.title}</p>
           <h2>Battle history</h2>
         </header>
-        <nav className="desktop-list" aria-label="Battles in this session">
+        <nav className="desktop-list desk-choices" aria-label="Battles in this session">
           {records.map((record, i) => {
             const enemies = initiativeOrder(record.combatants).filter(row => row.kind === "monster");
+            const state = game.status === "active" && record.combat.active ? "Live" : i === 0 && !record.archivedAt ? "Latest" : "Archived";
+            const lead = enemies[0]?.name ?? (record.combatants.length ? "Hunters" : "No combatants");
+            const title = "Battle " + (records.length - i);
+            const caption = record.combat.round > 0 ? state + " · Round " + record.combat.round : state;
+            const detail = lead + (enemies.length > 1 ? " + " + (enemies.length - 1) : "");
             return (
-              <button key={record.id} type="button" aria-pressed={selected.id === record.id} onClick={() => choose(record.id)}>
-                <span>
-                  <strong>Battle {records.length - i}</strong>
-                  <small>{record.combat.active ? "Live" : i === 0 && !record.archivedAt ? "Latest" : "Archived"}</small>
-                </span>
-                <span className="cs-history-enemies">
-                  <span title={enemies[0]?.name}>{enemies[0]?.name ?? (record.combatants.length ? "Hunters" : "No combatants")}</span>
-                  {enemies.length > 1 && ` + ${enemies.length - 1}`}
-                </span>
-                <small>{record.combat.round > 0 && `Round ${record.combat.round} · `}{record.combatants.length} combatant{record.combatants.length === 1 ? "" : "s"}</small>
-              </button>
+              <DeskChoice key={record.id} title={title} art={<BattleEmblem />} caption={caption} detail={detail}
+                aria-label={"View " + title} aria-description={caption + " · " + detail}
+                aria-pressed={selected.id === record.id} onClick={() => choose(record.id)} />
             );
           })}
         </nav>
       </div>
       <div className="cs-history-detail desk-panel">
-        {records.length > 1 && (
-          <button className="cs-history-back game-text-button" type="button" onClick={() => choose(null)}>
-            <span aria-hidden="true">‹</span> All battles
-          </button>
-        )}
+        <button className="cs-history-back game-text-button" type="button" onClick={() => choose(null)}>
+          <span aria-hidden="true">‹</span> All battles
+        </button>
         <BattleReport key={selected.id} record={selected} number={records.length - index} latest={index === 0} />
       </div>
     </section>
@@ -109,6 +105,7 @@ function BattleReport({ record, number, latest }: { record: BattleRecord; number
         <div>
           <p className="eyebrow">Battle {number}{combat.active ? " · Live" : ""}</p>
           <h3>{combat.round > 0 ? `Round ${combat.round}` : "Initiative"}</h3>
+          <small>{combatants.length} combatant{combatants.length === 1 ? "" : "s"}</small>
         </div>
         {turn && <p className="cs-history-turn">{combat.active ? "Current turn" : "Last turn"}<strong title={turn.name}>{turn.name}</strong></p>}
       </header>

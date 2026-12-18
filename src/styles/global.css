@@ -1056,6 +1056,7 @@ button {
 }
 
 .confirm-dialog-description {
+  overflow-wrap: anywhere;
   margin: 12px 0 0;
   color: var(--ink-dim);
   line-height: 1.55;

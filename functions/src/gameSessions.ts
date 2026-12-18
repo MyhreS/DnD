@@ -569,8 +569,8 @@ export const resumeStandaloneGameSession = onCall(CALLABLE_OPTIONS, async reques
 
 export const discardStandaloneGameSession = onCall(CALLABLE_OPTIONS, async (request) => {
   const uid = requireUid(request);
-  const gameId = cleanString(request.data?.gameId, 120);
-  if (!gameId) throw new HttpsError("invalid-argument", "gameId is required.");
+  const gameId = request.data?.gameId;
+  if (!recordId(gameId)) throw new HttpsError("invalid-argument", "Choose a saved session.");
 
   const db = getFirestore();
   const gameRef = db.doc(`games/${gameId}`);
@@ -585,7 +585,11 @@ export const discardStandaloneGameSession = onCall(CALLABLE_OPTIONS, async (requ
     }
     const refs = seatRefs(db, activeSeatUids(game));
     await releaseSeats(tx, refs, gameId);
-    if (game.worldId) setTableSession(tx, uid, game.worldId, null, null);
+    if (game.worldId) {
+      setTableSession(tx, uid, game.worldId, null, null);
+      // Private prep lives outside the player-readable game tree.
+      tx.delete(db.doc(`users/${uid}/worlds/${game.worldId}/sessionPrep/${gameId}`));
+    }
     tx.delete(gameRef);
   });
   try {

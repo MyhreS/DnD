@@ -123,9 +123,8 @@
 }
 @media (width < 620px) {
   .desk-bar { row-gap: 2px; }
-  .desk-bar nav { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); }
-  .desk-bar nav button { grid-column: span 3; padding-inline: 1px; font-size: clamp(.74rem, 3.4vw, .96rem); }
-  .desk-bar nav button:nth-last-child(-n + 3) { grid-column: span 4; }
+  .desk-bar nav { flex-wrap: nowrap; }
+  .desk-bar nav button { padding-inline: 1px; font-size: clamp(.66rem, 3.15vw, .94rem); }
 }
 @media (max-width: 1300px) {
   .desk-bar aside button span { display: none; }

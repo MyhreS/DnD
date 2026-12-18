@@ -38,6 +38,7 @@ for (const engine of [chromium, webkit]) {
       if (engine === chromium) await page.screenshot({ path: "screenshots/cs-pdf-" + name + ".png" });
     };
     await page.goto(BASE + "/play/dm?preview=admin.dm&world=preview-world");
+    await button("Open TV").waitFor({ timeout: 60000 });
     const popup = context.waitForEvent("page");
     await click("Open TV");
     const tv = await popup;

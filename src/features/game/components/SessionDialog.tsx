@@ -20,7 +20,12 @@ export function SessionDialog({ titleId, descriptionId, className = "", busy, on
   return (
     <dialog ref={present} className={`game-dialog-backdrop ${className}`} aria-modal="true"
       aria-labelledby={titleId} aria-describedby={descriptionId} aria-busy={busy}
-      onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}
+      onCancel={event => {
+        // Escape belongs to the top dialog, even inside Shop & loot.
+        event.preventDefault();
+        event.stopPropagation();
+        if (!busy) onClose();
+      }}
       onMouseDown={event => { if (!busy && event.target === event.currentTarget) onClose(); }}>
       {children}
     </dialog>

@@ -49,13 +49,13 @@ export function Playback({ name, track, stop, hideIdle }: Props) {
   const status = loading ? "Loading…" : blocked ? "Click TV for sound" : playing ? "Playing" : track.ended ? "Ended" : "Paused";
   return (
     <section className="desk-playback" data-active={active} aria-label={name}>
-      <div className="desk-playback-head">
+      {kind !== "video" && <div className="desk-playback-head">
         <h4>{name}</h4>
         {active ? <>
           <span dir="auto" title={title}>{title}</span>
           <small data-playing={playing}>{status}</small>
         </> : <small>Idle</small>}
-      </div>
+      </div>}
       {active && <div className="desk-seek">
         <input type="range" min={0} max={duration || 1} step={0.1} value={position} disabled={!duration}
           aria-label={`Seek ${name.toLowerCase()}`} aria-valuetext={time}

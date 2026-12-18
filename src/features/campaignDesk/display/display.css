@@ -1,47 +1,9 @@
-.desk-display, .desk-console {
-  --display-gap: 16px;
-  text-shadow: 0 1px 3px #000;
-  line-height: 1.25;
-}
-.desk-display, .desk-display-header, .desk-display-body, .desk-share {
-  display: grid;
-  gap: var(--display-gap);
-  grid-template-columns: minmax(0, 1fr);
-  min-width: 0;
-  min-height: 0;
-}
-:is(.desk-display, .desk-console) :is(h2, h3, h4, p) { margin: 0; }
-.desk-display h2 { color: var(--gold); font-size: clamp(1.5rem, 3vw, 2.4rem); }
-:is(.desk-display, .desk-console) h3 { color: var(--gold); font-size: clamp(1rem, 1.45vw, 1.25rem); }
-.desk-display p, .desk-display-heading > span { color: var(--ink-dim); line-height: 1.25; }
-.desk-display-header {
-  align-items: center;
-  padding-bottom: var(--display-gap);
-  border-bottom: 1px solid var(--border-strong);
-}
-.desk-window-actions, .desk-display-heading, .desk-page-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  min-width: 0;
-}
+.desk-console { text-shadow: 0 1px 3px #000; line-height: 1.25; }
+.desk-console :is(h2, h3, h4, p) { margin: 0; }
+.desk-console h3 { color: var(--gold); font-size: clamp(1rem, 1.35vw, 1.16rem); }
+.desk-display-heading > span { color: var(--ink-dim); }
+.desk-display-heading, .desk-page-actions { display: flex; gap: 8px; align-items: center; min-width: 0; }
 .desk-display-heading { justify-content: space-between; }
-.desk-share-actions { display: grid; gap: 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-:is(.desk-display, .desk-share-actions) .btn {
-  padding: 7px 5px;
-  min-height: 44px;
-  min-width: 0;
-  white-space: normal;
-  font: 600 clamp(.81rem, 1.3vw, .94rem)/1.15 var(--font-display);
-  letter-spacing: .01em;
-}
-.desk-share-actions .btn { flex-direction: column; gap: 2px; }
-.desk-share-actions .btn small { color: var(--ink-dim); font: 400 .85rem/1.1 var(--font-body); }
-:is(.desk-display, .desk-share-actions) .btn-ghost:is(:hover:not(:disabled), [aria-pressed=true]) {
-  color: var(--gold);
-  border-color: var(--gold);
-  background: #af752031;
-}
 .desk-monitor {
   display: flex;
   gap: 12px;
@@ -82,47 +44,16 @@
   font: 500 29px/1 var(--font-body);
 }
 .desk-monitor:has(.desk-page-actions) .monitor-art { display: none; }
+.desk-write { flex: 1; }
+.desk-share { display: grid; grid-template-rows: auto 1fr auto; gap: 10px; height: 100%; }
+.desk-share label { color: var(--gold); font: 600 1rem var(--font-display); }
 .desk-share textarea {
   width: 100%;
-  min-height: 7em;
+  min-height: 6em;
   display: block;
   padding: 12px;
-  resize: vertical;
+  resize: none;
   font: 1.15rem/1.35 var(--font-body);
 }
 .desk-share textarea::placeholder { color: var(--ink-faint); }
-@media (min-width: 450px) {
-  .desk-share .desk-share-actions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-@media (min-width: 600px) {
-  .desk-display-header { grid-template-columns: minmax(0, 1fr) auto; }
-  .desk-display-header .btn { width: auto; padding-inline: 13px; }
-}
-@media (min-width: 980px) {
-  .desk-display {
-    --display-gap: clamp(10px, 2dvh, 24px);
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-  .desk-display-body {
-    grid-template-columns: minmax(330px, .85fr) minmax(0, 1.15fr);
-    gap: clamp(18px, 2.4vw, 42px);
-  }
-  .desk-share {
-    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
-    gap: clamp(6px, 1.7dvh, 22px);
-  }
-  .desk-share textarea { resize: none; height: 100%; min-height: 0; }
-  .desk-share .desk-display-heading { min-height: 28px; }
-  .desk-page-actions button.game-text-button { width: 34px; height: 34px; }
-  .desk-display .desk-mixer {
-    border-left: 1px solid var(--border-strong);
-    padding-inline-start: clamp(18px, 2.4vw, 42px);
-    overflow-y: auto;
-    scrollbar-color: var(--gold-dim) transparent;
-    scrollbar-width: thin;
-  }
-}
-@media (min-width: 980px) and (max-height: 620px) {
-  .desk-display h2 { font-size: 1.5rem; }
-  .desk-display .btn { min-height: 36px; padding-block: 5px; }
-}
+.desk-share .btn { width: auto; padding-inline: 12px; }

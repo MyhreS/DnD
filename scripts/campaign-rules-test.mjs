@@ -215,6 +215,40 @@ async function run() {
   const data = (await player.get(game)).data();
   assert.equal(data.worldName, "Test campaign");
   assert.equal(data.worldId, worldId);
+  const prep = dm.at(path + "/sessionPrep/" + gameId);
+  const materials = [
+    { kind: "media", id: media.id }, { kind: "entry", id: page.id }, { kind: "encounter", id: matchup.id },
+    { kind: "artifact", id: randomUUID(), title: "Old seal", notes: "Breaks the curse", handout: "A wax seal" },
+  ];
+  const storedPrep = { items: materials, revision: 1, updatedAt: serverTimestamp() };
+  assert.equal((await dm.get(prep.path)).exists(), false);
+  await denied(setDoc(prep, { ...storedPrep, revision: 2 }));
+  await denied(setDoc(prep, { ...storedPrep, items: "invalid" }));
+  await denied(setDoc(prep, { ...storedPrep, items: Array(101).fill(materials[0]) }));
+  await denied(setDoc(prep, { ...storedPrep, visible: true }));
+  await denied(setDoc(prep, { ...storedPrep, updatedAt: new Date(0) }));
+  await denied(setDoc(dm.at(path + "/sessionPrep/missing"), storedPrep));
+  const wrongWorld = await addDoc(collection(dm.db, worlds), { name: "Other campaign", createdAt: serverTimestamp() });
+  await denied(setDoc(dm.at(wrongWorld.path + "/sessionPrep/" + gameId), storedPrep));
+  // A different DM can have an identically named document in their own library.
+  const sameId = other.at("users/other/worlds/" + worldId);
+  await setDoc(sameId, { name: "Different owner", createdAt: serverTimestamp() });
+  await denied(setDoc(other.at(sameId.path + "/sessionPrep/" + gameId), storedPrep));
+  await setDoc(prep, storedPrep);
+  assert.deepEqual((await dm.get(prep.path)).get("items"), materials);
+  for (const actor of [player, other, pending, guest]) {
+    await denied(actor.get(prep.path));
+    await denied(actor.list(path + "/sessionPrep"));
+    await denied(setDoc(actor.at(prep.path), { ...storedPrep, revision: 2 }));
+    await denied(deleteDoc(actor.at(prep.path)));
+  }
+  await denied(deleteDoc(prep));
+  await denied(setDoc(prep, storedPrep));
+  await denied(setDoc(prep, { ...storedPrep, revision: 3 }));
+  const reordered = materials.slice().reverse();
+  await setDoc(prep, { ...storedPrep, revision: 2, items: reordered });
+  await denied(setDoc(prep, { ...storedPrep, revision: 2 }));
+  console.log("Session materials belong to the DM of this world and reject stale edits.");
   await denied(player.get(page.path));
   await denied(player.get(monster.path));
   await denied(getBytes(player.file(media.path)));
@@ -345,6 +379,8 @@ async function run() {
   await denied(updateDoc(archive, { combatants: [] }));
   await denied(deleteDoc(archive));
   await dm.call("finishStandaloneGameSession", { gameId, endedPhase: "exploration", endedLocation: "wild" });
+  assert.deepEqual((await dm.get(prep.path)).get("items"), reordered);
+  await denied(setDoc(prep, { ...storedPrep, revision: 3 }));
   await denied(other.get(game));
   await assert.rejects(stock(dm), reject("failed-precondition"));
   await assert.rejects(approve(dm, pendingPurchase.requestId), reject("failed-precondition"));
@@ -369,6 +405,7 @@ async function run() {
   assert.deepEqual(resumed.seatUids, [dm.uid, player.uid]);
   assert.deepEqual(resumed.invitedUids, []);
   assert.equal((await dm.get(archive.path)).data().combat.round, 3);
+  await setDoc(prep, { ...storedPrep, revision: 3 });
   await dm.call("finishStandaloneGameSession", { gameId, endedPhase: "exploration", endedLocation: "wild" });
   await denied(addDoc(collection(player.db, chat), message));
   assert.equal((await player.list(chat)).size, 1);
@@ -376,10 +413,16 @@ async function run() {
   assert.notEqual(second.gameId, gameId);
   assert.equal((await dm.get(game)).data().status, "ended");
   assert.equal((await dm.get("games/" + second.gameId)).data().worldId, worldId);
+  const secondPrep = dm.at(path + "/sessionPrep/" + second.gameId);
+  assert.equal((await dm.get(secondPrep.path)).exists(), false);
+  await setDoc(secondPrep, storedPrep);
   await enter(player, second.gameId);
   assert.equal((await player.get("activeGameSeats/player")).get("gameId"), second.gameId);
   assert.equal((await dm.get(path)).get("joinCode"), code);
   await dm.call("discardStandaloneGameSession", second);
+  assert.equal((await fixtures.doc(secondPrep.path).get()).exists, false);
+  await denied(setDoc(secondPrep, storedPrep));
+  assert.deepEqual((await dm.get(prep.path)).get("items"), materials);
   assert.equal((await player.get(table)).get("gameId"), null);
   assert.equal((await player.get(member)).get("characterId"), "sample");
   await assert.rejects(enter(player, second.gameId), reject("aborted"));

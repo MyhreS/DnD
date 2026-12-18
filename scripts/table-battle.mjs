@@ -4,6 +4,26 @@ const button = (root, name) => root.getByRole("button", { name, exact: true });
 
 // Drive the DM's local pop-out with the main desk open on another chapter.
 export async function testTableBattle(page, tv, chapter, browser) {
+  await chapter("Sessions");
+  await button(page, "‹ Sessions").click();
+  await page.getByRole("button", { name: /The Old Cathedral/ }).click();
+  await page.getByRole("heading", { name: "The Old Cathedral" }).waitFor();
+  assert.equal(await button(page, "Add media").count(), 0, "Past sessions are read only");
+  assert.ok(!await page.getByTestId("session-battle-screen").isVisible(), "Sessions never shows the full battle");
+  const turn = page.locator(".desk-quick-turn strong");
+  await turn.filter({ hasText: "Cleric Beast" }).waitFor();
+  await button(page, "Next battle turn").click();
+  await turn.filter({ hasText: "Eileen the Crow" }).waitFor();
+  await tv.getByRole("heading", { name: "The Sunless Vault" }).waitFor();
+  await button(page, "Previous battle turn").click();
+  await turn.filter({ hasText: "Cleric Beast" }).waitFor();
+  await button(page, "Chat").click();
+  await page.getByLabel("Table message").fill("Still speaking to the live table");
+  await button(page, "‹ Sessions").click();
+  await page.getByRole("button", { name: /The Sunless Vault/ }).click();
+  await button(page, "Add media").waitFor();
+  assert.equal(await page.getByLabel("Table message").inputValue(), "Still speaking to the live table");
+  await button(page, "Display").click();
   const toggle = button(tv, "Battle controls");
   await tv.mouse.move(260, 400);
   await toggle.click();
@@ -15,7 +35,7 @@ export async function testTableBattle(page, tv, chapter, browser) {
   await amount.fill("13");
   await button(panel, "Damage").click();
   // The first 10 points come off the enemy's temporary HP.
-  await chapter("Sessions");
+  await chapter("Battles");
   await page.getByLabel("Cleric Beast hit points 49 of 80").waitFor();
   await amount.fill("2");
   await button(panel, "Heal").click();
@@ -65,7 +85,7 @@ export async function testTableBattle(page, tv, chapter, browser) {
   }
   await tv.keyboard.press("Escape");
   await panel.waitFor({ state: "detached" });
-  await chapter("Display");
+  await button(page, "Display").click();
 }
 
 export async function testBattleShortcut(page, tv, browser) {
@@ -74,20 +94,19 @@ export async function testBattleShortcut(page, tv, browser) {
   for (const width of [1301, 320]) {
     await page.setViewportSize({ width, height: width === 320 ? 568 : 768 });
     await button(page, "Blackout TV").click();
-    if (width === 320) await button(page, "Presentation controls").click();
+    assert.ok(await controls.isVisible(), "The panel remains open through a resize");
     await controls.getByRole("status").filter({ hasText: /^Blackout$/ }).waitFor();
     assert.equal((await tv.locator("body").innerText()).trim(), "3DE-393", "Opening controls must preserve blackout");
     await battle.click();
     await tv.locator(".table-battle").waitFor();
     assert.equal(await battle.getAttribute("aria-pressed"), "true");
     assert.ok(await controls.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
-    const footer = controls.locator("footer > button");
-    assert.equal(await footer.evaluateAll(buttons => new Set(buttons.map(button => button.offsetTop)).size), 1,
-      "Media, focus and full controls must fit in a single row");
+    assert.equal(await controls.getByText(/Choose media|Full controls|queue/i).count(), 0);
     if (browser.name() === "chromium") await page.screenshot({ path: "screenshots/desk-battle-" + width + ".png" });
-    await button(controls, "Blank").click();
+    await button(controls, "Blank TV").click();
     await tv.locator(".table-ready").waitFor();
-    if (width === 320) await button(page, "Close controls").click();
+    await button(page, "Collapse controls").click();
+    await button(page, "Presentation controls").click();
     assert.ok(await page.getByTestId("session-battle-screen").isVisible(), "Sharing must leave the DM on the battle");
   }
   await page.setViewportSize({ width: 1280, height: 720 });

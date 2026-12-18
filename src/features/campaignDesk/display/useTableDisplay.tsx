@@ -3,7 +3,6 @@ import { createPortal } from "react-dom";
 import type { CampaignScope, PublicBattle, TableMessage } from "../types";
 import type { BattleCommands } from "../lib/battleCommands";
 import { TableBattleControls } from "./components/TableBattleControls";
-import { DisplayControls } from "./components/DisplayControls";
 import { Battle, Chat, Handout, ReadyScreen } from "./components/TableViews";
 import { useDisplaySession } from "./hooks/useDisplaySession";
 import { autoplay } from "./lib/session";
@@ -21,15 +20,6 @@ export function useTableDisplay(
   const showBattle = () => hasBattle ? session.show("battle", "", battleSource) : session.missing("Start a battle to show initiative.");
   const showChat = () => hasChat ? session.show("chat", "", chatSource) : session.missing("Send a table message first.");
   const showText = (text: string) => session.show("handout", text);
-
-  const controls = (
-    <DisplayControls
-      key={JSON.stringify([scope.uid, scope.worldId, scope.preview])}
-      session={session} view={view} hasBattle={hasBattle} hasChat={hasChat}
-      live={!!scope.liveId}
-      showBattle={showBattle} showChat={showChat} showText={showText}
-    />
-  );
 
   // A presentation is a projection of the chosen public fields only. Media
   // elements are attached beside this portal and outlive chapter navigation.
@@ -66,6 +56,6 @@ export function useTableDisplay(
     open: session.open, isOpen: !!view.host, cue: session.cue,
     showBattle, showChat, showText, ready: session.ready, blackout: session.blackout,
     scene: view.scene, hasBattle, session,
-    controls, output, notice: view.notice,
+    output, notice: view.notice,
   };
 }

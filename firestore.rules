@@ -176,6 +176,25 @@ service cloud.firestore {
           && request.resource.data.createdAt == request.time;
         allow update, delete: if false;
 
+        // The ordered session list and optional handouts are private. Clearing
+        // a list advances its revision. Only discarding a lobby removes it.
+        match /sessionPrep/{gameId} {
+          function ownsSession() {
+            return ownerOfSavedWorld() && gameData(gameId).dmUid == uid
+              && gameData(gameId).worldId == worldId;
+          }
+          function validPrep() {
+            let prep = request.resource.data;
+            return isGameOpen(gameId) && prep.keys().hasOnly(["items", "revision", "updatedAt"])
+              && prep.items is list && prep.items.size() <= 100
+              && prep.revision is int && prep.updatedAt == request.time;
+          }
+          allow get: if ownsSession();
+          allow create: if ownsSession() && validPrep() && request.resource.data.revision == 1;
+          allow update: if ownsSession() && validPrep()
+            && request.resource.data.revision == resource.data.revision + 1;
+        }
+
         // The journal is private even when it contains a player-facing handout.
         match /entries/{entryId} {
           function validJournalEntry() {

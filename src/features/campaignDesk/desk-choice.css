@@ -1,0 +1,90 @@
+.desk-choices {
+  container: desk-choices / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 10px;
+}
+.desk-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.desk-choice button {
+  color: var(--gold);
+  background: #06080d70;
+  border: 1px solid var(--border-strong);
+  text-shadow: 0 1px 4px black;
+  cursor: pointer;
+}
+.desk-choice button:disabled { cursor: default; opacity: .55; }
+.desk-choice button:focus-visible { outline: 2px solid var(--gold); outline-offset: -3px; }
+.desk-choice .desk-choice-slot {
+  display: grid;
+  grid-template-columns: clamp(46px, 21cqw, 90px) minmax(0, 1fr) auto;
+  gap: clamp(6px, 2.1cqw, 10px);
+  align-items: center;
+  min-height: 92px;
+  padding: 0 9px 0 0;
+  text-align: left;
+  font: 1rem/1.2 var(--font-body);
+  background: linear-gradient(105deg, #0a0d1033, #0b0c104d);
+}
+.desk-choice-slot:is([aria-pressed=true], [aria-current=true], :hover:enabled, :focus-visible) {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 28px #d8953822;
+}
+.desk-choice-slot:is([aria-pressed=true], [aria-current=true]) { background-color: #ebc6860f; }
+.desk-choice-art {
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(90deg, #080b1099, #080b10cb), url("/world/council.webp") center / cover;
+}
+.desk-choice-art svg { width: 88%; height: auto; filter: drop-shadow(0 1px 3px #000); }
+.desk-choice-caption { min-width: 0; padding-block: 8px; overflow-wrap: anywhere; }
+.desk-choice-slot .desk-choice-caption small {
+  display: block;
+  margin: 0;
+  font: 600 .78rem/1.2 var(--font-display);
+  color: var(--gold);
+  letter-spacing: .04em;
+}
+.desk-choice-caption strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin: 4px 0;
+  font: 600 clamp(.96rem, 5cqw, 1.2rem)/1.2 var(--font-display);
+  color: var(--ink);
+}
+.desk-choice-caption > span {
+  display: block;
+  color: var(--ink-dim);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.desk-choice-slot > span:last-child { font-size: 1.9rem; }
+.desk-choice-shortcuts { display: grid; grid-auto-rows: 1fr; }
+.desk-choice-shortcuts button {
+  min-height: 44px;
+  padding-inline: clamp(8px, 3cqw, 16px);
+  border-left: 0;
+  font: 600 .85rem var(--font-display);
+}
+.desk-choice-shortcuts button + button { border-top: 0; color: var(--ink-dim); }
+.desk-choice-shortcuts button:hover:enabled { background-color: var(--bg-elev-3); }
+
+/* The workshop can sit beside a persistent mixer even on a small laptop. */
+@container desk-choices (max-width: 337px) {
+  .desk-choice { grid-template-columns: minmax(0, 1fr); }
+  .desk-choice-shortcuts { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .desk-choice-shortcuts button { border-top: 0; }
+  .desk-choice-shortcuts button:first-child { border-left: 1px solid var(--border-strong); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .desk-choice button { transition: border-color 140ms, background-color 140ms, box-shadow 140ms; }
+  .desk-choice-slot > span:last-child { transition: transform 140ms; }
+  .desk-choice-slot:is(:hover, :focus-visible) > span:last-child { transform: translateX(3px); }
+}

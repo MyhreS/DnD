@@ -127,7 +127,7 @@ try {
   await hunter.getByLabel("Campaign code").fill(code.toLowerCase());
   await click(hunter, "Join campaign");
   await hunter.getByText("The session hasn’t started yet.").waitFor();
-  await dm.getByText("1 Hunter joined").waitFor();
+  await dm.getByText("1 at the table").waitFor();
   await choose("Campaign players (1)");
   await wait("View Aster character sheet");
   assert.equal(await dm.getByText("Marlowe").count(), 0);
@@ -140,11 +140,11 @@ try {
   await choose("Start session");
   await hunter.getByLabel("Table message").fill("We have arrived.");
   await click(hunter, "Send");
-  await chapter("Chat");
+  await choose("Chat");
   await dm.getByText("We have arrived.", { exact: true }).waitFor();
-  await chapter("Sessions");
-  await wait("Start battle");
+  await choose("Display");
   await chapter("Battles");
+  await wait("Start battle");
   await choose("Edit");
   await dm.getByLabel("Opponent for enemy 1").selectOption({ label: "Aster" });
   await choose("Save encounter");
@@ -169,6 +169,7 @@ try {
   await wait("Resume session");
   await dm.reload();
   await choose("Resume session");
+  await chapter("Battles");
   await choose("Resume battle");
   await dm.getByTestId("session-battle-screen").waitFor();
   await hunter.getByTestId("session-battle-screen").waitFor();

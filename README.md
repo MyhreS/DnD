@@ -39,21 +39,23 @@ The campaign code stays at the top right of the desk and the TV. Select the code
 
 To try both roles online, use two browser profiles with different accounts. Sign in as DM in one. In the other, choose **Play as Hunter**, select a hunter and join with the DM’s code. Each account can play in one live session at a time.
 
-The DM can open a shop during a session. Choose **Open shop**, search the catalogue or add custom items, then set the prices and notes. The hunter can **Ask to buy**. On approval the hunter pays the listed price and receives the item. Live purchases change the hunter’s saved gold and inventory. Use the [local arena](#play-both-sides-locally) for a disposable game.
+The DM can open a shop during a session. Choose **Shop & loot → Open shop**, search the catalogue or add custom items, then set the prices and notes. The hunter can **Ask to buy**. On approval the hunter pays the listed price and receives the item. Live purchases change the hunter’s saved gold and inventory. Use the [local arena](#play-both-sides-locally) for a disposable game.
 
 In your campaign, open **Media** and select **PDFs** to find a book or sheet. Use **Upload files** to add one. Select a PDF to read it, turn pages, enter a page number or zoom in. **Expand PDF** opens the full reader, where you can search pages that contain text. Scans without a text layer can still be read and zoomed. PDFs stay on the DM’s screen.
 
-During a live session, connected hunters can follow along with or without a TV. Check the audience beside the send action before you share. Open **Controls** from any chapter to see the current picture, check the next item and adjust each sound. On a wide screen you can leave this panel open beside your work. **Display** has the full controls. **Stop all** clears the shared media and stops the sound.
+In **Sessions**, create a session or choose one from the list. Add media, journal entries and prepared encounters, or make an artifact or a note. **Organize** lets you reorder or remove materials. Your prep is private, stays with that session after a reload and is available during play. **Start session** lets Hunters in. Saving an item never starts playback or shares anything.
 
-With the TV open, choose **Battle** in the side panel or under **Controls** to put the turn order on screen. It replaces the current picture and leaves music playing. You can also use **Display → Battle** to open the TV directly.
+**Controls** stays open beside your work or below it on a phone. Choose **Collapse** to hide it and **Controls** to bring it back. **Display** shows images and video under **On screen** and sounds under **Playback**. **Chat** keeps the conversation alongside your work. Use **Handout** to write a message for the table.
+
+Open **Battles** to prepare an encounter or run combat. During a live session, use **Review** on an encounter to check the opponents before you choose **Start battle**. During a fight, **Battle** in Controls shows the current turn. Use the arrows to advance or correct a turn. **Show on TV** puts initiative on the TV and keeps the music playing.
 
 Move the pointer over the TV window and open **Battle controls**. Select a name to switch targets, change conditions or manage an enemy’s health. **Next turn** and **Previous turn** update the desk and the hunters together. Press **Escape** to dismiss the controls. The pop-out runs on the DM’s computer, so keep its mouse and keyboard with the DM. Hidden stats and private notes stay on the desk.
 
 Choose **Open TV** and move the second window to the table display. **Table display ready** means it’s connected and waiting. If your browser asks, choose **Click for sound** on the TV. Use the window’s own controls to enter or leave full screen. Keep the DM tab visible while sharing. **Blank TV** brings back the welcome screen. **Blackout** leaves just the campaign code on black. Both stop video and keep audio playing.
 
-In **Media**, select a file to preview it privately. **Add to queue** lines up an image, video or sound. For audio, choose music, ambience or effect. To queue a handout, open **Player handout** in **Journal** or write one in **Display**. **Queue handout** copies only the player text. Later edits stay in your draft.
+In **Media**, open a file for a private preview. Choose **Save to session** to keep it handy. The action beside each file starts it immediately and brings its controls into view. Audio in the **Ambience** and **Effects** folders uses those channels. Other tracks default to music. Open an audio file to pick any of the three channels.
 
-Use **Queue** to review the order, read a queued handout or remove items. **Show next** or **Play next** sends one item at a time from any campaign chapter. The queue stays private and survives closing the TV. Leaving or reloading the campaign clears it.
+Check the audience beside the action before sharing. Connected Hunters can follow along without a TV. Only the player handout text is shown when you present a journal entry, artifact or note. **Stop all** clears shared media and stops the sound.
 
 ## Install on a phone
 

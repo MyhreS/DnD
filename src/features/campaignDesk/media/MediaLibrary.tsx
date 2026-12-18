@@ -1,17 +1,19 @@
 import { useRef, useState } from "react";
 import { Sigil } from "@/components/icons";
-import type { MediaQueue } from "../display/lib/queue";
 import type { CampaignMedia, CampaignScope, CueChannel, MediaKind } from "../types";
 import { useMediaLibrary } from "./hooks/useMediaLibrary";
 import { useMediaUpload } from "./hooks/useMediaUpload";
-import { mediaAccept, mediaDetails } from "./lib/mediaFiles";
+import { mediaAccept } from "./lib/mediaFiles";
+import { MediaChoice } from "./MediaChoice";
 import { MediaMark } from "./MediaMark";
 import { MediaPreview } from "./MediaPreview";
 import "./media.css";
 
 interface Props {
   audience: string;
-  queue: MediaQueue;
+  onPrepare?: (file: CampaignMedia) => void;
+  prepared?: ReadonlySet<string>;
+  preparing?: boolean;
   scope: CampaignScope;
   onCue: (media: CampaignMedia, channel: CueChannel) => void;
 }
@@ -24,8 +26,8 @@ export function MediaLibrary(props: Props) {
   return <ScopedLibrary key={JSON.stringify([scope.uid, scope.worldId, scope.preview])} {...props} />;
 }
 
-function ScopedLibrary({ scope, audience, queue, onCue }: Props) {
-  const { files, error, retry, queued } = useMediaLibrary(scope, queue);
+function ScopedLibrary({ scope, audience, onCue, onPrepare, prepared, preparing }: Props) {
+  const { files, error, retry } = useMediaLibrary(scope);
   const { upload, transfer, cancel, notice, dismiss } = useMediaUpload(scope);
   const [dragging, setDragging] = useState(false);
   const [query, setQuery] = useState("");
@@ -33,6 +35,7 @@ function ScopedLibrary({ scope, audience, queue, onCue }: Props) {
   const [folder, setFolder] = useState("");
   const [current, setCurrent] = useState<string | null>(null);
   const [saving, setSaving] = useState<CampaignMedia | null>(null);
+  const library = useRef<HTMLDivElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const uploadControl = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -49,6 +52,12 @@ function ScopedLibrary({ scope, audience, queue, onCue }: Props) {
     if (transfer || !selected?.length) return;
     reset();
     void upload(Array.from(selected));
+  }
+
+  function start(file: CampaignMedia, channel: CueChannel) {
+    if (file.kind === "pdf") return;
+    library.current?.querySelector<HTMLMediaElement>(".media-stage audio, .media-stage video")?.pause();
+    onCue(file, channel);
   }
 
   function close() {
@@ -109,7 +118,7 @@ function ScopedLibrary({ scope, audience, queue, onCue }: Props) {
   );
 
   return (
-    <div className={`media-library${selected ? " media-open" : ""}${dragging ? " media-drag" : ""}`}
+    <div ref={library} className={`media-library${selected ? " media-open" : ""}${dragging ? " media-drag" : ""}`}
       onDragOver={event => {
         if (!event.dataTransfer.types.includes("Files")) return;
         event.preventDefault();
@@ -141,39 +150,37 @@ function ScopedLibrary({ scope, audience, queue, onCue }: Props) {
         <>
           <section className="desk-panel media-catalogue" aria-label="Media library">
             <div className="media-bar">
-              <h1>Media</h1>
+              <div>
+                <h1>Media</h1>
+                <p>Open a file to preview it privately.</p>
+              </div>
               {uploadButton}
             </div>
             {status}
-            <label className="media-search">
-              <MediaMark name="search" />
-              <input type="search" className="input" aria-label="Search media" placeholder="Search media"
-                value={query} autoComplete="off" onChange={event => setQuery(event.target.value)} />
-            </label>
-            {!!folders.length && <select className="input" aria-label="Media folder" value={selectedFolder}
-              onChange={event => setFolder(event.target.value)}>
-              <option value="">All folders</option>
-              {folders.map(name => <option key={name} value={name}>{name}</option>)}
-            </select>}
-            <div className="media-filters" role="group" aria-label="Filter media">
-              {filters.map(([value, label]) => (
-                <button key={value} type="button" aria-pressed={filter === value}
-                  onClick={() => setFilter(value)}>{label}</button>
-              ))}
+            <div className="media-find">
+              <label className="media-search">
+                <MediaMark name="search" />
+                <input type="search" className="input" aria-label="Search media" placeholder="Search media"
+                  value={query} autoComplete="off" onChange={event => setQuery(event.target.value)} />
+              </label>
+              {!!folders.length && <select className="input" aria-label="Media folder" value={selectedFolder}
+                onChange={event => setFolder(event.target.value)}>
+                <option value="">All folders</option>
+                {folders.map(name => <option key={name} value={name}>{name}</option>)}
+              </select>}
+              <div className="media-filters" role="group" aria-label="Filter media">
+                {filters.map(([value, label]) => (
+                  <button key={value} type="button" aria-pressed={filter === value}
+                    onClick={() => setFilter(value)}>{label}</button>
+                ))}
+              </div>
             </div>
-            <div ref={list} className="media-results desktop-list" role="group" aria-label="Media files">
+            <div ref={list} className="media-results desktop-list desk-choices" role="group" aria-label="Media files">
               {results.map(file => (
-                <button key={file.id} type="button" ref={file.id === current ? previous : undefined} disabled={!!saving}
-                  aria-current={file.id === current ? "true" : undefined}
-                  onClick={() => { setCurrent(file.id); dismiss(); }}>
-                  <MediaMark name={file.kind} />
-                  <span>
-                    <strong dir="auto" title={file.title}>{file.title}</strong>
-                    <small>{file.folder && file.folder + " · "}{mediaDetails(file)}
-                      {queued.has(file.id) && <em> · Queued ×{queued.get(file.id)}</em>}
-                    </small>
-                  </span>
-                </button>
+                <MediaChoice key={file.id} file={file} current={file.id === current}
+                  openRef={file.id === current ? previous : undefined} disabled={!!saving}
+                  audience={audience} onStart={start} onOpen={() => { setCurrent(file.id); dismiss(); }}
+                  onPrepare={onPrepare} preparing={preparing} saved={prepared?.has(file.id)} />
               ))}
               {!results.length && <div className="media-none">
                 <p role="status">No matching files.</p>
@@ -181,17 +188,10 @@ function ScopedLibrary({ scope, audience, queue, onCue }: Props) {
               </div>}
             </div>
           </section>
-          {selected ? (
+          {selected && (
             <MediaPreview key={selected.id} scope={scope} audience={audience} media={selected} folders={folders}
-              queued={queued.get(selected.id)} onClose={close} onCue={onCue}
-              onQueue={queue.add} pending={!!saving} onPending={setSaving} />
-          ) : (
-            <section className="desk-panel media-idle">
-              <Sigil aria-hidden="true" width={46} height={46} />
-              <h2>Private preview</h2>
-              <p>Choose a file to preview, queue or send to the table.</p>
-              {scope.preview && <p className="media-temporary">Preview files disappear on reload.</p>}
-            </section>
+              onClose={close} onCue={onCue} pending={!!saving} onPending={setSaving}
+              onPrepare={onPrepare} preparing={preparing} saved={prepared?.has(selected.id)} />
           )}
         </>
       )}

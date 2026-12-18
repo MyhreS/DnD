@@ -1,7 +1,6 @@
-import type { CampaignScope, CueChannel } from "../../types";
+import type { CampaignMedia, CampaignScope, CueChannel } from "../../types";
 import { Player } from "./player";
 import type { LiveTable } from "./liveTable";
-import { canPresent, handoutLimit, MediaQueue, type Cue } from "./queue";
 import { Store } from "./store";
 import { openWindow, type TableWindow } from "./window";
 
@@ -16,14 +15,13 @@ export interface Presentation {
   notice: string | null;
 }
 
+export const handoutLimit = 50_000;
 const waiting = { scene: "ready" as const, source: "", text: "", page: 0, pages: 1 };
 export const autoplay = "Click the TV window to allow playback.";
 const hidden = "Display cleared. Keep the DM tab visible, or use two windows on a computer.";
 
 export class DisplaySession extends Store<Presentation> {
-  readonly queue = new MediaQueue(channel => this.stop(channel));
   private tv: TableWindow | null = null;
-  private draft = "";
   private source: HTMLIFrameElement | null = null;
   private receiver: HTMLElement | null = null;
   private live: LiveTable | null = null;
@@ -170,17 +168,13 @@ export class DisplaySession extends Store<Presentation> {
     return true;
   };
 
-  cue = (media: Cue["media"], channel: CueChannel, delivery?: (delivered: boolean) => void) => {
-    if (media.kind === "handout") {
-      const delivered = channel === "screen" && this.show("handout", media.text);
-      return delivery?.(delivered);
-    }
-    if (!canPresent(media, channel)) {
+  cue = (media: CampaignMedia, channel: CueChannel) => {
+    if (channel === "screen" ? media.kind !== "image" && media.kind !== "video" : media.kind !== "audio") {
       this.update({ notice: "Choose an image or video for the screen, or audio for music and effects." });
-      return delivery?.(false);
+      return;
     }
     const host = this.target();
-    if (!host) return delivery?.(false);
+    if (!host) return;
     const live = this.live;
     live?.release(channel);
     const scene = media.kind;
@@ -197,14 +191,11 @@ export class DisplaySession extends Store<Presentation> {
     void player.cue(this.scope, media, host, delivered => {
       if (delivered && (scene === "image" || scene === "video")) this.update({ ...waiting, scene });
       if (delivered && live === this.live) live?.present(channel, media, player);
-      delivery?.(delivered);
     });
     this.permission();
   };
 
   missing = (message: string) => this.update({ notice: message });
-  getDraft = () => this.draft;
-  editDraft = (text: string) => { this.draft = text; };
 
   countPages = (pages: number) => {
     if (this.state.scene === "handout" && this.state.pages !== pages) {
