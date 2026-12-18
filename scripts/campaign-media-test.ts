@@ -256,7 +256,7 @@ assert.deepEqual(queue.snapshot().items, [map, music, effect]);
 let finish: (ok: boolean) => void = () => assert.fail("No cue was sent");
 queue.next((file, channel, done) => {
   assert.equal(channel, "screen");
-  assert.equal(file.id, image.id);
+  assert.deepEqual(file, image);
   finish = done;
 });
 queue.next(() => assert.fail("Submitting twice must not send two cues."));
@@ -279,7 +279,7 @@ queue.add(image, "screen");
 queue.next((_file, _channel, done) => { finish = done; });
 queue.sync([image]);
 assert.equal(queue.snapshot().pending, null);
-assert.equal(queue.snapshot().items[0].media.id, image.id);
+assert.deepEqual(queue.snapshot().items[0].media, image);
 queue.next((_file, _channel, done) => {
   finish(true);
   assert.equal(queue.snapshot().pending, queue.snapshot().items[0].id);

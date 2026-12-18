@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
-// Leave the workshop at least as much usable space as a 980px desktop.
-// Smaller displays get a temporary drawer only when the DM asks for it.
-const wide = "(min-width: 1440px)";
+// At 1301px the chapter still has 912px, the usable width of the smallest
+// desktop layout. Keep this breakpoint in step with panel.css.
+const wide = "(min-width: 1301px)";
 function subscribe(notify: () => void) {
   const query = window.matchMedia(wide);
   query.addEventListener("change", notify);

@@ -31,6 +31,7 @@ export function DisplayToolbar({ display, live, panel }: Props) {
         </button>
       )}
       <button type="button" aria-label="Blank TV" onClick={display.ready} disabled={!display.isOpen && !live}
+        aria-description={live && !display.isOpen ? "Clear the picture shared with live hunters. Sound keeps playing." : undefined}
         aria-pressed={(display.isOpen || live) && display.scene === "ready"}
         title="Clear shared artwork and return the TV to the welcome screen. Sound keeps playing.">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">

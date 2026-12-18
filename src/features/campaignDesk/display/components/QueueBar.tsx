@@ -47,6 +47,7 @@ export function QueueBar({ session, pausePreview, audience, compact }: Props) {
         <strong dir="auto" title={next.media.title}>{next.media.title}</strong>
       </div>
       <button type="button" className="queue-send" onClick={busy ? () => session.stop(next.channel) : send}
+        aria-description={busy ? "Keep this item in the queue" : audience}
         title={busy ? "Keep this item in the queue" : action + " · " + audience}>
         {busy ? "Cancel cue" : action}
         {!busy && <small aria-hidden="true">{audience}</small>}
@@ -82,7 +83,7 @@ export function QueueBar({ session, pausePreview, audience, compact }: Props) {
         </ol>
         <footer>
           <span>{audience}</span>
-          <button type="button" className="btn btn-primary" disabled={busy} onClick={send}>{action}</button>
+          <button type="button" className="btn btn-primary" disabled={busy} onClick={send} aria-description={audience}>{action}</button>
         </footer>
       </dialog>
     </aside>

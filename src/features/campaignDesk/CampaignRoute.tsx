@@ -25,7 +25,8 @@ function Library({ uid }: { uid: string }) {
   const world = worlds?.find((entry) => entry.id === id);
   if (world) return <GamePage key={world.id} world={world} />;
 
-  const matches = worlds?.filter((entry) => entry.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
+  const term = search.trim().toLocaleLowerCase();
+  const matches = worlds && worlds.length > 1 ? worlds.filter(entry => entry.name.toLocaleLowerCase().includes(term)) : worlds;
   return (
     <div className="campaign-desk">
       <header className="desk-bar">

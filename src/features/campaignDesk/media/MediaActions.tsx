@@ -22,7 +22,7 @@ export function MediaActions({ kind, audience, playable, send, enqueue }: Props)
 
   return (
     <div className="media-send" role="group" aria-label="Send or queue" data-audio={audio}>
-      <button type="button" className="btn btn-ghost media-add" disabled={!playable}
+      <button type="button" className="btn btn-ghost media-add" disabled={!playable} aria-description="Private until sent"
         aria-haspopup={audio ? "dialog" : undefined} onClick={() => audio ? dialog.current?.showModal() : add("screen")}>
         Add to queue
         <small aria-hidden="true">Private until sent</small>
@@ -34,7 +34,9 @@ export function MediaActions({ kind, audience, playable, send, enqueue }: Props)
             <div>
               {channels.map(channel => (
                 <button key={channel} type="button" className="btn btn-ghost" aria-label={"Play as " + channel}
+                  aria-description={"Play now · " + audience}
                   disabled={!playable} onClick={() => send(channel)}>
+                  <svg aria-hidden="true" width="10" height="12" viewBox="0 0 10 12" fill="currentColor"><path d="M1 1 9 6 1 11Z" /></svg>
                   <span>{channel === "effect" ? "Effect" : channel === "music" ? "Music" : "Ambience"}</span>
                 </button>
               ))}
@@ -53,7 +55,8 @@ export function MediaActions({ kind, audience, playable, send, enqueue }: Props)
           </dialog>
         </>
       ) : (
-        <button type="button" className="btn btn-primary" disabled={!playable} onClick={() => send("screen")}>
+        <button type="button" className="btn btn-primary" disabled={!playable} onClick={() => send("screen")}
+          aria-description={(kind === "video" ? "Play now · " : "") + audience}>
           Show on screen
           <small aria-hidden="true">{kind === "video" && "Play now · "}{audience}</small>
         </button>

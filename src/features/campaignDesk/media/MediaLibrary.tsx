@@ -1,4 +1,4 @@
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState } from "react";
 import { Sigil } from "@/components/icons";
 import type { MediaQueue } from "../display/lib/queue";
 import type { CampaignMedia, CampaignScope, CueChannel, MediaKind } from "../types";
@@ -25,13 +25,8 @@ export function MediaLibrary(props: Props) {
 }
 
 function ScopedLibrary({ scope, audience, queue, onCue }: Props) {
-  const { files, error, retry } = useMediaLibrary(scope, queue.sync);
+  const { files, error, retry, queued } = useMediaLibrary(scope, queue);
   const { upload, transfer, cancel, notice, dismiss } = useMediaUpload(scope);
-  const { items } = useSyncExternalStore(queue.subscribe, queue.snapshot);
-  const queued = new Map<string, number>();
-  for (const { media } of items) {
-    if (media.kind !== "handout") queued.set(media.id, (queued.get(media.id) ?? 0) + 1);
-  }
   const [dragging, setDragging] = useState(false);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<MediaKind | "all">("all");

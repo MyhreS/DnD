@@ -3,6 +3,7 @@ import { Store } from "./store";
 
 // A handout is a copy of the player-facing text at the time of the click.
 // Never take a journal record, its private title, or a reference to a draft.
+export const handoutLimit = 50_000;
 type Handout = { kind: "handout"; title: string; text: string };
 export type Cue = { id: number; media: CampaignMedia | Handout; channel: CueChannel };
 type State = { items: Cue[]; pending: number | null };
@@ -29,7 +30,7 @@ export class MediaQueue extends Store<State> {
 
   addHandout = (value: string) => {
     const text = value.trim();
-    if (!text || text.length > 50_000) return;
+    if (!text || text.length > handoutLimit) return;
     const title = text.slice(0, 100).replace(/\s+/g, " ") + (text.length > 100 ? "…" : "");
     const entry: Cue = { id: ++this.sequence, media: { kind: "handout", text, title }, channel: "screen" };
     this.update({ items: [...this.state.items, entry] });

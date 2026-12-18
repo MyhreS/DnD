@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { audienceFor } from "../lib/audience";
+import { handoutLimit } from "../lib/queue";
 import type { DisplaySession, Presentation } from "../lib/session";
 import { Mixer } from "./Mixer";
 import { OnScreen, ScreenActions } from "./OnScreen";
+import { QueuedHandout } from "./QueuedHandout";
 import "../display.css";
 
 interface ControlsProps {
@@ -63,9 +65,9 @@ function Composer({ session, showText, audience }: Pick<ControlsProps, "session"
     <>
       <div className="desk-display-heading">
         <h3>Handout</h3>
-        <span>{audience}</span>
+        <span>{audience}<QueuedHandout queue={session.queue} text={draft} /></span>
       </div>
-      <textarea maxLength={50000}
+      <textarea maxLength={handoutLimit}
         aria-label="Handout text" autoComplete="off" value={draft} placeholder="Write a message for the table…"
         onChange={(event) => {
           setDraft(event.currentTarget.value);
@@ -73,10 +75,12 @@ function Composer({ session, showText, audience }: Pick<ControlsProps, "session"
         }}
       />
       <div className="desk-window-actions">
-        <button className="btn btn-ghost" type="button" disabled={!draft.trim()} onClick={() => session.queue.addHandout(draft)}>
+        <button className="btn btn-ghost" type="button" disabled={!draft.trim()} onClick={() => session.queue.addHandout(draft)}
+          title="Keep a private copy of this text in the queue for later">
           Queue handout
         </button>
-        <button className="btn btn-primary" type="button" disabled={!draft.trim()} onClick={() => showText(draft)}>
+        <button className="btn btn-primary" type="button" disabled={!draft.trim()} onClick={() => showText(draft)}
+          aria-description={audience}>
           Show handout
         </button>
       </div>

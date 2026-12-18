@@ -20,7 +20,7 @@ export function OnScreen({ session, live }: { session: DisplaySession; live: boo
     : scene === "battle" ? "Initiative on TV" : scene === "chat" ? "Latest messages on TV"
     : host ? "Welcome screen" : live ? "No shared picture" : "Open the TV or start a live session.";
   return (
-    <div className="desk-monitor" data-scene={scene}>
+    <div className="desk-monitor" data-scene={!host && scene === "ready" ? "empty" : scene}>
       <div className="monitor-art" aria-hidden="true">
         {artwork ? <img src={artwork} alt="" draggable={false} />
           : scene === "handout" ? <Mark name="handout" />
@@ -49,7 +49,8 @@ export function ScreenActions({ session, live }: { session: DisplaySession; live
   return (
     <>
       <button className="btn btn-ghost" type="button" onClick={session.ready} disabled={!host && !live}
-        title="Clear the picture. Show the welcome screen and keep sound playing." aria-pressed={(!!host || live) && scene === "ready"}>
+        title={host ? "Clear the picture. Show the welcome screen and keep sound playing." : "Clear shared artwork and keep sound playing."}
+        aria-pressed={(!!host || live) && scene === "ready"}>
         Blank <small aria-hidden="true">{host || !live ? "Welcome art" : "Clear picture"}</small>
       </button>
       <button className="btn btn-ghost" type="button" onClick={session.blackout} disabled={!host}

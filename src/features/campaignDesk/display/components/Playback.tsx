@@ -51,10 +51,10 @@ export function Playback({ name, track, stop, hideIdle }: Props) {
     <section className="desk-playback" data-active={active} aria-label={name}>
       <div className="desk-playback-head">
         <h4>{name}</h4>
-        {active && <>
+        {active ? <>
           <span dir="auto" title={title}>{title}</span>
           <small data-playing={playing}>{status}</small>
-        </>}
+        </> : <small>Idle</small>}
       </div>
       {active && <div className="desk-seek">
         <input type="range" min={0} max={duration || 1} step={0.1} value={position} disabled={!duration}

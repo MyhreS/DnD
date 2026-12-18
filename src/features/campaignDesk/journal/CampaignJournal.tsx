@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { MediaQueue } from "../display/lib/queue";
 import type { CampaignScope } from "../types";
 import { JournalDialog, type JournalAction } from "./components/JournalDialog";
 import { JournalEditor } from "./components/JournalEditor";
@@ -12,7 +13,7 @@ interface JournalProps {
   scope: CampaignScope;
   audience: string;
   onPresent: (text: string) => void;
-  onQueue: (text: string) => void;
+  queue: MediaQueue;
 }
 
 export function CampaignJournal(props: JournalProps) {
@@ -20,7 +21,7 @@ export function CampaignJournal(props: JournalProps) {
   return <JournalBook key={JSON.stringify([preview, uid, worldId])} {...props} />;
 }
 
-function JournalBook({ scope, audience, onPresent, onQueue }: JournalProps) {
+function JournalBook({ scope, audience, onPresent, queue }: JournalProps) {
   const { journal, state, retry } = useJournal(scope);
   const [query, setQuery] = useState("");
   const [action, setAction] = useState<JournalAction | null>(null);
@@ -66,7 +67,7 @@ function JournalBook({ scope, audience, onPresent, onQueue }: JournalProps) {
             })} />
           <JournalEditor key={active.id} entry={active} journal={journal}
             preview={scope.preview} draft={dirty} conflict={hasConflict(state, active.id)}
-            busy={state.busy} audience={audience} onPresent={onPresent} onQueue={onQueue}
+            busy={state.busy} audience={audience} onPresent={onPresent} queue={queue}
             onRemove={() => setAction({ type: dirty ? "discard" : "delete", entry: active })} />
         </div>
       )}

@@ -41,7 +41,6 @@
   padding-block: clamp(10px, 2.1dvh, 22px);
 }
 .desk-prepare button > svg { width: 32px; height: 32px; color: var(--gold-dim); justify-self: center; }
-.desk-prepare button > .bestiary-mark { width: 44px; height: 36px; }
 .desk-prepare button:hover > svg { color: var(--gold); }
 .desk-prepare small { font-size: 1.04rem; }
 .desk-sessions .desk-prepare button:last-child { border-bottom: none; }
@@ -58,7 +57,6 @@
   .desk-sessions nav strong { font-size: 1.04rem; }
   .desk-sessions .desk-prepare button { grid-template-columns: 29px minmax(0, 1fr) auto; gap: 9px; padding-inline: 0; }
   .desk-prepare button > svg { width: 24px; height: 24px; }
-  .desk-prepare button > .bestiary-mark { width: 32px; height: 28px; }
   .desk-prepare small { font-size: .95rem; }
 }
 @media (width < 520px) and (height <= 640px) {

@@ -1,7 +1,7 @@
 import type { CampaignScope, CueChannel } from "../../types";
 import { Player } from "./player";
 import type { LiveTable } from "./liveTable";
-import { canPresent, MediaQueue, type Cue } from "./queue";
+import { canPresent, handoutLimit, MediaQueue, type Cue } from "./queue";
 import { Store } from "./store";
 import { openWindow, type TableWindow } from "./window";
 
@@ -154,17 +154,18 @@ export class DisplaySession extends Store<Presentation> {
   };
 
   show = (scene: "chat" | "battle" | "handout", text = "", source = "") => {
-    if (scene === "handout" && (!text.trim() || text.trim().length > 50_000)) {
+    const content = text.trim();
+    if (scene === "handout" && (!content || content.length > handoutLimit)) {
       this.update({ notice: "Use between 1 and 50,000 characters for a handout." });
       return false;
     }
     const host = scene === "handout" ? this.target() : this.ensureWindow()?.host;
     if (!host) return false;
-    if (scene === "handout") this.live?.handout(text.trim());
+    if (scene === "handout") this.live?.handout(content);
     else this.live?.stop("screen");
     this.players.screen.stop();
     if (this.tv) this.tv.host.hidden = false;
-    this.update({ ...waiting, scene, source, text: text.trim(), notice: null });
+    this.update({ ...waiting, scene, source, text: content, notice: null });
     this.permission();
     return true;
   };

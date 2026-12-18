@@ -1,3 +1,4 @@
+.queued-handout { color: var(--gold); white-space: nowrap; }
 .desk-queue {
   width: min(1190px, 100%);
   margin: 0 auto clamp(6px, 1.1dvh, 14px);

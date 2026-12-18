@@ -72,19 +72,26 @@
 }
 .desk-drawer .desk-console { max-height: inherit; height: auto; }
 .desk-drawer::backdrop { background: #03040960; }
-@media (min-width: 1440px) {
+@media (min-width: 1100px) and (max-width: 1300px) {
+  .desk-bar aside button.desk-panel-toggle { width: auto; padding-inline: 7px; }
+  .desk-bar aside button.desk-panel-toggle span { display: inline; }
+}
+@media (min-width: 1301px) {
   .campaign-desk:has(> .desk-console) {
-    padding-inline: max(2vw, (100vw - 1640px) / 2);
-    grid-template-columns: minmax(0, 1fr) clamp(362px, 26.5vw, 424px);
+    padding-inline: max(16px, (100vw - 1640px) / 2);
+    grid-template-columns: minmax(0, 1fr) min(26vw, 424px);
     column-gap: clamp(16px, 1.4vw, 24px);
   }
   .campaign-desk:has(> .desk-console) > .desk-bar { grid-column: 1/-1; width: 100%; }
   .campaign-desk > .desk-console { grid-column: 2; grid-row: 2; }
   .campaign-desk:has(> .desk-console) > .campaign-chapter { grid-column: 1; grid-row: 2; }
+}
+@media (min-width: 380px) {
   .desk-console .desk-playback[data-active=false] {
     grid-template-columns: minmax(114px, auto) minmax(0, 1fr);
     padding-block: 5px;
   }
+  .desk-console .desk-playback[data-active=false] .desk-playback-head { flex-direction: column; align-items: start; gap: 0; }
 }
 @media (max-width: 360px) {
   .desk-console .desk-share-actions .btn { font-size: .76rem; }

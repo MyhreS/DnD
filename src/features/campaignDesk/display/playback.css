@@ -89,6 +89,7 @@
   .desk-display .desk-playback[data-active=false] {
     grid-template-columns: minmax(118px, .82fr) minmax(0, 1.18fr);
   }
+  .desk-display .desk-playback[data-active=false] .desk-playback-head { flex-direction: column; align-items: start; gap: 0; }
   .desk-display .desk-playback[data-active=true] {
     grid-template-columns: repeat(2, var(--button)) minmax(0, 1.6fr) repeat(2, var(--button)) minmax(0, 1fr) 2.5em;
     row-gap: clamp(3px, 1dvh, 10px);

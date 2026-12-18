@@ -142,14 +142,10 @@
 }
 .media-stage :is(img, video) { display: block; width: 100%; height: 100%; object-fit: contain; }
 .media-audio { width: min(400px, 94%); display: grid; justify-items: center; gap: 20px; }
-.media-audio svg { width: 60px; height: 60px; stroke-width: 0.8; color: var(--gold); }
+.media-lyre { width: min(200px, 60%); height: 84px; color: var(--gold); }
 .media-audio audio { display: block; width: 100%; }
 .media-actions { display: flex; justify-content: center; gap: 10px; }
 .media-actions .btn { width: 100%; max-width: 295px; white-space: normal; }
-@media (width < 610px) {
-  .media-actions:has(> :nth-child(3)) { flex-direction: column; }
-  .media-actions:has(> :nth-child(3)) .btn { max-width: none; }
-}
 .media-edit { display: grid; gap: 10px; }
 .media-edit label { display: flex; gap: 12px; align-items: center; white-space: nowrap; }
 .media-edit input { min-width: 0; min-height: 44px; padding: 10px; }
@@ -166,6 +162,7 @@
   .media-library .media-cover { margin-inline: auto 0; }
   .media-library .media-idle { align-self: end; }
   .media-stage { flex: 1; container-type: size; }
+  .media-lyre { height: min(142px, 50cqh); }
   .media-stage :is(img, video) { position: absolute; inset: 0; }
   .media-library .game-text-button { min-height: 34px; }
   .media-library .media-tools { padding-bottom: 6px; }
@@ -217,7 +214,7 @@
   @keyframes media-reveal { from { opacity: 0; } to { opacity: 1; } }
 }
 
-.media-heading em, .media-results em { color: var(--gold); font-style: normal; }
+.media-heading em, .media-results em { color: var(--gold); font-style: normal; white-space: nowrap; }
 .media-send {
   display: grid;
   gap: 12px;
@@ -237,7 +234,8 @@
 .media-immediate { display: grid; gap: 5px; }
 .media-immediate p { color: var(--ink-dim); }
 .media-immediate > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
-.media-immediate .btn { padding-inline: 3px; font: 600 1.03rem/1.2 var(--font-body); }
+.media-immediate .btn { gap: 5px; padding-inline: 3px; font: 600 1.03rem/1.2 var(--font-body); }
+.media-immediate svg { color: var(--gold); }
 .media-pick {
   width: min(365px, 94vw);
   max-width: none;
@@ -257,4 +255,7 @@
   .media-send[data-audio="true"] { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .media-send > .btn { padding-inline: 4px; }
   .media-immediate .btn { font-size: 1rem; }
+}
+@media (max-width: 360px) {
+  .media-immediate svg { display: none; }
 }

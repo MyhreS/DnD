@@ -1,4 +1,6 @@
 import { useId, useRef, useState, type ClipboardEvent } from "react";
+import { QueuedHandout } from "../../display/components/QueuedHandout";
+import type { MediaQueue } from "../../display/lib/queue";
 import { kindChoices, kinds, limits, validEntry, type JournalEntry } from "../lib/entries";
 import type { Journal } from "../store/journal";
 import { Mark } from "./JournalArt";
@@ -13,11 +15,11 @@ interface EditorProps {
   onRemove: () => void;
   audience: string;
   onPresent: (text: string) => void;
-  onQueue: (text: string) => void;
+  queue: MediaQueue;
 }
 
 export function JournalEditor({
-  entry, journal, draft, conflict, preview, busy, onRemove, audience, onPresent, onQueue,
+  entry, journal, draft, conflict, preview, busy, onRemove, audience, onPresent, queue,
 }: EditorProps) {
   const group = useId();
   const [publicPage, setPublicPage] = useState(false);
@@ -154,13 +156,16 @@ export function JournalEditor({
             }} />
           <div className="cj-margin">
             {pasteLimit === "handout" ? <small role="alert">Paste too long. Handouts hold 2,000 characters.</small>
-              : <small>Only this text · {audience} <span>{entry.handout.length} / {limits.handout}</span></small>}
+              : <small>Only this text · {audience} <span>{entry.handout.length} / {limits.handout}</span>
+                  <QueuedHandout queue={queue} text={entry.handout} />
+                </small>}
             <div className="cj-present">
               <button type="button" className="cj-link" disabled={!!busy || !entry.handout.trim()}
-                onClick={() => onQueue(entry.handout)} title="Keep a private copy in the queue for later">
+                onClick={() => queue.addHandout(entry.handout)} title="Keep a private copy in the queue for later">
                 <Mark name="plus" /> Queue handout
               </button>
               <button type="button" className="cj-link" disabled={!!busy || !entry.handout.trim()}
+                aria-description={audience}
                 onClick={() => onPresent(entry.handout)}>
                 <Mark name="screen" /> Present handout
               </button>

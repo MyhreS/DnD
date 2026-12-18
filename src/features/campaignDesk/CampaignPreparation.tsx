@@ -1,4 +1,3 @@
-import { BeastMark } from "./bestiary/components/BeastMark";
 import { Mark } from "./journal/components/JournalArt";
 import { MediaMark } from "./media/MediaMark";
 import { usePreparationCounts } from "./hooks/usePreparationCounts";
@@ -20,7 +19,7 @@ export function CampaignPreparation({ scope, enemies, encounters, turn }: Props)
 
   const chapters = [
     ["Journal", <Mark name="note" />, detail(saved?.journal, "entry", "entries", "Write notes and player handouts.")],
-    ["Bestiary", <BeastMark />, detail(enemies, "enemy", "enemies", "Prepare enemies and their tactics.")],
+    ["Bestiary", <Antlers />, detail(enemies, "enemy", "enemies", "Prepare enemies and their tactics.")],
     ["Battles", <CrossedBlades />, detail(encounters, "prepared encounter", "prepared encounters", "Choose enemies for an encounter.")],
     ["Media", <MediaMark name="image" />, detail(saved?.media, "file", "files", "Add maps, PDFs, films and sound.")],
   ] as const;
@@ -36,6 +35,16 @@ export function CampaignPreparation({ scope, enemies, encounters, turn }: Props)
         </button>
       ))}
     </nav>
+  );
+}
+
+function Antlers() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.6"
+      strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 14C5 13 2 9 3 3m5 8L7 5m4 8V8m9 6c7-1 10-5 9-11m-5 8 1-6m-4 8V8M11 17l-7-1 2 3 5 1m10-3 7-1-2 3-5 1" />
+      <path d="m11 16 5-3 5 3-1 6-3 7h-2l-3-7Zm2 3 1 2m5-2-1 2m-2 4v3" />
+    </svg>
   );
 }
 

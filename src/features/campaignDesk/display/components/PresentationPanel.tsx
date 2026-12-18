@@ -18,9 +18,9 @@ interface Props {
 export function PresentationPanel({ display, panel, live, pausePreview, turn }: Props) {
   const { session, isOpen } = display;
   const audience = audienceFor(isOpen, live);
-  const expanded = panel.docked || panel.overlay;
-  const queue = <QueueBar session={session} audience={audience} compact={expanded} pausePreview={pausePreview} />;
-  if (!expanded) return queue;
+  const queue = { session, audience, pausePreview };
+  const bar = <QueueBar {...queue} />;
+  if (!panel.docked && !panel.overlay) return bar;
 
   function go(chapter: "Media" | "Display") {
     if (panel.overlay) panel.close();
@@ -40,7 +40,7 @@ export function PresentationPanel({ display, panel, live, pausePreview, turn }: 
           <ScreenActions session={session} live={live} />
           {isOpen && <button type="button" className="btn btn-ghost" onClick={session.open}>Focus TV</button>}
         </div>
-        {queue}
+        <QueueBar {...queue} compact />
         <Mixer session={session} active compact />
         {panel.overlay && display.notice && <p role="status">{display.notice}</p>}
       </div>
@@ -50,7 +50,9 @@ export function PresentationPanel({ display, panel, live, pausePreview, turn }: 
       </footer>
     </aside>
   );
-  return panel.docked ? controls : <Drawer close={panel.close}>{controls}</Drawer>;
+  // A native modal makes the rest of the desk inert. Leave the bar in
+  // place behind it so the chapter doesn't jump when the drawer opens.
+  return panel.docked ? controls : <>{bar}<Drawer close={panel.close}>{controls}</Drawer></>;
 }
 
 function Drawer({ children, close }: { children: ReactNode; close: () => void }) {

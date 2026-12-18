@@ -176,9 +176,12 @@ async function checkHandouts(page, context, click, button) {
   await page.getByLabel("Private notes", { exact: true }).fill("Hide the missing pages");
   await click("Player handout");
   const text = page.getByLabel("Player handout", { exact: true });
+  const queued = page.locator(".cj-handout .queued-handout");
   await text.fill(handout);
   await click("Queue handout");
+  await queued.filter({ hasText: "Queued ×1" }).waitFor();
   await text.fill(revision);
+  assert.equal(await queued.textContent(), "", "An unsent revision is not a queued copy");
   await click("Display");
   await page.getByLabel("Handout text").fill("A raven calls.");
   await click("Queue handout");
@@ -191,9 +194,18 @@ async function checkHandouts(page, context, click, button) {
   const tv = await open;
   await tv.getByText(handout, { exact: true }).waitFor();
   assert.doesNotMatch(await tv.content(), /clockmaker|missing pages|revision|raven/);
-  await page.setViewportSize({ width: 1440, height: 900 });
   const panel = page.locator(".desk-console");
-  await panel.getByText(handout, { exact: true }).waitFor();
+  for (const width of [1301, 1366, 1440]) {
+    await page.setViewportSize({ width, height: width === 1440 ? 900 : 768 });
+    await panel.getByText(handout, { exact: true }).waitFor();
+    const fits = await page.evaluate(() => {
+      const chapter = document.querySelector(".campaign-chapter").getBoundingClientRect();
+      const dock = document.querySelector(".desk-console").getBoundingClientRect();
+      return chapter.width >= 911 && chapter.right < dock.left && dock.right <= innerWidth &&
+        document.documentElement.scrollWidth <= innerWidth;
+    });
+    assert.ok(fits, "Controls must leave room for the active chapter at " + width);
+  }
   await click("Collapse controls");
   await panel.waitFor({ state: "hidden" });
   await click("Presentation controls");
@@ -203,8 +215,12 @@ async function checkHandouts(page, context, click, button) {
   assert.equal(await text.inputValue(), revision);
   await page.setViewportSize({ width: 390, height: 844 });
   await panel.waitFor({ state: "hidden" });
-  await click("Presentation controls");
+  const chapter = page.locator(".campaign-chapter");
+  const before = await chapter.boundingBox();
+  await button("Presentation controls").press("Enter");
   const drawer = page.getByRole("dialog", { name: "Presentation controls" });
+  await drawer.waitFor();
+  assert.deepEqual(await chapter.boundingBox(), before, "Opening controls must leave the journal in place");
   await click("Queue (1)", drawer);
   const queue = page.getByRole("dialog", { name: "Media queue" });
   await queue.waitFor();

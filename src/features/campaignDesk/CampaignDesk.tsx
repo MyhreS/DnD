@@ -103,7 +103,7 @@ export function CampaignDesk(props: Props) {
           : chapter === "Sessions" && <Sessions {...props} turn={turn} />}
         {/* Keep drafts and active uploads in this campaign across chapter changes. */}
         {visited.has("Journal") && <div className="desk-leaf" hidden={chapter !== "Journal"}>
-          <CampaignJournal scope={scope} audience={audience} onPresent={display.showText} onQueue={display.session.queue.addHandout} />
+          <CampaignJournal scope={scope} audience={audience} onPresent={display.showText} queue={display.session.queue} />
         </div>}
         {visited.has("Bestiary") && <div className="desk-leaf" hidden={chapter !== "Bestiary"}>
           <Bestiary scope={scope} library={library} onAdd={props.onAdd} />
@@ -130,7 +130,8 @@ export function CampaignDesk(props: Props) {
 
 function Sessions({ scope, world, sessions, library, catalogue, occupied, loading, onCreate, onOpen, error, turn }: Props & { turn: (chapter: Chapter) => void }) {
   const [query, setQuery] = useState("");
-  const matches = sessions.filter((session) => session.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+  const term = query.trim().toLocaleLowerCase();
+  const matches = sessions.length > 1 ? sessions.filter(session => session.title.toLocaleLowerCase().includes(term)) : sessions;
   return (
     <section className="desk-panel desk-sessions">
       <header>

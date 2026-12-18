@@ -5,7 +5,7 @@ import { useMediaPreview } from "./hooks/useMediaPreview";
 import { mediaDetails, mediaErrorMessage, titleLimit } from "./lib/mediaFiles";
 import { PdfReader } from "./PdfReader";
 import { MediaActions } from "./MediaActions";
-import { MediaMark } from "./MediaMark";
+import { Lyre } from "./Lyre";
 
 interface Props {
   audience: string;
@@ -108,7 +108,7 @@ export function MediaPreview({ scope, audience, queued, media, folders, onClose,
             aria-label={media.title} onError={unsupported} />
         ) : (
           <div className="media-audio">
-            <MediaMark name="audio" />
+            <Lyre />
             <audio ref={attach} aria-label={media.title} controlsList="nodownload noremoteplayback"
               controls preload="metadata" onError={unsupported} />
           </div>
