@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { containSheetTab, hasSheetDialog } from "./useOverlayFocus";
 
 /** Dialog basics for the sheet overlay: focus lands on the Back button when
  * it opens (keyboard users aren't stranded on the hidden page behind it) and
@@ -23,7 +24,10 @@ export function usePaperSheetFocus(onClose: () => void) {
 
   useLayoutEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented || document.querySelector(".artwork-world[data-moving]")) return;
+      if (e.defaultPrevented || hasSheetDialog() || document.querySelector(".artwork-world[data-moving], .character-sheet-page-stack")) return;
+      const root = backRef.current?.closest<HTMLElement>(".character-sheet-modal");
+      if (root) containSheetTab(root, e);
+      if (e.key !== "Escape") return;
       // The roster dialog may reopen synchronously. Don't let the browser
       // apply this same Escape to the newly visible dialog too.
       e.preventDefault();

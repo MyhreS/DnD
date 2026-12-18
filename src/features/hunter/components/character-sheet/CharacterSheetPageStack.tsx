@@ -1,6 +1,5 @@
 import { type ReactNode, useCallback, useMemo, useState } from "react";
 import { useOverlayFocus } from "../../hooks/useOverlayFocus";
-import { AppSectionsExpanded } from "../appsheet/appSheetShared";
 import { CharacterSheetBackButton } from "./CharacterSheetBackButton";
 import type { CharacterSheetPanel } from "./CharacterSheetHome";
 import { CharacterSheetPageLayout } from "./CharacterSheetPageLayout";
@@ -9,16 +8,20 @@ import { CharacterSheetPageNavigationContext, type CharacterSheetPageSpec } from
 export function CharacterSheetPageStack({
   root,
   illustration,
+  initialPage,
   panel,
   onExit,
 }: {
   root: CharacterSheetPageSpec;
   illustration?: ReactNode;
+  initialPage?: () => CharacterSheetPageSpec | undefined;
   panel: CharacterSheetPanel;
   onExit: () => void;
 }) {
-  const pageRef = useOverlayFocus<HTMLElement>();
-  const [{ pages, exitingId }, setStackState] = useState<{ pages: CharacterSheetPageSpec[]; exitingId: string | null }>({ pages: [], exitingId: null });
+  const [{ pages, exitingId }, setStackState] = useState<{ pages: CharacterSheetPageSpec[]; exitingId: string | null }>(() => {
+    const page = initialPage?.();
+    return { pages: page ? [page] : [], exitingId: null };
+  });
   const pushPage = useCallback((page: CharacterSheetPageSpec) => {
     setStackState((current) => ({ pages: [...current.pages, page], exitingId: null }));
   }, []);
@@ -44,6 +47,7 @@ export function CharacterSheetPageStack({
   const navigation = useMemo(() => ({ pushPage, popPage, returnToRoot }), [popPage, pushPage, returnToRoot]);
   const stack = [root, ...pages];
   const visibleIndex = exitingId ? Math.max(0, stack.length - 2) : stack.length - 1;
+  const pageRef = useOverlayFocus(stack[visibleIndex].id, goBack);
   const activeTitleId = `character-sheet-page-title-${visibleIndex}`;
 
   return <CharacterSheetPageNavigationContext.Provider value={navigation}>
@@ -55,12 +59,6 @@ export function CharacterSheetPageStack({
       aria-modal="true"
       aria-labelledby={activeTitleId}
       tabIndex={-1}
-      onKeyDown={(event) => {
-        if (event.key !== "Escape") return;
-        event.preventDefault();
-        event.stopPropagation();
-        goBack();
-      }}
     >
       {stack.map((page, index) => {
         const isActive = index === visibleIndex;
@@ -90,7 +88,7 @@ export function CharacterSheetPageStack({
               <span className="character-sheet-page-header-balance" aria-hidden="true" />
             </header>}
           >
-            <AppSectionsExpanded>{page.content}</AppSectionsExpanded>
+            {page.content}
           </CharacterSheetPageLayout>
         </div>;
       })}

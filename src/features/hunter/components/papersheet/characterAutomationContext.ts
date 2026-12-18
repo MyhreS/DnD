@@ -6,11 +6,7 @@ import type { AbilityKey, BloodvialPurity, CarrySignificance, ExtraSubcategory, 
 import type { BuyMode } from "../../lib/abilityBuy";
 import type { automationFor } from "../../lib/characterAutomation";
 
-export interface SlotReplacement {
-  id: string;
-  index?: number;
-  storage?: boolean;
-}
+import type { EquipmentChange, SlotReplacement } from "../../lib/equipmentChanges";
 
 export interface CharacterAutomationController {
   card: HunterCard;
@@ -48,14 +44,7 @@ export interface CharacterAutomationController {
   setBloodvialPurity: (from: BloodvialPurity, to: BloodvialPurity) => void;
   /** One Bloodvial of this purity is drunk or administered: it becomes an empty Vial. */
   spendBloodvial: (purity: BloodvialPurity) => void;
-  addCatalogItemToSlot: (id: string, target: SlotAssignment, replace?: SlotReplacement) => void;
-  setSlotAssignment: (id: string, index: number, location: SlotAssignment | null, replace?: SlotReplacement) => void;
-  toggleStorage: (id: string, replace?: SlotReplacement) => void;
-  chooseMainArmor: (id: string) => void;
-  setAddonArmorAt: (index: number, id: string) => void;
-  toggleAddonArmor: (id: string) => void;
-  toggleStuds: (id: string) => void;
-  setExtra: (subcategory: string, id: string) => void;
+  equip: (change: EquipmentChange) => void;
   addCustomArmor: (draft: {
     name: string;
     armorCategory: "Main Armor" | "Add-on Armor" | "Extra";

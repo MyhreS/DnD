@@ -1,18 +1,14 @@
 import { useContext, useId, useState, type ReactNode, type RefObject } from "react";
+import { useBookFocus } from "../../hooks/useOverlayFocus";
 import { ArtworkChapter } from "@/world/artwork/ArtworkChapter";
-import { ABILITIES } from "@/data/abilities";
-import { SHEET_SKILL_FIELD, SKILLS } from "@/data/skills";
-import { CreatureSprite } from "@/data/CreatureSprite";
-import { classCreatureId } from "@/data/creatures";
+import { ArmorChapter, PackChapter } from "./GearChapters";
+import { OriginChapter, SkillChapter, TalentChapter } from "./TrainingChapters";
+import { SheetLink, type OpenSheet } from "./SheetNav";
 import { insightProgress } from "@/lib/insight";
 import { HunterInsignia, LevelSeal } from "./HunterInsignia";
-import { armorFor } from "@/lib/customItems";
-import { featsOf, wornArmorWeight } from "@/lib/character";
-import { resolveUnassignedInventory, wornEquipment } from "../../lib/inventoryPlacement";
-import { ClassArt } from "../ClassArt";
 import { useCharacterAutomation } from "../papersheet/characterAutomationContext";
 import type { CharacterSheetPanel } from "../character-sheet/CharacterSheetHome";
-import { CharacterSheetIcon, type CharacterSheetIconName } from "../character-sheet/CharacterSheetIcons";
+import type { CharacterSheetIconName } from "../character-sheet/CharacterSheetIcons";
 import { type AppSheetModel } from "./appSheetShared";
 import { sheetText } from "./appSheetValues";
 import { CompactSheet } from "./compactSheet";
@@ -24,8 +20,8 @@ import { SheetSpread } from "./SheetSpread";
 interface Props {
   model: AppSheetModel;
   directModel: AppSheetModel;
-  panel: CharacterSheetPanel | null;
-  open: (panel: CharacterSheetPanel) => void;
+  covered: boolean;
+  open: OpenSheet;
   backRef: RefObject<HTMLButtonElement | null>;
   onBack: () => void;
   saveMsg: string;
@@ -50,9 +46,10 @@ function Vital({ name, title, amount, max, extra = 0, onClick }: {
 
 // The painted leaves present the same live character as the guided editor.
 // Detail actions go through its existing equipment, levelling and save paths.
-export function HunterBook({ model, directModel, open, panel, backRef, onBack, saveMsg, insight, prompt, upgradePending }: Props) {
-  const { card, klass, background, result, whisperLimit } = useCharacterAutomation();
+export function HunterBook({ model, directModel, open, covered, backRef, onBack, saveMsg, insight, prompt, upgradePending }: Props) {
+  const { card, klass, result, whisperLimit } = useCharacterAutomation();
   const compact = useContext(CompactSheet);
+  const rememberFocus = useBookFocus(covered, backRef);
   const [active, setActive] = useState<Chapter>("Hunter");
   const id = useId();
   const { availableLevel, remaining, nextThreshold, progress } = insightProgress(card.level, insight);
@@ -60,22 +57,12 @@ export function HunterBook({ model, directModel, open, panel, backRef, onBack, s
   const next = earned > 0 ? earned + (earned === 1 ? " level available" : " levels available")
     : nextThreshold == null ? "Maximum level reached" : remaining + " Insight to level " + (availableLevel + 1);
   const value = (key: string) => String(result.fields[key] ?? "—");
-  const equipment = wornEquipment(card);
-  const items = resolveUnassignedInventory(card).filter((line) => line.item.category !== "Armor");
   const notes = sheetText(directModel.data, "pageNotes") || directModel.card.notes || "";
   const hpMax = Number(result.fields.hpMax) || 0;
   const tempHp = Number(model.data.hpTemp) || 0;
   const sanity = Number(result.fields.sanityMax) || 0;
-  const features = [...(klass?.features ?? []), ...(klass?.subclasses.find((entry) => entry.id === card.subclassId)?.features ?? [])]
-    .filter((entry) => entry.level <= card.level).sort((a, b) => a.level - b.level);
-  const armor = [card.mainArmorId, ...(card.addonArmorIds ?? [])].flatMap((item) => item ? armorFor(card, item) ?? [] : []);
   const action = (target: CharacterSheetPanel, label: string, icon: CharacterSheetIconName, accessibleName = label) => (
-    <button type="button" className="ledger-action" aria-label={accessibleName} onClick={() => open(target)}>
-      <CharacterSheetIcon name={icon} /><span>{label}</span>
-      <svg className="ledger-arrow" viewBox="0 0 28 14" fill="none" stroke="currentColor" aria-hidden="true">
-        <path d="M2 7h23m-7-6 7 6-7 6M14 4l3 3-3 3" />
-      </svg>
-    </button>
+    <SheetLink open={open} page={target} label={label} icon={icon} accessibleName={accessibleName} />
   );
   const readout = (target: CharacterSheetPanel, label: string, amount: string) => (
     <button type="button" className="ledger-number" onClick={() => open(target)}>
@@ -121,82 +108,14 @@ export function HunterBook({ model, directModel, open, panel, backRef, onBack, s
         {action("notes", "Notes", "notes")}
       </div>
     </>} />,
-    Skills: <SheetSpread labels={["Abilities", "Skills"]} left={<>
-      <h2 className="leaf-title">Ability scores</h2>
-      <div className="leaf-list ledger-list">
-        {ABILITIES.map(({ key, name }) => <button key={key} type="button" onClick={() => open("abilities")}>
-          <span>{name}<small>Save {value(key + "Save")}</small></span>
-          <strong>{value(key + "Score")} · {value(key + "Mod")}</strong>
-        </button>)}
-      </div>
-      {action("abilities", "Ability details", "abilities")}
-    </>} right={<>
-      <h2 className="leaf-title">Skills</h2>
-      <div className="leaf-list ledger-list">
-        {SKILLS.map(({ name }) => {
-          const field = SHEET_SKILL_FIELD[name];
-          return <button key={name} type="button" onClick={() => open("skills")}>
-            <span>{result.fields[field + "P"] ? "◆ " : ""}{name}</span>
-            <strong>{value(field)}</strong>
-          </button>;
-        })}
-      </div>
-      {action("skills", "Skill details", "skills")}
-    </>} />,
-    Talents: <SheetSpread labels={["Class abilities", "Feats"]} left={<>
-      <h2 className="leaf-title">{klass?.title || "Class abilities"}</h2>
-      <div className="leaf-list ledger-list">
-        {features.map((feature) => <article key={feature.name + feature.level}>
-          <h3>{feature.name}</h3><p>{feature.text}</p>
-        </article>)}
-        {!features.length && <p>{klass?.signature || "Choose a class to unlock abilities."}</p>}
-      </div>
-      {action("classAbilities", "Class abilities", "features")}
-    </>} right={<>
-      <h2 className="leaf-title">Feats & training</h2>
-      <div className="leaf-list ledger-list">
-        {featsOf(card).map((feat) => <p key={feat}>{feat}</p>)}
-        {klass && <><h3>Weapons</h3><p>{klass.weaponProficiencies}</p><h3>Armor</h3><p>{klass.armorTraining.join(", ") || "None"}</p></>}
-      </div>
-      {action("profile", "Training & feats", "profile")}
-      {(klass?.caster || whisperLimit > 0) && action("rites", "Rites & Whispers", "rites")}
-      {action("progress", "Insight & level", "skills")}
-    </>} />,
-    Armor: <SheetSpread labels={["Armor", "Equipment"]} left={<>
-      <h2 className="leaf-title">Armor</h2>
-      <div className="ledger-grid">{readout("ac", "Armor class", value("ac"))}{readout("equipment", "Worn", wornArmorWeight(card) + " lb")}</div>
-      <div className="leaf-list ledger-list">
-        {armor.map((item) => <article key={item.id}><h3>{item.name}</h3><p>{item.ac} · {item.weightLb} lb</p></article>)}
-        {!armor.length && <p>No armor equipped.</p>}
-      </div>
-      {action("equipment", directModel.readOnly ? "View armor" : "Manage armor", "armor")}
-    </>} right={<>
-      <h2 className="leaf-title">Equipment</h2>
-      <div className="leaf-list ledger-list">
-        {equipment.map(({ item, label }, index) => <article key={index}><h3>{label}</h3><p>{item.name}</p></article>)}
-        {!equipment.length && <p>No gear assigned to carrying slots.</p>}
-      </div>
-      {action("equipment", "Equipment", "armor", "Open equipment slots")}
-    </>} />,
-    Pack: <SheetSpread labels={["Inventory", "Load"]} left={<>
-      <h2 className="leaf-title">Pack</h2>
-      <div className="leaf-list ledger-list">
-        {items.map(({ item, qty, purity }, index) => <button key={index} type="button" onClick={() => open("inventory")}>
-          <span>{item.name}{purity && " · " + purity}</span><strong>× {qty}</strong>
-        </button>)}
-        {!items.length && <p>Your pack is empty.</p>}
-      </div>
-      {action("inventory", directModel.readOnly ? "View inventory" : "Manage inventory", "inventory")}
-    </>} right={<>
-      <h2 className="leaf-title">Load & coin</h2>
-      <div className="ledger-grid">{readout("inventory", "Gold", String(card.coins ?? 0))}{readout("equipment", "Weight", value("weight"))}</div>
-      <p>{value("weightCondition")}</p>
-      {action("equipment", "Carrying gear", "armor")}
-    </>} />,
+    Skills: <SkillChapter open={open} />,
+    Talents: <TalentChapter open={open} />,
+    Armor: <ArmorChapter open={open} />,
+    Pack: <PackChapter open={open} />,
     Journal: <SheetSpread labels={["Personal journal", "Session notes"]} left={<>
       <label className="leaf-title" htmlFor={id + "-personal"}>Personal journal</label>
       <textarea data-f="pageNotes" data-testid="appsheet-notes" className="ledger-notes" id={id + "-personal"} placeholder="Thoughts, clues and promises…"
-        disabled={directModel.readOnly} value={notes} onChange={(event) => {
+        readOnly={directModel.readOnly} value={notes} onChange={(event) => {
           const text = event.currentTarget.value;
           directModel.setFields({ pageNotes: text }, { notes: text });
         }} />
@@ -204,29 +123,13 @@ export function HunterBook({ model, directModel, open, panel, backRef, onBack, s
     </>} right={<>
       <h2 className="leaf-title">Session notes</h2>
       <p>Review the table’s shared records alongside your personal journal.</p>
-      {action("notes", "Open notes", "notes")}
+      <SheetLink open={open} page="notes" entry="Sessions" label="Open session notes" icon="notes" />
     </>} />,
-    Origin: <SheetSpread labels={["Class", "Background"]} left={<>
-      <h2 className="leaf-title">{klass?.title || "Hunter"}</h2>
-      <div className="leaf-list ledger-list">
-        <ClassArt classId={card.classId} alt="" height={128} />
-        <p>{klass?.signature || "No class chosen."}</p>
-        {klass && <p>Hit die {klass.hitDie} · Sanity die {klass.sanityDie}</p>}
-      </div>
-      {action("profile", "Hunter & build", "profile")}
-    </>} right={<>
-      <h2 className="leaf-title">{background?.name || "Background"}</h2>
-      <div className="leaf-list ledger-list">
-        <CreatureSprite id={classCreatureId(card.classId)} size={76} />
-        <p>{background?.text || card.background || "No background chosen."}</p>
-        {background?.feat && <p>Origin feat · {background.feat}</p>}
-      </div>
-      {action("profile", "Origin & training", "profile")}
-    </>} />,
+    Origin: <OriginChapter open={open} />,
   };
   const index = Object.keys(pages).indexOf(active);
   return (
-    <div className="hunter-book" inert={!!panel} data-testid="character-sheet">
+    <div className="hunter-book" onClickCapture={event => rememberFocus(event.target)} inert={covered} data-testid="character-sheet">
       {compact ? <span className="hunter-save" role="status">{saveMsg}</span> : <div className="hunter-controls">
         <button type="button" ref={backRef} aria-label="Back" onClick={onBack}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-8-8 8 8 8" /></svg>

@@ -1,11 +1,11 @@
 /* A brass binding with a garnet at the outer corners of each leaf. */
-.character-editor-modal .sheet-side {
+.character-editor-modal :is(.sheet-side, .character-sheet-page-shell) {
   --corner: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60' fill='none' stroke='%23c99a5c' stroke-width='.9'%3E%3Cpath d='M6 60V28L2 20l4-7 7-7 7-4 8 4h32M10 51V35Q10 10 35 10h16M6 27q11-13 18-9c4 2 3 7 0 7-2 0-2-3 0-3M27 6q-13 11-9 18c2 4 7 3 7 0'/%3E%3Cpath d='M0 0l13 6-7 7zM6 13l7-7 6 5-8 8z' fill='%23201813'/%3E%3Cpath d='M6 6l10 4-6 6z' fill='%23a63a2c' stroke='%23f3cf87'/%3E%3Cpath d='M6 32l2 6-2 7-2-7zM32 6l6-2 7 2-7 2zM18 18l9 7-2 2z' fill='%23f3cf87'/%3E%3C/svg%3E");
   border-block: 1px solid;
   border-image: linear-gradient(90deg, #b38955, #e6bf80 22%, #7d5b38 49%, #dfb977 80%, #8d663a) 1;
 }
-.character-editor-modal .sheet-side::before,
-.character-editor-modal .sheet-side::after {
+.character-editor-modal :is(.sheet-side, .character-sheet-page-shell)::before,
+.character-editor-modal :is(.sheet-side, .character-sheet-page-shell)::after {
   content: "";
   position: absolute;
   --flourish: clamp(36px, 3.45vw, 54px);
@@ -16,7 +16,7 @@
     linear-gradient(#ab8150, #ad84524d 38%, #b18b5533 61%, #ac824f) calc(var(--flourish) * 0.09) center / 1px calc(100% - var(--flourish)) no-repeat,
     linear-gradient(90deg, transparent 36px, #cc994861 20%, #dfab6263 80%, transparent) 50% calc(var(--flourish) * 0.09) / 100% 1px no-repeat;
 }
-.character-editor-modal .sheet-side::after {
+.character-editor-modal :is(.sheet-side, .character-sheet-page-shell)::after {
   transform: rotate(180deg);
 }
 .character-editor-modal .sheet-side:last-child::before {
@@ -315,6 +315,13 @@ body:has(#root .artwork-panel[data-active] .hunter-render[data-painted]) .hunter
     letter-spacing: 0.02em;
     padding: 4px 10px;
   }
+  /* Leave the top 56px to Back, even when the portrait is short. */
+  @container (155px <= height < 212px) {
+    .hunter-stage .hunter-actions {
+      gap: 2px;
+      bottom: min(5%, 100cqh - 192px);
+    }
+  }
   .hunter-stage .appsheet-character-profile {
     margin-bottom: 8px;
   }
@@ -332,7 +339,6 @@ body:has(#root .artwork-panel[data-active] .hunter-render[data-painted]) .hunter
     padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     border-width: 1px 0 0;
     border-top-style: solid;
-    grid-template-columns: 1.13fr .88fr 1.1fr 1fr .82fr 1.14fr 1fr;
   }
   .character-editor-modal .hunter-compass button {
     font: 600 clamp(12px, 3.28vw, 16px)/1 var(--font-body);
@@ -352,6 +358,9 @@ body:has(#root .artwork-panel[data-active] .hunter-render[data-painted]) .hunter
     height: 24px;
   }
 }
+@media (max-width: 359px) {
+  .character-editor-modal .hunter-compass button { font-weight: 500; letter-spacing: -.015em; }
+}
 @media (min-width: 540px) and (max-width: 979px) and (max-height: 540px) {
   .hunter-stage .appsheet-character-name {
     font-size: clamp(16px, 2.5vw, 22px);
@@ -361,5 +370,14 @@ body:has(#root .artwork-panel[data-active] .hunter-render[data-painted]) .hunter
   }
   .hunter-stage .turn-hunter span {
     padding-inline: 4px;
+  }
+  /* In very short landscape views the action row fits above the right page. */
+  @container (height < 192px) {
+    .hunter-stage .hunter-actions {
+      inset: 6px auto auto calc(100% + 8px);
+      flex-direction: row;
+      gap: 6px;
+    }
+    .hunter-stage .hunter-actions + span { position: static; }
   }
 }

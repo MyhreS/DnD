@@ -1,4 +1,6 @@
-import { useEffect, useRef, type FormEvent } from "react";
+import type { FormEvent } from "react";
+import { createPortal } from "react-dom";
+import { useModalDialog } from "@/hooks/common/useModalDialog";
 import "../character-editor.css";
 
 export function CharacterDeleteDialog({
@@ -20,53 +22,57 @@ export function CharacterDeleteDialog({
   onCancel: () => void;
   onConfirm: (event: FormEvent<HTMLFormElement>) => void;
 }) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => inputRef.current?.focus(), []);
+  const dialogRef = useModalDialog(onCancel);
   const matches = confirmation.trim() === deletePhrase;
   const displayName = characterName || "this unnamed character";
 
-  return (
+  // The roster's backdrop filter would otherwise contain the fixed overlay.
+  return createPortal(
     <div
       className="character-delete-backdrop"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onCancel();
       }}
     >
-      <form
+      <section
+        ref={dialogRef}
+        tabIndex={-1}
         className="character-delete-dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby="character-delete-title"
         aria-describedby="character-delete-description"
-        onSubmit={onConfirm}
       >
-        <h2 id="character-delete-title">Delete character?</h2>
-        <p id="character-delete-description">
-          <strong>{displayName}</strong> will disappear from your hunter list. The DM can recover the character from the archive until it is cleared.
-        </p>
-        <label htmlFor="character-delete-confirmation">
-          Type <strong>{deletePhrase}</strong> to confirm
-        </label>
-        <input
-          ref={inputRef}
-          id="character-delete-confirmation"
-          data-testid="character-delete-confirmation"
-          value={confirmation}
-          disabled={deleting}
-          autoComplete="off"
-          spellCheck={false}
-          onChange={(event) => onConfirmationChange(event.target.value)}
-        />
-        {error && <p className="character-delete-error" role="alert">{error}</p>}
-        <div className="character-delete-actions">
-          <button type="button" className="character-delete-cancel" disabled={deleting} onClick={onCancel}>
-            Cancel
-          </button>
-          <button data-haptic="error" type="submit" className="character-delete-confirm" disabled={!matches || deleting}>
-            {deleting ? "Deleting…" : "Delete character"}
-          </button>
-        </div>
-      </form>
-    </div>
+        <form onSubmit={onConfirm}>
+          <h2 id="character-delete-title">Delete character?</h2>
+          <p id="character-delete-description">
+            <strong>{displayName}</strong> will disappear from your hunter list. The DM can recover the character from the archive until it is cleared.
+          </p>
+          <label htmlFor="character-delete-confirmation">
+            Type <strong>{deletePhrase}</strong> to confirm
+          </label>
+          <input
+            data-dialog-initial-focus
+            id="character-delete-confirmation"
+            data-testid="character-delete-confirmation"
+            value={confirmation}
+            disabled={deleting}
+            autoComplete="off"
+            spellCheck={false}
+            onChange={(event) => onConfirmationChange(event.target.value)}
+          />
+          {error && <p className="character-delete-error" role="alert">{error}</p>}
+          <div className="character-delete-actions">
+            <button type="button" className="character-delete-cancel" disabled={deleting} onClick={onCancel}>
+              Cancel
+            </button>
+            <button data-haptic="error" type="submit" className="character-delete-confirm" disabled={!matches || deleting}>
+              {deleting ? "Deleting…" : "Delete character"}
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>,
+    document.body,
   );
 }

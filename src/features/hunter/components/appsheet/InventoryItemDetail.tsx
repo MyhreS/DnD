@@ -1,4 +1,4 @@
-import { ARMOR_BY_ID } from "@/data/armor";
+import { armorFor } from "@/lib/customItems";
 import { BLOODVIAL_PURITY_BY_ID } from "@/data/bloodvial";
 import { STORAGE_BY_ITEM_ID } from "@/data/storage";
 import { WEAPON_FACTS } from "@/data/weapons";
@@ -6,12 +6,10 @@ import { resolveInventory } from "@/lib/inventory";
 import { SLOT_LOCATION_LABEL } from "@/lib/slots";
 import type { BloodvialPurity, Item } from "@/types";
 import { useCharacterAutomation } from "../papersheet/characterAutomationContext";
-import { BloodvialIcon, CatalogCategoryIcon, type CatalogIconName } from "./CatalogIcons";
+import { ItemEngraving } from "./ItemEngraving";
 import { InventoryItemWeapon } from "./InventoryItemWeapon";
 import { ItemStat } from "./InventoryItemParts";
-import "./item-detail.css";
 
-const FIREARM = /rifle|pistol|gun|musket|blunderbuss|cannon|carbine/i;
 
 const CARRY_NOTE: Record<string, string> = {
   Insignificant: "Takes no carrying slot",
@@ -25,10 +23,9 @@ export function InventoryItemDetail({ item, qty, purity, where }: { item: Item; 
   const { card } = useCharacterAutomation();
   const facts = WEAPON_FACTS[item.id];
   const custom = (card.customItems ?? []).find((entry) => entry.id === item.id);
-  const armor = ARMOR_BY_ID[item.id];
+  const armor = armorFor(card, item.id);
   const storage = STORAGE_BY_ITEM_ID[item.id];
   const blood = purity ? BLOODVIAL_PURITY_BY_ID[purity] : undefined;
-  const icon: CatalogIconName = item.category === "Weapon" && FIREARM.test(item.name) ? "Firearm" : item.category as CatalogIconName;
   const kind = facts && facts.category !== "Unarmed" ? `${facts.category} ${facts.attack} Weapon` : armor ? armor.category : item.category;
   const firedBy = item.category === "Ammunition"
     ? resolveInventory(card).filter(({ item: weapon }) => /Bullet/.test(WEAPON_FACTS[weapon.id]?.properties ?? "")).map(({ item: weapon }) => weapon.name)
@@ -36,7 +33,7 @@ export function InventoryItemDetail({ item, qty, purity, where }: { item: Item; 
 
   return <article className={`item-detail is-${item.category.toLowerCase()}`}>
     <header className="item-detail-hero">
-      <span className="item-detail-art">{purity ? <BloodvialIcon purity={purity} /> : <CatalogCategoryIcon category={icon} />}</span>
+      <span className="item-detail-art"><ItemEngraving name={item.name} category={item.category} purity={purity} /></span>
       <div>
         <small>{kind}{item.unique ? " · Unique" : ""}</small>
         <h3>{item.name}{blood ? <em>{blood.name}</em> : null}</h3>

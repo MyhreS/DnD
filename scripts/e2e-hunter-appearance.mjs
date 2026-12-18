@@ -267,7 +267,7 @@ async function newHunter(page, capture) {
   await button(chooser(page), "Pale Saint Bloodbound").click();
   await button(chooser(page), "Use appearance").click();
   await button(page, "Hunter Bloodbound").locator('img[src="/world/palesaint.webp"]').waitFor();
-  assert.equal(await page.locator(".character-sheet-upgrade-select select").inputValue(), "bloodbound");
+  assert.equal(await button(page, "Hunter Bloodbound").getAttribute("aria-pressed"), "true");
   if (capture) await shot(page, "creation-chosen-402");
   await button(page, "Change appearance").click();
   await button(chooser(page), "Class default").click();
@@ -280,9 +280,9 @@ async function newHunter(page, capture) {
   await button(chooser(page), "Use appearance").click();
   await button(page, "Hunter Stalker").click();
   await model(page, "gravehand").waitFor({ state: "attached" });
-  assert.equal(await page.locator(".character-sheet-upgrade-select select").inputValue(), "stalker");
+  assert.equal(await button(page, "Hunter Stalker").getAttribute("aria-pressed"), "true");
   await button(page, "Next").click();
-  await page.locator(".character-sheet-upgrade-select select").selectOption("noble");
+  await page.getByRole("radio", { name: "Noble", exact: true }).check();
   await checkLayouts(page, "creation-background", capture);
   await button(page, "Next").click();
   await checkLayouts(page, "creation-points", capture);

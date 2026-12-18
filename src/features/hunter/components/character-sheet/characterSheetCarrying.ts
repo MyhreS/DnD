@@ -37,7 +37,8 @@ export function availableUnitsFor(
       unit.index,
       unit.item.carry,
       unit.item.slotLocation,
-    ).some((option) => option.value === target);
+      target,
+    ).length > 0;
   });
 }
 
@@ -52,7 +53,8 @@ export function catalogueItemsForTarget(card: HunterCard, target: SlotAssignment
       qty,
       item.carry,
       item.slotLocation,
-    ).some((option) => option.value === target);
+      target,
+    ).length > 0;
   });
 }
 

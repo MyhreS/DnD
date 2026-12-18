@@ -1,7 +1,9 @@
+import { SheetChoices } from "./SheetChoices";
 import { useState, type FormEvent } from "react";
 import { ITEM_BY_ID } from "@/data/items";
 import type { ExtraSubcategory, SlotAssignment } from "@/types";
-import { useCharacterAutomation, type SlotReplacement } from "../papersheet/characterAutomationContext";
+import type { SlotReplacement } from "../../lib/equipmentChanges";
+import { useCharacterAutomation } from "../papersheet/characterAutomationContext";
 
 export type UniquePickerConfig =
   | { kind: "armor"; armorCategory: "Main Armor" }
@@ -23,7 +25,7 @@ export function CharacterSheetUniquePickerForm({ config, onDone }: { config: Uni
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim() || automation.readOnly) return;
     if (config.kind === "armor") automation.addCustomArmor({
       name,
       armorCategory: config.armorCategory,
@@ -49,19 +51,25 @@ export function CharacterSheetUniquePickerForm({ config, onDone }: { config: Uni
 
   return <form className="character-sheet-slot-unique" onSubmit={submit}>
     <p>Create a one-off item and place it directly in this slot.</p>
-    <label><span>Name</span><input value={name} onChange={(event) => setName(event.target.value)} placeholder="Item name" autoFocus /></label>
-    {config.kind === "gear" && config.allowedBaseIds?.length && <label><span>Fits as</span><select value={catalogBaseId} onChange={(event) => setCatalogBaseId(event.target.value)}>{config.allowedBaseIds.map((id) => <option value={id} key={id}>{ITEM_BY_ID[id]?.name ?? id}</option>)}</select></label>}
-    <div>
+    <label><span>Name</span><input required value={name} onChange={(event) => setName(event.target.value)} placeholder="Item name" autoFocus /></label>
+    {config.kind === "gear" && !!config.allowedBaseIds?.length && <SheetChoices compact label="Fits as"
+      value={catalogBaseId} onChange={setCatalogBaseId} options={config.allowedBaseIds.map(id => ({ value: id, label: ITEM_BY_ID[id]?.name ?? id }))} />}
+    <div className="appsheet-form-grid">
       {config.kind === "armor"
         ? config.armorCategory !== "Extra" && <label><span>AC value</span><input type="number" value={ac} onChange={(event) => setAc(event.target.value)} /></label>
-        : <><label><span>Type</span><select value={category} onChange={(event) => setCategory(event.target.value as "Weapon" | "Gear")}><option>Gear</option><option>Weapon</option></select></label>{config.carry === "Either" && <label><span>Carrying size</span><select value={carry} onChange={(event) => setCarry(event.target.value as "Significant" | "Oversized")}><option>Significant</option><option>Oversized</option></select></label>}</>}
+        : <>
+          <SheetChoices compact label="Type" value={category} onChange={setCategory}
+            options={[{ value: "Gear", label: "Gear" }, { value: "Weapon", label: "Weapon" }]} />
+          {config.carry === "Either" && <SheetChoices compact label="Carrying size" value={carry} onChange={setCarry}
+            options={[{ value: "Significant", label: "Significant" }, { value: "Oversized", label: "Oversized" }]} />}
+        </>}
       <label><span>Weight (lb)</span><input type="number" min="0" value={weight} onChange={(event) => setWeight(event.target.value)} /></label>
     </div>
-    {config.kind === "gear" && category === "Weapon" && <div>
+    {config.kind === "gear" && category === "Weapon" && <div className="appsheet-form-grid">
       <label><span>Attack bonus</span><input value={attack} onChange={(event) => setAttack(event.target.value)} placeholder="+5" /></label>
       <label><span>Damage</span><input value={damage} onChange={(event) => setDamage(event.target.value)} placeholder="1d8 slashing" /></label>
     </div>}
     <label><span>Notes</span><textarea value={note} onChange={(event) => setNote(event.target.value)} placeholder="Rules, qualities or history" /></label>
-    <button type="submit" className="primary">Create & equip</button>
+    <button type="submit" className="sheet-primary" disabled={!name.trim()}>Create & equip</button>
   </form>;
 }

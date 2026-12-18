@@ -29,9 +29,9 @@ try {
   await page.getByRole("textbox", { name: "Hunter name", exact: true }).fill("Restored Deepcaller");
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByText("Character creation · Step 2", { exact: true }).waitFor();
-  const classSelect = page.getByRole("combobox", { name: "Hunter class", exact: true });
-  await classSelect.selectOption("deepcaller");
-  if (await classSelect.inputValue() !== "deepcaller") throw new Error("Deepcaller was not selected");
+  const classButton = page.getByRole("button", { name: "Hunter Deepcaller", exact: true });
+  await classButton.click();
+  if (await classButton.getAttribute("aria-pressed") !== "true") throw new Error("Deepcaller was not selected");
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("heading", { name: "Choose background", exact: true }).waitFor();
   if (await page.getByText("Current source character sheet", { exact: false }).count()) {

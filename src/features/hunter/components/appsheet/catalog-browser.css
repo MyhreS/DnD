@@ -1,234 +1,157 @@
-/* Game catalogue browser: search, category chips and a grid of item cards. */
-.catalog-browser { display: grid; gap: 14px; }
-
-.catalog-search {
-  position: relative;
-  display: flex;
-  align-items: center;
+/* The load summary, search and purse remain visible while the ledger scrolls. */
+.pack-ledger, .catalog-browser {
+  min-height: 0;
+  display: grid;
+  height: 100%;
+  grid-template-rows: auto auto minmax(0,1fr) auto;
+  gap: clamp(8px, 1.7dvh, 20px);
 }
+.catalog-browser { grid-template-rows: auto auto minmax(0,1fr); }
+.catalog-icon { width: 38px; height: 38px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; color: var(--app-warm); }
+.catalog-blood { color: #e28069; fill: #91272570; }
+.catalog-blood.is-pure { color: #ffd29e; }
+.catalog-blood.is-concentrated { color: #fdb997; }
+.catalog-blood.is-tainted { color: #c3a3db; }
+.pack-totals { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); text-align: center; }
+.pack-totals > div { display: grid; align-content: start; gap: 3px; }
+.pack-totals > div + div { border-left: 1px solid var(--app-line); }
+.pack-totals span { color: var(--app-muted); font-size: max(.9em, 15px); }
+.pack-totals strong { display: grid; place-items: center; min-height: 44px; font: 600 clamp(19px, 2vw, 30px)/1.25 var(--font-display); color: #ffe4b1; }
+.pack-tools { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 8px 20px; }
+.pack-tools .sheet-primary { order: 1; }
+.catalog-search { position: relative; display: flex; align-items: center; }
 .catalog-search svg {
   position: absolute;
-  left: 14px;
-  width: 20px;
-  height: 20px;
+  left: 10px;
+  width: 22px;
+  height: 22px;
   fill: none;
   stroke: var(--app-warm);
-  stroke-width: 1.8;
-  stroke-linecap: round;
+  stroke-width: 1.65;
   pointer-events: none;
 }
-.catalog-search input {
-  width: 100%;
-  min-height: 48px;
-  padding: 0 14px 0 44px !important;
-  border: 1px solid var(--app-line);
-  border-radius: 12px;
-  background: var(--app-subtle);
-  color: var(--app-text);
-  font: var(--sheet-fs-16)/1.2 "Alegreya", serif;
-}
-.catalog-search input:focus { border-color: var(--app-warm); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-warm) 18%, transparent); }
-
-.catalog-icon { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-
-.catalog-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
-.catalog-chips button {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 7px;
-  min-height: 40px;
-  padding: 6px 12px !important;
-  border: 1px solid var(--app-line) !important;
-  border-radius: 999px !important;
-  background: var(--app-subtle) !important;
-  color: var(--app-muted) !important;
-  font: 700 var(--sheet-fs-12)/1 "Alegreya Sans SC", sans-serif;
-  letter-spacing: .06em;
-  cursor: pointer;
-}
-.catalog-chips button .catalog-icon { width: 18px; height: 18px; }
-.catalog-chips button small { min-width: 20px; padding: 2px 6px; border-radius: 999px; background: rgba(255, 255, 255, .06); font-size: var(--sheet-fs-11); text-align: center; }
-.catalog-chips button[aria-pressed="true"] { border-color: var(--app-warm) !important; background: color-mix(in srgb, var(--app-warm) 16%, transparent) !important; color: var(--app-warm) !important; }
-.catalog-chips button:disabled { opacity: .35; cursor: default; }
-
-.catalog-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-  grid-auto-rows: max-content;
-  align-content: start;
-  gap: 10px;
-  max-height: min(64vh, 640px);
+.character-app-sheet .catalog-search input { padding-inline: 42px 12px; border-color: var(--app-line); }
+.inventory-groups, .catalog-grid {
   overflow-y: auto;
+  padding: 0 9px 6px 2px;
   overscroll-behavior: contain;
-  padding: 2px;
+  scroll-padding-block: 9px;
 }
-.catalog-card {
-  position: relative;
-  display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
-  gap: 12px;
-  align-items: start;
-  height: auto !important;
-  min-height: 96px;
-  padding: 14px 44px 14px 14px !important;
-  border: 1px solid var(--app-line) !important;
-  border-radius: 14px !important;
-  background: linear-gradient(160deg, rgba(255, 255, 255, .045), rgba(255, 255, 255, .01)) , var(--app-subtle) !important;
-  color: var(--app-text) !important;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 140ms ease, transform 140ms ease, box-shadow 140ms ease;
-}
-.catalog-card:hover, .catalog-card:focus-visible {
-  border-color: var(--app-warm) !important;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, .35), 0 0 0 1px color-mix(in srgb, var(--app-warm) 30%, transparent);
-  transform: translateY(-1px);
-}
-.catalog-card:active { transform: scale(.985); }
-.catalog-card-art {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  padding: 11px;
-  border: 1px solid color-mix(in srgb, var(--cat, var(--app-warm)) 45%, transparent);
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--cat, var(--app-warm)) 22%, transparent), transparent 70%);
-  color: var(--cat, var(--app-warm));
-}
-.catalog-card.is-weapon { --cat: #d0a45c; }
-.catalog-card.is-ammunition { --cat: #b9b3a6; }
-.catalog-card.is-tool { --cat: #8fb0c9; }
-.catalog-card.is-gear { --cat: #a7c08a; }
-.catalog-card.is-consumable { --cat: #c98f8f; }
-.catalog-card.is-valuable { --cat: #d9c27a; }
-.catalog-blood { fill: currentColor; fill-opacity: .35; }
-.catalog-blood.is-tainted { color: #8e5b56; }
-.catalog-blood.is-stirred { color: #c2363c; }
-.catalog-blood.is-concentrated { color: #8f0f1a; }
-.catalog-blood.is-pure { color: #e3c26e; }
-.catalog-card-body { display: grid; gap: 6px; min-width: 0; }
-.catalog-card-body b { white-space: normal; font: 600 var(--sheet-fs-16)/1.2 "Alegreya", serif; }
-.catalog-card-body small {
-  display: -webkit-box;
-  white-space: normal;
-  overflow: hidden;
-  color: var(--app-muted);
-  font: var(--sheet-fs-13)/1.4 "Alegreya", serif;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
-.catalog-card-tags { display: flex; flex-wrap: wrap; gap: 5px; }
-.catalog-card-tags em {
-  padding: 2px 8px;
-  border: 1px solid var(--app-line);
-  border-radius: 999px;
-  color: var(--app-muted);
-  font: 600 var(--sheet-fs-11)/1.4 "Alegreya Sans SC", sans-serif;
-  font-style: normal;
+.inventory-group + .inventory-group { margin-top: 20px; }
+.inventory-group h3 {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 10px;
+  font: 600 clamp(16px,1.36vw,21px)/1.3 var(--font-display);
+  margin: 4px 0;
+  color: var(--app-warm);
   letter-spacing: .04em;
 }
-.catalog-card-add {
-  position: absolute;
-  top: 12px;
-  right: 12px;
+.inventory-group h3::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg,#d2a26086,transparent);
+}
+.inventory-group, .catalog-grid {
   display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--app-warm) 18%, transparent);
-  color: var(--app-warm);
-  font: 700 20px/1 sans-serif;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  align-content: start;
+  column-gap: 4%;
 }
-.catalog-empty { grid-column: 1 / -1; color: var(--app-muted); font: var(--sheet-fs-14)/1.5 "Alegreya", serif; }
-
-/* Inventory in the catalogue's style: a grid of item cards. */
-.inventory-card-grid {
-  display: grid !important;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
-  grid-auto-rows: max-content;
-  align-items: start;
-  gap: 10px !important;
+.inventory-line {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 6px 10px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--app-line);
 }
-.inventory-card .catalog-card-body b { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
-.inventory-card.catalog-card {
-  grid-template-columns: 52px minmax(0, 1fr) auto;
-  padding: 14px !important;
-  cursor: default;
-}
-.inventory-card.catalog-card:hover { transform: none; box-shadow: none; border-color: var(--app-line) !important; }
-.inventory-card .catalog-card-body { gap: 8px; }
-.inventory-card-count { align-self: start; }
-.inventory-card-slots, .inventory-card-worn { display: flex; flex-wrap: wrap; gap: 8px; color: var(--app-muted); font: var(--sheet-fs-12)/1.3 "Alegreya", serif; }
-.inventory-card-slots label, .inventory-card-worn { display: inline-flex; align-items: center; gap: 6px; }
-.inventory-card-slots select, .inventory-card-worn select { min-height: 36px; max-width: 100%; }
-.inventory-card-blood { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--app-line); border-radius: 10px; background: rgba(0, 0, 0, .18); }
-.inventory-card-blood small { display: block; color: var(--app-muted); font: var(--sheet-fs-12)/1.4 "Alegreya", serif; -webkit-line-clamp: unset; }
-.inventory-card-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.inventory-card-actions:empty { display: none; }
-.inventory-card-actions .appsheet-spend-vial { margin-top: 0; }
-
-.inventory-gold-card {
-  display: grid !important;
-  grid-template-columns: 52px minmax(0, 1fr) auto;
+.inventory-line:has(.inventory-vials) { grid-column: 1 / -1; }
+.inventory-open, .catalog-card {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
   gap: 12px;
   align-items: center;
-  margin-top: 12px;
-  padding: 14px !important;
-  border: 1px solid color-mix(in srgb, #d9c27a 40%, var(--app-line));
-  border-radius: 14px;
-  background: radial-gradient(circle at 10% 50%, rgba(217, 194, 122, .12), transparent 55%), var(--app-subtle);
+  padding-block: 6px;
+  text-align: left;
 }
-.inventory-gold-card .catalog-card-art { --cat: #d9c27a; }
-.inventory-gold-card b { font: 600 var(--sheet-fs-16)/1.2 "Alegreya", serif; }
-.inventory-gold-card small { display: block; color: var(--app-muted); font: var(--sheet-fs-12)/1.3 "Alegreya", serif; }
-
-@media (max-width: 520px) {
-  .inventory-card.catalog-card { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px; padding: 12px !important; }
-  .inventory-card .catalog-card-art { width: 40px; height: 40px; padding: 8px; }
-  .inventory-gold-card { grid-template-columns: 40px minmax(0, 1fr) auto; }
-  .inventory-gold-card .catalog-card-art { width: 40px; height: 40px; padding: 8px; }
+.inventory-open:hover, .catalog-card:hover { background: var(--wash); }
+.inventory-open :is(b,small), .catalog-card :is(b,small) { display: block; }
+.inventory-open b, .catalog-card b, .inventory-gold-card b {
+  font: 600 clamp(18px,1.5vw,23px)/1.15 var(--font-body);
+  color: #fff0d2;
 }
-.inventory-card .catalog-card-body > * { min-width: 0; max-width: 100%; }
-.inventory-card-blood .appsheet-item-assignments, .inventory-card-blood label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
-.inventory-card-blood select { min-width: 0; max-width: 100%; }
-@media (max-width: 520px) {
-  .inventory-card-blood select { flex: 1 1 140px; }
-  .inventory-card .appsheet-spend-vial { white-space: normal; }
+.inventory-open .inventory-place { color: var(--gold); }
+.inventory-count { color: var(--app-warm); white-space: nowrap; }
+.inventory-open > span:last-child, .catalog-card-add { font-size: 1.32em; color: var(--app-warm); }
+.inventory-line .sheet-secondary { justify-self: end; }
+.inventory-vials {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  grid-column: 1 / -1;
+  gap: 16px;
+  padding-bottom: 8px;
 }
-/* The card's own controls sit in a full-width row under the name and count. */
-.inventory-card-extras { grid-column: 2 / -1; display: grid; gap: 8px; min-width: 0; }
-.inventory-card-extras:not(:has(> :not(.inventory-card-actions:empty))) { display: none; }
-@media (max-width: 520px) {
-  .inventory-card-extras { grid-column: 1 / -1; }
+.inventory-vials > div { display: grid; gap: 4px; }
+.inventory-vials .sheet-secondary { display: grid; }
+.inventory-vials .sheet-choices { margin-bottom: 8px; }
+.inventory-gold-card {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 1% 0;
+  border-top: 1px solid;
+  border-image: var(--hunter-rule) 1;
 }
-/* Cards carry their own borders: drop the old list's divider above them. */
-.character-sheet-page-content .appsheet-inventory-list.inventory-card-grid,
-.appsheet-inventory-list.inventory-card-grid { border-top: 0; padding-top: 2px; }
-/* Where an inventory line's items are: equipped chips in gold, loose ones muted. */
-.inventory-card-where { display: flex; flex-wrap: wrap; gap: 6px; }
-.inventory-card-where strong {
-  padding: 3px 10px;
-  border-radius: 999px;
-  font: 700 var(--sheet-fs-12)/1.3 "Alegreya Sans SC", sans-serif;
-  letter-spacing: .03em;
+.inventory-gold-card small { display: block; }
+.character-sheet-inventory-add-page:has(.catalog-browser) { height: 100%; }
+.catalog-chips { flex-wrap: wrap; gap: 2px 8px; }
+.catalog-chips button { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.catalog-chips button .catalog-icon { width: 20px; height: 20px; }
+.catalog-card {
+  border-bottom: 1px solid var(--app-line);
+  padding: 13px 6px;
 }
-.inventory-card-where .is-equipped { border: 1px solid color-mix(in srgb, var(--app-warm) 60%, transparent); background: color-mix(in srgb, var(--app-warm) 16%, transparent); color: var(--app-warm); }
-.inventory-card-where .is-loose { border: 1px dashed var(--app-line); color: var(--app-muted); }
-
-/* Inventory sections: Worn, Weapons, Ammunition, Armor, Consumables, … */
-.inventory-groups { display: grid; gap: 18px; }
-.inventory-group { display: grid; gap: 8px; }
-.inventory-group h4 {
-  display: flex; align-items: center; gap: 8px; margin: 0;
-  color: var(--app-warm);
-  font: 700 var(--sheet-fs-12)/1.2 "Alegreya Sans SC", sans-serif;
-  letter-spacing: .12em; text-transform: uppercase;
+.catalog-card-body, .catalog-card-art { display: grid; gap: 4px; }
+.catalog-card-tags { display: flex; flex-wrap: wrap; gap: 2px 6px; color: var(--app-warm); font-size: max(.88em, 15px); }
+.catalog-card-tags em { font-style: normal; }
+.catalog-card-tags em + em::before { content: "· "; }
+.catalog-empty { grid-column: 1 / -1; }
+@media (max-width: 979px) {
+  .inventory-group, .catalog-grid { grid-template-columns: minmax(0,1fr); }
 }
-.inventory-group h4 small {
-  min-width: 22px; padding: 2px 7px; border-radius: 999px;
-  background: color-mix(in srgb, var(--app-warm) 14%, transparent);
-  font-size: var(--sheet-fs-11); letter-spacing: 0; text-align: center;
+@media (max-width: 700px) {
+  .pack-tools { gap: 5px 10px; grid-template-columns: minmax(0,1fr) auto; }
+  .pack-tools .sheet-primary { order: 0; padding-inline: 9px; }
+  .pack-tools .sheet-filters { grid-column: 1 / -1; }
+  .pack-tools .catalog-search:only-child, .pack-tools .catalog-search:nth-last-child(2) { grid-column: 1 / -1; }
+  .inventory-groups, .catalog-grid { padding-inline: 0; }
+  .inventory-line { gap: 5px; }
+  .inventory-open, .inventory-gold-card { gap: 8px; }
+  .inventory-vials { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .inventory-vials .sheet-secondary { width: 100%; display: flex; gap: 10px; }
+  .inventory-gold-card { padding-block: 6px 0; }
+  .inventory-gold-card small { display: none; }
+  .inventory-open .catalog-icon, .inventory-gold-card .catalog-icon { width: 30px; height: 30px; }
+  .catalog-chips { display: grid; column-gap: 2px; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .catalog-chips button { grid-column: span 3; font-size: 14px; padding: 2px 0; }
+  .catalog-chips button :is(small, .catalog-icon) { display: none; }
+  .catalog-chips button:first-child { grid-column: span 2; }
+  .catalog-chips button:nth-of-type(3), .catalog-chips button:last-child { grid-column: span 4; }
+  .catalog-chips button:nth-of-type(6) { grid-column: span 5; }
+}
+@media (max-width: 365px) {
+  .pack-totals span { font-size: 14px; }
+  .inventory-open { grid-template-columns: auto minmax(0,1fr); }
+  .inventory-open > span:last-child { display: none; }
+  .inventory-line .appsheet-stepper { font-size: 18px; }
+}
+@media (max-height: 480px) {
+  .pack-ledger, .catalog-browser { height: auto; }
+  .character-sheet-inventory-add-page:has(.catalog-browser) { height: auto; }
+  .pack-tools { grid-template-columns: minmax(0,1fr) auto auto; }
 }

@@ -2,7 +2,9 @@
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 import { previewFixture } from "./preview-fixture.mjs";
+import { verifyLoadout } from "./hunter-gear-flows.mjs";
 import { checkHunterSheetAccess } from "./hunter-sheet-access.mjs";
+import { verifyDeleteCancel, verifyHunterDetails } from "./hunter-sheet-flows.mjs";
 
 const engine = process.argv.includes("--webkit") ? webkit : chromium;
 const { BASE, newContext, close } = await previewFixture(engine === chromium ? 5239 : 5240, engine);
@@ -30,6 +32,16 @@ async function fits(page, label) {
     const hint = document.querySelector(".hunter-stage .turn-hunter span")?.getBoundingClientRect();
     const crest = document.querySelector(".hunter-stage .hunter-crest")?.getBoundingClientRect();
     if (hint?.width && crest && hint.bottom > crest.top + 1) result.push("rotation hint overlaps title");
+    const back = document.querySelector('.hunter-controls button[aria-label="Back"]');
+    if (back && !back.closest(".character-sheet-modal")?.scrollTop) {
+      const corner = back.getBoundingClientRect();
+      for (const action of document.querySelectorAll(".hunter-stage .hunter-actions button")) {
+        const rect = action.getBoundingClientRect();
+        if (rect.width && rect.x < corner.right && rect.right > corner.x && rect.y < corner.bottom && rect.bottom > corner.y) {
+          result.push(["figure action overlaps Back", action.ariaLabel]);
+        }
+      }
+    }
     const left = document.querySelector(".live-hunter")?.getBoundingClientRect();
     const right = document.querySelector(".hunter-lobby")?.getBoundingClientRect();
     if (left && right && (desktop ? left.right > right.left : left.top < right.bottom - 1)) result.push("overlapping columns");
@@ -42,33 +54,6 @@ async function resize(page, width, height) {
   await page.setViewportSize({ width, height });
   // appHeight updates on the next animation frame after a resize.
   await page.waitForFunction(() => parseFloat(document.documentElement.style.getPropertyValue("--app-height")) === innerHeight);
-}
-
-async function checkSlots(page, selector, count) {
-  for (const [width, height] of sizes) {
-    await resize(page, width, height);
-    const rects = await page.locator(selector).evaluateAll((slots) => slots.map((slot) => slot.getBoundingClientRect().toJSON()));
-    assert.equal(rects.length, count);
-    const portrait = await page.locator(".character-sheet-equipment .character-sheet-figure:visible").boundingBox();
-    assert.ok(portrait && portrait.x >= 0 && portrait.x + portrait.width <= width,
-      `Equipment portrait outside ${width} × ${height}`);
-    if (width <= 700) {
-      assert.ok(portrait.width / portrait.height >= 0.58 && portrait.width <= portrait.height,
-        "Phone portrait cuts into the class silhouette");
-      assert.ok(rects.every((slot) => slot.left >= portrait.x + portrait.width - 1), "Gear covers the hunter");
-    }
-    for (const [index, current] of rects.entries()) {
-      assert.ok(current.width > 0 && current.height > 0 && current.left >= 0 && current.right <= width,
-        `${selector} ${index} outside ${width} × ${height}`);
-      for (const other of rects.slice(index + 1)) {
-        const x = Math.min(current.right, other.right) - Math.max(current.left, other.left);
-        const y = Math.min(current.bottom, other.bottom) - Math.max(current.top, other.top);
-        assert.ok(x < 1 || y < 1, `${selector} overlaps at ${width} × ${height}`);
-      }
-    }
-    await fits(page, `${selector} at ${width} × ${height}`);
-  }
-  await resize(page, 1280, 720);
 }
 
 async function checkChapters(page, compact) {
@@ -105,6 +90,7 @@ try {
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(BASE + "/play/hunter?preview=user.player");
   const book = page.getByTestId("character-sheet");
+  await verifyDeleteCancel(page);
   await button(page, "Edit Eileen the Crow").click();
   await book.waitFor();
   await page.evaluate(() => document.fonts.ready);
@@ -118,15 +104,7 @@ try {
     await detail.waitFor({ state: "hidden" });
   };
   await button(book, "Open equipment slots").click();
-  const figure = detail.locator(".character-sheet-paper-doll .character-sheet-figure");
-  await figure.evaluate((img) => img.decode());
-  assert.match(await figure.getAttribute("src"), /wayfinder\.webp$/);
-  await checkSlots(page, ".character-sheet-equip-slot", 6);
-  await detail.getByRole("tab", { name: "Armor", exact: true }).press("ArrowRight");
-  await detail.getByRole("heading", { name: "Add-on armor" }).waitFor();
-  await detail.getByRole("tab", { name: "Carrying" }).click();
-  await detail.locator(".character-sheet-carry-stage").waitFor();
-  await checkSlots(page, ".character-sheet-carry-point", 5);
+  await verifyLoadout(page, sizes, resize, fits);
   await back();
   await button(book, "Inventory").click();
   const gold = detail.locator(".inventory-gold-card");
@@ -156,9 +134,11 @@ try {
   await button(page, "Edit Eileen the Crow").click();
   await meter.waitFor();
   assert.match(await meter.innerText(), /21\s*\/\s*31/, "The full sheet lost the compact edit");
+  await verifyHunterDetails(page);
   await checkHunterSheetAccess(page, newContext, BASE);
+  await context.close();
   assert.deepEqual(errors, []);
-  console.log(`${engine.name()}: ${sizes.length} sizes, seven chapters, both layouts, equipment and autosave passed.`);
+  console.log(`${engine.name()}: ${sizes.length} sizes, seven chapters, both layouts, editing, keyboard navigation and read-only inspection passed.`);
 } finally {
   await close();
 }

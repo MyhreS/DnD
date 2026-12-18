@@ -2,8 +2,8 @@ import { useState } from "react";
 import type { BloodvialPurity, Item } from "@/types";
 import { itemPriceLabel } from "@/data/items";
 import { BLOODVIAL_ITEM_ID, BLOODVIAL_PURITIES } from "@/data/bloodvial";
-import { BloodvialIcon, CatalogCategoryIcon, type CatalogCategory } from "./CatalogIcons";
-import "./catalog-browser.css";
+import { ItemEngraving } from "./ItemEngraving";
+import { CatalogCategoryIcon, type CatalogCategory } from "./CatalogIcons";
 
 const CATEGORIES: Array<{ id: CatalogCategory; label: string }> = [
   { id: "Weapon", label: "Weapons" },
@@ -22,7 +22,6 @@ interface CatalogEntry {
   tags: string[];
   note: string;
   purity?: BloodvialPurity;
-  firearm?: boolean;
   search: string;
 }
 
@@ -42,8 +41,7 @@ function entriesFor(catalog: Item[]): CatalogEntry[] {
         search: `${item.name} blood vial ${purity.name} ${category}`.toLowerCase(),
       }));
     }
-    const firearm = category === "Weapon" && /rifle|pistol|gun|musket|blunderbuss|cannon|carbine/i.test(item.name);
-    return [{ value: item.id, name: item.name, category, firearm, tags, note: item.note ?? "", search: `${item.name} ${category} ${item.carry} ${item.note ?? ""}`.toLowerCase() }];
+    return [{ value: item.id, name: item.name, category, tags, note: item.note ?? "", search: `${item.name} ${category} ${item.carry} ${item.note ?? ""}`.toLowerCase() }];
   });
 }
 
@@ -61,9 +59,9 @@ export function CatalogBrowser({ catalog, onAdd }: { catalog: Item[]; onAdd: (va
     <div className="catalog-browser" data-testid="appsheet-catalog">
       <label className="catalog-search">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg>
-        <input type="search" placeholder="Search — rope, vial, silver, pistol…" aria-label="Search the game catalogue" data-dialog-autofocus data-testid="appsheet-catalog-search" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <input type="search" placeholder="Search by name, type or rule" aria-label="Search the game catalogue" data-dialog-autofocus data-testid="appsheet-catalog-search" value={query} onChange={(event) => setQuery(event.target.value)} />
       </label>
-      <div className="catalog-chips" role="group" aria-label="Filter by category">
+      <div className="catalog-chips sheet-filters" role="group" aria-label="Filter by category">
         {[{ id: "All" as const, label: "All" }, ...CATEGORIES].map((chip) => (
           <button key={chip.id} type="button" data-haptic aria-pressed={category === chip.id} disabled={chip.id !== "All" && count(chip.id) === 0} onClick={() => setCategory(chip.id)}>
             <CatalogCategoryIcon category={chip.id} />
@@ -75,7 +73,7 @@ export function CatalogBrowser({ catalog, onAdd }: { catalog: Item[]; onAdd: (va
       <div className="catalog-grid" data-testid="appsheet-catalog-results">
         {shown.map((entry) => (
           <button key={entry.value} type="button" className={`catalog-card is-${entry.category.toLowerCase()}`} data-haptic="success" aria-label={`Add ${entry.name}`} onClick={() => onAdd(entry.value)}>
-            <span className="catalog-card-art">{entry.purity ? <BloodvialIcon purity={entry.purity} /> : <CatalogCategoryIcon category={entry.firearm ? "Firearm" : entry.category} />}</span>
+            <span className="catalog-card-art"><ItemEngraving name={entry.name} category={entry.category} purity={entry.purity} /></span>
             <span className="catalog-card-body">
               <b>{entry.name}</b>
               <span className="catalog-card-tags">{entry.tags.map((tag) => <em key={tag}>{tag}</em>)}</span>

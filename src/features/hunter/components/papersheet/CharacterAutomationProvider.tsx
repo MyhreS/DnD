@@ -4,11 +4,11 @@ import { ALWAYS_PREPARED_ZEALOT_IDS } from "@/data/characterOptions";
 import { getClass } from "@/data/classes";
 import { ITEMS } from "@/data/items";
 import { SKILLS } from "@/data/skills";
-import { STORAGE_BY_ITEM_ID } from "@/data/storage";
 import { WEAPON_FACTS } from "@/data/weapons";
 import { ABILITY_KEYS } from "@/lib/ability-keys";
-import { isWeaponProficient, maxAddonPieces } from "@/lib/character";
-import { armorFor } from "@/lib/customItems";
+import { isWeaponProficient } from "@/lib/character";
+import { equipmentPatch, slotStateWithout, type EquipmentChange, type SlotReplacement } from "../../lib/equipmentChanges";
+import { mergeInventory } from "../../lib/mergeInventory";
 import { startingKit } from "@/lib/startingEquipment";
 import { BLOODVIAL_ITEM_ID, EMPTY_VIAL_ITEM_ID, bloodvialPurityOf } from "@/data/bloodvial";
 import type {
@@ -28,30 +28,13 @@ import {
   type BuyMode,
 } from "../../lib/abilityBuy";
 import { automationFor, calculatedSheetFields } from "../../lib/characterAutomation";
-import { CharacterAutomationContext, type CharacterAutomationController, type SlotReplacement } from "./characterAutomationContext";
+import { CharacterAutomationContext, type CharacterAutomationController } from "./characterAutomationContext";
 
 type Apply = (fields: SheetData, patch: Partial<HunterCard>) => void;
 
 const ZERO_BONUS = (): Partial<Record<AbilityKey, number>> => Object.fromEntries(
   ABILITY_KEYS.map((key) => [key, 0]),
 ) as Partial<Record<AbilityKey, number>>;
-
-/** One inventory line per item — except Bloodvials, which keep one line per
- * purity (core-rulebook.txt [page 123]); a line without one is Tainted. */
-function lineKey(entry: Pick<InventoryEntry, "itemId" | "purity">): string {
-  return entry.itemId === BLOODVIAL_ITEM_ID ? `${entry.itemId}#${bloodvialPurityOf(entry)}` : entry.itemId;
-}
-
-function mergeInventory(base: InventoryEntry[], additions: InventoryEntry[]): InventoryEntry[] {
-  const lines = new Map<string, InventoryEntry>();
-  for (const entry of [...base, ...additions]) {
-    const key = lineKey(entry);
-    const current = lines.get(key);
-    const purity = entry.itemId === BLOODVIAL_ITEM_ID ? bloodvialPurityOf(entry) : undefined;
-    lines.set(key, { itemId: entry.itemId, qty: (current?.qty ?? 0) + entry.qty, ...(purity ? { purity } : {}) });
-  }
-  return [...lines.values()].filter((entry) => entry.qty > 0);
-}
 
 function removeInventory(base: InventoryEntry[], removals: InventoryEntry[]): InventoryEntry[] {
   return mergeInventory(base, removals.map((entry) => ({ ...entry, qty: -entry.qty })));
@@ -417,96 +400,6 @@ export function CharacterAutomationProvider({
     commit({ inventory });
   }
 
-  function slotStateWithout(replace?: SlotReplacement) {
-    let inventory = card.inventory ?? [];
-    let equippedStorageIds = card.equippedStorageIds ?? [];
-    const slotAssignments = Object.fromEntries(
-      Object.entries(card.slotAssignments ?? {}).flatMap(([itemId, values]) => {
-        const assignments = [...values];
-        if (replace?.storage) {
-          for (let index = 0; index < assignments.length; index += 1) {
-            if (assignments[index]?.startsWith(`storage:${replace.id}:`)) assignments[index] = null;
-          }
-        } else if (itemId === replace?.id && replace.index != null) assignments[replace.index] = null;
-        while (assignments.length && !assignments[assignments.length - 1]) assignments.pop();
-        return assignments.length ? [[itemId, assignments]] : [];
-      }),
-    );
-    if (replace?.storage) {
-      equippedStorageIds = equippedStorageIds.filter((id) => id !== replace.id);
-      inventory = mergeInventory(inventory, [{ itemId: replace.id, qty: 1 }]);
-    }
-    return { inventory, equippedStorageIds, slotAssignments };
-  }
-
-  function addCatalogItemToSlot(id: string, target: SlotAssignment, replace?: SlotReplacement) {
-    const base = slotStateWithout(replace);
-    const index = base.inventory.find((entry) => entry.itemId === id)?.qty ?? 0;
-    const assignments = [...(base.slotAssignments[id] ?? [])];
-    assignments[index] = target;
-    commit({
-      inventory: mergeInventory(base.inventory, [{ itemId: id, qty: 1 }]),
-      equippedStorageIds: base.equippedStorageIds,
-      slotAssignments: { ...base.slotAssignments, [id]: assignments },
-    });
-  }
-
-  function setSlotAssignment(id: string, index: number, location: SlotAssignment | null, replace?: SlotReplacement) {
-    if (index < 0) return;
-    const base = slotStateWithout(replace);
-    const assignments: Array<SlotAssignment | null> = [...(base.slotAssignments[id] ?? [])];
-    if (location) assignments[index] = location;
-    else assignments[index] = null;
-    const cleaned = assignments.slice(0, Math.max(0, (card.inventory ?? []).find((entry) => entry.itemId === id)?.qty ?? 0));
-    while (cleaned.length && !cleaned[cleaned.length - 1]) cleaned.pop();
-    const slotAssignments = { ...base.slotAssignments };
-    if (cleaned.length) slotAssignments[id] = cleaned;
-    else delete slotAssignments[id];
-    commit({ slotAssignments, inventory: base.inventory, equippedStorageIds: base.equippedStorageIds });
-  }
-
-  function toggleStorage(id: string, replace?: SlotReplacement) {
-    const base = slotStateWithout(replace);
-    const equipped = base.equippedStorageIds;
-    const isEquipped = equipped.includes(id);
-    const definition = STORAGE_BY_ITEM_ID[id];
-    const conflicts = isEquipped || !definition?.requires ? [] : equipped.filter((entry) => {
-      const other = STORAGE_BY_ITEM_ID[entry]?.requires;
-      return !!other && other.kind === definition.requires?.kind && other.location === definition.requires?.location;
-    });
-    const removedStorageIds = isEquipped ? [id] : conflicts;
-    const vacatedLocation = !isEquipped ? definition?.requires?.location : undefined;
-    const slotAssignments = Object.fromEntries(
-      Object.entries(base.slotAssignments).flatMap(([itemId, assignments]) => {
-        if (itemId === id || conflicts.includes(itemId)) return [];
-        const cleaned = assignments.map((assignment) => {
-          if (assignment === vacatedLocation) return null;
-          if (removedStorageIds.some((storageId) => assignment?.startsWith(`storage:${storageId}:`))) return null;
-          return assignment;
-        });
-        while (cleaned.length && !cleaned[cleaned.length - 1]) cleaned.pop();
-        return cleaned.length ? [[itemId, cleaned]] : [];
-      }),
-    );
-    commit({
-      equippedStorageIds: isEquipped
-        ? equipped.filter((entry) => entry !== id)
-        : [...equipped.filter((entry) => !conflicts.includes(entry)), id],
-      inventory: mergeInventory(base.inventory, [
-        { itemId: id, qty: isEquipped ? 1 : -1 },
-        ...conflicts.map((itemId) => ({ itemId, qty: 1 })),
-      ]),
-      slotAssignments,
-    });
-  }
-
-  function setExtra(subcategory: string, id: string) {
-    const kept = (card.extraArmorIds ?? []).filter(
-      (entry) => armorFor(card, entry)?.subcategory !== subcategory,
-    );
-    commit({ extraArmorIds: id ? [...kept, id] : kept });
-  }
-
   function restoreCalculated(key: string) {
     const manualOverrides = (state.manualOverrides ?? []).filter((entry) => entry !== key);
     const next = { ...card, sheetAutomation: { ...state, manualOverrides } };
@@ -530,28 +423,11 @@ export function CharacterAutomationProvider({
     };
     if (!item.name) return;
     const customItems = [...(card.customItems ?? []), item];
-    commit({
-      customItems,
-      ...(item.armorCategory === "Main Armor"
-        ? {
-          mainArmorId: item.id,
-          addonArmorIds: (card.addonArmorIds ?? []).slice(0, maxAddonPieces(item.id, customItems)),
-        }
-        : item.armorCategory === "Extra" && item.armorSubcategory
-          ? {
-            extraArmorIds: [
-              ...(card.extraArmorIds ?? []).filter((id) => armorFor(card, id)?.subcategory !== item.armorSubcategory),
-              item.id,
-            ],
-          }
-          : (() => {
-            const limit = maxAddonPieces(card.mainArmorId, customItems);
-            const selected = [...(card.addonArmorIds ?? [])].slice(0, limit);
-            const index = draft.addonIndex ?? selected.length;
-            if (index < limit) selected[index] = item.id;
-            return { addonArmorIds: selected.filter(Boolean).slice(0, limit) };
-          })()),
-    });
+    const change: EquipmentChange = item.armorCategory === "Main Armor" ? { kind: "main", id: item.id }
+      : item.armorCategory === "Extra" && item.armorSubcategory
+        ? { kind: "extra", subcategory: item.armorSubcategory, id: item.id }
+        : { kind: "addon", index: draft.addonIndex ?? card.addonArmorIds?.length ?? 0, id: item.id };
+    commit({ customItems, ...equipmentPatch({ ...card, customItems }, change) });
   }
 
   function addCustomItem(
@@ -574,7 +450,7 @@ export function CharacterAutomationProvider({
       catalogBaseId: draft.catalogBaseId,
     };
     if (!item.name) return;
-    const base = slotStateWithout(replace);
+    const base = slotStateWithout(card, replace);
     const next: HunterCard = {
       ...card,
       customItems: [...(card.customItems ?? []), item],
@@ -635,51 +511,7 @@ export function CharacterAutomationProvider({
     changeQty,
     setBloodvialPurity,
     spendBloodvial,
-    addCatalogItemToSlot,
-    setSlotAssignment,
-    toggleStorage,
-    chooseMainArmor: (id) => commit({
-      mainArmorId: id || null,
-      addonArmorIds: (card.addonArmorIds ?? []).slice(0, maxAddonPieces(id || null, card.customItems)),
-      studdedAddonIds: (card.studdedAddonIds ?? []).filter((entry) => (
-        (card.addonArmorIds ?? [])
-          .slice(0, maxAddonPieces(id || null, card.customItems))
-          .includes(entry)
-      )),
-    }),
-    setAddonArmorAt: (index, id) => {
-      const limit = maxAddonPieces(card.mainArmorId, card.customItems);
-      if (index < 0 || index >= limit) return;
-      const selected = [...(card.addonArmorIds ?? [])].slice(0, limit);
-      const previous = selected[index];
-      const withoutNext = id ? selected.filter((entry) => entry !== id) : selected;
-      if (id) withoutNext[index] = id;
-      else withoutNext.splice(index, 1);
-      const addonArmorIds = withoutNext.filter(Boolean).slice(0, limit);
-      commit({
-        addonArmorIds,
-        studdedAddonIds: (card.studdedAddonIds ?? []).filter((entry) => (
-          entry !== previous && addonArmorIds.includes(entry)
-        )),
-      });
-    },
-    toggleAddonArmor: (id) => {
-      const selected = card.addonArmorIds ?? [];
-      commit({
-        addonArmorIds: selected.includes(id)
-          ? selected.filter((entry) => entry !== id)
-          : selected.length < maxAddonPieces(card.mainArmorId, card.customItems) ? [...selected, id] : selected,
-      });
-    },
-    toggleStuds: (id) => {
-      const selected = card.studdedAddonIds ?? [];
-      commit({
-        studdedAddonIds: selected.includes(id)
-          ? selected.filter((entry) => entry !== id)
-          : [...selected, id],
-      });
-    },
-    setExtra,
+    equip: change => commit(equipmentPatch(card, change)),
     addCustomArmor,
     addCustomItem,
     restoreCalculated,

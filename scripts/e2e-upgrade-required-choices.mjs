@@ -47,13 +47,13 @@ async function completeBruteCreation(viewport, suffix) {
 
   await page.getByRole("heading", { name: "Choose class", exact: true }).waitFor();
   if (!await next.isDisabled()) throw new Error("A new hunter could skip the required class decision");
-  await page.locator(".character-sheet-upgrade-select select").selectOption("brute");
+  await page.getByRole("button", { name: "Hunter Brute", exact: true }).click();
   await page.screenshot({ path: `screenshots/creation-class-${suffix}.png`, fullPage: true, animations: "disabled" });
   if (await next.isDisabled()) throw new Error("The class step stayed blocked after selecting Hunter Brute");
   await next.click();
 
   await page.getByRole("heading", { name: "Choose background", exact: true }).waitFor();
-  await page.locator(".character-sheet-upgrade-select select").selectOption("noble");
+  await page.getByRole("radio", { name: "Noble", exact: true }).check();
   await next.click();
 
   await page.getByRole("heading", { name: "Set ability scores", exact: true }).waitFor();
@@ -131,40 +131,38 @@ async function completeBruteCreation(viewport, suffix) {
 
   await page.getByRole("heading", { name: "Fighting Style", exact: true }).waitFor();
   if (!await next.isDisabled()) throw new Error("The level-one Fighting Style choice was not required");
-  await page.locator(".character-sheet-upgrade-select select").selectOption({ label: "Defense" });
+  await page.getByRole("radio", { name: "Defense", exact: true }).check();
   if (await next.isDisabled()) throw new Error("Fighting Style stayed blocked after choosing Defense");
   await next.click();
 
   await page.getByRole("heading", { name: "Armor & carrying", exact: true }).waitFor();
-  await page.getByText("Carried weight", { exact: true }).waitFor();
-  await page.getByText("Load effect", { exact: true }).waitFor();
-  await page.locator('.character-sheet-creation-equipment .character-sheet-figure[src="/world/ironwright.webp"]').first().waitFor();
-  const creationEquipmentSummary = page.locator(".character-sheet-creation-equipment .character-sheet-equipment-summary");
-  const creationSummaryPosition = await creationEquipmentSummary.evaluate((element) => getComputedStyle(element).position);
-  if (creationSummaryPosition !== "static") {
-    throw new Error(`The character-creation equipment summary still floats while scrolling: ${creationSummaryPosition}`);
-  }
+  const rack = page.locator(".character-sheet-creation-equipment .loadout-rack");
+  await rack.getByRole("heading", { name: "Carrying" }).waitFor();
+  if (await rack.locator("[data-slot]").count() < 12) throw new Error("The creation rack is missing equipment slots");
   await page.waitForTimeout(250);
   await page.screenshot({ path: `screenshots/creation-armor-start-${suffix}.png`, fullPage: true });
   const creationLayer = page.locator('[data-page-id="create-hunter"]');
   await creationLayer.evaluate((element) => { element.dataset.mountMark = "preserved"; });
-  const mainArmor = page.locator(".character-sheet-equip-main .character-sheet-equipment-socket");
+  const mainArmor = rack.locator('[data-slot="main"]');
   await mainArmor.click();
   await page.getByRole("heading", { name: "Main armor", exact: true }).waitFor();
   if (await page.locator(".character-sheet-page-layer").count() !== 2) throw new Error("The equipment picker did not layer over its parent page");
   if (await creationLayer.getAttribute("aria-hidden") !== "true") throw new Error("The covered parent page stayed active");
   await page.locator(".character-sheet-page-stack").getByRole("button", { name: "Back", exact: true }).click();
-  await page.locator('[data-page-id^="equipment-picker-"]').evaluate((element) => {
+  await page.locator('[data-page-id="gear-main"]').evaluate((element) => {
     if (!element.classList.contains("is-exiting")) throw new Error("The nested page did not start moving down");
   });
   await page.waitForTimeout(100);
   await page.screenshot({ path: `screenshots/nested-page-return-${suffix}.png`, fullPage: true });
-  await page.locator('[data-page-id^="equipment-picker-"]').waitFor({ state: "detached" });
+  await page.locator('[data-page-id="gear-main"]').waitFor({ state: "detached" });
   if (await creationLayer.getAttribute("data-mount-mark") !== "preserved") throw new Error("Returning from a nested page remounted its parent");
 
   await mainArmor.click();
-  await page.locator(".character-sheet-slot-option-list > button").filter({ has: page.locator("strong", { hasText: /^Hunter Leather Vest$/ }) }).click();
-  await page.locator('[data-page-id^="equipment-picker-"]').waitFor({ state: "detached" });
+  await page.locator(".loadout-item").filter({ hasText: /^Hunter Leather Vest/ }).click();
+  await page.getByRole("heading", { name: "Hunter Leather Vest", exact: true }).waitFor();
+  if ((await mainArmor.textContent()).includes("Hunter Leather Vest")) throw new Error("Preview wrote the armor too early");
+  await page.getByRole("button", { name: "Equip", exact: true }).click();
+  await page.locator('[data-page-id="gear-main"]').waitFor({ state: "detached" });
   await page.getByRole("heading", { name: "Armor & carrying", exact: true }).waitFor();
   await page.getByText("Hunter Leather Vest", { exact: true }).first().waitFor();
   await page.waitForTimeout(250);
@@ -188,7 +186,7 @@ async function completeBruteCreation(viewport, suffix) {
 
   await sheet.getByRole("button", { name: /Hunter & build/ }).click();
   await page.getByRole("heading", { name: "Hunter & build", exact: true }).waitFor();
-  if (await page.locator(".character-sheet-hunter-build-grid select").count()) throw new Error("Creation selectors remained inside the completed character sheet");
+  if (await page.locator(".character-sheet-hunter-build-grid :is(select, .sheet-choices)").count()) throw new Error("Creation selectors remained inside the completed character sheet");
   await page.locator(".character-sheet-hunter-build-grid").getByText("Hunter Brute", { exact: true }).waitFor();
   await page.locator(".character-sheet-page-shell").last().evaluate((node) =>
     Promise.allSettled(node.getAnimations().map((animation) => animation.finished)));
@@ -242,7 +240,7 @@ async function completeBruteCreation(viewport, suffix) {
   await page.locator(".character-sheet-page-stack").getByRole("button", { name: "Back", exact: true }).click();
   await sheet.getByRole("button", { name: /^Abilities/ }).click();
   await page.getByRole("heading", { name: "Abilities", exact: true }).waitFor();
-  if (await page.getByText("Build ability scores", { exact: true }).count()) throw new Error("The creation score builder remained inside the completed character sheet");
+  if (await page.locator(".ability-purchase").count()) throw new Error("The creation score builder remained inside the completed character sheet");
   await page.locator(".character-sheet-page-stack").getByRole("button", { name: "Back", exact: true }).click();
 
   await sheet.getByRole("button", { name: /Madness/ }).click();
@@ -260,8 +258,9 @@ async function completeBruteCreation(viewport, suffix) {
   await sheet.getByRole("button", { name: /^Resources/ }).click();
   await page.getByRole("heading", { name: "Resources", exact: true }).waitFor();
   await page.getByRole("tab", { name: "Bonuses", exact: true }).click();
-  await page.getByText("Sanity dice", { exact: true }).waitFor();
-  await page.locator(".character-sheet-resource").filter({ hasText: "Sanity dice" }).getByText("2d6", { exact: true }).waitFor();
+  const bonuses = page.getByRole("tabpanel", { name: "Bonuses" });
+  await bonuses.getByText("Sanity dice", { exact: true }).waitFor();
+  await bonuses.locator(".character-sheet-resource").filter({ hasText: "Sanity dice" }).getByText("2d6", { exact: true }).waitFor();
   await page.screenshot({ path: `screenshots/source-sheet-values-${suffix}.png`, fullPage: true, animations: "disabled" });
   await page.locator(".character-sheet-page-stack").getByRole("button", { name: "Back", exact: true }).click();
   await page.waitForTimeout(250);
@@ -326,9 +325,9 @@ async function inspectExpertiseGuidance(viewport, suffix) {
 
   await page.getByLabel("Hunter name", { exact: true }).fill(`Stalker ${suffix}`);
   await next.click();
-  await page.locator(".character-sheet-upgrade-select select").selectOption("stalker");
+  await page.getByRole("button", { name: "Hunter Stalker", exact: true }).click();
   await next.click();
-  await page.locator(".character-sheet-upgrade-select select").selectOption("criminal");
+  await page.getByRole("radio", { name: "Criminal", exact: true }).check();
   await next.click();
   for (const [ability, score] of [["Intelligence", "8"], ["Wisdom", "8"], ["Charisma", "8"], ["Strength", "15"], ["Dexterity", "15"], ["Constitution", "15"]]) {
     await setAbilityScore(page, ability, score);
