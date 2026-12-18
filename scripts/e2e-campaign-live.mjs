@@ -121,26 +121,28 @@ try {
   await choose("New session");
   await dm.getByLabel("Session name").fill("Shallows");
   await choose("Create session");
-  await choose("Manage players");
-  const search = dm.getByPlaceholder("Search player or Hunter…");
-  await search.fill("Marlowe");
-  await wait("Invite Marlowe");
-  await search.fill("Aster");
-  await choose("Invite Aster");
-  await wait("Cancel request");
-  await choose("Done");
+  assert.equal(await button(dm, "Manage players").count(), 0);
+  const code = await dm.locator(".desk-code strong").innerText();
+  assert.match(code, /^[A-Z0-9]{3}-[A-Z0-9]{3}$/);
+  await hunter.getByLabel("Campaign code").fill(code.toLowerCase());
+  await click(hunter, "Join campaign");
+  await hunter.getByText("The session hasn’t started yet.").waitFor();
+  await dm.getByText("1 Hunter joined").waitFor();
+  await choose("Campaign players (1)");
+  await wait("View Aster character sheet");
+  assert.equal(await dm.getByText("Marlowe").count(), 0);
+  await choose("Close");
   assert.deepEqual((await older.get()).data(), original);
-  await button(hunter, "Join").waitFor();
   assert.equal(await hunter.getByRole("searchbox", { name: "Search campaigns" }).count(), 0);
   assert.equal(await hunter.getByRole("button", { name: "Show previous campaigns" }).count(), 0);
   assert.equal(await hunter.getByRole("link", { name: /Play as DM/ }).count(), 0);
-  await click(hunter, "Join");
+  assert.equal(await hunter.getByLabel("Table message").count(), 0);
+  await choose("Start session");
   await hunter.getByLabel("Table message").fill("We have arrived.");
   await click(hunter, "Send");
   await chapter("Chat");
   await dm.getByText("We have arrived.", { exact: true }).waitFor();
   await chapter("Sessions");
-  await choose("Start session");
   await wait("Start battle");
   await chapter("Battles");
   await choose("Edit");
@@ -182,7 +184,7 @@ try {
     assert.doesNotMatch(JSON.stringify(row.data()), /targetId|baseStats|enemyTemplateId|canary|Private shoreline/);
   }
   assert.deepEqual(errors, []);
-  console.log("Campaign persisted after reload. Two browsers passed hunter selection, invitations, chat, private matchups, two battles and resume.");
+  console.log("Campaign persisted after reload. Two browsers passed hunter selection, joining by code, chat, private matchups, two battles and resume.");
 } catch (error) {
   for (const page of [dm, hunter]) if (page) console.error((await page.locator("body").innerText().catch(() => "")).slice(0, 750));
   console.error(errors);

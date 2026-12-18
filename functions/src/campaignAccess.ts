@@ -1,0 +1,235 @@
+import { randomInt } from "node:crypto";
+import { FieldValue, getFirestore, type DocumentData, type Transaction } from "firebase-admin/firestore";
+import { HttpsError, onCall, type CallableRequest } from "firebase-functions/v2/https";
+import {
+  activeSeatUids, attendeeRoster, checkRoom, cleanString, cleanStringList, participantFrom,
+  readRoster, recordId, withoutUid, type ParticipantSnapshot,
+} from "./sessionRoster";
+
+const options = { region: "europe-west1", maxInstances: 5 } as const;
+const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const worldPattern = /^[A-Za-z0-9]{20}$/;
+
+function verified(request: CallableRequest) {
+  if (!request.auth) throw new HttpsError("unauthenticated", "Sign in to play.");
+  if (request.auth.token.email_verified !== true || !recordId(request.auth.uid)) {
+    throw new HttpsError("permission-denied", "Sign in with a verified account to play.");
+  }
+  return request.auth.uid;
+}
+
+// World IDs are scoped to their owner. None of the IDs can contain a period.
+function tableKey(dm: string, world: string) {
+  return world + "." + dm;
+}
+
+export function setTableSession(
+  tx: Transaction, dm: string, world: string, gameId: string | null, status: "lobby" | "active" | null, title = "",
+) {
+  tx.set(getFirestore().collection("campaignTables").doc(tableKey(dm, world)), { gameId, status, title });
+}
+
+function membership(dmUid: string, worldId: string, name: string, player: ParticipantSnapshot) {
+  const { uid, characterId, playerName, joinedAt } = player;
+  return { uid, characterId, playerName, joinedAt, hunterName: player.name, dmUid, worldId, name };
+}
+
+async function reserveCode(tx: Transaction) {
+  const codes = getFirestore().collection("campaignCodes");
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const ref = codes.doc(Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]).join(""));
+    if (!(await tx.get(ref)).exists) return ref;
+  }
+  throw new HttpsError("unavailable", "Couldn’t reserve a code. Please try again.");
+}
+
+/** The owner can create a world and code atomically, or open a pre-code world.
+ * A returning player can trigger the same upgrade from a verified previous
+ * seat. A pending invitation is never proof of membership. */
+export const prepareCampaign = onCall(options, async request => {
+  const uid = verified(request);
+  const db = getFirestore();
+  const previous = request.data?.previousGameId;
+  return db.runTransaction(async tx => {
+    let dmUid = uid;
+    let worldId = request.data?.worldId;
+    if (previous != null) {
+      if (!recordId(previous)) throw new HttpsError("invalid-argument", "Choose a campaign.");
+      const game = (await tx.get(db.collection("games").doc(previous))).data();
+      if (!game || !recordId(game.dmUid) || game.campaignId !== null || !cleanStringList(game.participantUids).includes(uid)
+        || !readRoster(game.participantRoster).some(p => p.uid === uid)) {
+        throw new HttpsError("permission-denied", "Join with the campaign code.");
+      }
+      dmUid = game.dmUid;
+      worldId = game.worldId;
+    }
+    if (typeof worldId !== "string" || !worldPattern.test(worldId)) {
+      throw new HttpsError("invalid-argument", "Choose a saved campaign.");
+    }
+    const ref = db.doc(`users/${dmUid}/worlds/${worldId}`);
+    const world = await tx.get(ref);
+    const tableId = tableKey(dmUid, worldId);
+    if (world.get("joinCode")) return { tableId };
+    const name = world.exists ? world.get("name") : previous == null && request.data?.name;
+    if (typeof name !== "string" || !name.trim() || name.length > 80) {
+      throw new HttpsError("not-found", "Choose a saved campaign.");
+    }
+    const code = await reserveCode(tx);
+    const players = new Map<string, ParticipantSnapshot>();
+    const table = await tx.get(db.collection("campaignTables").doc(tableId));
+    let open: { id: string; game: DocumentData } | undefined;
+    if (world.exists) {
+      const history = await tx.get(db.collection("games").where("worldId", "==", worldId));
+      for (const row of history.docs) {
+        const game = row.data();
+        if (game.dmUid !== dmUid || game.campaignId !== null) continue;
+        if (game.status === "lobby" || game.status === "active") open = { id: row.id, game };
+        const seated = cleanStringList(game.participantUids);
+        for (const p of readRoster(game.participantRoster)) {
+          if (!recordId(p.uid) || !recordId(p.characterId) || !seated.includes(p.uid) || p.uid === dmUid) continue;
+          if (!players.has(p.uid) || players.get(p.uid)!.joinedAt < p.joinedAt) players.set(p.uid, p);
+        }
+      }
+    }
+    if (world.exists) tx.update(ref, { joinCode: code.id });
+    else tx.create(ref, { name: name.trim(), createdAt: FieldValue.serverTimestamp(), joinCode: code.id });
+    tx.create(code, { dmUid, worldId });
+    if (!table.exists) setTableSession(tx, dmUid, worldId, open?.id ?? null, open?.game.status ?? null, open?.game.title);
+    for (const p of players.values()) {
+      tx.create(db.collection("campaignMembers").doc(tableId + "." + p.uid), membership(dmUid, worldId, name, p));
+    }
+    return { tableId };
+  });
+});
+
+// Commit the limit separately so invalid codes count even when lookup fails.
+async function countAttempt(uid: string) {
+  const db = getFirestore();
+  const ref = db.collection("campaignAttempts").doc(uid);
+  await db.runTransaction(async tx => {
+    const last = (await tx.get(ref)).data();
+    const now = Date.now();
+    const sameWindow = last && now - last.start < 60_000;
+    if (sameWindow && last.count >= 10) {
+      throw new HttpsError("resource-exhausted", "Too many attempts. Wait a minute before trying again.");
+    }
+    tx.set(ref, sameWindow ? { start: last.start, count: last.count + 1 } : { start: now, count: 1 });
+  });
+}
+
+export const joinCampaign = onCall(options, async request => {
+  const uid = verified(request);
+  const code = cleanString(request.data?.code, 64).replace(/[-\s]/g, "").toUpperCase();
+  const id = request.data?.characterId;
+  if (!/^[A-Z0-9]{6}$/.test(code) || !recordId(id)) {
+    throw new HttpsError("invalid-argument", "Choose your Hunter and enter all six letters or numbers.");
+  }
+  await countAttempt(uid);
+  const db = getFirestore();
+  return db.runTransaction(async tx => {
+    const card = (await tx.get(db.collection("characters").doc(id))).data();
+    if (!card || card.ownerUid !== uid) throw new HttpsError("permission-denied", "Choose one of your own Hunters.");
+    const lookup = (await tx.get(db.collection("campaignCodes").doc(code))).data();
+    const unknown = new HttpsError("not-found", "No campaign has that code. Check it with your DM.");
+    if (!lookup) throw unknown;
+    const { dmUid, worldId } = lookup;
+    if (uid === dmUid) throw new HttpsError("failed-precondition", "You’re the DM of this campaign. Play a Hunter with a different account.");
+    const world = await tx.get(db.doc(`users/${dmUid}/worlds/${worldId}`));
+    if (world.get("joinCode") !== code) throw unknown;
+    const tableId = tableKey(dmUid, worldId);
+    const ref = db.collection("campaignMembers").doc(tableId + "." + uid);
+    const saved = await tx.get(ref);
+    // A retry, or opening another browser, must never replace the joined Hunter.
+    if (!saved.exists) tx.create(ref, membership(dmUid, worldId, world.get("name"), participantFrom(id, card)));
+    return { tableId };
+  });
+});
+
+export const startCampaignSession = onCall(options, async request => {
+  const uid = verified(request);
+  const id = request.data?.gameId;
+  if (!recordId(id)) throw new HttpsError("invalid-argument", "Choose a session.");
+  const db = getFirestore();
+  await db.runTransaction(async tx => {
+    const ref = db.collection("games").doc(id);
+    const game = (await tx.get(ref)).data();
+    if (!game || game.dmUid !== uid || !game.worldId || game.campaignId !== null) {
+      throw new HttpsError("permission-denied", "Only the campaign DM can start this session.");
+    }
+    if (game.status !== "lobby") throw new HttpsError("failed-precondition", "This session is no longer waiting.");
+    tx.update(ref, { status: "active", startedAt: FieldValue.serverTimestamp(), clockRunning: true, clockStartedAt: Date.now() });
+    setTableSession(tx, uid, game.worldId, id, "active", game.title);
+  });
+  return { ok: true };
+});
+
+
+/** Only opening the campaign reserves a seat. Idle members don't block any
+ * other table. Late arrivals can see a running battle without altering its
+ * initiative order, and can participate in the next encounter. */
+export const enterCampaign = onCall(options, async request => {
+  const uid = verified(request);
+  const { tableId, gameId, switchFrom, characterId } = request.data ?? {};
+  if (typeof tableId !== "string" || !/^[A-Za-z0-9]{20}\.[A-Za-z0-9_-]{1,128}$/.test(tableId)
+    || (gameId !== null && !recordId(gameId)) || (characterId != null && !recordId(characterId))) {
+    throw new HttpsError("invalid-argument", "Choose a campaign.");
+  }
+  const db = getFirestore();
+  return db.runTransaction(async tx => {
+    const memberRef = db.collection("campaignMembers").doc(tableId + "." + uid);
+    const member = (await tx.get(memberRef)).data();
+    if (!member || member.uid !== uid || member.dmUid === uid) {
+      throw new HttpsError("permission-denied", "Join with the campaign code first.");
+    }
+    const table = (await tx.get(db.collection("campaignTables").doc(tableId))).data();
+    if (!table || table.gameId !== gameId) throw new HttpsError("aborted", "The session changed. Open the campaign again.");
+    const ref = gameId ? db.collection("games").doc(gameId) : null;
+    const game = ref ? (await tx.get(ref)).data() : null;
+    if (gameId && (!game || game.dmUid !== member.dmUid || game.worldId !== member.worldId
+      || game.campaignId !== null || game.status === "ended")) {
+      throw new HttpsError("failed-precondition", "That session has finished.");
+    }
+    const current = readRoster(game?.participantRoster).find(p => p.uid === uid);
+    const id = characterId ?? current?.characterId ?? member.characterId;
+    if (current && current.characterId !== id) {
+      throw new HttpsError("failed-precondition", "Keep the same Hunter until this session ends.");
+    }
+    if (current && member.characterId === id) return { ok: true };
+    const card = (await tx.get(db.collection("characters").doc(id))).data();
+    if (characterId && card?.ownerUid !== uid) throw new HttpsError("permission-denied", "Choose one of your own Hunters.");
+    if (!card || card.ownerUid !== uid) {
+      throw new HttpsError("failed-precondition", "This Hunter is unavailable. Choose another Hunter for this campaign.");
+    }
+    const participant = participantFrom(id, card);
+    if (ref && game && !current) {
+      const seat = db.collection("activeGameSeats").doc(uid);
+      const occupied = (await tx.get(seat)).data();
+      if (occupied && occupied.gameId !== gameId) {
+        if (occupied.role !== "player") throw new HttpsError("failed-precondition", "Finish the session you’re running first.");
+        const otherRef = db.collection("games").doc(occupied.gameId);
+        const other = (await tx.get(otherRef)).data();
+        if (other && other.status !== "ended") {
+          if (other.combat?.active) throw new HttpsError("failed-precondition", "Finish your current battle before switching sessions.");
+          if (switchFrom !== otherRef.id) return { ok: false, switchFrom: otherRef.id, title: other.title };
+          const remaining = withoutUid(other.participantRoster, uid);
+          tx.update(otherRef, {
+            participantRoster: remaining, participantUids: remaining.map(p => p.uid),
+            seatUids: activeSeatUids(other).filter(id => id !== uid),
+          });
+        }
+      }
+      const roster = [...withoutUid(game.participantRoster, uid), participant];
+      checkRoom(roster.length);
+      tx.update(ref, {
+        participantRoster: roster, participantUids: roster.map(p => p.uid),
+        seatUids: cleanStringList([...activeSeatUids(game), uid]),
+        attendeeRoster: attendeeRoster(game, roster),
+        invitedUids: cleanStringList(game.invitedUids).filter(id => id !== uid),
+        inviteRoster: withoutUid(game.inviteRoster, uid),
+      });
+      tx.set(seat, { uid, role: "player", gameId, reservedAt: FieldValue.serverTimestamp() });
+    }
+    tx.update(memberRef, { characterId: id, hunterName: participant.name, playerName: participant.playerName });
+    return { ok: true };
+  });
+});

@@ -6,7 +6,7 @@
 
 1. Select a hunter to see your campaigns, or choose **Create hunter**. The guide takes you through class, background, ability scores, training and equipment. Review your choices before saving.
 2. Use **Edit** beside a hunter to open the full sheet. Drag the figure to turn it. Choose **Hit points** or **Madness** to update your condition. Select a stat to see how it was calculated.
-3. In **Campaigns**, accept an invitation or open a current session. Your selected hunter stays editable beside the list on desktop and below it on a phone.
+3. In **Campaigns**, type the six letters and numbers from your DM and choose **Join campaign**. The dash appears automatically. You can also paste the whole code. Next time, open the saved campaign. Your hunter stays editable while you wait and the session opens when your DM starts it.
 4. **Back** returns one step. From the campaign list it returns to **Choose a hunter**.
 
 Choose **Change figure** beside any saved hunter on **Choose a hunter**. You can also open **Edit** and select the portrait icon at the top right. During creation or under **Hunter & build**, choose **Change appearance**.
@@ -29,13 +29,15 @@ Ordinary edits save automatically. Earned levels can wait. Select the level seal
 
 A campaign can contain many sessions. A session can include multiple battles. Choose **Play as DM** from the main menu to create or continue a campaign. Under **My sessions**, you can search by campaign, session or DM and choose **Previous** to revisit earlier sessions.
 
-To play both roles in a live session, sign in to two separate browser profiles with different accounts. Create a session as DM. In **Manage players**, find the other account’s hunter and choose **Invite**. In the second profile, choose **Play as Hunter**, select that hunter and choose **Join**. Return to the DM profile and choose **Start session**. Each account can occupy one seat at a time.
+The campaign code stays at the top right of the desk and the TV. Select the code on the desk to copy it. Open **Players** beside it to see everyone who has joined and read their character sheets. Create a session and choose **Start session** when the table is ready.
+
+To try both roles online, use two browser profiles with different accounts. Sign in as DM in one. In the other, choose **Play as Hunter**, select a hunter and join with the DM’s code. Each account can play in one live session at a time.
 
 The DM can open a shop during a session. Choose **Open shop**, search the catalogue or add custom items, then set the prices and notes. The hunter can **Ask to buy**. On approval the hunter pays the listed price and receives the item. Live purchases change the hunter’s saved gold and inventory. Use the [local arena](#play-both-sides-locally) for a disposable game.
 
 In your campaign, open **Media** and select **PDFs** to find a book or sheet. Use **Upload files** to add one. Select a PDF to read it, turn pages, enter a page number or zoom in. **Expand PDF** opens the full reader, where you can search pages that contain text. Scans without a text layer can still be read and zoomed. PDFs stay on the DM’s screen.
 
-Choose **Open TV** and move the second window to the table display. **Table display ready** means it’s connected and waiting. Click the window or press **F** for full screen. Keep the DM tab visible while sharing. **Blank TV** brings back the welcome screen. **Blackout** turns the screen completely black. Both stop video and keep audio playing.
+Choose **Open TV** and move the second window to the table display. **Table display ready** means it’s connected and waiting. Click the window or press **F** for full screen. Keep the DM tab visible while sharing. **Blank TV** brings back the welcome screen. **Blackout** leaves just the campaign code on black. Both stop video and keep audio playing.
 
 In **Media**, select a file to preview it privately. **Add to queue** lines up an image, video or sound without changing the TV. For audio, choose music, ambience or effect. Use **Queue** to change the order or remove files. **Show next** or **Play next** sends one file at a time from any campaign chapter. The queue stays available if you close the TV and clears when you leave or reload the campaign.
 
@@ -52,8 +54,8 @@ With Node 22, Bun, the Firebase CLI and Java 21 installed, run `bun install --fr
 1. Run `bun run arena`. Open the two addresses printed in the terminal in separate tabs of the same browser.
 2. On port 5461, choose **Play as DM** and **The Last Ferry · Test**. Choose **Journal → Start here · The Last Ferry** for a walkthrough.
 3. On port 5462, choose **Play as Hunter** and open **Silas Reed**.
-4. As DM, create a session, open **Manage players**, search for Silas and choose **Invite**. Join in the hunter tab and start the session as DM.
-5. Try a message, a purchase, or **Battles → 01 · Something on the line → Review battle**. **Open TV** presents a separate player screen. **Blank** restores its welcome screen and **Blackout** turns it black.
+4. Enter the DM’s campaign code in the hunter tab. Open **Players** on the DM’s desk to check Silas’s sheet. Create and start the session as DM.
+5. Try a message, a purchase, or **Battles → 01 · Something on the line → Review battle**. **Open TV** presents a separate player screen. **Blank** restores its welcome screen and **Blackout** leaves the code on black.
 
 The two local test accounts share a temporary set of Firebase emulators. Stop with Ctrl+C. Restart for a fresh adventure. Only one emulator suite can use these ports at a time.
 

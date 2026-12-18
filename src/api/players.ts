@@ -4,6 +4,7 @@ import {
   setDoc,
   updateDoc,
   deleteDoc,
+  documentId,
   deleteField,
   getDocs,
   onSnapshot,
@@ -116,11 +117,24 @@ export function subscribeMyCharacters(
   );
 }
 
-/** Live-subscribe to characters. Pass a `campaignId` to stream ONLY that
- * campaign's hunters (party gallery / play + DM control board) via a
- * server-side `where`, so cost scales with the campaign — not with every
- * hunter across the whole app. Omit it for the global corpus (the main-menu
- * DM search board, ambient fighter shows). */
+/** Subscribe to the specific cards linked to this table. */
+export function subscribeTableCharacters(ids: string[], receive: (cards: HunterCard[]) => void, fail: () => void) {
+  if (isPreviewActive()) {
+    receive(previewPartyCards().filter(card => ids.includes(card.id)));
+    return () => {};
+  }
+  const parts = new Map<number, HunterCard[]>();
+  const stops: (() => void)[] = [];
+  for (let offset = 0; offset < ids.length; offset += 30) {
+    const rows = query(charsCol, where(documentId(), "in", ids.slice(offset, offset + 30)));
+    stops.push(onSnapshot(rows, snap => {
+      parts.set(offset, realCards(snap.docs.map(d => normalizeCard({ ...d.data(), id: d.id } as HunterCard))));
+      if (parts.size === stops.length) receive([...parts.values()].flat());
+    }, fail));
+  }
+  return () => stops.forEach(stop => stop());
+}
+
 export function subscribeAllCharacters(
   cb: (cards: HunterCard[]) => void,
   onError?: (err: unknown) => void,
@@ -198,13 +212,14 @@ export async function purgeArchive(): Promise<void> {
 export function subscribeArchive(
   cb: (chars: ArchivedCharacter[]) => void,
   onError?: (err: unknown) => void,
+  gameId?: string,
 ): () => void {
   if (isPreviewActive()) {
     cb(previewArchive());
     return () => {};
   }
   return onSnapshot(
-    archiveCol,
+    gameId ? query(archiveCol, where("gameId", "==", gameId)) : archiveCol,
     (snap) =>
       cb(
         snap.docs.map((d) => {

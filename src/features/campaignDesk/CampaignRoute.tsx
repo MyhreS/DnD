@@ -64,7 +64,7 @@ function Library({ uid }: { uid: string }) {
                 navigate(`?world=${encodeURIComponent(saved)}`);
               }}>
                 <label htmlFor="campaign-name">New campaign</label>
-                <p>Invited players can see the name. Your preparations stay private.</p>
+                <p>Players join with a code. Your preparations stay private.</p>
                 <div>
                   <input className="input" id="campaign-name" autoComplete="off" maxLength={80} disabled={saving}
                     placeholder="Campaign name" value={name} onChange={(event) => setName(event.currentTarget.value)} />

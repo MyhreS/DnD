@@ -7,7 +7,7 @@ The game opens like an illustrated book. Give the player a clear view of the sce
 - **Main menu.** Keep the painted skyline visible. Frame the title above the two Play choices and Codex. On a phone, center the title in the usable width and account for the cutout in landscape. Keep sign-in and unavailable actions understandable.
 - **Choose a hunter.** Ground the figure, contact shadow and reflection together. Let a short roster end just below Create hunter. Constrain long rosters so the creation action stays within reach.
 - **Hunter sheet.** Keep the seven chapters in the same order in both layouts. On desktop the left and right pages frame the standing hunter. On phones the portrait leads and the chapter controls stay within reach at the bottom. Keep text off the hunter's hands and face.
-- **Campaign selection.** On desktop keep the selected hunter on the left and campaigns on the right. Switch between the two sides of a chapter in the narrow editor. On phones put invitations and current campaigns first. Keep ended sessions and DM navigation out of this lobby.
+- **Campaign selection.** On desktop keep the selected hunter on the left and campaigns on the right. Switch between the two sides of a chapter in the narrow editor. On phones put the code field and joined campaigns first. Keep ended sessions and DM navigation out of this lobby.
 - **Codex.** Show where a rule comes from. Keep the desktop topic list beside the reading page. On phones allow the reader to scroll through the entry.
 
 ## Color and typography

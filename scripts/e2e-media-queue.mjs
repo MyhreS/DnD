@@ -102,7 +102,7 @@ async function testQueue(engine) {
     await click("Play next");
     await tv.waitForFunction(() => document.querySelectorAll("audio").length === 2);
     await bar.waitFor({ state: "detached" });
-    assert.equal(await tv.locator("body").innerText(), "", "Playing a queued track preserves blackout");
+    assert.equal((await tv.locator("body").innerText()).trim(), "3DE-393", "Playing a queued track preserves blackout");
     await click("Blank TV");
     await tv.getByRole("heading", { name: "Table display ready" }).waitFor();
     assert.equal(await tv.locator("audio").count(), 2);
@@ -140,12 +140,12 @@ async function testQueue(engine) {
     await button("Queue (2)").waitFor();
     await click("Show next");
     await pending();
-    assert.equal(await reopened.locator("body").innerText(), "");
+    assert.equal((await reopened.locator("body").innerText()).trim(), "3DE-393");
     assert.equal(await reopened.locator("img").count(), 0);
     await click("Cancel cue");
     await release();
     await button("Queue (2)").waitFor();
-    assert.equal(await reopened.locator("body").innerText(), "", "Cancel must preserve an explicit blackout");
+    assert.equal((await reopened.locator("body").innerText()).trim(), "3DE-393", "Cancel must preserve an explicit blackout");
     await click("Show next");
     await pending();
     await release();

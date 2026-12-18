@@ -62,9 +62,9 @@ async function run(browser) {
     await button(page, "Blackout TV").click();
     await ready.waitFor({ state: "detached" });
     await status.filter({ hasText: /^Blackout$/ }).waitFor();
-    assert.equal(await tv.locator("body").innerText(), "");
+    assert.equal((await tv.locator("body").innerText()).trim(), "3DE-393");
     await button(page, "Focus TV").click();
-    assert.equal(await tv.locator("body").innerText(), "", "Focusing never overrides a deliberate blackout");
+    assert.equal((await tv.locator("body").innerText()).trim(), "3DE-393", "Focusing never overrides a deliberate blackout");
     // No network is required for the status or fullscreen instruction.
     const paintings = /\/world\/(citadel|title)\.webp$/;
     await page.route(paintings, route => route.abort());
@@ -91,7 +91,7 @@ async function run(browser) {
     await button(page, "Present handout").click();
     await tv.getByText(handout, { exact: true }).waitFor();
     await textBox(page, "Player handout").fill("This edit is still a draft.");
-    assert.equal((await tv.locator("body").textContent()).trim(), handout);
+    assert.equal((await tv.locator("main").textContent()).trim(), handout);
     assert.doesNotMatch(await tv.content(), /Secret plans|behind the altar|preview-game/);
 
     await hideDesk();
@@ -123,7 +123,7 @@ async function run(browser) {
     await button(page, "Blackout").click();
     await hideDesk();
     await ready.waitFor({ state: "detached" });
-    assert.equal(await tv.locator("body").innerText(), "");
+    assert.equal((await tv.locator("body").innerText()).trim(), "3DE-393");
     await button(page, "Blank TV").click();
     await ready.waitFor();
     await chapter("Journal");

@@ -55,8 +55,12 @@ async function presentation(dm, context) {
   await click(dm, "Open TV");
   const tv = await opened;
   await resize(tv, 1280, 720);
+  const code = await dm.locator(".desk-code strong").innerText();
+  assert.match(code, /^[A-Z0-9]{3}-[A-Z0-9]{3}$/);
   const ready = tv.getByRole("heading", { name: "Table display ready" });
   await ready.waitFor();
+  await tv.locator(".table-code").filter({ hasText: code }).waitFor();
+  await shot(tv, "welcome");
   await chapter(dm, "Journal");
   const handout = dm.getByRole("button", { name: /^Player handout/ });
   await handout.waitFor();
@@ -68,7 +72,7 @@ async function presentation(dm, context) {
   await shot(tv, "handout");
   await click(dm, "Blackout TV");
   await tv.locator(".table-handout").waitFor({ state: "detached" });
-  assert.equal(await tv.locator("body").innerText(), "");
+  assert.equal((await tv.locator("body").innerText()).trim(), code);
   await click(dm, "Blank TV");
   await ready.waitFor();
   await chapter(dm, "Media");
@@ -116,43 +120,69 @@ async function presentation(dm, context) {
   console.log("DM notes stayed private. PDF search, handout, queue, audio, video, welcome and blackout passed.");
 }
 
-async function invite(dm, hunter) {
+async function join(dm, hunter) {
+  const code = await dm.locator(".desk-code strong").innerText();
+  const field = hunter.getByLabel("Campaign code");
+  await inView(field);
+  await field.pressSequentially("3dE--393");
+  assert.equal(await field.inputValue(), "3DE-393");
+  await field.fill("000000");
+  await click(hunter, "Join campaign");
+  await hunter.getByText(/No campaign has that code/).waitFor();
+  await field.fill("");
+  await field.pressSequentially(code.toLowerCase().replace("-", ""));
+  assert.equal(await field.inputValue(), code);
+  await shot(hunter, "join-hunter");
+  await click(hunter, "Join campaign");
+  const waiting = hunter.getByText("The session hasn’t started yet.");
+  await waiting.waitFor();
+  await shot(hunter, "waiting-hunter");
+  assert.equal(await hunter.getByLabel("Table message").count(), 0);
+  await hunter.getByRole("region", { name: "Selected hunter" }).waitFor();
+  await click(dm, "Campaign players (1)");
+  const party = dm.getByRole("dialog", { name: "Players" });
+  await button(party, "View Silas Reed character sheet").waitFor();
+  await shot(dm, "roster-dm");
+  await resize(dm, 320, 568);
+  await inView(button(party, "View Silas Reed character sheet"));
+  await shot(dm, "roster-small");
+  await click(party, "View Silas Reed character sheet");
+  await dm.getByRole("dialog", { name: "Character sheet" }).waitFor();
+  await shot(dm, "sheet-dm");
+  await dm.keyboard.press("Escape");
+  await click(party, "Close");
+  await resize(dm, 1280, 720);
+  const key = new URL(hunter.url()).searchParams.get("campaign");
+  assert.ok(key && !key.includes(code.replace("-", "")));
+  await refresh(hunter);
+  await waiting.waitFor();
+  await hunter.getByRole("link", { name: "Campaigns" }).click();
+  const saved = hunter.getByRole("button", { name: /The Last Ferry/ });
+  await saved.waitFor();
+  await shot(hunter, "campaigns-hunter");
+  await saved.click();
+  await waiting.waitFor();
   await click(dm, "New session");
+  assert.equal(await dm.getByLabel("Search for a player or Hunter").count(), 0);
   await dm.getByLabel("Session name").fill("Night Crossing");
   await click(dm, "Create session");
-  await click(dm, "Manage players");
-  const search = dm.getByPlaceholder("Search player or Hunter…");
-  await search.fill("Silas");
-  await button(dm, "Invite Silas Reed").waitFor();
-  await shot(dm, "invite-dm");
-  await resize(dm, 320, 568);
-  await inView(button(dm, "Invite Silas Reed"));
-  await inView(button(dm, "Add Silas Reed now"));
-  await shot(dm, "invite-small");
-  await click(dm, "Invite Silas Reed");
-  await button(dm, "Cancel request").waitFor();
-  await dm.waitForFunction(field => field.value === "", await search.elementHandle());
-  await dm.getByText(/Awaiting response/).waitFor();
-  await resize(dm, 1280, 720);
-  await click(dm, "Done");
-  await dm.getByText(/Invitation sent to Hugo/).waitFor();
-  await button(hunter, "Join").waitFor();
-  await inView(button(hunter, "Join"));
-  await shot(hunter, "invite-hunter");
-  await click(hunter, "Join");
-  await dm.getByText(/Invitation sent to Hugo/).waitFor({ state: "detached" });
   await dm.getByText("Joined", { exact: true }).waitFor();
+  assert.equal(await button(dm, "Manage players").count(), 0);
+  await waiting.waitFor();
+  await shot(dm, "waiting-dm");
+  const session = new URL(dm.url()).searchParams.get("session");
+  assert.ok(session);
+  const previousLink = new URL(hunter.url());
+  previousLink.search = new URLSearchParams({ session }).toString();
+  await refresh(hunter, previousLink.href);
+  await waiting.waitFor();
+  assert.equal(await hunter.getByLabel("Table message").count(), 0);
+  await click(dm, "Start session");
+  await hunter.getByText("Live session", { exact: true }).waitFor();
   const input = hunter.getByLabel("Table message");
   await input.waitFor();
-  const session = page => new URL(page.url()).searchParams.get("session");
-  assert.ok(session(dm));
-  assert.equal(session(hunter), session(dm));
-  await refresh(hunter);
-  await input.waitFor();
-  assert.equal(session(hunter), session(dm), "The accepted invitation must survive a refresh");
   await inView(input);
-  await shot(hunter, "waiting-hunter");
-  await shot(dm, "waiting-dm");
+  await shot(hunter, "live-hunter");
   await input.fill("The lantern is still burning.");
   await click(hunter, "Send");
   await dm.getByTitle("New table message").waitFor();
@@ -167,9 +197,7 @@ async function invite(dm, hunter) {
   await click(dm, "Send");
   await hunter.getByText("Look beneath the rope.").waitFor();
   await chapter(dm, "Sessions");
-  await click(dm, "Start session");
-  await hunter.getByText("Live session", { exact: true }).waitFor();
-  console.log("Both roles joined, exchanged messages and kept a draft across chapters.");
+  console.log("Code entry, waiting, roster, saved membership, chat and automatic start passed.");
 }
 
 async function shop(dm, hunter) {
@@ -259,7 +287,8 @@ async function battle(dm, hunter) {
   await dm.getByLabel("Session options").click();
   await click(dm, "End session");
   await click(dm.getByRole("alertdialog"), "End session");
-  await hunter.getByText("This session has ended.").waitFor();
+  await hunter.getByText("The session hasn’t started yet.").waitFor();
+  assert.equal(await hunter.getByLabel("Table message").count(), 0);
   await refresh(dm);
   await click(dm, "Resume session");
   await click(dm, "Resume battle");
@@ -304,6 +333,7 @@ export async function play({ DM, Hunter }) {
     for (const count of ["21 entries", "8 enemies", "5 prepared encounters", "12 files"]) {
       await dm.getByText(count, { exact: true }).waitFor();
     }
+    await dm.getByRole("button", { name: /^Copy campaign code [A-Z0-9]{3}-[A-Z0-9]{3}$/ }).waitFor();
     await shot(dm, "campaign");
     await resize(dm, 320, 568);
     await shot(dm, "campaign-mobile");
@@ -316,11 +346,11 @@ export async function play({ DM, Hunter }) {
     console.time("Present to the table");
     await presentation(dm, context);
     console.timeEnd("Present to the table");
-    console.time("Invite, chat, play and resume");
-    await invite(dm, hunter);
+    console.time("Join, chat, play and resume");
+    await join(dm, hunter);
     await shop(dm, hunter);
     await battle(dm, hunter);
-    console.timeEnd("Invite, chat, play and resume");
+    console.timeEnd("Join, chat, play and resume");
     assert.deepEqual(errors, []);
     console.log(engine.name(), "passed The Last Ferry in two isolated tabs without a Google login.");
   } catch (error) {

@@ -23,7 +23,7 @@ async function assertHunterLobby(page) {
     await lobby.getByRole("link", { name: /play as DM/i }).count() ||
     await lobby.getByText("The Old Cathedral", { exact: true }).count()
   ) {
-    throw new Error("The hunter lobby should show only invitations and current campaigns");
+    throw new Error("The hunter lobby should show only joining and current campaigns");
   }
 }
 
@@ -105,7 +105,15 @@ try {
   await desktopRequest.waitFor({ state: "detached" });
   await owner.goto(`${BASE}/play/hunter/games?preview=user.player&game=empty`, { waitUntil: "domcontentloaded" });
   await owner.getByRole("heading", { name: "Campaigns", exact: true }).waitFor();
-  await owner.getByText("No current campaigns.", { exact: true }).waitFor();
+  const codeField = owner.getByLabel("Campaign code");
+  await codeField.waitFor();
+  await codeField.pressSequentially("3de--");
+  if (await codeField.inputValue() !== "3DE-") throw new Error("Campaign code duplicated a dash");
+  await codeField.press("Backspace");
+  if (await codeField.inputValue() !== "3D") throw new Error("The separator trapped backspace");
+  await codeField.fill(" 3d-e-393 ");
+  if (await codeField.inputValue() !== "3DE-393") throw new Error("Campaign code paste was not normalized");
+  await codeField.fill("");
   await assertHunterLobby(owner);
   if (await owner.getByRole("button", { name: "Create session", exact: true }).count()) {
     throw new Error("Sessions must belong to a saved campaign");
@@ -133,18 +141,9 @@ try {
   await owner.getByRole("button", { name: "Create campaign", exact: true }).click();
   await owner.getByRole("button", { name: "New session", exact: true }).click();
   await owner.getByLabel("Session name").fill("Night of the Pale Moon");
-  const search = owner.getByLabel("Search for a player or Hunter");
-  await search.fill("Eileen");
-  const searchResults = owner.getByLabel("Hunter search results");
-  await searchResults.getByText("No matching Hunters.", { exact: true }).waitFor();
-  if (await searchResults.getByRole("button", { name: /Eileen the Crow/ }).count()) {
-    throw new Error("Session creator can add their own Hunter");
-  }
-  await search.fill("Gascoigne");
-  const gascoigne = searchResults.getByRole("button", { name: /Gascoigne/ });
-  await gascoigne.waitFor();
-  await gascoigne.getByText("Preview Hunter · Bloodbound · Level 3", { exact: true }).waitFor();
-  await gascoigne.click();
+  if (await owner.getByLabel("Search for a player or Hunter").count()) throw new Error("DM can still choose other players");
+  const deskCode = owner.getByRole("button", { name: /^Copy campaign code [A-Z0-9]{3}-[A-Z0-9]{3}$/ });
+  await deskCode.waitFor();
   await owner.getByRole("button", { name: "Create session", exact: true }).click();
   await owner.getByRole("heading", { name: "Night of the Pale Moon" }).waitFor();
   await owner.getByRole("button", { name: /‹ Sessions$/ }).click();
@@ -163,8 +162,8 @@ try {
   const waitingRoom = owner.getByRole("region", { name: "Waiting room" });
   await waitingRoom.getByRole("heading", { name: "Hunters", exact: true }).waitFor();
   await waitingRoom.getByText("1 Hunter joined", { exact: true }).waitFor();
-  const managePlayersButton = owner.getByRole("button", { name: "Manage players", exact: true });
-  if (await managePlayersButton.count() !== 1) throw new Error("DM should have exactly one Manage players entry point");
+  const managePlayersButton = owner.getByRole("button", { name: "Campaign players (1)", exact: true });
+  if (await managePlayersButton.count() !== 1) throw new Error("DM should have one campaign roster");
   const discardSessionButton = waitingRoom.getByRole("button", { name: "Discard session", exact: true });
   const discardPresentation = await discardSessionButton.evaluate((button) => {
     const box = button.getBoundingClientRect();
@@ -207,7 +206,7 @@ try {
   if (!await owner.evaluate(() => window.sheetReturn)) throw new Error("Session sheet lost its contents during Back");
   await owner.emulateMedia({ reducedMotion: "reduce" });
   await managePlayersButton.click();
-  const managePlayers = owner.getByRole("dialog", { name: "Manage players" });
+  const managePlayers = owner.getByRole("dialog", { name: "Players" });
   await managePlayers.getByText("Preview Hunter · Bloodbound · Level 3", { exact: true }).waitFor();
   await owner.screenshot({ path: "screenshots/manage-players-desktop.png" });
   await managePlayers.getByRole("button", { name: /Gascoigne/ }).click();
@@ -216,11 +215,8 @@ try {
   await characterSheet.getByRole("button", { name: /Back/ }).click();
   await characterSheet.waitFor({ state: "hidden" });
 
-  await managePlayers.getByPlaceholder("Search player or Hunter…").fill("Eileen");
-  if (await managePlayers.getByRole("button", { name: /Eileen the Crow/ }).count()) {
-    throw new Error("Session creator can add their own Hunter after session creation");
-  }
-  await managePlayers.getByRole("button", { name: "Done", exact: true }).click();
+  if (await managePlayers.locator("input, [aria-label^=Invite]").count()) throw new Error("Campaign roster allows manual changes");
+  await managePlayers.getByRole("button", { name: "Close", exact: true }).click();
   await assertNoHorizontalOverflow(owner, "Desktop waiting room");
   await owner.screenshot({ path: "screenshots/game-waiting-room-desktop.png", fullPage: true });
 
@@ -229,15 +225,7 @@ try {
   await managePlayers.getByText("Preview Hunter · Bloodbound · Level 3", { exact: true }).waitFor();
   await assertNoHorizontalOverflow(owner, "Mobile Manage players dialog");
   await owner.screenshot({ path: "screenshots/manage-players-mobile.png" });
-  const rosterSearch = managePlayers.getByPlaceholder("Search player or Hunter…");
-  await rosterSearch.fill("Henryk");
-  await managePlayers.getByRole("button", { name: "Invite Henryk", exact: true }).click();
-  const cancelInvite = managePlayers.getByRole("button", { name: "Cancel request" });
-  await cancelInvite.waitFor();
-  if (await rosterSearch.inputValue()) throw new Error("An invitation left an empty search result over the roster.");
-  await cancelInvite.click();
-  await cancelInvite.waitFor({ state: "detached" });
-  await managePlayers.getByRole("button", { name: "Done", exact: true }).click();
+  await managePlayers.getByRole("button", { name: "Close", exact: true }).click();
   if (await owner.evaluate(() => document.body.style.overflow === "hidden")) {
     throw new Error("Closing the session roster left document scrolling locked");
   }
@@ -266,7 +254,8 @@ try {
   await owner.screenshot({ path: "screenshots/game-active-session-mobile.png", fullPage: true });
   await owner.setViewportSize({ width: 1440, height: 1000 });
   await sessionOptions.click();
-  await owner.getByRole("button", { name: "Manage players", exact: true }).waitFor();
+  if (await owner.getByRole("button", { name: "Manage players", exact: true }).count()) throw new Error("Manual seating available");
+  await managePlayersButton.waitFor();
   await owner.getByRole("button", { name: "Create item", exact: true }).waitFor();
   await owner.getByRole("button", { name: "End session", exact: true }).waitFor();
   await owner.screenshot({ path: "screenshots/game-session-options-desktop.png", fullPage: true });
@@ -359,20 +348,11 @@ try {
   await owner.getByLabel("Session name").fill("Throwaway lobby");
   await owner.getByRole("button", { name: "Create session", exact: true }).click();
   await owner.getByRole("heading", { name: "Throwaway lobby" }).waitFor();
-  await owner.getByRole("region", { name: "Waiting room" }).getByText("No Hunters have joined yet.", { exact: true }).waitFor();
-  // Directly seating a player records attendance. Keep that action in the
-  // disposable lobby, separate from the one-player session history check.
   await owner.setViewportSize({ width: 320, height: 568 });
   await managePlayersButton.click();
-  await rosterSearch.fill("Henryk");
-  const addNow = managePlayers.getByRole("button", { name: "Add Henryk now", exact: true });
-  await addNow.waitFor();
-  await assertNoHorizontalOverflow(owner, "Mobile invitation and direct add");
-  await addNow.click();
-  const seated = managePlayers.locator(".game-dialog-player").filter({ hasText: "Henryk" });
-  await seated.getByRole("button", { name: "Remove", exact: true }).click();
-  await seated.waitFor({ state: "detached" });
-  await managePlayers.getByRole("button", { name: "Done", exact: true }).click();
+  await assertNoHorizontalOverflow(owner, "Small campaign roster");
+  await managePlayers.getByRole("button", { name: "Close", exact: true }).click();
+  await deskCode.waitFor();
   await owner.setViewportSize({ width: 1440, height: 1000 });
   await owner.getByRole("button", { name: "Discard session" }).waitFor();
   await owner.getByRole("button", { name: "Discard session" }).click();

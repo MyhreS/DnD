@@ -1,10 +1,11 @@
+import { formatCampaignCode } from "@/features/game/lib/campaignCode";
 import { createPortal } from "react-dom";
 import type { CampaignScope, PublicBattle, TableMessage } from "../types";
 import { DisplayControls } from "./components/DisplayControls";
 import { Battle, Chat, Handout, ReadyScreen } from "./components/TableViews";
 import { useDisplaySession } from "./hooks/useDisplaySession";
 
-type DisplayScope = CampaignScope & { sessionId?: string; encounterId?: number };
+type DisplayScope = CampaignScope & { joinCode?: string; sessionId?: string; encounterId?: number };
 
 export function useTableDisplay(scope: DisplayScope, battle: PublicBattle | null, chat: TableMessage[]) {
   const hasBattle = !!battle?.rows.length;
@@ -42,6 +43,10 @@ export function useTableDisplay(scope: DisplayScope, battle: PublicBattle | null
       <iframe hidden title="Display launcher" ref={(frame) => session.launcher(frame)} referrerPolicy="no-referrer"
         srcDoc='<meta name="referrer" content="no-referrer">' />
       {projection}
+      {view.host && scope.joinCode && createPortal(
+        <aside className="table-code" aria-label="Campaign code">{formatCampaignCode(scope.joinCode)}</aside>,
+        view.host.ownerDocument.body,
+      )}
     </>
   );
 

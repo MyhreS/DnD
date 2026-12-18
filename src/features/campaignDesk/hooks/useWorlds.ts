@@ -4,7 +4,7 @@ import { createWorld, watchWorlds, type SavedWorld } from "@/api/savedCampaigns"
 const sample = new Map<string, SavedWorld[]>();
 
 export function useWorlds(uid: string, preview: boolean) {
-  const [worlds, setWorlds] = useState<SavedWorld[] | null>(() => preview ? sample.get(uid) ?? [{ id: "preview-world", name: "The Ashen Marches" }] : null);
+  const [worlds, setWorlds] = useState<SavedWorld[] | null>(() => preview ? sample.get(uid) ?? [{ id: "preview-world", name: "The Ashen Marches", joinCode: "3DE393" }] : null);
   const [retry, setRetry] = useState(0);
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -21,7 +21,7 @@ export function useWorlds(uid: string, preview: boolean) {
     setError("");
     try {
       if (!preview) return await createWorld(uid, name);
-      const world = { id: crypto.randomUUID(), name: name.trim() };
+      const world = { id: crypto.randomUUID(), name: name.trim(), joinCode: crypto.randomUUID().replaceAll("-", "").slice(0, 6).toUpperCase() };
       const next = [world, ...(worlds ?? [])];
       sample.set(uid, next);
       setWorlds(next);

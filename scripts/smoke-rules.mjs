@@ -39,9 +39,22 @@ if (useEmulators) {
     aauth.createUser({ uid: "agent-player", email: "agent-player@dandd-ea955.web.app", emailVerified: true, password: testPassword }),
   ]);
 }
-const dmTok = useEmulators ? null : await aauth.createCustomToken("agent-dm");
-const dm2Tok = useEmulators ? null : await aauth.createCustomToken("agent-dm-2");
-const plTok = useEmulators ? null : await aauth.createCustomToken("agent-player");
+// Use the three verified fixtures provisioned by mint-test-token.mjs. The
+// second player can host a different table just like any other account.
+const adb = adminGetFirestore(admin);
+const actors = ["agent-dm", "agent-player2", "agent-player"];
+if (!useEmulators) {
+  if (cfg.projectId !== "dandd-ea955" || JSON.parse(sa).project_id !== cfg.projectId) throw new Error("Wrong smoke project.");
+  const users = await aauth.getUsers(actors.map(uid => ({ uid })));
+  if (users.notFound.length || users.users.some(user => !user.emailVerified || user.email !== user.uid + "@dandd-ea955.web.app")) {
+    throw new Error("The synthetic accounts have not been provisioned.");
+  }
+  const fixtures = await adb.getAll(...actors.flatMap(uid => [
+    adb.doc("characters/smoke-" + uid), adb.doc("activeGameSeats/" + uid),
+  ]), { fieldMask: ["role"] });
+  if (fixtures.some(doc => doc.exists)) throw new Error("Another game or test is using these accounts.");
+}
+const [dmTok, dm2Tok, plTok] = useEmulators ? [] : await Promise.all(actors.map(uid => aauth.createCustomToken(uid)));
 
 function client(name) {
   const app = initializeApp(cfg, name);
@@ -85,8 +98,6 @@ const claimStandaloneLoot = httpsCallable(pl.functions, "claimStandaloneGameLoot
 const finishStandalone = httpsCallable(dm.functions, "finishStandaloneGameSession");
 const discardStandalone = httpsCallable(dm.functions, "discardStandaloneGameSession");
 const discardStandaloneAsSecondDm = httpsCallable(dm2.functions, "discardStandaloneGameSession");
-const adb = adminGetFirestore(admin);
-
 const results = [];
 async function step(label, fn) {
   try { await fn(); results.push(`ok   ${label}`); }
@@ -327,7 +338,7 @@ await step("Ending saves history and releases every seat", async () => {
   if (enemy.exists()) throw new Error("removed-enemy-remained-in-history");
   const [dmSeat, playerSeat] = await Promise.all([
     getDoc(doc(dm.db, "activeGameSeats", dmUid)),
-    getDoc(doc(dm.db, "activeGameSeats", plUid)),
+    getDoc(doc(pl.db, "activeGameSeats", plUid)),
   ]);
   if (dmSeat.exists() || playerSeat.exists()) throw new Error("active seats were not released");
 });

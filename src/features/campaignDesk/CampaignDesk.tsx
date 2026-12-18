@@ -1,7 +1,9 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { SavedWorld } from "@/api/savedCampaigns";
-import type { EnemyTemplate, Game } from "@/types";
+import type { EnemyTemplate, Game, HunterCard } from "@/types";
+import { CampaignParty } from "./CampaignParty";
+import type { CampaignRoster } from "./hooks/useCampaignRoster";
 import { CampaignPreparation } from "./CampaignPreparation";
 import { BattlesChapter } from "./battles/BattlesChapter";
 import type { useEncounterPlans } from "./battles/hooks/useEncounterPlans";
@@ -22,6 +24,8 @@ type Chapter = typeof chapters[number];
 interface Props {
   scope: CampaignScope;
   world: SavedWorld;
+  roster: CampaignRoster;
+  cards: HunterCard[];
   selected: Game | null;
   sessions: Game[];
   occupied: boolean;
@@ -47,7 +51,7 @@ export function CampaignDesk(props: Props) {
   const unread = selected && selected.status !== "ended" && chapter !== "Chat" && chat.incoming && chat.incoming !== readMessage;
   const media = useRef<HTMLDivElement>(null);
   const display = useTableDisplay({
-    ...scope, sessionId: selected?.id, encounterId: selected?.combat?.encounterId,
+    ...scope, joinCode: props.world.joinCode, sessionId: selected?.id, encounterId: selected?.combat?.encounterId,
   }, battle, chat.messages);
   function pausePreview() {
     media.current?.querySelectorAll("video, audio").forEach((node) => (node as HTMLMediaElement).pause());
@@ -102,6 +106,8 @@ export function CampaignDesk(props: Props) {
             <span>Blackout</span>
           </button>
         </aside>
+        <CampaignParty code={props.world.joinCode} roster={props.roster} cards={props.cards}
+          active={props.sessions.find(session => session.status !== "ended")} />
       </header>
       <QueueBar session={display.session} pausePreview={pausePreview} />
       <main aria-label={props.world.name} className="campaign-chapter">

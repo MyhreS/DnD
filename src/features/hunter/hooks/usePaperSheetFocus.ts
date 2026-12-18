@@ -23,7 +23,11 @@ export function usePaperSheetFocus(onClose: () => void) {
 
   useLayoutEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector(".artwork-world[data-moving]")) onClose();
+      if (e.key !== "Escape" || e.defaultPrevented || document.querySelector(".artwork-world[data-moving]")) return;
+      // The roster dialog may reopen synchronously. Don't let the browser
+      // apply this same Escape to the newly visible dialog too.
+      e.preventDefault();
+      onClose();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);

@@ -285,10 +285,21 @@ service cloud.firestore {
       }
     }
 
-    // One deterministic reservation per user. Session Cloud Functions are the
-    // only writers; clients read the index to hide unavailable Hunters.
+    // Codes and attempt counters are server-only. Joining reveals just your
+    // membership and the current session pointer, never the DM's library.
+    match /campaignMembers/{id} {
+      allow read: if isUser() && (resource.data.uid == request.auth.uid || resource.data.dmUid == request.auth.uid);
+      allow write: if false;
+    }
+    match /campaignTables/{tableId} {
+      allow get: if isUser() && exists(/databases/$(database)/documents/campaignMembers/$(tableId + '.' + request.auth.uid));
+      allow list, write: if false;
+    }
+
+    // One deterministic reservation per user, maintained by the server.
     match /activeGameSeats/{uid} {
-      allow read: if isUser();
+      allow get: if isUser() && request.auth.uid == uid;
+      allow list: if false;
       allow write: if false;
     }
 
@@ -386,10 +397,11 @@ service cloud.firestore {
       allow update: if isUser()
         && resource.data.dmUid == request.auth.uid
         && request.resource.data.dmUid == resource.data.dmUid
+        && request.resource.data.campaignId == resource.data.campaignId
+        && request.resource.data.get("worldId", null) == resource.data.get("worldId", null)
         && (resource.data.campaignId != null
           || (
             resource.data.status != "ended"
-            && request.resource.data.campaignId == null
             && request.resource.data.participantUids == resource.data.participantUids
             && request.resource.data.participantRoster == resource.data.participantRoster
             && request.resource.data.seatUids == resource.data.seatUids
@@ -397,7 +409,8 @@ service cloud.firestore {
             && request.resource.data.endedPhase == resource.data.endedPhase
             && request.resource.data.endedLocation == resource.data.endedLocation
             && (request.resource.data.status == resource.data.status
-              || (resource.data.status == "lobby" && request.resource.data.status == "active"))
+              || (resource.data.get("worldId", null) == null
+                && resource.data.status == "lobby" && request.resource.data.status == "active"))
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               "status", "startedAt", "clockRunning", "clockStartedAt",
               "clockElapsedMs", "phase", "location", "combat"
@@ -410,10 +423,38 @@ service cloud.firestore {
       match /participants/{uid} {
         allow read: if canReadGame(gameId);
         allow write: if isGameOpen(gameId)
+          && gameData(gameId).get("worldId", null) == null
           && (isGameDM(gameId)
             || (gameCampaignId(gameId) != null
               && isMember(gameCampaignId(gameId))
               && request.auth.uid == uid));
+      }
+
+      // An explicit cue per output. No library titles, paths, preview or queue
+      // data. The file endpoint checks the current cue again for every read.
+      match /presentation/{channel} {
+        function validTrack(game, cue) {
+          let media = get(/databases/$(database)/documents/users/$(game.dmUid)/worlds/$(game.worldId)/media/$(cue.fileId)).data;
+          return cue.keys().hasOnly(["kind", "nonce", "stamp", "fileId", "size", "contentType", "position", "playing", "volume", "loop", "muted"])
+            && cue.fileId.matches("^[A-Za-z0-9]{20}$")
+            && media.kind == cue.kind && media.contentType == cue.contentType && media.size == cue.size
+            && ((channel == "screen" && cue.kind in ["image", "video"])
+              || (channel in ["music", "ambience", "effect"] && cue.kind == "audio"))
+            && cue.position is number && cue.position >= 0 && cue.position <= 604800
+            && cue.volume is int && cue.volume >= 0 && cue.volume <= 100
+            && cue.loop is bool && cue.muted is bool && cue.playing is bool;
+        }
+        function validCue(game, cue) {
+          return game.get("worldId", null) != null && game.status == "active"
+            && cue.stamp == request.time && cue.nonce.matches("^[A-Za-z0-9_-]{1,64}$")
+            && ((channel == "screen" && cue.kind == "handout"
+                && cue.keys().hasOnly(["kind", "nonce", "stamp", "text"])
+                && cue.text is string && cue.text.size() > 0 && cue.text.size() <= 50000)
+              || (cue.kind in ["image", "video", "audio"] && validTrack(game, cue)));
+        }
+        allow read: if canReadGame(gameId) && gameData(gameId).status == "active";
+        allow create, update: if isGameDM(gameId) && validCue(gameData(gameId), request.resource.data);
+        allow delete: if isGameDM(gameId);
       }
 
       // Shop purchase requests: created and resolved only by Cloud Functions
@@ -437,8 +478,13 @@ service cloud.firestore {
       // Table chat has its own feed. Only joined players and the DM may
       // participate. Display names come from the roster, never the sender.
       match /chat/{messageId} {
-        allow read: if canReadGame(gameId);
-        allow create: if canReadGame(gameId) && isGameOpen(gameId)
+        function canChat() {
+          let game = gameData(gameId);
+          return canAccessGameData(game)
+            && (game.get("worldId", null) == null || game.status != "lobby" || game.dmUid == request.auth.uid);
+        }
+        allow read: if canChat();
+        allow create: if canChat() && isGameOpen(gameId)
           && request.resource.data.keys().hasOnly(["authorUid", "text", "createdAt"])
           && request.resource.data.authorUid == request.auth.uid
           && request.resource.data.text is string

@@ -10,10 +10,10 @@ import { CompactSheet } from "./appsheet/compactSheet";
 import "./appsheet/live-hunter.css";
 
 /** The lobby is also used on routes where no hunter has been selected. */
-export function SelectedHunterSheet() {
+export function SelectedHunterSheet({ characterId }: { characterId?: string }) {
   const playingHunter = useMatch("/play/hunter/games");
   const uid = useAuthStore((s) => s.user?.uid);
-  const card = usePlayerStore((s) => s.card);
+  const card = usePlayerStore((s) => characterId ? s.characters.find(c => c.id === characterId) : s.card);
   if (!playingHunter || !uid || !card || card.ownerUid !== uid || card.sheetAutomation?.setupComplete === false) return null;
   return <LiveHunterSheet key={card.id} card={card} />;
 }
