@@ -4,6 +4,8 @@ import { costume } from "./costume";
 import { dress } from "./garments";
 import { headwear } from "./headwear";
 import { arms, legs } from "./limbs";
+import { gravehand } from "./gravehand";
+import { paleSaint } from "./paleSaint";
 import { tailor } from "./tailor";
 
 export function buildHunter(id: string, map: T.Texture) {
@@ -17,7 +19,11 @@ export function buildHunter(id: string, map: T.Texture) {
   const { skirt, tail } = dress(cut, fit, id, [chest, spine, root]);
   const hat = headwear(cut, fit, id, head, neck);
   const gait = [-1, 1].map((s) => legs(cut, fit, id, root, s));
-  const sleeves = [-1, 1].map((s) => arms(cut, fit, id, chest, s));
+  const sleeves = [-1, 1].flatMap(s => {
+    if (id === "palesaint") return [paleSaint(cut, chest, s, false), paleSaint(cut, chest, s, true)];
+    if (id === "gravehand" && s === 1) return [gravehand(cut, chest)];
+    return [arms(cut, fit, id, chest, s)];
+  });
   const mesh = cut.finish(brocade(map, !!fit.pattern, id));
   return {
     mesh,
@@ -62,17 +68,7 @@ export function buildHunter(id: string, map: T.Texture) {
         hat.plume.bone.rotation.z = 0.022 * Math.sin(t * 2.3);
         if (hat.braid) hat.braid.bone.rotation.z = 0.026 * Math.sin(t * 1.31);
       }
-      for (const { s, clavicle, upper, lower, hand, digits, lamp } of sleeves) {
-        clavicle.bone.rotation.z = s * 0.004 * breath;
-        upper.bone.rotation.x = -s * 0.48 * stride;
-        upper.bone.rotation.z = s * (0.008 + 0.009 * breath);
-        lower.bone.rotation.x = -0.018 - 0.015 * Math.sin(t + s);
-        hand.bone.rotation.y = 0.048 * Math.sin(t * 1.3 + s);
-        if (lamp) lamp.bone.rotation.z = 0.035 * Math.sin(t * 1.8 + 0.5);
-        digits.forEach((j, i) => {
-          j.bone.rotation.z = -s * (0.056 + 0.035 * Math.sin(t * 1.7 + i * 0.17));
-        });
-      }
+      for (const animate of sleeves) animate(t, stride, breath);
     },
     dispose() {
       mesh.geometry.dispose();

@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { getClass } from "@/data/classes";
-import { hunterArt, hunterLook, hunterLooks } from "@/world/hunterArt";
+import { hunterArt, hunterLook, hunterLooks, portraitFrame } from "@/world/hunterArt";
 import { TurnHunter } from "@/world/TurnHunter";
 import { createRotation } from "@/world/useHunterScene";
 import { HunterCanvas } from "@/world/WorldLayers";
@@ -61,7 +61,7 @@ export function HunterAppearance({ model, iconOnly = false }: { model: AppSheetM
                 <button key={look.id} type="button" aria-pressed={preview.id === look.id}
                   aria-label={look.name + " " + getClass(look.classId)?.name}
                   onClick={() => select(look.id)}>
-                  <span className="look-detail"><img alt="" draggable={false} src={hunterArt(look.id)} /></span>
+                  <span className="look-detail" data-look={look.id}><img alt="" draggable={false} src={hunterArt(look.id)} /></span>
                   <span>{look.name}</span>
                   <small>{getClass(look.classId)?.name}</small>
                 </button>
@@ -81,7 +81,9 @@ export function HunterAppearance({ model, iconOnly = false }: { model: AppSheetM
 function AppearanceStand({ preview }: { preview: (typeof hunterLooks)[number] }) {
   const [rotation] = useState(createRotation);
   const [detail, setDetail] = useState(false);
-  return <div className="look-stand" data-detail={detail || undefined}>
+  const frame = portraitFrame(preview.id);
+  const dimensions = { "--full-width": frame.full * 100 + "%", "--detail-width": frame.detail * 100 + "cqw" };
+  return <div className="look-stand" data-detail={detail || undefined} style={dimensions as CSSProperties}>
     <HunterCanvas model={preview.id} rotation={rotation} detail={detail} editing />
     <img key={preview.id} className="look-front" src={hunterArt(preview.id)} alt="" />
     <TurnHunter rotation={rotation} />

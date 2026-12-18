@@ -1,7 +1,10 @@
 import type { Costume } from "./costume";
+import { crookedLeg } from "./crookedLeg";
 import type { Joint, Ring, Tailor } from "./tailor";
 
-export function legs({ joint, loft }: Tailor, fit: Costume, id: string, root: Joint, s: number) {
+export function legs(cut: Tailor, fit: Costume, id: string, root: Joint, s: number) {
+  if (id === "palesaint" && s === 1) return crookedLeg(cut, root);
+  const { joint, loft } = cut;
   const { hip, knee, ankle, sole } = fit;
   const pattern = fit.pattern ?? id;
   const knight = pattern === "warden",
@@ -12,10 +15,13 @@ export function legs({ joint, loft }: Tailor, fit: Costume, id: string, root: Jo
   const foot = joint(side + "Foot", shin, s * ankle, 898);
   const toe = joint(side + "Toe", foot, s * ankle, 956, 64);
   const leg = [thigh, shin, foot, toe];
-  const r = brute ? 60 : knight || id === "redtusk" ? 49 : 39;
+  const r = brute ? 60 : knight || id === "redtusk" ? 49 : id === "palesaint" ? 34 : 39;
   const x = s * knee,
     y = s * ankle;
   const mid = (x + y) / 2;
+  // In the Saint's profile the human boot and the trouser leg above it
+  // are both forward of the crooked leg.
+  const sideOffset = id === "palesaint" ? fit.shoeOffset : 0;
   loft(
     leg,
     [
@@ -34,7 +40,7 @@ export function legs({ joint, loft }: Tailor, fit: Costume, id: string, root: Jo
       [884, y, r - 10, 34],
       [931, y, sole - 5, 32],
     ],
-    { folds: 0.027, metal: knight ? 0.47 : 0.18 },
+    { folds: 0.027, metal: knight ? 0.47 : 0.18, sideOffset },
   );
   if (knight || brute) {
     loft(
@@ -70,7 +76,7 @@ export function legs({ joint, loft }: Tailor, fit: Costume, id: string, root: Jo
       [919, y, sole - 3, 43, 7],
       [943, y, sole - 1, 45, 12],
     ],
-    { metal },
+    { metal, sideOffset },
   );
   for (const level of knight ? [908, 920, 935] : [771, 863, 905]) {
     const bx = level < 812 ? mid : y;
@@ -84,7 +90,7 @@ export function legs({ joint, loft }: Tailor, fit: Costume, id: string, root: Jo
         [level + 7, bx, w + 2, d + 4, 6],
         [level + 9, bx, w, d, 6],
       ],
-      { sides: 40, metal: metal + 0.12 },
+      { sides: 40, metal: metal + 0.12, sideOffset },
     );
   }
   const tip = s * (ankle + (brute ? 9 : 5));
@@ -136,8 +142,16 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
   const joint: Tailor["joint"] = (name, parent, x, y, z = 0) => attach(name, parent, x, y, z - setback(y));
   const loft: Tailor["loft"] = (bones, rows, options) => {
     if (!fit.pattern) return sew(bones, rows, options);
-    sew(bones, rows.map(([y, x, r, d, z = 0]) => [y, x, r, d, z - setback(y)]),
-      { ...options, layer: "sleeve" });
+    const sections = rows.map(([y, x, r, d, z = 0]): Ring => [y, x, r, d, z - setback(y)]);
+    sew(bones, sections, {
+      ...options, layer: "sleeve",
+      // His human arm is completely obscured in the profile painting.
+      // Wrap the same red cloth around its seam, away from the mutation.
+      texel: id === "gravehand" ? (p, _, i) => {
+        const [, x, r, d, z = 0] = sections[i];
+        return [fit.face + p.x, fit.face + x + (p.z - z) / d * r * 0.8, fit.back - p.x, p.y * fit.floor / 1000];
+      } : options?.texel,
+    });
   };
   const clavicle = joint(side + "Clavicle", chest, 0.57 * x, 169);
   const upper = joint(side + "UpperArm", clavicle, x, 202);
@@ -149,7 +163,12 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
   const metal = knight ? 0.77 : brute ? 0.55 : 0.19;
   const sideOffset = id === "deepcaller" && s < 0 ? 20 : 0;
   const layer = id === "brute" && s < 0 ? "plate" : undefined;
-  const sleeve: Ring[] = boar ? [
+  const sleeve: Ring[] = id === "gravehand" ? [
+    [151, x * 0.65, 10, 19], [159, x * 0.78, 25, 33], [171, x * 0.91, 33, 45],
+    [189, x, 36, 55], [219, x, 35, 54], [253, x + s * 4, 34, 50],
+    [278, e * 0.95, 34, 49, -2], [299, e * 0.98, 35, 47, -2],
+    [321, e, 35, 45], [337, e, 36, 44, 3], [355, e * 0.67 + w * 0.33, 35, 42, 7],
+  ] : boar ? [
     [166, x * 0.8, 17, 27], [176, x * 0.9, 31, 45], [193, x, 41, 57],
     [209, x, 47, 62], [237, x + s * 6, 47, 64], [272, 0.6 * x + 0.4 * e, 45, 59],
     [304, e * 0.94, 49, 58, 2], [318, e * 0.97, 51, 59, 3],
@@ -212,10 +231,10 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
     }
   } else {
     const layers = knight || id === "ironwright" || (brute && s < 0) ? 3 : 1;
-    const width = brute ? 65 : knight ? 51 : blood ? 35 : 34;
+    const width = brute ? 65 : knight ? 51 : id === "gravehand" ? 38 : blood ? 35 : 34;
     if (!boar && (id !== "brute" || s < 0))
       for (let i = 0; i < layers; i++) {
-        const y = knight || brute ? 231 + 28 * i : 250;
+        const y = knight || brute ? 231 + 28 * i : id === "gravehand" ? 230 : 250;
         const a = x + s * i * 9;
         const reach = width - i * 6;
         const inset = id === "ironwright";
@@ -241,7 +260,7 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
           },
         );
       }
-    const top = gauntlet ? 339 : 383;
+    const top = gauntlet ? 339 : id === "gravehand" ? 360 : 383;
     loft(
       arm,
       [
@@ -337,5 +356,15 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
       );
     }
   }
-  return { clavicle, upper, lower, hand, digits, lamp, s };
+  return (t: number, stride: number, breath: number) => {
+    clavicle.bone.rotation.z = s * 0.004 * breath;
+    upper.bone.rotation.x = -s * 0.48 * stride;
+    upper.bone.rotation.z = s * (0.008 + 0.009 * breath);
+    lower.bone.rotation.x = -0.018 - 0.015 * Math.sin(t + s);
+    hand.bone.rotation.y = 0.048 * Math.sin(t * 1.3 + s);
+    if (lamp) lamp.bone.rotation.z = 0.035 * Math.sin(t * 1.8 + 0.5);
+    digits.forEach((j, i) => {
+      j.bone.rotation.z = -s * (0.056 + 0.035 * Math.sin(t * 1.7 + i * 0.17));
+    });
+  };
 }

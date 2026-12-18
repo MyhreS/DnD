@@ -145,12 +145,20 @@ body:has(.artwork-panel[data-active] .artwork-portrait) .hunter-stage > .hunter-
 }
 .artwork-panel[data-place="sheet"] {
   --actor: 50%;
-  --figure: min(65dvh, 60vw);
+  --figure: min(65dvh, var(--figure-limit, 60vw));
   --boots: 78dvh;
   --cast: calc(var(--figure) * 0.39);
   background:
     linear-gradient(#090b1180, #05070bb0),
     url("/world/chapel.webp") left center / cover;
+}
+/* Allow for the span of the long claws as they turn through the
+   centre column. The static portrait uses the same ground line. */
+.artwork-panel[data-place="sheet"]:has(.hunter-render[data-hunter="palesaint"]) {
+  --figure-limit: 48vw;
+}
+.artwork-panel[data-place="sheet"]:has(.hunter-render[data-hunter="gravehand"]) {
+  --figure-limit: 54vw;
 }
 .artwork-panel[data-place="sheet"] .hunter-render {
   /* 80% of the canvas is the figure. Its ground contact is at 88%. */

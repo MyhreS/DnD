@@ -1,9 +1,11 @@
 import { beastCoat, coatPanels } from "./beastCoat";
+import { vestments } from "./vestments";
 import { tuckSleeves, raisedCollar, trimmings } from "./trimmings";
 import type { Costume } from "./costume";
 import type { Joint, Tailor, Ring } from "./tailor";
 
 export function dress(cut: Tailor, fit: Costume, id: string, body: Joint[]) {
+  if (id === "gravehand" || id === "palesaint") return vestments(cut, fit, id === "palesaint", body);
   const { loft, joint } = cut;
   const [chest, spine, root] = body;
   const pattern = fit.pattern ?? id;

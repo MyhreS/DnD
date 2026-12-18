@@ -122,15 +122,21 @@ try {
     await page.getByRole("button", { name: /Edit Pilgrim of Dawn/ }).click();
     await page.getByRole("button", { name: "Change appearance", exact: true }).click();
   };
-  for (const [label, id] of [["Red Tusk Bloodbound", "redtusk"], ["Class default", null]]) {
+  let checked = "Crimson Duke Bloodbound";
+  for (const [label, id] of [
+    ["Red Tusk Bloodbound", "redtusk"],
+    ["Gravehand Bloodbound", "gravehand"],
+    ["Pale Saint Bloodbound", "palesaint"],
+    ["Class default", null],
+  ]) {
     await openLegacy();
-    const checked = id ? "Crimson Duke Bloodbound" : "Red Tusk Bloodbound";
     await appearance.getByRole("button", { name: checked, pressed: true }).waitFor();
     await appearance.getByRole("button", { name: label }).click();
     await appearance.getByRole("button", { name: "Use appearance" }).click();
     await waitFor(async () => (await legacyRef.get()).data()?.appearanceId === id, "Legacy appearance did not save");
     const saved = (await legacyRef.get()).data();
     assert.deepEqual(saved, { ...legacy, appearanceId: id, updatedAt: saved.updatedAt });
+    checked = label;
   }
   console.log("Appearance edits preserved both handwritten and sheet-less hunters.");
   if (errors.length) throw new Error(`Browser errors:\n${errors.join("\n")}`);

@@ -5,13 +5,18 @@ export type Joint = { index: number; bone: T.Bone; x: number; y: number; z: numb
 export type Ring = [y: number, x: number, radius: number, depth: number, z?: number];
 
 type Cut = {
-  layer?: "mantle" | "robe" | "face" | "hair" | "plate" | "lamp" | "ivory" | "muzzle" | "sleeve";
+  layer?: "mantle" | "robe" | "face" | "hair" | "plate" | "lamp" | "ivory" | "muzzle" | "sleeve"
+    | "ichor" | "cornea" | "slime" | "bone" | "solid";
   sides?: number;
   gap?: number;
   aperture?: (row: number) => number;
   // On fitted coats, the shoulder and the cravat share a silhouette.
   // Continue the front and back panels underneath both of them.
   linedBodice?: boolean;
+  // A patch to cover a part of the profile obscured by a closer limb.
+  patch?: (p: T.Vector3, angle: number, row: number) => [u: number, strength: number];
+  // Open, asymmetric cuts need their own front-to-back seam.
+  facing?: (angle: number, row: number) => number;
   folds?: number;
   metal?: number;
   dye?: number;
@@ -29,7 +34,10 @@ type Cut = {
 // one indexed, skinned mesh. Every part keeps its three UV projections
 // through deformation, including the separately posed fingers and hems.
 export function tailor(fit: Costume, id: string) {
-  const layers = { face: 1, hair: 2, lamp: 3, mantle: 4, ivory: 5, muzzle: id === "redtusk" ? 6 : 7, sleeve: 8, robe: 0, plate: 0 };
+  const layers = {
+    face: 1, hair: 2, lamp: 3, mantle: 4, ivory: 5, muzzle: id === "redtusk" ? 6 : 7, sleeve: 8,
+    robe: 0, plate: 0, ichor: 9, cornea: 10, slime: 11, bone: 12, solid: 13,
+  };
   const [width, height] = fit.pattern ? [1536, 1024] : [1561, 1008];
   const joints: Joint[] = [];
   const positions: number[] = [],
@@ -98,14 +106,15 @@ export function tailor(fit: Costume, id: string) {
         // Never transfer a hanging lantern or a hand to the garment
         // *under* it. Borrow the same embroidered panel on the other side.
         let lining = 0, underHand = 0;
-        if (fit.handY !== undefined && cut.layer !== "sleeve") {
+        if (fit.handY !== undefined && layers[cut.layer ?? "robe"] < layers.sleeve) {
           // The profile of the coat is hidden by the arm. Reconstruct the
           // obscured strip from the front and back at the same height.
           const fromShoulder = Math.max(
             cut.linedBodice ? T.MathUtils.smoothstep(point.z, 18, 39) : 0,
             T.MathUtils.smoothstep(point.y, 245, 323),
           );
-          const aboveFingers = 1 - T.MathUtils.smoothstep(point.y, fit.handY + 93, fit.handY + 133);
+          const tips = id === "gravehand" ? 724 : id === "palesaint" ? 750 : fit.handY + 93;
+          const aboveFingers = 1 - T.MathUtils.smoothstep(point.y, tips, tips + 40);
           lining = fromShoulder * aboveFingers;
           if (cloth) {
             const outer = T.MathUtils.smoothstep(Math.abs(point.x), fit.wrist - 60, fit.wrist - 34);
@@ -129,20 +138,22 @@ export function tailor(fit: Costume, id: string) {
           (lantern ? fit.back + point.x * 0.91 : rear) / width,
           1 - (point.y * fit.floor) / (1000 * height),
         );
+        const patch = cut.patch?.(point, angle, row);
+        const facing = cut.facing?.(angle, row) ?? front;
         surfaces.push(
-          front,
+          facing,
           cut.detail ?? 0,
           cut.layer ? layers[cut.layer] : 0,
-          lining,
+          patch?.[1] ?? lining,
         );
         // Follow the width of the lining round the back of a long coat.
         // A depth-only lookup stretches a single thread across the hem.
         let liningX = fit.pattern ? point.z * 0.74 : point.x * 0.49;
-        if (cut.layer === "mantle" && fit.pattern && front < 0) {
+        if (cut.layer === "mantle" && fit.pattern && facing < 0) {
           const panel = id === "redtusk" ? point.x * 0.46 - 96 : point.x * 0.74;
-          liningX = T.MathUtils.lerp(liningX, panel, T.MathUtils.smoothstep(-front, 0.21, 0.76));
+          liningX = T.MathUtils.lerp(liningX, panel, T.MathUtils.smoothstep(-facing, 0.21, 0.76));
         }
-        liningUv.push((fit.back - liningX) / width, underHand);
+        liningUv.push((patch?.[0] ?? fit.back - liningX) / width, underHand);
         materials.push(dye.r, dye.g, dye.b, cut.metal ?? 0.13);
         bones.push(a.index, b.index, 0, 0);
         weights.push(1 - blend, blend, 0, 0);

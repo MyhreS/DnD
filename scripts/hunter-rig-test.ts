@@ -7,7 +7,7 @@ import { buildHunter } from "../src/world/rig";
 import { CLASSES } from "../src/data/classes";
 import { portraitLook } from "../src/features/hunter/lib/papersheet";
 import { characterSheetUpdate } from "../src/features/hunter/lib/sheetPersistence";
-import { hunterArt, hunterAtlas, hunterLook, hunterLooks as appearances } from "../src/world/hunterArt";
+import { hunterArt, hunterAtlas, hunterLook, hunterLooks as appearances, portraitFrame } from "../src/world/hunterArt";
 
 const defaults = ["brute", "wayfinder", "stalker", "deepcaller", "crimson", "warden"];
 assert.equal(new Set(appearances.map(look => look.id)).size, appearances.length, "Duplicate costume id");
@@ -23,11 +23,12 @@ for (const klass of CLASSES) {
 assert.equal(hunterArt("../other"), undefined);
 assert.equal(hunterAtlas("constructor"), undefined);
 assert.equal(hunterLook("unknown"), undefined);
-for (const id of ["greyfang", "redtusk"]) {
+const bloodbound = ["gravehand", "palesaint", "greyfang", "redtusk"];
+for (const id of bloodbound) {
   assert.equal(hunterLook("scout", id)?.classId, "bloodbound");
   assert.equal(portraitLook({ classId: "warden", appearanceId: id })?.id, id);
 }
-for (const appearanceId of ["redtusk", null]) {
+for (const appearanceId of [...bloodbound, null]) {
   assert.deepEqual(characterSheetUpdate({ hpCur: "11" }, [], {}, { appearanceId }, undefined, 7),
     { appearanceId, updatedAt: 7 }, "An appearance-only patch changed the sheet");
 }
@@ -38,6 +39,12 @@ for (const { id, classId } of appearances) {
   assert.equal(hunterAtlas(id), "/world/hunters/" + id + ".webp");
   const portrait = await sharp("public" + hunterArt(id)).metadata();
   assert(portrait.hasAlpha && portrait.width === portrait.height && (portrait.width ?? 0) >= 1000, id + " invalid portrait");
+  if (id === "palesaint") {
+    const corner = await sharp("public" + hunterArt(id))
+      .extract({ left: 720, top: 920, width: 120, height: 104 })
+      .extractChannel("alpha").raw().toBuffer();
+    assert(!corner.some(a => a > 64), "Profile boot leaked into the Pale Saint portrait");
+  }
   const rig = buildHunter(id, new Texture());
   const { mesh } = rig;
   const { skinIndex, skinWeight, position } = mesh.geometry.attributes;
@@ -147,6 +154,61 @@ for (const { id, classId } of appearances) {
   assert.equal(used.size, bones.length);
   assert(bones.length >= 54);
   assert.equal(new Set(bones.map((b) => b.name)).size, bones.length);
+  if (id === "gravehand" || id === "palesaint") {
+    const bone = (name: string) => {
+      const found = mesh.skeleton.getBoneByName(name);
+      assert(found, id + " missing " + name);
+      return found;
+    };
+    const hands = id === "gravehand" ? ["LeftHand"] : ["LeftHand", "RightHand", "LowerLeftHand", "LowerRightHand"];
+    for (const hand of hands) {
+      for (let i = 0; i < 5; i++) {
+        const finger = bone(hand + "Finger" + i);
+        const tip = bone(hand + "Tip" + i);
+        assert.equal(finger.parent, bone(hand));
+        assert.equal(tip.parent?.parent, finger);
+        assert(tip.position.length() > 1, tip.name + " shares its knuckle pivot");
+      }
+    }
+    if (id === "gravehand") {
+      rig.animate(4.08);
+      assert(bone("UpperLid").rotation.x > 0.7 && bone("LowerLid").rotation.x < -0.5, "Eye did not blink");
+      rig.animate(0);
+      assert.equal(bone("UpperLid").rotation.x, 0, "Eye stays shut in reduced motion");
+      assert.equal(bone("ShoulderEye").parent, bone("ShoulderSocket"));
+      for (const t of [0, 1.4, 3.75, 5.6]) {
+        rig.animate(t, t / 6);
+        for (const strand of ["Ichor0", "Ichor5", "ClawDrip1", "ClawDrip3"]) {
+          const top = bone(strand).getWorldPosition(new Vector3());
+          const bead = bone(strand + "Bead").getWorldPosition(new Vector3());
+          assert(bead.y < top.y && Math.hypot(bead.x - top.x, bead.z - top.z) < 1e-6, strand + " lost vertical");
+        }
+      }
+    } else {
+      // The outside of the bent knee doubles back before reaching the
+      // ankle. Check the actual skinned limb, excluding the hanging claws.
+      const shin = bones.indexOf(bone("LeftShin"));
+      const extent = (height: number) => {
+        const points = rest.filter((v, i) => Math.abs(v.y - height) < 8 &&
+          (skinIndex.getX(i) === shin || skinIndex.getY(i) === shin));
+        assert(points.length, "Missing crooked leg section");
+        return Math.max(...points.map(v => v.x));
+      };
+      assert(extent(365) - extent(295) > 55 && extent(235) - extent(295) > 24, "Lost the double bend");
+    }
+    // With an orthographic camera the greatest possible horizontal reach
+    // through a full turn is the distance to the vertical rotation axis.
+    const point = new Vector3();
+    const maxReach = 490 / portraitFrame(id).full;
+    for (const t of [0, 1.5, 3.25, 5, 7.75, 9.5]) {
+      rig.animate(t);
+      mesh.updateMatrixWorld(true);
+      for (let i = 0; i < position.count; i++) {
+        mesh.getVertexPosition(i, point);
+        assert(Math.hypot(point.x, point.z) < maxReach, id + " gets clipped when turned");
+      }
+    }
+  }
   // At every point of the entrance one foot carries the weight. Test
   // actual skinned vertices so an accidental ankle rotation is visible.
   const contact = rest.flatMap((v, i) => (Math.abs(v.y) < 1e-6 ? [i] : []));

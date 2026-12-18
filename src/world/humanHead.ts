@@ -14,6 +14,28 @@ type Face = {
 };
 
 const faces: Record<string, Face> = {
+  gravehand: {
+    center: -1, eyes: 73, nose: 89, ear: [80, 40, 1],
+    sections: [
+      [6, 4, 19, -1], [10, 18, 38, 1], [16, 30, 54, 22], [24, 39, 64, 34],
+      [32, 44, 69, 39], [43, 49, 66, 45], [51, 51, 64, 49], [60, 51, 65, 47],
+      [67, 51, 68, 48], [73, 49, 66, 48], [78, 46, 68, 45], [84, 42, 72, 42],
+      [89, 41, 76, 40], [93, 39, 74, 38], [97, 38, 66, 37], [103, 37, 67, 25],
+      [108, 35, 64, 6], [116, 32, 65, -21], [123, 26, 65, -39], [128, 17, 61, -51],
+      [132, 6, 57, -54],
+    ],
+  },
+  palesaint: {
+    center: -1, eyes: 53, nose: 71, ear: [72, 41, -6],
+    sections: [
+      [5, 5, 17, -1], [8, 15, 26, 11], [13, 24, 37, 20], [19, 31, 45, 28],
+      [26, 35, 51, 33], [33, 38, 54, 37], [42, 40, 61, 40], [47, 40, 63, 40],
+      [53, 39, 61, 41], [59, 39, 65, 41], [65, 39, 70, 40], [71, 39, 73, 38],
+      [74, 38, 70, 36], [78, 38, 66, 34], [84, 37, 71, 30], [89, 36, 73, 26],
+      [96, 34, 71, 16], [102, 32, 73, 1], [108, 28, 76, -20], [115, 23, 76, -44],
+      [120, 15, 75, -61], [123, 5, 71, -68],
+    ],
+  },
   crimson: {
     center: -2, eyes: 66, nose: 81, ear: [78, 40, -3],
     sections: [
@@ -77,7 +99,8 @@ export function humanHead({ loft }: Tailor, fit: Costume, id: string, head: Join
       const beard = Math.max(0, (y - nose - 8) / 55);
       p.z += (front ** 32 - front ** 3) * (bridge * 16 + 3);
       p.z -= socket * front ** 3 * 4.5 * Math.sin((p.x - center) / 11) ** 2;
-      const texture = 0.12 + 0.45 * beard + (id === "tidereader" ? 0.87 : 0.4) * (1 - front ** 3);
+      const curls = id === "palesaint" ? 0 : id === "tidereader" || id === "gravehand" ? 0.87 : 0.4;
+      const texture = 0.12 + 0.45 * beard + curls * (1 - front ** 3);
       const wave = Math.cos(26 * a + y * 0.11) * texture;
       p.x += Math.sin(a) * wave;
       p.z += Math.cos(a) * wave;

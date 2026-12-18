@@ -14,6 +14,7 @@ const beltGear: Record<string, T.Vector4> = {
   bellknight: new T.Vector4(277, 33, 120, 547),
   rook: new T.Vector4(307, 42, 99, 480),
   tidereader: new T.Vector4(281, 52, 118, 526),
+  gravehand: new T.Vector4(258, 47, 82, 489),
 };
 
 // The costume is anchored to rest positions, not screen pixels. Blend
@@ -55,6 +56,15 @@ export function brocade(sheet: T.Texture, fitted: boolean, id: string) {
         float temple = !fitted && vLayer.x == 1. ? 0.011 * smoothstep(0., 0.38, vFacet.x) * smoothstep(0.12,0.5,abs(vFacet.z)) : 0.;
         vec4 side = texture2D(tailoring, vSheet.yw + vec2(temple, 0.));
         vec4 rear = texture2D(tailoring, vSheet.zw);
+        // There is just one articulated eye. Fill the two painted irises
+        // with sinew under the socket, blending colours across the rim.
+        if (vLayer.x == 9. && vSheet.x != vSheet.z) {
+          float y = (1. - vSheet.w) * 1024.;
+          float f = length(vec2(vSheet.x * 1536. - 400., y - 176.) / vec2(34., 21.));
+          float s = length(vec2(vSheet.y * 1536. - 760., y - 169.) / vec2(38., 23.));
+          front = mix(rear, front, smoothstep(0.92, 1.42, f));
+          side = mix(rear, side, smoothstep(0.92, 1.42, s));
+        }
         float yaw = vFacet.z;
         float signedFace = vFacet.x;
         float bias = smoothstep(0.66, 1.0, abs(yaw));
@@ -65,7 +75,13 @@ export function brocade(sheet: T.Texture, fitted: boolean, id: string) {
         float facing = mix(signedFace, yaw, view);
         float edge = smoothstep(0.18, 0.68, abs(facing));
         float seam = mix(1.0 - edge, 1.0, profile);
-        if (fitted && vLayer.y > 0.) {
+        if (vLayer.x >= 8.5) {
+          // Keep the motifs fixed to the flesh through an oblique turn.
+          float straightOn = smoothstep(.82, .999, abs(yaw));
+          facing = mix(signedFace, yaw, .68 * straightOn);
+          seam = max(1. - smoothstep(.11, .57, abs(facing)), .73 * smoothstep(.73, 1., profile));
+          if (vLayer.y > 0.) side = mix(side, texture2D(tailoring, vec2(vLayer.z, vSheet.w)), vLayer.y);
+        } else if (fitted && vLayer.y > 0.) {
           if (beltGear.x > 0. && vFacet.y < 1.) {
             float x = vSheet.x * 1536. - beltGear.x;
             float y = (1. - vSheet.w) * 1024.;
@@ -133,7 +149,9 @@ export function brocade(sheet: T.Texture, fitted: boolean, id: string) {
         // the matching view trim the fine edges as it comes face-on.
         float straight = max(bias, profile);
         float cut = fitted ? smoothstep(0.957, 1., max(abs(yaw), 1. - abs(yaw))) : smoothstep(0.56, 0.98, straight);
-        if (coverage < cut * 0.36 || max(max(mask.x, mask.y), mask.z) < 0.04) discard;
+        // A fully sculpted appendage supplies its own outline. The space
+        // between fingers in one view must not punch through another.
+        if (vLayer.x < 8.5 && (coverage < cut * 0.36 || max(max(mask.x, mask.y), mask.z) < 0.04)) discard;
         vec3 donor = (0.055 + w) * mask * vec3(1. + yaw, 1.6, 1. - yaw);
         vec3 blend = w * (0.12 + mask) + donor * (1.0 - coverage) * 1.9;
         blend /= max(dot(blend, vec3(1.)), 0.001);
@@ -148,9 +166,16 @@ export function brocade(sheet: T.Texture, fitted: boolean, id: string) {
         }
         float thread = sqrt(max(0.0, dot(diffuseColor.rgb, vec3(0.25,0.62,0.13))));
         float metal = clamp(vGarment.a + (thread - 0.23) * 0.67, 0., 0.96);
+        // Keep wet tissue dielectric. A narrow moving reflection on the
+        // cornea and droplets sits over the broader sheen of the tendons.
+        bool wet = vLayer.x > 8.5 && vLayer.x < 11.5;
+        bool glassy = wet && vLayer.x > 9.5;
+        if (wet || vLayer.x == 12.) metal = 0.;
       `,
         )
-        .replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(0.92, 0.34, metal);")
+        .replace("#include <roughnessmap_fragment>", `
+          float roughnessFactor = wet ? (glassy ? 0.23 : 0.34) : vLayer.x == 12. ? 0.55 : mix(0.92, 0.34, metal);
+        `)
         .replace("#include <metalnessmap_fragment>", "float metalnessFactor = 0.63 * metal;")
         .replace(
           "#include <normal_fragment_maps>",
@@ -158,13 +183,15 @@ export function brocade(sheet: T.Texture, fitted: boolean, id: string) {
         // High-frequency relief in the engraving catches the long window
         // and warm fill as the user rotates a sleeve past the light.
         vec2 ridge = clamp(vec2(dFdx(thread), dFdy(thread)), -0.27, 0.27);
-        normal = normalize(normal - vec3(ridge * (0.59 + 0.8 * metal), 0.0));
+        normal = normalize(normal - vec3(ridge * (glassy ? 0.08 : 0.59 + 0.8 * metal), 0.0));
       `,
         )
         .replace(
           "#include <opaque_fragment>",
           /* glsl */ `
         outgoingLight += diffuseColor.rgb * (0.27 + 0.4 * metal);
+        if (vLayer.x == 10.) outgoingLight += diffuseColor.rgb * 0.38;
+        if (vLayer.x == 11.) outgoingLight += vec3(0.09, 0.095, 0.115) * pow(1. - saturate(normal.z), 2.);
         if (vLayer.x == 3.) outgoingLight += diffuseColor.rgb * smoothstep(0.29,0.82,thread) * 1.2;
         #include <opaque_fragment>
       `,
