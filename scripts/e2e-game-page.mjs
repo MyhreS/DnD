@@ -27,6 +27,29 @@ async function assertHunterLobby(page) {
   }
 }
 
+async function assertRoomForInvitations(page, requests) {
+  await page.setViewportSize({ width: 980, height: 540 });
+  await page.evaluate(() => document.fonts.ready);
+  // Stress the layout without adding invitations to the test player's account.
+  const reachable = await requests.evaluate((list) => {
+    const row = list.querySelector("article");
+    const extra = Array.from({ length: 4 }, () => row.cloneNode(true));
+    list.append(...extra);
+    try {
+      const title = document.querySelector(".game-card-title");
+      const box = title.getBoundingClientRect();
+      const visible = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      list.scrollTop = list.scrollHeight;
+      return title.contains(visible) && extra.at(-1).getBoundingClientRect().bottom <= list.getBoundingClientRect().bottom + 1;
+    } finally {
+      extra.forEach((element) => element.remove());
+      list.scrollTop = 0;
+    }
+  });
+  if (!reachable) throw new Error("Invitations or the current campaign became unreachable on a small desktop");
+  await page.setViewportSize({ width: 1440, height: 1000 });
+}
+
 async function assertNoHorizontalOverflow(page, label) {
   const report = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
@@ -77,6 +100,7 @@ try {
   await assertHunterLobby(owner);
   await assertNoHorizontalOverflow(owner, "Desktop session request");
   await owner.screenshot({ path: "screenshots/session-switch-request-desktop.png", fullPage: true });
+  await assertRoomForInvitations(owner, desktopRequest);
   await desktopRequest.getByRole("button", { name: "Decline", exact: true }).click();
   await desktopRequest.waitFor({ state: "detached" });
   await owner.goto(`${BASE}/game?preview=user.player&game=empty`, { waitUntil: "domcontentloaded" });

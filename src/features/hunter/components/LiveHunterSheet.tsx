@@ -18,7 +18,7 @@ export function SelectedHunterSheet() {
   return <LiveHunterSheet key={card.id} card={card} />;
 }
 
-/** A single editor stays mounted across chapter changes and campaign searches. */
+/** The editor stays mounted when the current campaign list updates. */
 function LiveHunterSheet({ card }: { card: HunterCard }) {
   const { data, setField, setFields, workingCard, saveMsg } = usePaperSheetAutosave(card);
   const [panel, setPanel] = useState<CharacterSheetPanel | null>(null);

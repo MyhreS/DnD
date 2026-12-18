@@ -46,11 +46,6 @@
   .game-page:has(> .live-hunter) > * { grid-column: 2; }
   .game-page:has(> .live-hunter) > .hunter-lobby { grid-row: 4; align-self: start; min-height: 0; }
   .game-page:has(> .live-hunter) > .live-hunter { grid-area: 1 / 1 / -1 / 2; }
-  .game-page:has(> .live-hunter) > .game-switch-requests {
-    max-height: 28dvh;
-    overflow-y: auto;
-    scrollbar-width: thin;
-  }
   .live-hunter .hunter-book .sheet-side { padding: clamp(8px,1.4dvh,20px) 5%; }
   .live-hunter .hunter-book .ledger-action {
     min-height: clamp(31px, 10.5cqh, 54px);

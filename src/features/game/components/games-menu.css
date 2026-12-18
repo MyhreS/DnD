@@ -189,9 +189,25 @@
   border-top: 1px solid var(--border);
 }
 .hunter-campaign button:hover { color: var(--gold); background: #d4ae6014; }
+.hunter-lobby .game-switch-requests article { overflow-wrap: anywhere; }
 @media (min-width: 980px) {
   .realm .hunter-lobby { display: flex; flex-direction: column; max-height: 100%; }
   .realm .hunter-lobby .games-menu-heading { flex: none; }
+  /* Reserve room to resume the current game even with several invitations. */
+  .hunter-lobby .game-switch-requests {
+    flex: none;
+    max-height: 28dvh;
+    margin-bottom: 12px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .hunter-lobby .game-switch-requests h2 { margin-top: 0; }
   .realm .games-menu-list { padding-right: 4px; }
   .realm-body > .game-page { height: 100%; min-height: 0; overflow-y: auto; padding-block: 0; }
+}
+@media (min-width: 980px) and (max-height: 720px) {
+  .hunter-lobby:has(.game-switch-requests) .game-card {
+    grid-template: auto / 92px minmax(0, 1fr);
+  }
+  .hunter-lobby:has(.game-switch-requests) .game-card-body { padding: 12px 16px; gap: 6px; }
 }
