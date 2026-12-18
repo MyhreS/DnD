@@ -39,13 +39,21 @@ export function PresentationPanel({ display, panel, live, pausePreview, turn }: 
         {display.notice && <p className="desk-console-notice" role="status">{display.notice}</p>}
         <div className="desk-share-actions">
           <ScreenActions session={session} live={live} />
-          {isOpen && <button type="button" className="btn btn-ghost" onClick={session.open}>Focus TV</button>}
+          {isOpen && display.hasBattle && (
+            <button type="button" className="btn btn-ghost" onClick={display.showBattle}
+              aria-label="Show battle on TV" aria-pressed={display.scene === "battle"}>
+              Battle <small aria-hidden="true">TV only</small>
+            </button>
+          )}
         </div>
         <QueueBar {...queue} compact />
         <Mixer session={session} active compact />
       </div>
       <footer>
-        <button type="button" className="game-text-button" onClick={() => go("Media")}>Choose media</button>
+        <button type="button" className="game-text-button" aria-label="Choose media" onClick={() => go("Media")}>
+          <span className="desk-media-verb">Choose </span>Media
+        </button>
+        {isOpen && <button type="button" className="game-text-button" onClick={session.open}>Focus TV</button>}
         <button type="button" className="game-text-button" onClick={() => go("Display")}>Full controls ›</button>
       </footer>
     </aside>

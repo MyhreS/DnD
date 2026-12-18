@@ -65,7 +65,7 @@ export function useTableDisplay(
   return {
     open: session.open, isOpen: !!view.host, cue: session.cue,
     showBattle, showChat, showText, ready: session.ready, blackout: session.blackout,
-    scene: view.scene, session,
+    scene: view.scene, hasBattle, session,
     controls, output, notice: view.notice,
   };
 }

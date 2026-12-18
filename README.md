@@ -43,7 +43,9 @@ In your campaign, open **Media** and select **PDFs** to find a book or sheet. Us
 
 During a live session, connected hunters can follow along with or without a TV. Check the audience beside the send action before you share. Open **Controls** from any chapter to see the current picture, check the next item and adjust each sound. On a wide screen you can leave this panel open beside your work. **Display** has the full controls. **Stop all** clears the shared media and stops the sound.
 
-During a battle, choose **Display → Battle**. Move the pointer over the TV window and open **Battle controls**. Select a name to switch targets, change conditions or manage an enemy’s health. **Next turn** updates the desk and the hunters together. Press **Escape** to dismiss the controls. The pop-out runs on the DM’s computer, so keep its mouse and keyboard with the DM. Hidden stats and private notes stay on the desk.
+With the TV open, choose **Battle** in the side panel or under **Controls** to put the turn order on screen. It replaces the current picture and leaves music playing. You can also use **Display → Battle** to open the TV directly.
+
+Move the pointer over the TV window and open **Battle controls**. Select a name to switch targets, change conditions or manage an enemy’s health. **Next turn** and **Previous turn** update the desk and the hunters together. Press **Escape** to dismiss the controls. The pop-out runs on the DM’s computer, so keep its mouse and keyboard with the DM. Hidden stats and private notes stay on the desk.
 
 Choose **Open TV** and move the second window to the table display. **Table display ready** means it’s connected and waiting. If your browser asks, choose **Click for sound** on the TV. Use the window’s own controls to enter or leave full screen. Keep the DM tab visible while sharing. **Blank TV** brings back the welcome screen. **Blackout** leaves just the campaign code on black. Both stop video and keep audio playing.
 

@@ -60,3 +60,28 @@ export async function testTableBattle(page, tv, chapter, browser) {
   await panel.waitFor({ state: "detached" });
   await chapter("Display");
 }
+
+export async function testBattleShortcut(page, tv, browser) {
+  const controls = page.locator(".desk-console");
+  const battle = button(controls, "Show battle on TV");
+  for (const width of [1301, 320]) {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 768 });
+    await button(page, "Blackout TV").click();
+    if (width === 320) await button(page, "Presentation controls").click();
+    await controls.getByRole("status").filter({ hasText: /^Blackout$/ }).waitFor();
+    assert.equal((await tv.locator("body").innerText()).trim(), "3DE-393", "Opening controls must preserve blackout");
+    await battle.click();
+    await tv.locator(".table-battle").waitFor();
+    assert.equal(await battle.getAttribute("aria-pressed"), "true");
+    assert.ok(await controls.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    const footer = controls.locator("footer > button");
+    assert.equal(await footer.evaluateAll(buttons => new Set(buttons.map(button => button.offsetTop)).size), 1,
+      "Media, focus and full controls must fit in a single row");
+    if (browser.name() === "chromium") await page.screenshot({ path: "screenshots/desk-battle-" + width + ".png" });
+    await button(controls, "Blank").click();
+    await tv.locator(".table-ready").waitFor();
+    if (width === 320) await button(page, "Close controls").click();
+    assert.ok(await page.getByTestId("session-battle-screen").isVisible(), "Sharing must leave the DM on the battle");
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+}
