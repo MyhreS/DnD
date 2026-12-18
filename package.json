@@ -35,7 +35,7 @@
     "e2e:notes": "firebase emulators:exec --project demo-campaign-desk --only auth,firestore,functions \"node scripts/e2e-personal-notes.mjs\"",
     "e2e:battle": "npm --prefix functions run build && firebase emulators:exec --project demo-campaign-desk --only auth,firestore,functions \"node scripts/e2e-battle-screen.mjs\"",
     "e2e:workshop": "npm --prefix functions run build && firebase emulators:exec --only auth,firestore,functions,storage \"node scripts/with-firebase-web-config.mjs node scripts/e2e-workshop.mjs\"",
-    "test:game-presentation": "bun scripts/game-presentation-test.ts",
+    "test:game-presentation": "bun scripts/game-presentation-test.ts && bun scripts/session-membership-test.ts",
     "test:enemy-library": "bun scripts/enemy-library-test.ts",
     "test:item-prices": "bun scripts/item-prices-test.ts",
     "test:shop": "bun scripts/shop-test.ts",
@@ -72,6 +72,8 @@
     "test:hunter-rig": "bun scripts/hunter-rig-test.ts",
     "e2e:campaign-desk": "node scripts/e2e-campaign-desk.mjs && node scripts/e2e-encounters.mjs && node scripts/e2e-campaign-media.mjs && node scripts/e2e-media-queue.mjs && node scripts/e2e-campaign-pdf.mjs",
     "e2e:campaign-live": "npm --prefix functions run build && firebase emulators:exec --project demo-campaign-desk --only auth,firestore,functions,storage \"node scripts/e2e-campaign-live.mjs\"",
+    "arena": "bun run codex:generate && npm --prefix functions run build && node scripts/arena/launch.mjs",
+    "e2e:arena": "bun run codex:generate && npm --prefix functions run build && node scripts/arena/launch.mjs --test",
     "e2e:artwork": "node scripts/e2e-artwork.mjs",
     "test:campaign-desk": "bun scripts/campaign-journal-test.ts && bun scripts/campaign-bestiary-test.ts && bun scripts/campaign-media-test.ts && bun scripts/session-battles-test.ts",
     "test:campaign-rules": "npm --prefix functions run build && firebase emulators:exec --project demo-campaign-desk --only auth,firestore,functions,storage \"node scripts/campaign-rules-test.mjs\""

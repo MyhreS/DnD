@@ -60,7 +60,11 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
     const revision = this.revision;
     const current = () => revision === this.revision;
     const fail = () => { if (current()) this.failed(this.channel); };
-    const loaded = () => { if (current()) this.settle(true); };
+    const loaded = () => {
+      if (!current()) return;
+      if (this.node) this.node.style.removeProperty("opacity");
+      this.settle(true);
+    };
     if (media.kind !== "image") this.update({ title: media.title, loading: true });
     try {
       const blob = await loadCampaignMedia(scope, media);
@@ -73,10 +77,14 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
         this.node = image;
         image.alt = "";
         image.draggable = false;
-        image.onerror = fail;
-        image.onload = loaded;
         image.src = this.url;
+        // A WebP may already report its dimensions while the first frame is
+        // still black. Decode offscreen before replacing the welcome screen.
+        await image.decode();
+        if (!current()) return;
+        if (!target.isConnected || doc.defaultView?.closed || document.hidden) return fail();
         doc.body.append(image);
+        loaded();
         return;
       }
 
@@ -85,6 +93,7 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
       if ("playsInline" in player) {
         player.playsInline = true;
         player.disablePictureInPicture = true;
+        player.style.opacity = "0";
       }
       player.controls = false;
       player.disableRemotePlayback = true;

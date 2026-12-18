@@ -3,7 +3,7 @@ import { postChat, watchChat, type ChatPost } from "@/api/tableChat";
 import type { Game } from "@/types";
 import type { TableMessage } from "../types";
 
-type Feed = { key: string; posts: ChatPost[]; failed?: boolean };
+type Feed = { key: string; posts: ChatPost[]; incoming?: string; failed?: boolean };
 
 export function useTableChat(game: Game | null, uid: string, preview: boolean) {
   const gameId = game?.id;
@@ -15,7 +15,14 @@ export function useTableChat(game: Game | null, uid: string, preview: boolean) {
   useEffect(() => {
     if (!gameId || !uid) return;
     let active = true;
-    const receive = (posts: ChatPost[]) => { if (active) setFeed({ key, posts }); };
+    // Existing history is the baseline. A cache reset isn't an empty server feed.
+    let initial: string | null | undefined;
+    const receive = (posts: ChatPost[], fromCache = false) => {
+      if (!active) return;
+      const latest = posts.filter(post => post.authorUid !== uid).at(-1)?.id;
+      if (!fromCache && initial === undefined) initial = latest ?? null;
+      setFeed({ key, posts, incoming: latest === initial ? undefined : latest });
+    };
     const fail = () => { if (active) setFeed({ key, posts: [], failed: true }); };
     if (preview) {
       const timer = window.setTimeout(() => receive(sample.current.get(key) ?? []), 0);
@@ -54,5 +61,5 @@ export function useTableChat(game: Game | null, uid: string, preview: boolean) {
     author: authorUid === game.dmUid ? "DM"
       : game.participantRoster.find((participant) => participant.uid === authorUid)?.name || "Hunter",
   }));
-  return { messages, failed: current?.failed, retry: () => setAttempt((n) => n + 1), send };
+  return { messages, incoming: current?.incoming, failed: current?.failed, retry: () => setAttempt((n) => n + 1), send };
 }

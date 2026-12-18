@@ -423,9 +423,13 @@ try {
   const fallenEntry = (await db.collection("archive").where("gameId", "==", gameId).get()).docs.find((entry) => entry.data().card?.id === characterId);
   if (!fallenEntry) throw new Error("The fallen Hunter is missing from the archive.");
   // ...and the DM can bring them back from the fallen roster.
-  await dmPage.getByRole("button", { name: /^(Recover|Long Rest complete — return)$/ }).first().click();
-  for (let attempt = 0; attempt < 20 && !(await db.doc(`characters/${characterId}`).get()).exists; attempt += 1) await sleep(250);
-  if (!(await db.doc(`characters/${characterId}`).get()).exists) throw new Error("Recover did not return the Hunter to play.");
+  const fallenRow = dmPage.getByRole("region", { name: "The fallen" }).getByRole("article").filter({ hasText: "Lady Maria" });
+  await fallenRow.getByRole("button", { name: /^(Recover|Long Rest complete — return)$/ }).click();
+  await fallenRow.waitFor({ state: "detached", timeout: 45_000 });
+  const restored = await db.doc(`characters/${characterId}`).get();
+  if (restored.data()?.ownerUid !== playerUid || (await fallenEntry.ref.get()).exists) {
+    throw new Error("Recover did not return the Hunter to their player and remove them from the fallen.");
+  }
 
   await dmPage.setViewportSize({ width: 390, height: 844 });
   await noHorizontalOverflow(dmPage, "DM battle after every action, mobile");

@@ -26,6 +26,21 @@ export async function previewFixture(port, engine = chromium, emulators = false)
     server = await createServer({ server: { host: "127.0.0.1", port, strictPort: true }, logLevel: "error" });
     await server.listen();
   }
+  const client = await localBrowser([new URL(BASE).origin], engine, emulators);
+  return {
+    BASE, newContext: client.newContext,
+    async close() {
+      try { await client.close(); }
+      finally { await server?.close(); }
+    },
+  };
+}
+
+/** One test browser may host both local roles, with separate origins for Auth. */
+export async function localBrowser(origins, engine = chromium, emulators = false) {
+  if (origins.some(url => !["localhost", "127.0.0.1"].includes(new URL(url).hostname))) {
+    throw new Error("Use local test origins.");
+  }
   const browser = await engine.launch(engine === chromium ? {
     headless: true, executablePath: process.env.CHROME_PATH || undefined,
     args: process.platform === "darwin" ? ["--use-angle=metal", "--mute-audio"] : ["--mute-audio"],
@@ -34,11 +49,14 @@ export async function previewFixture(port, engine = chromium, emulators = false)
   const outside = new Set();
   async function newContext(options = {}) {
     const context = await browser.newContext({ serviceWorkers: "block", reducedMotion: "reduce", ...options });
-    context.setDefaultTimeout(12000);
+    // Emulated requests can include the first launch of a Functions worker.
+    context.setDefaultTimeout(emulators ? 60000 : 12000);
+    // First navigation also waits for Vite to transform the app on cold starts.
+    context.setDefaultNavigationTimeout(emulators ? 180_000 : 60_000);
     await context.route("**/*", (route) => {
       const request = route.request();
       const url = new URL(request.url());
-      if (url.origin === new URL(BASE).origin || ["data:", "blob:"].includes(url.protocol)) return route.continue();
+      if (origins.includes(url.origin) || ["data:", "blob:"].includes(url.protocol)) return route.continue();
       if (emulators && url.hostname === "127.0.0.1" && ["9099", "8080", "5001", "9199"].includes(url.port)) return route.continue();
       if (url.hostname === "fonts.googleapis.com") return route.fulfill({ body: "", contentType: "text/css" });
       if (url.hostname === "apis.google.com" && url.pathname === "/js/api.js") return route.abort();
@@ -53,8 +71,7 @@ export async function previewFixture(port, engine = chromium, emulators = false)
   }
   async function close() {
     await browser.close();
-    await server?.close();
     if (outside.size) throw new Error("Unexpected external hosts: " + [...outside].join(", "));
   }
-  return { BASE, newContext, close };
+  return { newContext, close };
 }

@@ -25,13 +25,20 @@ function readToken(): string | null {
   return localStorage.getItem(KEY);
 }
 
+// React Strict Mode can mount the dev auth hook twice before the first
+// exchange completes. Use one sign-in per tab.
+let signingIn = false;
+
 export async function maybeTestLogin(): Promise<void> {
   const token = readToken();
-  if (!token || auth.currentUser) return;
+  if (!token || auth.currentUser || signingIn) return;
+  signingIn = true;
   try {
     await signInWithCustomToken(auth, token);
   } catch (err) {
     console.error("[test-login] failed — token may have expired; re-mint it", err);
     localStorage.removeItem(KEY);
+  } finally {
+    signingIn = false;
   }
 }

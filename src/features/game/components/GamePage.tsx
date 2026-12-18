@@ -4,7 +4,7 @@ import type { SavedWorld } from "@/api/savedCampaigns";
 import { CampaignDesk } from "@/features/campaignDesk/CampaignDesk";
 import { useEncounterPlans } from "@/features/campaignDesk/battles/hooks/useEncounterPlans";
 import { TableChat } from "@/features/campaignDesk/chat/TableChat";
-import { useTableChat } from "@/features/campaignDesk/chat/useTableChat";
+import { useTableChat } from "@/features/campaignDesk/hooks/useTableChat";
 import { publicBattle } from "@/features/campaignDesk/lib/publicBattle";
 import { hasSavedBattle } from "@/features/game/lib/combatPresentation";
 import { useUrlState } from "@/hooks/common/useUrlState";
@@ -27,6 +27,7 @@ import { getClass } from "@/data/classes";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { isPreviewActive, previewGame, previewParticipants } from "@/dev/preview";
 import { useAllCharacters } from "@/features/game/hooks/useAllCharacters";
+import { useSessionLinkCheck, useSessionScroll } from "@/features/game/hooks/useSessionNavigation";
 import { useEnemyLibrary } from "@/features/game/hooks/useEnemyLibrary";
 import { templateStats } from "@/features/game/lib/enemies";
 import { useAuthStore } from "@/features/auth/store/authStore";
@@ -34,7 +35,7 @@ import { PaperSheetModal } from "@/features/hunter/components/papersheet/PaperSh
 import { cardClassName, portraitLook } from "@/features/hunter/lib/papersheet";
 import { useCombatSync } from "@/features/play/hooks/useCombatSync";
 import { emptyEncounter } from "@/features/play/lib/turnTimer";
-import { useCombatStore, useSessionCombatants } from "@/features/play/store/combatStore";
+import { currentTurn, useCombatStore, useSessionCombatants } from "@/features/play/store/combatStore";
 import type { EnemyStats, EnemyTemplate, Game, GameParticipant, HunterCard } from "@/types";
 import { EnemyEditorDialog } from "./EnemyEditorDialog";
 import { EnemyLibraryDialog } from "./EnemyLibraryDialog";
@@ -90,7 +91,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   const [games, setGames] = useState<Game[]>([]);
   const [activeSeats, setActiveSeats] = useState<Map<string, ActiveGameSeat>>(new Map());
   // In the address (?session=<id>) so a reload or app update returns to it;
-  // the games subscription clears it if that session is gone.
+  // only a confirmed loss of membership clears the saved session.
   const [selectedId, setSelectedId] = useUrlState("session");
   const [dismissedBattleKey, setDismissedBattleKey] = useState<string | null>(null);
   const [lastCombatActive, setLastCombatActive] = useState(false);
@@ -103,7 +104,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   const [gamesRetry, setGamesRetry] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [sentInvite, setSentInvite] = useState<{ gameId: string; uid: string; text: string } | null>(null);
   const [creating, setCreating] = useState(false);
   const [managingPlayers, setManagingPlayers] = useState(false);
   const [creatingItem, setCreatingItem] = useState(false);
@@ -147,16 +148,10 @@ export function GamePage({ world }: { world?: SavedWorld }) {
       return () => window.clearTimeout(timer);
     }
     let retryTimer = 0;
-    let snapshots = 0;
     const unsubscribe = subscribeUserGames(
       user.uid,
       (next) => {
-        snapshots += 1;
         setGames(next);
-        const joined = next.filter((game) => game.dmUid === user.uid || game.participantUids.includes(user.uid));
-        // An empty first answer can be a cold cache right after a reload; only
-        // let a removed session drop the selection once real data has arrived.
-        if (next.length || snapshots > 1) setSelectedId((current) => current && joined.some((game) => game.id === current) ? current : null);
         setLoading(false);
         setError(null);
       },
@@ -185,7 +180,13 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   const pendingInvitations = games.filter((game) => !world && game.status !== "ended" && user && game.invitedUids.includes(user.uid));
   const joinedGames = games.filter((game) => Boolean(user && (game.dmUid === user.uid || game.participantUids.includes(user.uid))));
   const sessions = world ? joinedGames.filter((game) => game.dmUid === user?.uid && game.worldId === world.id) : joinedGames;
-  const selected = sessions.find((game) => game.id === selectedId) ?? null;
+  const snapshot = sessions.find((game) => game.id === selectedId) ?? null;
+  const missing = !loading && !preview && !snapshot ? selectedId : null;
+  useSessionLinkCheck(missing, user?.uid, world?.id, setSelectedId);
+  const turn = useCombatStore(state => currentTurn(state, snapshot, user?.uid));
+  const selected = snapshot && turn && turn !== snapshot.combat ? { ...snapshot, combat: turn } : snapshot;
+  const notice = sentInvite && selected?.id === sentInvite.gameId && selected.invitedUids.includes(sentInvite.uid)
+    ? sentInvite.text : null;
   const chat = useTableChat(selected, user?.uid ?? "", preview);
   const canAdd = selected?.status === "active" && (selected.combat?.active || !hasSavedBattle(selected.combat ?? emptyEncounter()));
   const currentGames = joinedGames.filter((game) => game.status !== "ended");
@@ -219,6 +220,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   const isSessionDm = Boolean(user && selected?.dmUid === user.uid);
   const battleKey = selected?.combat ? `${selected.id}:${selected.combat.encounterId}` : null;
   const battleMode = Boolean(selected?.status === "active" && selected.combat?.active && dismissedBattleKey !== battleKey);
+  const sessionView = useSessionScroll(battleMode, selectedId);
   const displayedParticipants = selected && selected.campaignId === null
     ? selected.participantRoster
     : participants;
@@ -264,7 +266,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   async function perform(work: () => Promise<void>, message: string): Promise<boolean> {
     setBusy(true);
     setError(null);
-    setNotice(null);
+    setSentInvite(null);
     try {
       await work();
       return true;
@@ -363,11 +365,11 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   }
 
   async function addHunter(card: HunterCard, invite = false) {
-    if (!selected) return;
+    if (!selected) return false;
     const occupied = effectiveSeats.get(card.ownerUid);
     if (occupied?.role === "dm" && occupied.gameId !== selected.id) {
       setError(`${card.ownerName || card.name} is currently running another session.`);
-      return;
+      return false;
     }
     if (preview) {
       const participant: GameParticipant = {
@@ -388,7 +390,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
           invitedUids: [...new Set([...selected.invitedUids, card.ownerUid])],
           inviteRoster: [...selected.inviteRoster.filter(item => item.uid !== card.ownerUid), participant],
         });
-        return;
+        return true;
       }
       setPreviewRosters((current) => ({
         ...current,
@@ -399,11 +401,15 @@ export function GamePage({ world }: { world?: SavedWorld }) {
         participantRoster: [...selected.participantRoster.filter((item) => item.uid !== card.ownerUid), participant],
         attendeeRoster: [...(selected.attendeeRoster ?? selected.participantRoster).filter((item) => item.uid !== card.ownerUid), participant],
       });
-      return;
+      return true;
     }
-    await perform(async () => {
+    return perform(async () => {
       const pending = await addGameParticipant(selected, card, invite);
-      if (pending) setNotice(`${invite ? "Invitation" : "Switch request"} sent to ${card.ownerName || card.name}.`);
+      if (pending) setSentInvite({
+        gameId: selected.id,
+        uid: card.ownerUid,
+        text: `${invite ? "Invitation" : "Switch request"} sent to ${card.ownerName || card.name}.`,
+      });
     }, "Could not add that player.");
   }
 
@@ -618,7 +624,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   ) : null;
 
   const page = !creating && selected && battleMode ? (
-      <div className="game-page game-page-battle">
+      <div ref={sessionView} className="game-page game-page-battle">
         {(error || charactersError || combatError || enemyLibrary.error) && <div className="banner-error" role="alert">{error || charactersError || combatError || enemyLibrary.error}</div>}
         {notice && <div className="game-notice" role="status">{notice}</div>}
         <SessionSwitchRequests
@@ -649,7 +655,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
         {confirmationDialog}
       </div>
   ) : (
-    <div className="game-page">
+    <div ref={sessionView} className="game-page">
       {(error || charactersError || combatError || enemyLibrary.error) && <div className="banner-error" role="alert">{error || charactersError || combatError || enemyLibrary.error}</div>}
       {notice && <div className="game-notice" role="status">{notice}</div>}
 
@@ -697,7 +703,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
       {!creating && selected && (
         <div className={isSessionDm && selected.status === "lobby" ? "game-layout is-dm-waiting" : focusedPlayerSession ? "game-layout is-player-focus" : "game-layout"}>
           <section className="game-table" aria-label={`${selected.title} session`}>
-              <button className="game-back-button" type="button" onClick={() => setSelectedId(null)}>‹ {world ? "Sessions" : "Campaigns"}</button>
+              {world && <button className="game-back-button" type="button" onClick={() => setSelectedId(null)}>‹ Sessions</button>}
               {isSessionDm && selected.status === "lobby" ? (
                 <GameWaitingRoom
                   game={selected}
@@ -760,8 +766,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
                     <button className="btn btn-ghost" type="button" onClick={() => setOpenSheet(ownCard)}>Open sheet</button>
                   </section>}
                   {selected.status === "active" && <PlayerShopPanel game={selected} characterId={ownParticipant?.characterId} coins={ownCard?.coins ?? 0} live={!preview} />}
-                  {selected.campaignId === null && selected.status === "active" && !preview && <SessionLootFeed game={selected} characterId={ownParticipant?.characterId} isDm={false} threats={combatants} />}
-                  {selected.status === "lobby" && <section className="game-focus-panel"><p className="eyebrow">Waiting</p><h3>{selected.dmName} is preparing the session</h3></section>}
+                  {selected.campaignId === null && selected.status === "active" && !preview && <SessionLootFeed game={selected} characterId={ownParticipant?.characterId} isDm={false} threats={canAdd && !combatActive ? combatants : []} />}
                 </>
               )}
 
@@ -788,7 +793,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
           </section>
         </div>
       )}
-      {selected && managingPlayers && <ManagePlayersDialog game={selected} characters={otherCharacters.concat((characters ?? []).filter((card) => displayedParticipants.some((participant) => participant.characterId === card.id)))} participants={displayedParticipants} invitations={selected.inviteRoster} unavailableOwnerUids={unavailableForSelected} switchableOwnerUids={switchableForSelected} busy={busy} onAdd={addHunter} onRemove={removeHunter} onClose={() => setManagingPlayers(false)} />}
+      {selected && managingPlayers && <ManagePlayersDialog game={selected} characters={otherCharacters.concat((characters ?? []).filter((card) => displayedParticipants.some((participant) => participant.characterId === card.id)))} participants={displayedParticipants} invitations={selected.inviteRoster} unavailableOwnerUids={unavailableForSelected} switchableOwnerUids={switchableForSelected} busy={busy} error={charactersError || error} onAdd={addHunter} onRemove={removeHunter} onClose={() => setManagingPlayers(false)} />}
       {selected && creatingItem && <CreateItemDialog gameId={selected.id} onClose={() => setCreatingItem(false)} />}
       {enemyDialogs}
       {openSheet && <PaperSheetModal card={openSheet} readOnly={openSheet.ownerUid !== user?.uid} onClose={() => setOpenSheet(null)} />}

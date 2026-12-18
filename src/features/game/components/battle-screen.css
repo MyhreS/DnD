@@ -7,6 +7,7 @@
 .app-main:has(.game-page-battle) { min-width: 0; max-width: 1680px; }
 .game-page.game-page-battle { width: min(1640px, 100%); }
 .battle-screen {
+  --enemy-ink: #ff978a;
   min-height: 100dvh;
   padding: clamp(16px, 2.4vw, 32px);
   background: var(--bg);
@@ -71,7 +72,7 @@
   gap: 22px;
   padding: 14px 16px 14px 14px;
   border: 1px solid color-mix(in srgb, var(--gold) 50%, var(--border));
-  border-radius: 18px;
+  border-radius: 4px;
   background:
     linear-gradient(110deg, color-mix(in srgb, var(--gold) 13%, transparent), transparent 40%),
     color-mix(in srgb, var(--bg-elev) 94%, black);
@@ -99,7 +100,7 @@
 .battle-live-status > strong,
 .battle-next-up > strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .battle-live-status > strong { font: 600 clamp(1.35rem, 2.4vw, 2.1rem)/1.1 var(--font-display); text-shadow: 0 0 24px color-mix(in srgb, var(--gold) 25%, transparent); }
-.battle-live-status > strong.is-monster { color: color-mix(in srgb, var(--blood-bright) 75%, var(--ink)); text-shadow: 0 0 24px color-mix(in srgb, var(--blood) 45%, transparent); }
+.battle-live-status > strong.is-monster { color: var(--enemy-ink); text-shadow: 0 0 24px color-mix(in srgb, var(--blood) 45%, transparent); }
 .battle-next-up { padding-left: 22px; border-left: 1px solid var(--border-strong); }
 .battle-next-up > strong { color: var(--ink-dim); font: 600 1.02rem/1.2 var(--font-display); }
 
@@ -110,10 +111,10 @@
   min-height: 60px;
   align-content: center;
   padding: 8px 22px;
-  border: 1px solid var(--blood-bright);
-  border-radius: 12px;
-  background: linear-gradient(180deg, var(--blood-bright), var(--blood-deep));
-  box-shadow: 0 10px 26px color-mix(in srgb, var(--blood) 35%, transparent), inset 0 1px rgba(255, 255, 255, 0.18);
+  border: 1px solid #af8252;
+  border-radius: 3px;
+  background: linear-gradient(110deg, #42151a, #802824, #441315);
+  box-shadow: inset 0 0 0 3px #190d1199;
   color: #fff;
   text-align: left;
   white-space: nowrap;
@@ -125,7 +126,7 @@
 .battle-next-turn > strong span[aria-hidden] { margin-left: 8px; }
 .battle-next-turn:hover:not(:disabled) { filter: brightness(1.12); transform: translateY(-1px); }
 .battle-next-turn:disabled { opacity: 0.45; cursor: default; }
-.battle-tools > summary { width: 60px !important; min-height: 60px !important; border-radius: 12px !important; }
+.battle-tools > summary { width: 60px !important; min-height: 60px !important; border-radius: 3px !important; }
 
 /* --- Turn-order strip --- */
 /* inline-size containment: the strip scrolls inside the page instead of its
@@ -168,10 +169,11 @@
 /* --- Card grid --- */
 .battle-order {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
   gap: clamp(14px, 1.6vw, 22px);
   margin-top: 16px;
 }
+.battle-order:has(> :only-child) { max-width: 640px; margin-inline: auto; }
 .battle-card {
   position: relative;
   display: grid;
@@ -180,7 +182,7 @@
   min-width: 0;
   padding: 20px;
   border: 1px solid var(--border-strong);
-  border-radius: 20px;
+  border-radius: 4px;
   background:
     linear-gradient(160deg, color-mix(in srgb, var(--gold) 7%, transparent), transparent 45%),
     linear-gradient(180deg, var(--bg-elev-2), var(--bg-elev));
@@ -225,14 +227,14 @@
   font: 700 1.05rem/1 var(--font-display);
   font-variant-numeric: tabular-nums;
 }
-.battle-card.is-monster .battle-position { border-color: color-mix(in srgb, var(--blood-bright) 60%, transparent); color: var(--blood-bright); }
+.battle-card.is-monster .battle-position { border-color: color-mix(in srgb, var(--blood-bright) 60%, transparent); color: var(--enemy-ink); }
 .battle-card.is-current .battle-position { border-color: var(--gold); background: var(--gold); color: var(--bg); box-shadow: 0 0 18px color-mix(in srgb, var(--gold) 45%, transparent); }
 .battle-name { min-width: 0; }
 .battle-name strong,
 .battle-name .battle-kind { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .battle-name strong { font: 600 1.22rem/1.2 var(--font-display); letter-spacing: 0.02em; }
 .battle-kind { margin-top: 5px; color: var(--ink-faint); font-size: 0.875rem; letter-spacing: 0.04em; }
-.battle-card.is-monster .battle-kind { color: var(--blood-bright); }
+.battle-card.is-monster .battle-kind { color: var(--enemy-ink); }
 .battle-acting {
   padding: 5px 10px;
   border-radius: 999px;
@@ -258,13 +260,14 @@
 
 /* Hit points */
 .battle-health {
+  container: vitals / inline-size;
   display: grid;
   gap: 10px;
   padding: 14px 16px 16px;
   border: 1px solid var(--border);
   border-radius: 14px;
   background: color-mix(in srgb, var(--bg) 65%, transparent);
-  --hp: var(--ok);
+  --hp: #d74b54;
 }
 .battle-health.is-wounded { --hp: var(--gold); }
 .battle-health.is-critical,
@@ -274,7 +277,7 @@
 .battle-health-numbers > strong b { color: var(--ink); font-size: 2rem; font-weight: 700; line-height: 1; }
 .battle-health-numbers > strong.is-hidden { color: var(--ink-faint); font: 700 0.78rem/1.6 var(--font-body); letter-spacing: 0.12em; text-transform: uppercase; }
 .battle-damage-readout { color: var(--ink-faint); font-size: 0.875rem; }
-.battle-damage-readout b { color: var(--blood-bright); font: 700 1.05rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.battle-damage-readout b { color: var(--enemy-ink); font: 700 1.05rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
 .battle-health-track { height: 12px; overflow: hidden; border-radius: 999px; background: var(--bg-elev-3); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5); }
 .battle-health-track > span {
   display: block;
@@ -285,13 +288,19 @@
   transition: width 220ms ease;
 }
 .battle-health-track.is-hidden > span { width: 100%; background: repeating-linear-gradient(135deg, var(--border-strong) 0 6px, transparent 6px 12px); box-shadow: none; }
-.battle-health-actions { display: grid; grid-template-columns: 76px 1fr 1fr; gap: 10px; margin-top: 4px; }
+.battle-health-actions {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1.15fr) minmax(0, .85fr) minmax(0, 1.15fr);
+  gap: 6px;
+  margin-top: 4px;
+}
 .battle-health-actions input {
   height: 44px;
+  width: 100%;
   min-width: 0;
   padding: 0 8px;
   border: 1px solid var(--border-strong);
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   background: var(--bg);
   color: var(--ink);
   font: 700 1.1rem/1 var(--font-display);
@@ -302,12 +311,11 @@
 .battle-health-actions input::placeholder { color: var(--ink-faint); }
 .battle-health-actions input:focus { border-color: var(--gold); outline: none; }
 .battle-health-actions button {
-  height: 44px;
+  min-height: 44px;
+  padding-inline: 4px;
   border: 1px solid;
-  border-radius: 12px;
-  font: 800 0.75rem/1 var(--font-body);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  border-radius: var(--radius-sm);
+  font: 700 .95rem/1.1 var(--font-body);
   white-space: nowrap;
   cursor: pointer;
   transition: filter 120ms ease, background 120ms ease;
@@ -409,7 +417,7 @@ button.battle-condition:hover:not(:disabled) { border-color: var(--blood-bright)
 
 /* --- Narrow windows: a one-row command bar that stays small while pinned --- */
 @media (max-width: 900px) {
-  .battle-command { grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; top: calc(var(--battle-sticky-top, 0px) + 8px); padding: 10px 10px 10px 12px; border-radius: 16px; }
+  .battle-command { grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; top: calc(var(--battle-sticky-top, 0px) + 8px); padding: 10px 10px 10px 12px; border-radius: 4px; }
   .battle-round { width: 56px; height: 56px; }
   .battle-round span { font-size: 0.75rem; letter-spacing: 0.02em; }
   .battle-round strong { font-size: 1.35rem; }
@@ -429,7 +437,7 @@ button.battle-condition:hover:not(:disabled) { border-color: var(--blood-bright)
 }
 @media (max-width: 720px) {
   .game-battle-mode { min-height: calc(100dvh - var(--nav-h)); padding-bottom: 32px; }
-  .battle-card { padding: 16px; gap: 16px; border-radius: 20px; }
+  .battle-card { padding: 16px; gap: 16px; border-radius: 4px; }
   .battle-position { width: 38px; height: 38px; font-size: 0.95rem; }
   .battle-name strong { font-size: 1.12rem; }
 }
@@ -554,7 +562,7 @@ button.battle-condition:hover:not(:disabled) { border-color: var(--blood-bright)
 /* --- The fallen (death / Favor) --- */
 .battle-fallen { margin-top: clamp(22px, 3vw, 34px); }
 .battle-fallen-list { display: grid; gap: 12px; }
-.battle-fallen-row { display: flex; min-height: 64px; align-items: center; gap: 16px; padding: 14px 18px; border: 1px solid var(--border); border-radius: 16px; background: var(--bg-elev); }
+.battle-fallen-row { display: flex; min-height: 64px; align-items: center; gap: 16px; padding: 14px 18px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-elev); }
 .battle-fallen-row.is-pending { border-color: var(--gold); }
 .battle-fallen-name { flex: 1; min-width: 0; }
 .battle-fallen-name strong { display: block; font-family: var(--font-display); font-size: 1.05rem; }
@@ -639,7 +647,6 @@ button.battle-condition:hover:not(:disabled) { border-color: var(--blood-bright)
 .battle-temp-hp:not(:has(button)) { padding-right: 10px; }
 .battle-temp-hp b { font: 700 1rem/1 var(--font-display); letter-spacing: 0; }
 .battle-temp-hp button { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--ward) 22%, transparent); color: var(--ward); font: 700 0.9rem/1 var(--font-body); cursor: pointer; }
-.battle-health-actions:has(.is-temp) { grid-template-columns: 68px repeat(3, minmax(0, 1fr)); gap: 8px; }
 .battle-health-actions .is-temp { border-color: color-mix(in srgb, var(--ward) 65%, transparent); background: color-mix(in srgb, var(--ward) 14%, transparent); color: var(--ward); }
 .battle-health-actions .is-temp:hover:not(:disabled) { background: color-mix(in srgb, var(--ward) 26%, transparent); }
 
@@ -678,9 +685,9 @@ button.battle-condition:hover:not(:disabled) { border-color: var(--blood-bright)
 .battle-state-chip.is-insane { border-color: #d66bd0; background: color-mix(in srgb, #d66bd0 22%, transparent); color: #f2b6ef; }
 .battle-state-chip.is-ready { border-color: color-mix(in srgb, var(--ok) 65%, transparent); background: color-mix(in srgb, var(--ok) 14%, transparent); color: #b9e3c0; }
 .battle-state-chip.is-used { border-style: dashed; color: var(--ink-faint); }
-@media (max-width: 560px) {
-  .battle-health-actions:has(.is-temp) { grid-template-columns: 64px repeat(2, minmax(0, 1fr)); }
-  .battle-health-actions .is-temp { grid-column: 1 / -1; }
+/* The DM's three-column desk has narrow cards even on a wide screen. */
+@container vitals (max-width: 18.5rem) {
+  .battle-health-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 400px) {
   .battle-stats:has(button) { grid-template-columns: 1fr; }

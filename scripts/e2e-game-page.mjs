@@ -229,6 +229,14 @@ try {
   await managePlayers.getByText("Preview Hunter · Bloodbound · Level 3", { exact: true }).waitFor();
   await assertNoHorizontalOverflow(owner, "Mobile Manage players dialog");
   await owner.screenshot({ path: "screenshots/manage-players-mobile.png" });
+  const rosterSearch = managePlayers.getByPlaceholder("Search player or Hunter…");
+  await rosterSearch.fill("Henryk");
+  await managePlayers.getByRole("button", { name: "Invite Henryk", exact: true }).click();
+  const cancelInvite = managePlayers.getByRole("button", { name: "Cancel request" });
+  await cancelInvite.waitFor();
+  if (await rosterSearch.inputValue()) throw new Error("An invitation left an empty search result over the roster.");
+  await cancelInvite.click();
+  await cancelInvite.waitFor({ state: "detached" });
   await managePlayers.getByRole("button", { name: "Done", exact: true }).click();
   if (await owner.evaluate(() => document.body.style.overflow === "hidden")) {
     throw new Error("Closing the session roster left document scrolling locked");
@@ -352,6 +360,20 @@ try {
   await owner.getByRole("button", { name: "Create session", exact: true }).click();
   await owner.getByRole("heading", { name: "Throwaway lobby" }).waitFor();
   await owner.getByRole("region", { name: "Waiting room" }).getByText("No Hunters have joined yet.", { exact: true }).waitFor();
+  // Directly seating a player records attendance. Keep that action in the
+  // disposable lobby, separate from the one-player session history check.
+  await owner.setViewportSize({ width: 320, height: 568 });
+  await managePlayersButton.click();
+  await rosterSearch.fill("Henryk");
+  const addNow = managePlayers.getByRole("button", { name: "Add Henryk now", exact: true });
+  await addNow.waitFor();
+  await assertNoHorizontalOverflow(owner, "Mobile invitation and direct add");
+  await addNow.click();
+  const seated = managePlayers.locator(".game-dialog-player").filter({ hasText: "Henryk" });
+  await seated.getByRole("button", { name: "Remove", exact: true }).click();
+  await seated.waitFor({ state: "detached" });
+  await managePlayers.getByRole("button", { name: "Done", exact: true }).click();
+  await owner.setViewportSize({ width: 1440, height: 1000 });
   await owner.getByRole("button", { name: "Discard session" }).waitFor();
   await owner.getByRole("button", { name: "Discard session" }).click();
   const discardSessionDialog = owner.getByRole("alertdialog", { name: "Discard session?" });
@@ -414,7 +436,7 @@ try {
   }
   if (await player.getByText("Cleric Beast", { exact: true }).count()) throw new Error("Normal player session page exposes the encounter roster");
   if (await player.getByText("Players", { exact: true }).count()) throw new Error("Normal player session page exposes the party roster");
-  await player.getByRole("button", { name: /Campaigns$/ }).click();
+  await player.getByRole("link", { name: "Campaigns", exact: true }).click();
   await player.getByRole("navigation", { name: "Current campaigns" }).getByRole("button", { name: /The Sunless Vault/ }).waitFor();
   await assertHunterLobby(player);
   await assertNoHorizontalOverflow(player, "Mobile Hunter lobby");

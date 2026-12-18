@@ -21,6 +21,7 @@ export {
   resumeStandaloneGameSession,
   removeStandaloneGameParticipant,
   respondToStandaloneGameInvite,
+  setSessionShop,
   requestShopPurchase,
   resolveShopPurchase,
   markGameHunterDead,

@@ -5,6 +5,19 @@
   grid-template-rows: auto minmax(0, 1fr) auto;
   overflow-wrap: anywhere;
 }
+.table-chat[hidden] { display: none; }
+.desk-bar .chat-unread { position: relative; }
+.desk-bar .chat-unread::after {
+  position: absolute;
+  content: "";
+  top: 4px;
+  right: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 7px #ebc686aa;
+}
 .table-chat.desk-panel { width: min(100%, 840px); margin-inline: auto; }
 .table-chat :is(header, form) { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; }
 .table-chat :is(p, h2, ol) { margin: 0; }
@@ -12,11 +25,12 @@
 .table-chat .btn { width: auto; }
 .table-chat form p { flex: 1 0 100%; }
 .table-chat ol { list-style: none; padding: 0 10px 0 0; overflow-y: auto; min-height: 70px; overscroll-behavior: contain; }
-.table-chat.game-focus-panel ol { max-height: min(42dvh, 340px); }
+.table-chat.game-focus-panel header { margin: 0; }
+.table-chat.game-focus-panel ol { max-height: min(34dvh, 310px); overscroll-behavior: auto; }
 .table-chat li { border-bottom: 1px solid var(--border); padding: 9px 0; }
 .table-chat li strong { color: var(--gold); }
 .table-chat li p { white-space: pre-wrap; }
 .table-chat time { color: var(--ink-faint); font-size: .86rem; margin-left: 12px; }
 @media (width < 980px) {
-  .table-chat ol { height: min(42dvh, 380px); }
+  .table-chat.desk-panel ol { max-height: min(42dvh, 380px); overscroll-behavior: auto; }
 }

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { requestShopPurchase } from "@/api/shopRequests";
-import { lineItem } from "@/features/play/lib/shop";
-import type { Game } from "@/types";
+import { lineItem, matchesShopRequest } from "@/features/play/lib/shop";
+import type { Game, ShopLine } from "@/types";
 import { useRequestStatusHaptics } from "../hooks/useRequestStatusHaptics";
 import { useSeenShopLines } from "../hooks/useSeenShopLines";
 import { useShopRequests } from "../hooks/useShopRequests";
@@ -19,13 +19,12 @@ export function PlayerShopPanel({ game, characterId, coins, live }: { game: Game
   if (!shop?.open || lines.length === 0) return null;
   const freshNames = lines.filter((line) => fresh.has(line.id)).map((line) => line.name);
 
-  async function ask(lineId: string, name: string) {
+  async function ask(line: ShopLine) {
     if (!characterId) return;
-    setAsking(lineId);
+    setAsking(line.id);
     setMessage("");
     try {
-      await requestShopPurchase(game.id, lineId, characterId);
-      setMessage(`Asked ${game.dmName} to buy ${name}. You'll see the answer here.`);
+      await requestShopPurchase(game.id, line, characterId);
     } catch (reason) {
       setMessage(reason instanceof Error ? reason.message : "The request could not be sent.");
     } finally {
@@ -47,7 +46,7 @@ export function PlayerShopPanel({ game, characterId, coins, live }: { game: Game
     <div className="player-shop-grid">
       {lines.map((line) => {
         const item = lineItem(line);
-        const latest = requests.find((request) => request.lineId === line.id);
+        const latest = requests.find((request) => matchesShopRequest(line, request));
         const pending = latest?.status === "pending";
         const tooPoor = coins < line.priceGp;
         return <article key={line.id} className={`player-shop-item${fresh.has(line.id) ? " is-new" : ""}`}>
@@ -56,8 +55,8 @@ export function PlayerShopPanel({ game, characterId, coins, live }: { game: Game
           <b className="player-shop-price">{line.priceGp} GP</b>
           {latest?.status === "approved" && <span className="player-shop-status is-approved">Bought ✓ — in your inventory</span>}
           {latest?.status === "declined" && <span className="player-shop-status is-declined">{game.dmName} said no</span>}
-          <button type="button" className="btn btn-primary" data-haptic="light" disabled={!live || !characterId || pending || tooPoor || asking === line.id} onClick={() => void ask(line.id, line.name)}>
-            {pending ? `Waiting for ${game.dmName}…` : asking === line.id ? "Asking…" : tooPoor ? "Not enough gold" : latest ? "Ask to buy another" : "Ask to buy"}
+          <button type="button" className="btn btn-primary" data-haptic="light" disabled={!live || !characterId || pending || tooPoor || asking === line.id} onClick={() => void ask(line)}>
+            {pending ? `Waiting for ${game.dmName}…` : asking === line.id ? "Asking…" : tooPoor ? "Not enough gold" : latest?.status === "approved" ? "Ask to buy another" : latest ? "Ask again" : "Ask to buy"}
           </button>
         </article>;
       })}

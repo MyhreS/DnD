@@ -1,3 +1,4 @@
+import { SessionDialog } from "./SessionDialog";
 import { useState } from "react";
 import type { EnemyTemplate } from "@/types";
 
@@ -24,8 +25,8 @@ export function EnemyLibraryDialog({
   const visible = templates.filter((template) => showArchived || !template.archived);
 
   return (
-    <div className="game-dialog-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <section className="game-dialog game-enemy-library" role="dialog" aria-modal="true" aria-labelledby="enemy-library-title">
+    <SessionDialog titleId="enemy-library-title" onClose={onClose} busy={busy}>
+      <section className="game-dialog game-enemy-library">
         <header><div><p className="eyebrow">DM only</p><h2 id="enemy-library-title">Manage enemies</h2></div><button className="game-dialog-close" type="button" onClick={onClose} aria-label="Close">×</button></header>
         <div className="game-library-toolbar">
           <button className="btn btn-primary" type="button" disabled={busy} onClick={onNew}>New enemy</button>
@@ -47,6 +48,6 @@ export function EnemyLibraryDialog({
         )}
         <footer><button className="btn btn-ghost" type="button" onClick={onClose}>Done</button></footer>
       </section>
-    </div>
+    </SessionDialog>
   );
 }

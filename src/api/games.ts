@@ -5,6 +5,7 @@ import {
   setDoc,
   updateDoc,
   deleteDoc,
+  getDocFromServer,
   getDocs,
   onSnapshot,
   query,
@@ -145,7 +146,9 @@ export function subscribeUserGames(
     // A bookmark for a joined campaign may arrive in the second snapshot.
     if (!owned || !invited || !pending) return;
     const merged = new Map<string, Game>();
-    [...owned, ...invited, ...pending].forEach((game) => merged.set(game.id, game));
+    // The two membership queries can report the same handoff in either order.
+    // An old invitation must never overwrite a newly joined seat.
+    [...pending, ...invited, ...owned].forEach((game) => merged.set(game.id, game));
     cb([...merged.values()].sort((a, b) => b.createdAt - a.createdAt));
   };
   const fail = (err: unknown) => {
@@ -167,6 +170,21 @@ export function subscribeUserGames(
     }, fail),
   ];
   return () => unsubs.forEach((unsubscribe) => unsubscribe());
+}
+
+/** A missing list row can mean the invitation disappeared just before the
+ * membership listener caught up. Verify the saved link against the server. */
+export async function hasSessionSeat(id: string, uid: string, worldId?: string): Promise<boolean> {
+  if (!id || id.includes("/") || !uid) return false;
+  try {
+    const game = (await getDocFromServer(doc(gamesCol, id))).data();
+    if (!game) return false;
+    if (worldId) return game.dmUid === uid && game.worldId === worldId;
+    return game.dmUid === uid || (Array.isArray(game.participantUids) && game.participantUids.includes(uid));
+  } catch (error) {
+    if ((error as { code?: string })?.code === "permission-denied") return false;
+    throw error;
+  }
 }
 
 /** Availability index maintained atomically by the session Cloud Functions. */

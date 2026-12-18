@@ -112,6 +112,46 @@ async function testQueue(engine) {
     await tv.close();
     await button("Open TV").waitFor();
     await button("Queue (2)").waitFor();
+    // Reopen with the same queue and deliberately delay the chart. Neither a
+    // loading flash nor a late frame may replace the chosen backdrop.
+    const reopening = context.waitForEvent("page");
+    await click("Open TV");
+    const reopened = await reopening;
+    const welcome = reopened.getByRole("heading", { name: "Table display ready" });
+    await welcome.waitFor();
+    await reopened.evaluate(() => {
+      const decode = HTMLImageElement.prototype.decode;
+      HTMLImageElement.prototype.decode = async function () {
+        await decode.call(this);
+        await new Promise(done => { window.finishMap = done; });
+      };
+    });
+    const pending = () => reopened.waitForFunction(() => !!window.finishMap);
+    const release = () => reopened.evaluate(() => {
+      window.finishMap();
+      delete window.finishMap;
+    });
+    await click("Show next");
+    await pending();
+    assert.ok(await welcome.isVisible());
+    assert.equal(await reopened.locator("img").count(), 0);
+    await click("Blackout TV");
+    await release();
+    await button("Queue (2)").waitFor();
+    await click("Show next");
+    await pending();
+    assert.equal(await reopened.locator("body").innerText(), "");
+    assert.equal(await reopened.locator("img").count(), 0);
+    await click("Cancel cue");
+    await release();
+    await button("Queue (2)").waitFor();
+    assert.equal(await reopened.locator("body").innerText(), "", "Cancel must preserve an explicit blackout");
+    await click("Show next");
+    await pending();
+    await release();
+    await reopened.waitForFunction(() => document.images[0]?.naturalWidth === 200);
+    await button("Queue (1)").waitFor();
+    await reopened.close();
     await click("Delete");
     await click("Delete file");
     await bar.waitFor({ state: "detached" });

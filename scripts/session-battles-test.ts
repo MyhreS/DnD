@@ -40,12 +40,12 @@ const fakeFirestore = {
     return () => {};
   },
   getDocsFromServer: async (collection: Ref) => list(collection),
-  async runTransaction(_: unknown, fn: (transaction: unknown) => Promise<void>) {
+  async runTransaction<T>(_: unknown, fn: (transaction: unknown) => Promise<T>): Promise<T> {
     assert(!preview, "a preview must not write");
     transactions++;
     const pending = structuredClone(documents);
     let wrote = false;
-    await fn({
+    const result = await fn({
       get: async (r: Ref) => {
         assert(!wrote, "all transaction reads must precede writes");
         return snapshot(r, pending);
@@ -69,13 +69,14 @@ const fakeFirestore = {
       return fakeFirestore.runTransaction(_, fn);
     }
     documents = pending;
+    return result;
   },
 };
 mock.module("firebase/firestore", () => fakeFirestore);
 mock.module("../src/lib/firebase", () => ({ db: root }));
 mock.module("../src/dev/preview", () => ({ isPreviewActive: () => preview, previewCombatants: () => [] }));
 const api = await import("../src/api/combat");
-const { useCombatStore } = await import("../src/features/play/store/combatStore");
+const { currentTurn, useCombatStore } = await import("../src/features/play/store/combatStore");
 
 const enemy: EnemyTemplate = {
   id: "beast", name: "Moon Beast", archived: false, ac: 14, maxHp: 30, initiative: 30,
@@ -259,6 +260,44 @@ assert(!stopped.active);
 assert(!await state().patch("legacy", target.id, { currentHp: 22 }));
 assert.equal(state().combatants.find(c => c.id === target.id)?.currentHp, 26, "a failed edit rolls back");
 state().stop();
+
+// Keep the DM's game listener frozen while transactions finish. The next tap
+// must use the committed turn, even when the hunter's listener updates first.
+game().status = "active";
+state().sync("table");
+const lagged = { id: "table", status: "active", dmUid: "dm", combat: combat() } as Game;
+const view = (g = lagged, uid = "dm") => currentTurn(state(), g, uid)!;
+const advance = () => state().nextTurn("table", { ...lagged, combat: view() }, state().combatants);
+failCommit = true;
+assert(!await advance());
+failCommit = false;
+assert.equal(view(), lagged.combat);
+assert.equal(state().committedTurn, null);
+assert(await advance());
+assert.deepEqual(view(), combat());
+assert.notEqual(view().turnId, lagged.combat!.turnId);
+assert.equal(view(lagged, "player"), lagged.combat);
+assert.equal(view({ ...lagged, id: "other" }), lagged.combat);
+assert.equal(view({ ...lagged, status: "ended" }), lagged.combat);
+const otherBattle = { ...lagged.combat!, encounterId: 77 };
+assert.equal(view({ ...lagged, combat: otherBattle }), otherBattle);
+assert(await advance());
+assert.deepEqual(view(), combat());
+const remote = { ...combat(), round: combat().round + 1, revision: combat().revision! + 1 };
+await api.moveBattle("table", combat(), remote);
+assert(!await state().closeSessionEncounter("table", view()), "a real conflict still rejects stale taps");
+assert(combat().active);
+const fresh = view({ ...lagged, combat: remote });
+assert.equal(fresh, remote, "a newer live turn wins");
+assert(await state().closeSessionEncounter("table", fresh));
+assert(!combat().active);
+assert.deepEqual(view(), combat());
+assert(await state().startSessionEncounter("table", request("resume")));
+assert.deepEqual(view(), combat(), "resuming a frozen listener restores the committed turn");
+assert(await advance());
+assert.deepEqual(view(), combat());
+state().stop();
+assert.equal(state().committedTurn, null);
 
 // Preview uses the same planner, never the mocked database or another game's rows.
 preview = true;

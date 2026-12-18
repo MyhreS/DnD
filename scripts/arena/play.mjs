@@ -1,0 +1,335 @@
+// Exercise the real menus, readers, client writes, callables and role checks.
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { chromium, webkit } from "playwright";
+import { localBrowser, requireEmulators } from "../preview-fixture.mjs";
+import { title, journal } from "./adventure.mjs";
+import { observePage, refresh } from "./reload.mjs";
+
+const button = (root, name) => root.getByRole("button", { name, exact: true });
+const click = (root, name) => button(root, name).click();
+const chapter = (dm, name) => click(dm.getByRole("navigation", { name: "Campaign chapters" }), name);
+const resize = (page, width, height) => page.setViewportSize({ width, height });
+const secrets = /Senn locked|Six men breathing|Allow ten minutes|cloak of clay|strip of grey cloth|lantern hand next/i;
+
+async function shot(page, label) {
+  await page.evaluate(() => document.fonts.ready);
+  const png = await page.screenshot({ path: "screenshots/arena/" + label + ".png" });
+  const fit = await page.evaluate(() => {
+    const doc = document.documentElement;
+    return doc.scrollWidth <= innerWidth + 1 && (innerWidth < 980 || doc.scrollHeight <= innerHeight + 2);
+  });
+  assert.ok(fit, "Overflow at " + label);
+  return png;
+}
+
+// Check the rendered TV window. Image dimensions alone can be available
+// before a browser has painted anything at all.
+async function checkMap(dm, tv) {
+  await tv.waitForFunction(() => document.images[0]?.naturalWidth > 900);
+  await tv.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+  const pixels = await shot(tv, "map");
+  const visible = await dm.evaluate(async png => {
+    const image = new Image();
+    image.src = "data:image/png;base64," + png;
+    await image.decode();
+    const ctx = document.createElement("canvas").getContext("2d");
+    ctx.drawImage(image, 0, 0, 32, 18);
+    const values = ctx.getImageData(0, 0, 32, 18).data;
+    return values.filter((value, i) => i % 4 === 0 && value > 50).length;
+  }, pixels.toString("base64"));
+  assert.ok(visible > 120, "The chart must actually appear on the TV");
+}
+
+async function inView(locator) {
+  const visible = await locator.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    return rect.top >= 0 && rect.bottom <= innerHeight && rect.left >= 0 && rect.right <= innerWidth &&
+      el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+  });
+  assert.ok(visible, String(locator) + " must be reachable without scrolling");
+}
+
+async function presentation(dm, context) {
+  const opened = context.waitForEvent("page");
+  await click(dm, "Open TV");
+  const tv = await opened;
+  await resize(tv, 1280, 720);
+  const ready = tv.getByRole("heading", { name: "Table display ready" });
+  await ready.waitFor();
+  await chapter(dm, "Journal");
+  const handout = dm.getByRole("button", { name: /^Player handout/ });
+  await handout.waitFor();
+  assert.match(await dm.getByLabel("Private notes", { exact: true }).inputValue(), /Night Crossing/);
+  await handout.click();
+  await click(dm, "Present handout");
+  await tv.getByText(journal[0].handout, { exact: true }).waitFor();
+  assert.doesNotMatch(await tv.content(), secrets);
+  await shot(tv, "handout");
+  await click(dm, "Blackout TV");
+  await tv.locator(".table-handout").waitFor({ state: "detached" });
+  assert.equal(await tv.locator("body").innerText(), "");
+  await click(dm, "Blank TV");
+  await ready.waitFor();
+  await chapter(dm, "Media");
+  const select = title => dm.getByRole("group", { name: "Media files" })
+    .getByRole("button").filter({ hasText: title }).click();
+  await select("DM guide");
+  const page = n => dm.getByRole("region", { name: `Page ${n} of 4` }).locator("canvas").waitFor();
+  await page(1);
+  await click(dm, "Expand PDF");
+  const find = dm.getByRole("searchbox", { name: "Find in PDF" });
+  await find.fill("Senn Harl");
+  await find.press("Enter");
+  await page(3);
+  await shot(dm, "guide");
+  await click(dm, "Next page");
+  await page(4);
+  await click(dm, "Close");
+  await click(dm, "Back to files");
+  await select("Ferry chart");
+  await click(dm, "Add to queue");
+  await select("Water beneath");
+  await click(dm, "Add to queue");
+  await click(dm, "Queue as ambience");
+  await select("Rain at Lantern");
+  await click(dm, "Add to queue");
+  await button(dm, "Queue (3)").waitFor();
+  assert.ok(await ready.isVisible(), "Previews must not take over the TV");
+  assert.equal(await tv.locator("audio,video").count(), 0);
+  await shot(dm, "queued");
+  await click(dm, "Show next");
+  await checkMap(dm, tv);
+  await click(dm, "Play next");
+  await tv.waitForFunction(() => (document.querySelector("audio")?.currentTime ?? 0) > .05);
+  assert.equal(await tv.locator("img").count(), 1);
+  await click(dm, "Play next");
+  await tv.waitForFunction(() => (document.querySelector("video")?.currentTime ?? 0) > .05);
+  assert.equal(await tv.locator("video").evaluate(el => el.videoWidth), 1280);
+  await click(dm, "Blackout TV");
+  await tv.locator("video").waitFor({ state: "detached" });
+  assert.equal(await tv.locator("audio").evaluate(el => el.paused), false);
+  await click(dm, "Blank TV");
+  await ready.waitFor();
+  await tv.close();
+  await chapter(dm, "Sessions");
+  console.log("DM notes stayed private. PDF search, handout, queue, audio, video, welcome and blackout passed.");
+}
+
+async function invite(dm, hunter) {
+  await click(dm, "New session");
+  await dm.getByLabel("Session name").fill("Night Crossing");
+  await click(dm, "Create session");
+  await click(dm, "Manage players");
+  const search = dm.getByPlaceholder("Search player or Hunter…");
+  await search.fill("Silas");
+  await button(dm, "Invite Silas Reed").waitFor();
+  await shot(dm, "invite-dm");
+  await resize(dm, 320, 568);
+  await inView(button(dm, "Invite Silas Reed"));
+  await inView(button(dm, "Add Silas Reed now"));
+  await shot(dm, "invite-small");
+  await click(dm, "Invite Silas Reed");
+  await button(dm, "Cancel request").waitFor();
+  await dm.waitForFunction(field => field.value === "", await search.elementHandle());
+  await dm.getByText(/Awaiting response/).waitFor();
+  await resize(dm, 1280, 720);
+  await click(dm, "Done");
+  await dm.getByText(/Invitation sent to Hugo/).waitFor();
+  await button(hunter, "Join").waitFor();
+  await inView(button(hunter, "Join"));
+  await shot(hunter, "invite-hunter");
+  await click(hunter, "Join");
+  await dm.getByText(/Invitation sent to Hugo/).waitFor({ state: "detached" });
+  await dm.getByText("Joined", { exact: true }).waitFor();
+  const input = hunter.getByLabel("Table message");
+  await input.waitFor();
+  const session = page => new URL(page.url()).searchParams.get("session");
+  assert.ok(session(dm));
+  assert.equal(session(hunter), session(dm));
+  await refresh(hunter);
+  await input.waitFor();
+  assert.equal(session(hunter), session(dm), "The accepted invitation must survive a refresh");
+  await inView(input);
+  await shot(hunter, "waiting-hunter");
+  await shot(dm, "waiting-dm");
+  await input.fill("The lantern is still burning.");
+  await click(hunter, "Send");
+  await dm.getByTitle("New table message").waitFor();
+  await chapter(dm, "Chat");
+  await dm.getByText("The lantern is still burning.").waitFor();
+  const reply = dm.getByLabel("Table message");
+  await reply.fill("Look beneath the rope.");
+  await chapter(dm, "Journal");
+  assert.equal(await dm.getByTitle("New table message").count(), 0);
+  await chapter(dm, "Chat");
+  assert.equal(await reply.inputValue(), "Look beneath the rope.");
+  await click(dm, "Send");
+  await hunter.getByText("Look beneath the rope.").waitFor();
+  await chapter(dm, "Sessions");
+  await click(dm, "Start session");
+  await hunter.getByText("Live session", { exact: true }).waitFor();
+  console.log("Both roles joined, exchanged messages and kept a draft across chapters.");
+}
+
+async function shop(dm, hunter) {
+  await resize(dm, 980, 540);
+  await click(dm, "Open shop");
+  const dialog = dm.getByRole("dialog", { name: "Stock the shop" });
+  await dialog.waitFor();
+  await dm.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  assert.ok(await button(dm, "Open shop").evaluate(el => document.activeElement === el));
+  await click(dm, "Open shop");
+  await dialog.getByLabel("Shop name").fill("Merrit's Chandlery");
+  await dialog.getByLabel("Search the item catalogue").fill("Rope");
+  await dialog.getByRole("button", { name: /^Rope Gear/ }).click();
+  const price = dialog.getByLabel("Price for Rope in gold");
+  await price.fill("");
+  await price.pressSequentially("3,50");
+  await dialog.getByLabel("Note for Rope").pressSequentially("A coil of tarred rope.");
+  await shot(dm, "stock-small");
+  await inView(button(dialog, "Open shop"));
+  await resize(dm, 320, 568);
+  await shot(dm, "stock-mobile");
+  await inView(button(dialog, "Open shop"));
+  await inView(button(dialog, "Cancel"));
+  await resize(dm, 980, 540);
+  await click(dialog, "Open shop");
+  await hunter.getByText("A coil of tarred rope.").waitFor();
+  await hunter.getByText("3.5 GP", { exact: true }).waitFor();
+  await shot(hunter, "shop");
+  await click(hunter, "Ask to buy");
+  await button(dm, "Approve").waitFor();
+  await click(dm, "Edit shop");
+  const edit = dm.getByRole("dialog", { name: "Edit the shop" });
+  await edit.getByLabel("Note for Rope").fill("Thirty feet of tarred rope.");
+  await click(edit, "Save shop");
+  await dm.getByText(/The offer changed/).waitFor();
+  assert.ok(await button(dm, "Approve").isDisabled());
+  await click(dm, "Decline");
+  await button(dm, "Decline").waitFor({ state: "detached" });
+  await hunter.getByText("Thirty feet of tarred rope.").waitFor();
+  await click(hunter, "Ask to buy");
+  await click(dm, "Approve");
+  await hunter.getByText("21.5 GP", { exact: true }).waitFor();
+  await hunter.getByText(/Bought ✓/).waitFor();
+  await click(dm, "Close shop");
+  await hunter.getByRole("region", { name: "Merrit's Chandlery" }).waitFor({ state: "hidden" });
+  console.log("DM opened the shop, hunter paid exactly 3.5 GP after approval.");
+}
+
+async function battle(dm, hunter) {
+  await resize(dm, 1280, 720);
+  await chapter(dm, "Battles");
+  await dm.getByRole("heading", { name: /Something on the line/ }).waitFor();
+  await click(dm, "Review battle");
+  const picker = dm.getByRole("dialog", { name: "Choose enemies" });
+  await click(picker, "Start battle");
+  await hunter.getByTestId("session-battle-screen").waitFor();
+  const controls = dm.locator(".battle-health-actions button");
+  await button(dm, "Damage Cable Leech").waitFor();
+  assert.ok(await controls.evaluateAll(rows => rows.length === 3 && rows.every(el =>
+    el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().height >= 44)), "Combat controls must fit their cards");
+  await click(dm, "Damage Cable Leech");
+  await dm.getByLabel("Add condition to Cable Leech").selectOption({ label: "Blinded" });
+  await click(dm, "Next turn");
+  // The DM and the hunter hear about the same transaction independently.
+  for (const page of [dm, hunter]) {
+    await page.getByRole("region", { name: "Current turn" }).getByText(/Turn 2 of 2/i).waitFor();
+  }
+  const acting = page => page.locator(".battle-live-status strong").innerText();
+  assert.equal(await acting(dm), await acting(hunter));
+  await hunter.locator(".battle-condition").filter({ hasText: /^Blinded/ }).waitFor();
+  await hunter.locator('[aria-label="Cable Leech health"][aria-valuenow="6"]').waitFor();
+  assert.doesNotMatch(await hunter.locator("body").innerText(), secrets);
+  await hunter.getByRole("navigation", { name: "Turn order overview" }).getByRole("button", { name: /Cable Leech/ }).click();
+  await hunter.waitForFunction(() => {
+    const chip = document.querySelector(".battle-condition");
+    return chip && chip.getBoundingClientRect().bottom <= innerHeight;
+  });
+  await shot(dm, "battle-dm");
+  await shot(hunter, "battle-hunter");
+  await dm.getByLabel("Battle options").click();
+  await click(dm, "End battle");
+  await click(dm.getByRole("alertdialog"), "End battle");
+  await hunter.getByLabel("Table message").waitFor();
+  assert.equal(await hunter.getByText("A threat appears").count(), 0);
+  assert.equal(await hunter.evaluate(() => window.scrollY), 0);
+  await dm.getByLabel("Session options").click();
+  await click(dm, "End session");
+  await click(dm.getByRole("alertdialog"), "End session");
+  await hunter.getByText("This session has ended.").waitFor();
+  await refresh(dm);
+  await click(dm, "Resume session");
+  await click(dm, "Resume battle");
+  await hunter.locator('[aria-label="Cable Leech health"][aria-valuenow="6"]').waitFor();
+  await hunter.locator(".battle-condition").filter({ hasText: /^Blinded/ }).waitFor();
+  await refresh(hunter);
+  await hunter.locator('[aria-label="Cable Leech health"][aria-valuenow="6"]').waitFor();
+  assert.equal(await button(hunter, "Next turn").count(), 0);
+  assert.equal(await dm.getByLabel("Battle options").count(), 1);
+  await click(dm, "Next turn");
+  await hunter.getByRole("region", { name: "Current turn" }).getByText(/Turn 1 of 2/i).waitFor();
+  assert.equal(await acting(dm), await acting(hunter), "Both seats must keep receiving live turns after a reload");
+  console.log("Prepared battle, shared damage and conditions, end, reload of both roles and resume passed.");
+}
+
+export async function play({ DM, Hunter }) {
+  requireEmulators();
+  await mkdir("screenshots/arena", { recursive: true });
+  const engine = process.argv.includes("--webkit") ? webkit : chromium;
+  const { newContext, close } = await localBrowser([DM, Hunter], engine, true);
+  const errors = [];
+  const pages = [];
+  try {
+    console.time("Sign in and choose a campaign");
+    const context = await newContext({ viewport: { width: 1280, height: 720 } });
+    context.on("page", page => observePage(page, engine.name(), errors));
+    const dm = await context.newPage();
+    const hunter = await context.newPage();
+    pages.push(dm, hunter);
+    await resize(hunter, 390, 844);
+    await Promise.all([dm.goto(DM, { waitUntil: "domcontentloaded" }), hunter.goto(Hunter, { waitUntil: "domcontentloaded" })]);
+    await dm.getByRole("link", { name: /as DM/i }).click();
+    // On a clean install these are lazy routes. Allow the same cold compile
+    // time as the initial navigation without relaxing any in-session checks.
+    const firstVisit = { timeout: 180_000 };
+    await dm.getByRole("link", { name: title }).waitFor(firstVisit);
+    await hunter.getByRole("link", { name: /as hunter/i }).click();
+    await button(hunter, "Open Silas Reed").click(firstVisit);
+    await hunter.getByRole("region", { name: "Selected hunter" }).waitFor();
+    assert.equal(await hunter.getByRole("searchbox", { name: "Search campaigns" }).count(), 0);
+    await dm.getByRole("link", { name: title }).click();
+    for (const count of ["21 entries", "8 enemies", "5 prepared encounters", "12 files"]) {
+      await dm.getByText(count, { exact: true }).waitFor();
+    }
+    await shot(dm, "campaign");
+    await resize(dm, 320, 568);
+    await shot(dm, "campaign-mobile");
+    await inView(button(dm, "New session"));
+    const shortcuts = dm.getByRole("navigation", { name: "Prepare your first session" });
+    await inView(shortcuts.getByRole("button", { name: /Media/ }));
+    await resize(dm, 1280, 720);
+    console.log("Independent tabs and all four chapter counts passed.");
+    console.timeEnd("Sign in and choose a campaign");
+    console.time("Present to the table");
+    await presentation(dm, context);
+    console.timeEnd("Present to the table");
+    console.time("Invite, chat, play and resume");
+    await invite(dm, hunter);
+    await shop(dm, hunter);
+    await battle(dm, hunter);
+    console.timeEnd("Invite, chat, play and resume");
+    assert.deepEqual(errors, []);
+    console.log(engine.name(), "passed The Last Ferry in two isolated tabs without a Google login.");
+  } catch (error) {
+    console.error(error.message, errors);
+    for (const [i, page] of pages.entries()) {
+      await page.screenshot({ path: `screenshots/arena/failure-${i}.png`, timeout: 3000 }).catch(() => {});
+    }
+    throw error;
+  } finally {
+    await close();
+  }
+}

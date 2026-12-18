@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { ShopLine } from "@/types";
 import { itemPriceLabel } from "@/data/items";
 import { lineItem } from "@/features/play/lib/shop";
@@ -16,6 +17,10 @@ export function ShopStockRow({
   onNote: (value: string) => void;
   onRemove: () => void;
 }) {
+  // Keep the raw input while editing. Normalising on every keystroke
+  // would swallow the decimal separator and spaces between words.
+  const [price, setPrice] = useState<string>();
+  const [note, setNote] = useState<string>();
   const item = lineItem(line);
   const listed = item ? itemPriceLabel(item.priceGp) : "";
   const overridden = item && typeof item.priceGp === "number" && item.priceGp !== line.priceGp;
@@ -36,20 +41,22 @@ export function ShopStockRow({
           <input
             className="input"
             inputMode="decimal"
-            value={String(line.priceGp)}
+            value={price ?? String(line.priceGp)}
+            onBlur={() => setPrice(undefined)}
             aria-label={`Price for ${line.name} in gold`}
-            onChange={(event) => onPrice(event.target.value)}
+            onChange={({ target }) => { setPrice(target.value); onPrice(target.value); }}
           />
         </label>
         <label>
           <span>Note</span>
           <input
             className="input"
-            value={line.note ?? ""}
+            value={note ?? line.note ?? ""}
+            onBlur={() => setNote(undefined)}
             maxLength={80}
             placeholder="Optional"
             aria-label={`Note for ${line.name}`}
-            onChange={(event) => onNote(event.target.value)}
+            onChange={({ target }) => { setNote(target.value); onNote(target.value); }}
           />
         </label>
         <button className="game-text-button" type="button" aria-label={`Remove ${line.name}`} onClick={onRemove}>Remove</button>

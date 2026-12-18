@@ -15,11 +15,11 @@ function feed(uid: string, gameId: string) {
   return collection(db, "games", gameId, "chat");
 }
 
-export function watchChat(uid: string, gameId: string, receive: (messages: ChatPost[]) => void, fail: () => void) {
+export function watchChat(uid: string, gameId: string, receive: (messages: ChatPost[], fromCache?: boolean) => void, fail: () => void) {
   const recent = query(feed(uid, gameId), orderBy("createdAt", "desc"), limit(80));
   return onSnapshot(recent, { includeMetadataChanges: true }, (snapshot) => {
     // Don't project a pending, rejected or cached message onto the table.
-    if (snapshot.metadata.fromCache) return receive([]);
+    if (snapshot.metadata.fromCache) return receive([], true);
     receive(snapshot.docs.flatMap((row) => {
       const data = row.data();
       const createdAt = data.createdAt?.toMillis?.();

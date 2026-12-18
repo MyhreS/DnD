@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { emptyEncounter } from "../src/features/play/lib/turnTimer";
 import { automationFor } from "../src/features/hunter/lib/characterAutomation";
-import { emptySheetCard } from "../src/lib/character";
+import { DEFAULT_ABILITIES, emptySheetCard, normalizeCard } from "../src/lib/character";
 import { combatVitals, hasSavedBattle, participantInitiative } from "../src/features/game/lib/combatPresentation";
 import type { Combatant, HunterCard } from "../src/types";
 
@@ -85,6 +85,14 @@ assert.equal(
   "the battle row shows the Hunter's derived speed",
 );
 assert.equal(participantInitiative(legacy), 1, "legacy sheet-only initiative remains supported");
+const partial = { name: "Flint", level: 2, sheet: { strScore: "12", dexScore: "16", initiative: "+3" } };
+const recovered = normalizeCard(partial as HunterCard);
+assert.deepEqual(recovered.abilities, { ...DEFAULT_ABILITIES, str: 12, dex: 16 });
+assert.deepEqual(recovered.baseAbilities, recovered.abilities);
+assert.equal(participantInitiative(recovered), 3);
+assert(!("abilities" in partial), "opening the roster cannot mutate a legacy save");
+assert.deepEqual(normalizeCard({ name: "Visitor" } as HunterCard).abilities, DEFAULT_ABILITIES);
+assert.equal(normalizeCard({ ...structured, sheet: { strScore: "21" } }).abilities.str, structured.abilities.str);
 
 // Temporary Hit Points: a Hunter's come from their own sheet, an enemy's from its row.
 assert.equal(combatVitals(legacyPc, [{ ...legacy, sheet: { ...legacy.sheet, hpTemp: "5" } }]).tempHp, 5, "Hunter Temp HP is read from the sheet");

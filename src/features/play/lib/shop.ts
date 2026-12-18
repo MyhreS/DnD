@@ -1,4 +1,4 @@
-import type { Item, ShopLine, ShopState } from "@/types";
+import type { Item, ShopLine, ShopRequest, ShopState } from "@/types";
 import { ITEMS, ITEM_BY_ID } from "@/data/items";
 
 /** A shop the table can actually read on the big screen stays short. */
@@ -123,6 +123,15 @@ export function searchCatalog(query: string, stockedItemIds: Set<string>, limit 
 /** Catalog facts a shop line can show on the board (weight/carry). */
 export function lineItem(line: ShopLine): Item | undefined {
   return line.itemId ? ITEM_BY_ID[line.itemId] : undefined;
+}
+
+/** Removing a line and adding a new one can reuse its id. A past receipt
+ * or pending approval only belongs to the original offer. */
+export function matchesShopRequest(
+  line: ShopLine, request: Pick<ShopRequest, "lineId" | "lineName" | "itemId" | "priceGp" | "note">,
+): boolean {
+  return line.id === request.lineId && line.name === request.lineName && (line.itemId ?? null) === request.itemId
+    && line.priceGp === request.priceGp && (line.note ?? "") === (request.note ?? "");
 }
 
 export function shopSummary(shop: ShopState | undefined): string {

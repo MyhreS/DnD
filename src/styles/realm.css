@@ -84,6 +84,9 @@
   border-block: 1px solid var(--border-strong);
   box-shadow: 0 16px 55px #0004;
 }
+.realm-body .game-layout.is-player-focus {
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+}
 .realm-body :is(.codex-page, .account-panel, .game-layout, .game-page-battle) {
   padding: clamp(16px, 3vw, 44px);
 }
@@ -154,14 +157,6 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.realm .game-dialog,
-.realm .game-modal,
-body .game-dialog {
-  background: var(--veil-strong);
-  backdrop-filter: blur(16px);
-  border: 1px solid var(--border-strong);
-  border-radius: 3px;
-}
 .realm .game-battle-mode {
   min-height: 70dvh;
 }
@@ -170,7 +165,7 @@ body .game-dialog {
   border-bottom: 1px solid var(--gold-dim);
 }
 .realm .battle-row {
-  background: color-mix(in srgb, var(--bg-elev) 45%, transparent);
+  background: color-mix(in srgb, var(--bg-elev) 93%, transparent);
 }
 .realm .battle-row.is-current {
   background: linear-gradient(95deg, #bd823634, transparent), var(--bg-elev);

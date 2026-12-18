@@ -226,6 +226,11 @@ await assert.rejects(api.loadCampaignMedia(live, pdf));
 uid = scope.uid;
 const { DisplaySession } = await import("../src/features/campaignDesk/display/lib/session");
 const display = new DisplaySession(live);
+display.blackout();
+display.stop("screen");
+assert.equal(display.snapshot().scene, "blackout", "cancelled cues cannot lift a blackout");
+display.ready();
+assert.equal(display.snapshot().scene, "ready");
 const beforeCue = downloads;
 for (const channel of ["screen", "ambience", "music", "effect"] as const) {
   display.cue(pdf, channel);

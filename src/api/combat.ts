@@ -96,8 +96,8 @@ function freshRow(gameId: string, data: NewCombatant): Combatant {
  * transaction. Read the parent first, then enumerate server IDs and re-read
  * the private rows in the transaction. Every roster change also writes the
  * parent, so a concurrent addition/removal invalidates the entire attempt. */
-export async function startBattle(gameId: string, request: BattleRequest): Promise<void> {
-  await runTransaction(db, async tx => {
+export async function startBattle(gameId: string, request: BattleRequest): Promise<EncounterState> {
+  return runTransaction(db, async tx => {
     const { ref, data, combat } = await readGame(tx, gameId, request.encounter);
     if (data.status !== "active") throw new BattleError("Start the session before beginning a battle.");
     const replacing = request.mode === "new";
@@ -143,6 +143,7 @@ export async function startBattle(gameId: string, request: BattleRequest): Promi
     plan.retained.forEach(row => publish(tx, gameId, row));
     plan.created.forEach(row => writeNew(tx, gameId, row, true));
     tx.update(ref, { combat: plan.combat });
+    return plan.combat;
   });
 }
 

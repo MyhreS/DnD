@@ -45,12 +45,15 @@ export const auth = initializeAuth(app, {
 // ignoreUndefinedProperties: partial HunterCard writes legitimately carry
 // `undefined` for "leave unset" optional fields (feat, inventory, …) — treat
 // them as omitted instead of throwing.
+const emulated = import.meta.env.DEV && import.meta.env.VITE_FIREBASE_EMULATORS === "1";
 export const db = initializeFirestore(app, {
-  experimentalAutoDetectLongPolling: true,
+  // Local WebKit can buffer the emulator's HTTP stream until the connection
+  // closes, leaving the two seats an entire turn apart.
+  ...(emulated ? { experimentalForceLongPolling: true } : { experimentalAutoDetectLongPolling: true }),
   ignoreUndefinedProperties: true,
 });
 export const functions = getFunctions(app, "europe-west1");
-if (import.meta.env.DEV && import.meta.env.VITE_FIREBASE_EMULATORS === "1") {
+if (emulated) {
   connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
   connectFirestoreEmulator(db, "127.0.0.1", 8080);
   connectFunctionsEmulator(functions, "127.0.0.1", 5001);

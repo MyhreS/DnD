@@ -1,25 +1,26 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Game } from "@/types";
-import type { useTableChat } from "./useTableChat";
+import type { useTableChat } from "../hooks/useTableChat";
 import "./chat.css";
 
 interface Props {
   game: Game;
   feed: ReturnType<typeof useTableChat>;
   onPresent?: () => void;
+  visible?: boolean;
 }
 
-export function TableChat({ game, feed, onPresent }: Props) {
+export function TableChat({ game, feed, onPresent, visible = true }: Props) {
   const [value, setValue] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(false);
   const list = useRef<HTMLOListElement>(null);
   const last = feed.messages.at(-1)?.id;
   useLayoutEffect(() => {
-    if (list.current) list.current.scrollTop = list.current.scrollHeight;
-  }, [last]);
+    if (visible && list.current) list.current.scrollTop = list.current.scrollHeight;
+  }, [last, visible]);
   return (
-    <section className={onPresent ? "table-chat desk-panel" : "table-chat game-focus-panel"} aria-label="Table chat">
+    <section hidden={!visible} className={onPresent ? "table-chat desk-panel" : "table-chat game-focus-panel"} aria-label="Table chat">
       <header>
         <div>
           {onPresent && <p className="eyebrow">Table chat</p>}
@@ -29,7 +30,7 @@ export function TableChat({ game, feed, onPresent }: Props) {
       </header>
       <ol ref={list} className="desktop-list" aria-live="polite" aria-relevant="additions">
         {feed.failed ? <li role="alert">Chat disconnected. <button className="game-text-button" onClick={feed.retry}>Reconnect</button></li>
-          : !last ? <li className="muted">No messages yet. Everyone in this session can read the conversation.</li>
+          : !last ? <li className="muted">No messages yet. Everyone at the table can read this chat.</li>
           : feed.messages.map(({ id, author, text, createdAt }) => (
             <li key={id}>
               <strong>{author}</strong>
