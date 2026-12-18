@@ -43,7 +43,7 @@ In your campaign, open **Media** and select **PDFs** to find a book or sheet. Us
 
 During a live session, use **Display** to share a handout, or **Media** to send an image, film or sound. Connected hunters can follow along with or without a TV. Drafts and the queue stay on your desk. **Stop all** clears the shared media and stops the sound.
 
-Choose **Open TV** and move the second window to the table display. **Table display ready** means it’s connected and waiting. If your browser asks, choose **Click for sound** on the TV. Click the window or press **F** for full screen. Keep the DM tab visible while sharing. **Blank TV** brings back the welcome screen. **Blackout** leaves just the campaign code on black. Both stop video and keep audio playing.
+Choose **Open TV** and move the second window to the table display. **Table display ready** means it’s connected and waiting. If your browser asks, choose **Click for sound** on the TV. Use the window’s own controls to enter or leave full screen. Keep the DM tab visible while sharing. **Blank TV** brings back the welcome screen. **Blackout** leaves just the campaign code on black. Both stop video and keep audio playing.
 
 In **Media**, select a file to preview it privately. **Add to queue** lines up an image, video or sound without changing the TV. For audio, choose music, ambience or effect. Use **Queue** to change the order or remove files. **Show next** or **Play next** sends one file at a time from any campaign chapter. The queue stays available if you close the TV and clears when you leave or reload the campaign.
 

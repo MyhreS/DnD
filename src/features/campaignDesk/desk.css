@@ -80,7 +80,7 @@
   text-shadow: 0 1px 4px black;
 }
 .desk-bar a, .desk-bar button {
-  font: 600 clamp(0.82rem, 1.2vw, 1rem)/1.2 var(--font-display);
+  font: 600 clamp(0.82rem, 1.2vw, 0.9rem)/1.2 var(--font-display);
   color: var(--ink-dim);
   border: 0;
   border-bottom: 2px solid transparent;
@@ -100,7 +100,7 @@
   background: linear-gradient(transparent 60%, #b78c4038);
 }
 .desk-bar button:disabled { opacity: 0.48; cursor: default; }
-.desk-bar nav, .desk-bar aside { display: flex; align-items: center; gap: clamp(4px, 1vw, 14px); }
+.desk-bar nav, .desk-bar aside { display: flex; align-items: center; gap: 6px; }
 .desk-bar nav { justify-content: center; flex-wrap: wrap; }
 .desk-bar aside { margin-left: auto; }
 .desk-bar aside svg { flex: none; }
@@ -119,8 +119,6 @@
   .desk-bar nav { order: 2; flex: 0 0 100%; align-items: stretch; gap: 0; }
   .desk-bar nav button { flex: 1 0 auto; padding-inline: 9px; }
   .campaign-desk :is(.input, textarea) { font-size: max(16px, 1rem); }
-  .desk-bar aside button span { display: none; }
-  .desk-bar aside button { width: 44px; }
 }
 @media (width < 620px) {
   .desk-bar { row-gap: 2px; }
@@ -128,7 +126,7 @@
   .desk-bar nav button { grid-column: span 3; padding-inline: 1px; font-size: clamp(.74rem, 3.4vw, .96rem); }
   .desk-bar nav button:nth-last-child(-n + 3) { grid-column: span 4; }
 }
-@media (min-width: 980px) and (max-width: 1190px) {
+@media (max-width: 1300px) {
   .desk-bar aside button span { display: none; }
   .desk-bar aside button { width: 44px; }
 }
@@ -140,8 +138,9 @@
     grid-template-columns: minmax(0, 1fr);
     padding-block: clamp(2px, 1.2dvh, 18px) clamp(12px, 2.2dvh, 26px);
   }
-  .desk-bar { margin-bottom: clamp(4px, 1.6dvh, 20px); flex-wrap: nowrap; }
-  .desk-bar nav { flex: 1; flex-wrap: nowrap; }
+  /* The desk stops growing at 1190px. Let the chapters wrap before pushing the join code off the edge. */
+  .desk-bar { margin-bottom: clamp(4px, 1.6dvh, 20px); flex-wrap: nowrap; gap: 12px; }
+  .desk-bar nav { flex: 1; }
   .desk-bar > * { white-space: nowrap; }
   .campaign-chapter, .desk-panel { min-height: 0; height: 100%; }
   .desk-panel { padding: clamp(14px, 2.6dvh, 32px); }

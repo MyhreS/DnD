@@ -13,6 +13,25 @@ const map = {
 const button = (root, name) => root.getByRole("button", { name, exact: true });
 const textBox = (root, name) => root.getByRole("textbox", { name, exact: true });
 
+async function checkDeskWidth(page) {
+  // The offline fixture skips Cinzel. A wide local font exercises the same pressure on the header.
+  const font = await page.addStyleTag({ content: ".desk-bar { --font-display: monospace; }" });
+  for (const width of [390, 980, 1300, 1301, 1366, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    const fits = await page.locator(".desk-bar").evaluate(bar => {
+      const bounds = bar.getBoundingClientRect();
+      const root = document.documentElement;
+      return root.scrollWidth <= root.clientWidth && [...bar.querySelectorAll("a, button")].every(control => {
+        const { left, right } = control.getBoundingClientRect();
+        return left >= bounds.left - 1 && right <= bounds.right + 1;
+      });
+    });
+    assert.ok(fits, "The DM controls and join code must fit the desk at " + width + "px");
+  }
+  await font.evaluate(node => node.remove());
+  await page.setViewportSize({ width: 1280, height: 720 });
+}
+
 async function run(browser) {
   const { BASE, newContext, close } = await previewFixture(5221, browser);
   const errors = [];
@@ -31,6 +50,13 @@ async function run(browser) {
     await tv.locator("main").waitFor({ state: "attached" });
     const ready = tv.getByRole("heading", { name: "Table display ready" });
     await ready.waitFor();
+    await tv.evaluate(() => {
+      document.documentElement.requestFullscreen = async () => { window.fullscreenRequested = true; };
+    });
+    await tv.mouse.click(320, 240);
+    await tv.keyboard.press("Enter");
+    assert.equal(await tv.evaluate(() => !!window.fullscreenRequested), false, "Focusing the TV must leave the window size alone");
+    await checkDeskWidth(page);
     assert.deepEqual(await tv.evaluate(() => [location.href, window.opener]), ["about:blank", null]);
     assert.doesNotMatch(await tv.content(), /preview-world|preview-game|Ashen Marches|Sunless Vault|Cleric Beast/);
     await tv.waitForFunction(() => ["--table-title", "--table-painting"].every(key =>
@@ -72,7 +98,7 @@ async function run(browser) {
     await button(page, "Blank").click();
     await missingArt;
     await ready.waitFor();
-    assert.ok(await tv.getByText("Click or press F for full screen").isVisible());
+    assert.ok(await tv.getByText("Use the window controls for full screen").isVisible());
     await page.unroute(paintings);
     await button(page, "Battle").click();
     await ready.waitFor({ state: "detached" });

@@ -84,12 +84,9 @@ export class DisplaySession extends Store<Presentation> {
       this.source,
       () => { if (this.tv === next) this.close(); },
       () => {
-        const blocked = Object.values(this.players).filter((player) => player.snapshot().blocked);
-        blocked.forEach((player) => player.play());
-        return blocked.length > 0;
-      },
-      () => {
-        if (this.tv === next) this.update({ notice: "Use the TV browser’s fullscreen command." });
+        for (const player of Object.values(this.players)) {
+          if (player.snapshot().blocked) player.play();
+        }
       },
     );
     if (!next) {

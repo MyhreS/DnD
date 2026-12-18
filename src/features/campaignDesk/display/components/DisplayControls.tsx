@@ -34,7 +34,7 @@ export function DisplayControls({ session, view, live, hasBattle, hasChat, showB
           <p>{live ? "Hunters see shared handouts and media. The TV is optional."
             : !host ? "Open a separate window and move it to your TV."
             : scene === "ready" ? "Choose what to show here or send a file from Media."
-              : "Click the TV for fullscreen. Keep the DM tab visible."}</p>
+              : "Use the TV window’s controls for full screen."}</p>
         </div>
         <div className="desk-window-actions">
           <button className={host ? "btn btn-ghost" : "btn btn-primary"} type="button" onClick={session.open}>

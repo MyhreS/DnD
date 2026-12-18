@@ -414,11 +414,3 @@ body .book-opening {
   .realm-body .roster-panel { padding-block: 8px; }
   .roster-panel .choice-divider { margin: 4px 0; }
 }
-.title-workspace {
-  position: absolute;
-  right: 4vw;
-  bottom: max(12px, env(safe-area-inset-bottom));
-  color: #f4d499;
-  background: #06080d9e;
-  padding: 10px 16px;
-}

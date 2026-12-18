@@ -1,4 +1,4 @@
-.campaign-party { display: flex; align-items: center; gap: clamp(6px, 1.1vw, 15px); }
+.campaign-party { display: flex; align-items: center; gap: 6px; }
 .campaign-party > button { flex: none; }
 .desk-bar .desk-code {
   min-width: 94px;
@@ -34,11 +34,7 @@
 .desk-party li :is(small, em) { display: block; margin-top: 4px; font: 1rem/1.25 var(--font-body); color: var(--ink-dim); }
 .desk-party li em { color: #addaac; }
 @media (max-width: 1300px) {
-  .campaign-party > button:first-child span, .desk-bar aside button span { display: none; }
-  .desk-bar aside button { width: 44px; }
-}
-@media (min-width: 980px) and (max-width: 1130px) {
-  .campaign-desk .desk-bar, .desk-bar nav, .desk-bar aside { gap: 4px; }
+  .campaign-party > button:first-child span { display: none; }
 }
 @media (max-width: 979px) {
   .campaign-party { margin-left: auto; }

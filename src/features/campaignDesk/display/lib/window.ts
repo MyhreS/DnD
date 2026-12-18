@@ -10,8 +10,7 @@ export interface TableWindow {
 export function openWindow(
   source: HTMLIFrameElement | null,
   lost: () => void,
-  retryPlayback: () => boolean,
-  fullscreenFailed: () => void,
+  retryPlayback: () => void,
 ): TableWindow | null {
   let tv: Window | null = null;
   try {
@@ -44,22 +43,6 @@ export function openWindow(
     const host = doc.createElement("main");
     doc.body.append(host);
 
-    // Browsers require a gesture in the presenting document for fullscreen.
-    const fullscreen = () => {
-      if (retryPlayback()) return;
-      try {
-        const result = doc.fullscreenElement
-          ? doc.exitFullscreen()
-          : doc.documentElement.requestFullscreen();
-        void result.catch(fullscreenFailed);
-      } catch {
-        fullscreenFailed();
-      }
-    };
-    const keyboard = (event: KeyboardEvent) => {
-      if (!event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey &&
-          ["f", "F", "Enter"].includes(event.key)) fullscreen();
-    };
     const available = () => {
       try {
         return !popup.closed && popup.document === doc && host.isConnected;
@@ -68,8 +51,8 @@ export function openWindow(
       }
     };
 
-    doc.addEventListener("click", fullscreen);
-    doc.addEventListener("keydown", keyboard);
+    // A gesture can unlock blocked audio. The browser owns window sizing.
+    doc.addEventListener("click", retryPlayback);
     let dismissed = false;
     const dismiss = () => {
       dismissed = true;
@@ -84,17 +67,12 @@ export function openWindow(
       focus: () => popup.focus(),
       close: () => {
         window.clearInterval(poll);
-        doc.removeEventListener("click", fullscreen);
-        doc.removeEventListener("keydown", keyboard);
+        doc.removeEventListener("click", retryPlayback);
         host.hidden = true;
         // Do not close a second time while the browser is unloading the TV.
         if (dismissed || !available()) return;
         popup.removeEventListener("pagehide", dismiss);
-        const finish = () => { if (available()) popup.close(); };
-        // Let WebKit restore the original window before dismissing it.
-        if (doc.fullscreenElement && !document.hidden) {
-          void doc.exitFullscreen().then(finish, finish);
-        } else finish();
+        popup.close();
       },
     };
   } catch {

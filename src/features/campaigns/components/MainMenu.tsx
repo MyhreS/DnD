@@ -2,15 +2,8 @@ import { GoogleIcon } from "@/components/icons";
 import { useLayoutEffect } from "react";
 import { Link } from "react-router-dom";
 import { useAuthStore } from "@/features/auth/store/authStore";
-import { isPreviewActive } from "@/dev/preview";
-import { useWorkspaceAccess } from "@/features/secureWorkspace/hooks/useWorkspaceAccess";
 import { APP_NAME } from "@/config";
 import { paths } from "@/world/artwork/seals";
-
-function WorkspaceLink() {
-  const workspace = useWorkspaceAccess();
-  return workspace.available ? <a className="title-workspace" href={workspace.url} target="_blank" rel="noreferrer">{workspace.label} ↗</a> : null;
-}
 
 export function MainMenu() {
   const { status, signIn, signingIn, error } = useAuthStore();
@@ -84,7 +77,6 @@ export function MainMenu() {
         )}
       </nav>
       {error && <p role="alert">{error}</p>}
-      {status === "allowed" && !isPreviewActive() && <WorkspaceLink />}
     </main>
   );
 }

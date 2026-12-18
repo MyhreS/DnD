@@ -11,7 +11,6 @@ export async function workspaceSignoutBrowser({ db, owner, player, origin, signe
   const { BASE, newContext, close } = await previewFixture(5462, chromium, true);
   async function play(user, isOwner) {
     const context = await newContext({ viewport: { width: isOwner ? 1280 : 390, height: 800 } });
-    context.setDefaultTimeout(20000);
     const profile = db.doc("users/" + user.uid);
     await profile.set({ email: user.email, firstName: "Sample", lastName: "Keeper" });
     const worlds = profile.collection("worlds");
@@ -21,7 +20,8 @@ export async function workspaceSignoutBrowser({ db, owner, player, origin, signe
     page.on("pageerror", () => errors.push("page error"));
     page.on("request", request => {
       const url = new URL(request.url());
-      if (url.origin === origin || url.pathname.endsWith("/getCampaignCompanion") ||
+      if (url.origin === origin || url.pathname.endsWith("/getPrivateWorkspaceAccess") ||
+          url.pathname.endsWith("/getCampaignCompanion") ||
           url.pathname.includes("/api/book/")) errors.push("Unexpected workspace request");
     });
     await page.goto(BASE);
@@ -34,7 +34,10 @@ export async function workspaceSignoutBrowser({ db, owner, player, origin, signe
       const { signInWithCredential, GoogleAuthProvider } = await import(sdk.name);
       await signInWithCredential(auth, GoogleAuthProvider.credential(googleToken));
     }, user.googleToken);
-    await page.getByRole("link", { name: /as DM/i }).click();
+    const play = page.getByRole("link", { name: /as DM/i });
+    await play.waitFor();
+    assert.equal(await page.locator(`a[href^="${origin}"]`).count(), 0, "The main menu has no workspace shortcut");
+    await play.click();
     await page.getByText("Create a campaign to prepare your first session.").waitFor();
     assert.equal((await worlds.get()).size, 0, "Opening the library cannot provision a campaign");
     const title = "The quiet shore";
