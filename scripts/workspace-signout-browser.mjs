@@ -48,7 +48,10 @@ export async function workspaceSignoutBrowser({ db, owner, player, origin, signe
     // One account already runs a session elsewhere. Both can prepare a campaign.
     await page.getByRole("heading", { name: title, exact: true }).waitFor();
     await page.reload();
-    await page.getByRole("navigation", { name: "Prepare your first session" }).waitFor();
+    const sessions = page.getByRole("navigation", { name: "Saved sessions" });
+    await sessions.getByText("No sessions yet.", { exact: true }).waitFor();
+    assert.equal(await sessions.getByRole("button").count(), 0);
+    await page.getByRole("complementary", { name: "Presentation controls" }).waitFor();
     const checkDesk = async () => {
       assert.doesNotMatch(await page.locator("body").innerText(), /Private collection|Bring over my workspace|Copy and verify/);
       assert.ok(!(await page.content()).includes(origin));
