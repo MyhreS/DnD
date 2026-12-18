@@ -24,7 +24,10 @@ function sampleCampaign(uid: string, card: HunterCard): JoinedCampaign {
 
 export function useCampaignPlay(uid: string | undefined, preview: boolean, games: Game[], sessionLink: string | null) {
   const [requested, open] = useUrlState("campaign");
-  const linked = uid && !preview && games.find(game => game.id === sessionLink && game.participantUids.includes(uid));
+  // An explicit link to a completed session must never follow the campaign
+  // into a new live session or reserve a seat at that table.
+  const linked = uid && !preview && games.find(game => game.id === sessionLink
+    && game.status !== "ended" && game.participantUids.includes(uid));
   const key = requested ?? (linked && linked.worldId ? linked.worldId + "." + linked.dmUid : null);
   const [records, setRecords] = useState<JoinedCampaign[] | null>(null);
   const [failure, setFailure] = useState("");

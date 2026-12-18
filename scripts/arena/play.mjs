@@ -177,6 +177,9 @@ async function join(dm, hunter) {
   await refresh(hunter, previousLink.href);
   await waiting.waitFor();
   assert.equal(await hunter.getByLabel("Table message").count(), 0);
+  await hunter.getByRole("link", { name: "Campaigns" }).click();
+  await saved.click();
+  await waiting.waitFor();
   await click(dm, "Start session");
   await hunter.getByText("Live session", { exact: true }).waitFor();
   const input = hunter.getByLabel("Table message");
@@ -289,6 +292,16 @@ async function battle(dm, hunter) {
   await click(dm.getByRole("alertdialog"), "End session");
   await hunter.getByText("The session hasn’t started yet.").waitFor();
   assert.equal(await hunter.getByLabel("Table message").count(), 0);
+  const campaignLink = hunter.url();
+  const ended = new URL(campaignLink);
+  const session = new URL(dm.url()).searchParams.get("session");
+  assert.ok(session);
+  ended.search = new URLSearchParams({ session }).toString();
+  await refresh(hunter, ended.href);
+  await hunter.getByText("Session history", { exact: true }).waitFor();
+  assert.equal(new URL(hunter.url()).searchParams.get("session"), session);
+  await refresh(hunter, campaignLink);
+  await hunter.getByText("The session hasn’t started yet.").waitFor();
   await refresh(dm);
   await click(dm, "Resume session");
   await click(dm, "Resume battle");
