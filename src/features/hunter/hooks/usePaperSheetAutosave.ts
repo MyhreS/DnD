@@ -256,8 +256,8 @@ export function usePaperSheetAutosave(
     };
   }, []);
 
-  // Read-only viewers follow the live doc; editors keep their working copy.
-  // Sheet-less cards read through the derived fallback here too.
+  // Viewers have no draft. Use the same live snapshot for both sheet fields
+  // and structured data (gear, purse, abilities) while the modal stays open.
   const data = readOnly ? (card.sheet ?? deriveSheetFromCard(card)) : local;
-  return { data, setField, setFields, workingCard, saveMsg, flushChanges: flush };
+  return { data, setField, setFields, workingCard: readOnly ? card : workingCard, saveMsg, flushChanges: flush };
 }
