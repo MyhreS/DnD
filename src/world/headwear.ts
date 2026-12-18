@@ -12,8 +12,8 @@ export function headwear(cut: Tailor, fit: Costume, id: string, head: Joint, nec
   const skull = [head];
   const pattern = fit.pattern ?? id;
   if (fit.pattern) sculpt(cut, id, head);
-  if (id === "moonveil") moonCrown(cut, head);
-  else if (id === "mothwitch") witchesHair(cut, head);
+  if (id === "moonveil") moonCrown(cut, head, neck);
+  else if (id === "mothwitch") witchesHair(cut, head, neck);
   else regalia(cut, head, id);
   const jaw = fit.jaw,
     top = fit.hair;

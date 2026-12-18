@@ -1,7 +1,7 @@
 import { CatmullRomCurve3, Vector3 } from "three";
 import type { Joint, Ring, Tailor } from "../tailor";
 
-export function moonCrown({ joint, loft }: Tailor, head: Joint) {
+export function moonCrown({ joint, loft }: Tailor, head: Joint, neck: Joint) {
   // The ivory horns follow circular arcs. Leave the opening to either side
   // of the braids clear all the way through a profile turn.
   for (const s of [-1, 1]) {
@@ -33,14 +33,14 @@ export function moonCrown({ joint, loft }: Tailor, head: Joint) {
 
   // A gathered veil pinned to the knot behind the crown. Its lower pleats
   // lag behind the head and lift as the moon rises.
-  const veil = joint("Veil", head, 0, 90, -52);
+  const veil = joint("Veil", neck, 0, 138, -52);
   const hem = joint("VeilHem", veil, 0, 180, -86);
   const rows: Ring[] = [];
   for (let i = 0; i <= 32; i++) {
     const t = i / 32;
     rows.push([72 + t*275, 0, 33 + 86 * t ** .75, 35 + 24*t, -21 - 1.4 * i]);
   }
-  loft([veil, hem], rows, {
+  loft([head, veil, hem], rows, {
     layer: "hair", sides: 132, folds: .052, gap: 1.13,
     shape(p, a, i) {
       p.y -= (i/32) ** 3 * (15 + 39 * Math.sin(a) ** 2 + 6 * Math.cos(a*9));
@@ -105,11 +105,11 @@ function witchHat({ loft }: Tailor, head: Joint) {
     [64,s*8,6,6,62], [71,s*9,6,5,61], [74,s*12,1,1,63]], { detail: 1, metal: .52, sides: 32 });
 }
 
-export function witchesHair(cut: Tailor, head: Joint) {
+export function witchesHair(cut: Tailor, head: Joint, neck: Joint) {
   witchHat(cut, head);
   const { joint, loft } = cut;
   for (const s of [-1,1]) {
-    const lock = joint(s < 0 ? "RightCurl" : "LeftCurl", head, s*44, 131, 24);
+    const lock = joint(s < 0 ? "RightCurl" : "LeftCurl", neck, s*44, 131, 24);
     for (let j = 0; j < 8; j++) {
       const tress: Ring[] = [];
       for (let i = 0; i <= 30; i++) {
@@ -120,7 +120,7 @@ export function witchesHair(cut: Tailor, head: Joint) {
         const z = 8 - j*5 + 20*u + 52*Math.max(0, (u-.44)/.56)**1.5 + 6*Math.cos(a);
         tress.push([82 + u*(159+5*j), x*s, 8*w, 10*w, z]);
       }
-      loft([lock], tress, {
+      loft([head, lock], tress, {
         layer: "solid", sides: 14, metal: .06, folds: .13,
         texel(p,a) {
           const wave = Math.sin(p.y*.081 + j*.32);
@@ -134,7 +134,7 @@ export function witchesHair(cut: Tailor, head: Joint) {
     const u = i / 30;
     waves.push([94 + 295*u, 8*Math.sin(11*u), 52 + 28*Math.sin(Math.PI*u) - 31*u*u, 47-18*u, -38 - 68*u]);
   }
-  loft([head], waves, {
+  loft([head, neck], waves, {
     layer: "hair", sides: 82, folds: .105,
     shape(p,a,i) {
       p.x += 5*Math.cos(i*.73 + a*7);
