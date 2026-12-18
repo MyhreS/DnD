@@ -16,9 +16,20 @@ function ChangeAmount({ label, value, kind, onChange, close }: Adjustment & { cl
   const input = useRef<HTMLInputElement>(null);
   const [mode, setMode] = useState<"set" | "add" | "remove">("set");
   const [amount, setAmount] = useState(String(value));
-  const number = Number(amount);
-  const next = mode === "set" ? number : mode === "add" ? value + number : value - number;
-  const valid = amount !== "" && Number.isSafeInteger(number) && Number.isSafeInteger(next) && next >= 0;
+  // Shop purchases use hundredths of a gold piece. Keep the arithmetic
+  // integral so spending 0.1 from 0.3 leaves exactly 0.2.
+  const money = kind === "coins";
+  const scale = money ? 100 : 1;
+  const units = Math.round(Number(amount.replace(",", ".")) * scale);
+  const start = Math.round(value * scale);
+  const total = mode === "set" ? units : mode === "add" ? start + units : start - units;
+  const next = total / scale;
+  const format = money ? /^(?:[0-9]+(?:[.,][0-9]{0,2})?|[.,][0-9]{1,2})$/ : /^[0-9]+$/;
+  const warning = !amount ? "Enter an amount"
+    : !format.test(amount) ? (money ? "Use up to two decimal places" : "Use a whole number")
+    : !Number.isSafeInteger(units) || !Number.isSafeInteger(total) ? "Amount too large"
+    : total < 0 ? "Not enough" : "";
+  const valid = !warning;
   const removing = valid && next === 0 && kind === "quantity";
   return createPortal(
     <div className="sheet-explain-backdrop" onMouseDown={event => {
@@ -43,15 +54,14 @@ function ChangeAmount({ label, value, kind, onChange, close }: Adjustment & { cl
               {choice === "set" ? "Set total" : choice === "add" ? "Add" : kind === "coins" ? "Spend" : "Remove"}
             </button>)}
           </div>
-          <input ref={input} data-dialog-initial-focus aria-label="Amount" inputMode="numeric" pattern="[0-9]+"
-            value={amount} placeholder="0" autoComplete="off"
+          <input ref={input} data-dialog-initial-focus aria-label="Amount" inputMode={money ? "decimal" : "numeric"}
+            value={amount} placeholder="0" autoComplete="off" aria-invalid={!!amount && !valid}
             onFocus={event => event.currentTarget.select()}
-            onChange={event => { if (/^[0-9]*$/.test(event.target.value)) setAmount(event.target.value); }} />
+            onChange={event => setAmount(event.target.value)} />
           <div className="pack-result" role="status">
             <span>Now <b>{value}</b></span>
             <span aria-hidden="true">→</span>
-            {valid ? <span>After <b>{next}</b></span> :
-              <span>{!amount ? "Enter an amount" : next < 0 ? "Not enough" : "Amount too large"}</span>}
+            {valid ? <span>After <b>{next}</b></span> : <span>{warning}</span>}
           </div>
           <footer>
             <button type="button" onClick={close}>Cancel</button>
@@ -68,7 +78,8 @@ export function PackAmount(props: Adjustment) {
   const [open, setOpen] = useState(false);
   const { label, value } = props;
   return <>
-    <button type="button" className="pack-amount" aria-label={"Edit " + label} aria-description={"Currently " + value}
+    <button type="button" className="pack-amount" data-long={String(value).length > 4}
+      aria-label={"Edit " + label} aria-description={"Currently " + value}
       aria-haspopup="dialog" onClick={event => {
         event.currentTarget.focus();
         setOpen(true);

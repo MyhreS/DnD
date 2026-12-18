@@ -27,6 +27,10 @@ function matchesLocation(line: InventoryLine, filter: Filter) {
   return true;
 }
 
+function countCopies(lines: InventoryLine[], filter: Filter) {
+  return lines.reduce((sum, line) => sum + (filter === "Unassigned" ? line.unassigned ?? 0 : line.qty), 0);
+}
+
 export function AppGearSection({ model }: { model: AppSheetModel }) {
   const { card } = useCharacterAutomation();
   const { pushPage } = useCharacterSheetPageNavigation();
@@ -48,7 +52,7 @@ export function AppGearSection({ model }: { model: AppSheetModel }) {
           {label === "All" ? <CatalogCategoryIcon category="All" /> :
             <ItemEngraving name={label === "Carried" ? "Backpack" : label === "Worn" ? "Armor" : "Sack"} category="Gear" />}
           <span>{label}</span>
-          <strong>{label === "Unassigned" ? loose : lines.filter(line => matchesLocation(line, label)).reduce((n, line) => n + line.qty, 0)}</strong>
+          <strong>{countCopies(lines.filter(line => matchesLocation(line, label)), label)}</strong>
         </button>)}
       </div>
       <Purse model={model} />
@@ -73,7 +77,7 @@ export function AppGearSection({ model }: { model: AppSheetModel }) {
       {groups.map(([key, title]) => {
         const entries = shown.filter(line => (line.worn ? "Worn" : line.item.category) === key);
         return entries.length > 0 && <section key={key} className="inventory-group" aria-label={title}>
-          <h3>{title}<small>{entries.length}</small></h3>
+          <h3>{title}<small>{countCopies(entries, filter)}</small></h3>
           {entries.map(line => <InventoryCard key={line.id} line={line} />)}
         </section>;
       })}

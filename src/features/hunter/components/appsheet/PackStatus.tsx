@@ -36,6 +36,9 @@ export function Purse({ model }: { model: AppSheetModel }) {
   return <div className="inventory-gold-card">
     <span><CatalogCategoryIcon category="Coins" /><b>Gold pieces</b></span>
     <NumericStepper editable="coins" value={model.card.coins ?? 0} label="gold pieces" disabled={model.readOnly}
-      onChange={coins => model.setFields({ coins: String(coins) }, { coins })} />
+      onChange={next => {
+        const coins = Math.round(next * 100) / 100;
+        model.setFields({ coins: String(coins) }, { coins });
+      }} />
   </div>;
 }

@@ -10,6 +10,8 @@ async function verifyAmounts(page, pack) {
   const start = await amount.innerText();
   await edit.click();
   await button(dialog, "Spend").click();
+  await input.fill("12.356");
+  assert.ok(await button(dialog, "Save").isDisabled());
   await input.fill("10000");
   assert.ok(await button(dialog, "Save").isDisabled(), "Spending would leave negative gold");
   await page.keyboard.press("Escape");
@@ -27,8 +29,21 @@ async function verifyAmounts(page, pack) {
   await input.fill(start);
   await button(dialog, "Save").click();
   assert.equal(await amount.innerText(), start);
+  await edit.click();
+  await button(dialog, "Spend").click();
+  await input.fill("3,50");
+  await input.press("Enter");
+  assert.equal(await amount.innerText(), "21.5");
+  await edit.click();
+  await button(dialog, "Add").click();
+  await input.fill("3.5");
+  await button(dialog, "Save").click();
+  assert.equal(await amount.innerText(), start);
   await button(pack, "Edit Dagger quantity").click();
   const items = page.getByRole("dialog", { name: "Dagger quantity", exact: true });
+  await items.getByRole("textbox").fill("1.5");
+  await items.getByText("Use a whole number", { exact: true }).waitFor();
+  assert.ok(await button(items, "Save").isDisabled());
   await items.getByRole("textbox").fill("0");
   await button(items, "Remove all").waitFor();
   await button(items, "Cancel").click();
@@ -67,6 +82,7 @@ export async function verifyPack(page, sizes, resize) {
   }
 
   await resize(page, 320, 568);
+  assert.equal(await pack.getByRole("region", { name: "Weapons" }).locator("h3 small").innerText(), "5");
   await verifyAmounts(page, pack);
   await resize(page, 390, 844);
   await button(pack, "Unassigned").click();

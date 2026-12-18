@@ -47,6 +47,7 @@ export async function checkEquipment(hunter, resumed, shot) {
   await sheet.waitFor({ state: "detached" });
   await button(own, "Inventory").click();
   const pack = sheet.locator(".pack-ledger");
+  assert.equal(await pack.getByLabel("gold pieces", { exact: true }).innerText(), "21.5", "The pack must retain the shop balance");
   await button(pack, "Rope: show details").click();
   const detail = sheet.getByRole("region", { name: "Carrying slots" });
   await detail.getByRole("button", { name: /Copy 1.*Unassigned/ }).waitFor();
