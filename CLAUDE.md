@@ -201,6 +201,20 @@ These conventions keep parallel agents from colliding and keep `main` clean.
    or drive a signed-in session in Playwright.
 4. **Keep secrets out of git** (they live in Doppler / GitHub Actions secrets).
 
+## Hunter figure animation
+
+Only the six mages have animations or spell controls. Keep the other figures
+still and let players turn them by hand. Author casting gestures in Blender on
+the mage’s own skeleton and weighted skin. Keep the movement restrained and
+the feet planted. Check the front, both sides and the return to rest. See
+[the mage animation guide](art-src/motion/README.md) for the export steps.
+
+Never attach a stock or shared prop to a figure. Do not recreate a runtime
+armoury or layer weapons, books or other items over the body. Keep the figures
+unarmed. Any future request for a held item requires a bespoke model built,
+bound and animated in Blender with its own character. Spells may use light,
+mist and other magical effects. Leave gameplay equipment and inventory alone.
+
 ## Testing on the iOS Simulator
 
 This is a phone app — for anything layout/safe-area/PWA related, verify on a real

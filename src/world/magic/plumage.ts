@@ -5,7 +5,7 @@ type Ring = [height: number, depth: number, radius: number, thickness: number];
 
 // All parts share one draw. The mark attribute carries a region, distance
 // along a feather, signed distance from its shaft and the feather index.
-export function plumage(fire: boolean) {
+export function plumage() {
   const positions: number[] = [], marks: number[] = [], faces: number[] = [];
   function vertex(point: Point, mark: number[], row: number, col: number, stride: number) {
     const n = positions.length / 3;
@@ -68,14 +68,14 @@ export function plumage(fire: boolean) {
     }
     feather(2,23,[s*15,20,4],[s*64,71,0],[s*146,68,-4],13);
     for (let i=0; i<4; i++) {
-      feather(6,i,[s*7,71,25],[s*(13+4*i),84,-6],[s*(18+8*i),fire?107-6*i:76-4*i,-24-i*4],6);
+      feather(6,i,[s*7,71,25],[s*(13+4*i),84,-6],[s*(18+8*i),107-6*i,-24-i*4],6);
       feather(6,i+5,[s*7,24-i*7,20],[s*(26-i),11-i*7,29],[s*(14-i*2),-14-i*9,19],7);
     }
   }
   for (let i=-3; i<=3; i++) {
     const d = Math.abs(i);
-    const length = fire ? 228-35*d : 129-8*d;
-    feather(3,i,[i*2,-28,-16],[i*15,-89,-44],[i*(fire?34:17),-length,-100+d*13],12);
+    const length = 228-35*d;
+    feather(3,i,[i*2,-28,-16],[i*15,-89,-44],[i*34,-length,-100+d*13],12);
   }
   const mesh = new T.BufferGeometry();
   mesh.setAttribute("position",new T.Float32BufferAttribute(positions,3));

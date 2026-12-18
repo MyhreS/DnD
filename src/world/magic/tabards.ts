@@ -72,22 +72,14 @@ export function tabards({ loft, joint }: Tailor, fit: Costume, winter: boolean, 
     sides: 84, metal: .69, shape(p,a) { p.y += (winter ? 13 : 3)*Math.cos(a)**6; },
   });
   jewel([spine],0,belt+(winter ? 10 : 0),depth+6,20,8);
-  if (winter) {
-    loft([hips], [[395,63,8,9,59], [420,77,21,27,63], [468,86,23,31,65],
-      [501,89,26,32,65], [550,88,22,28,68], [591,84,16,21,76], [632,81,4,9,84]],
-    { folds: .16, detail: .95, sides: 60 });
-    jewel([hips],38,473,98,24,11);
-  } else {
-    // A split apron, chained reliquary and the narrow centre panel.
+  if (!winter) {
+    // Split apron and narrow centre panel.
     for (const s of [-1,1]) loft(cloth, [
       [385,33*s,33,8,80], [446,39*s,41,11,92], [560,52*s,50,10,101],
       [641,59*s,51,9,107], [716,64*s,48,7,111],
     ], { detail: 1, sides: 46, folds: .07, shape(p,a,i) { p.y += i*(13*s*Math.sin(a)-8); } });
     loft(cloth, [[390,0,12,6,81],[485,0,16,7,91],[697,0,18,6,107],
       [871,0,15,7,115],[891,0,1,3,114]], { detail: 1, sides: 40, metal: .23 });
-    loft([hips], [[459,60,2,2,98],[484,60,4,4,102],[499,61,17,13,104],
-      [546,61,16,14,101],[562,61,19,16,104],[576,61,1,3,109]],
-    { detail: 1, sides: 12, metal: .85 });
   }
   return { skirt, tail };
 }

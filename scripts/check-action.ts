@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh, OrthographicCamera, Vector3 } from "three";
+import { existsSync } from "node:fs";
+import { Bone, InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh, PointLight, Vector3 } from "three";
 import { actionClock, duration } from "../src/world/actionClock";
-import { actionFrame } from "../src/world/actionFrame";
 import { actionIcons } from "../src/world/actionIcons";
 import { hunterLooks, portraitFrame } from "../src/world/hunterArt";
-import { weapon } from "../src/world/moves/armoury";
+import clips from "../src/world/motion/actions.json";
 import type { buildHunter } from "../src/world/rig";
 
 export function checkPlayback() {
@@ -33,7 +33,12 @@ export function checkPlayback() {
   clock.reset();
   assert.equal(clock.age(now + 1220), -1);
   assert.equal(clock.index, 0);
-  const actions = hunterLooks.flatMap(look => look.actions);
+  clock.reset(0);
+  assert(!clock.request(0));
+  assert.equal(clock.age(now + 100000), -1);
+  const mages = hunterLooks.filter(look => look.magic);
+  assert.deepEqual(Object.keys(clips).sort(), mages.map(look => look.id).sort());
+  const actions = mages.flatMap(look => look.actions!);
   assert.equal(new Set(actions.map(a => a.move)).size, actions.length);
   for (const action of actions) assert(actionIcons[action.icon ?? action.move], action.name + " has no icon");
 }
@@ -41,97 +46,111 @@ export function checkPlayback() {
 export function checkActions(look: typeof hunterLooks[number], rig: ReturnType<typeof buildHunter>) {
   const { id, actions } = look;
   const { mesh } = rig;
-  assert.equal(actions.length, 3);
+  const light = mesh.getObjectByName("Spell light");
+  if (!look.magic) {
+    assert(!actions, id + " should have no actions");
+    assert(!light);
+    const pose = () => {
+      mesh.updateMatrixWorld(true);
+      return mesh.skeleton.bones.flatMap(b => b.matrixWorld.elements);
+    };
+    const still = pose();
+    for (const age of [-1, 0, .7, 2.25, 4.5, 21]) {
+      for (const slot of [0, 1, 2]) {
+        rig.animate(6 + age, age, slot);
+        assert.deepEqual(pose(), still, id + " moved without a spell");
+        mesh.traverse(child => assert(child === mesh || child instanceof Bone, id + " attached an unexpected model"));
+      }
+    }
+    return;
+  }
+  assert(actions && actions.length === 3);
   assert.equal(new Set(actions.map(a => a.name)).size, 3);
-  const light = mesh.getObjectByName(look.magic ? "Spell light" : "Action light");
   assert(light instanceof Mesh && light.geometry instanceof InstancedBufferGeometry);
-  const { geometry } = light;
-  const { start, finish, tint } = geometry.attributes;
-  const camera = new OrthographicCamera();
-  const frame = actionFrame(camera);
-  const { full } = portraitFrame(id);
-  frame.size(256, 610, .5, 536.8, 256*full);
-  const p = new Vector3(), inverse = new Matrix4(), angles = [0, 1.14, Math.PI/2, -1.14];
+  const geometry = light.geometry as InstancedBufferGeometry;
+  // No animation may attach a second model to a hand, any other joint,
+  // or the character root. Only these specific spells add visible effects.
+  const spells: Record<string, string[]> = {
+    stormbinder: ["Engraved seal", "Summoning circle"],
+    cinder: ["Phoenix"],
+    moonveil: ["Engraved seal", "Eclipse", "Lunar orbit", "Moon phases", "Summoning circle"],
+    mothwitch: ["Luna moths"],
+    frostthorn: ["Frost crystals"],
+    bonecaller: ["Wandering souls", "Summoning circle"],
+  };
+  const allowed = new Set(["Spell light", ...spells[id]]);
+  const entry = clips[id as keyof typeof clips];
+  assert(existsSync(new URL(`../art-src/motion/figures/${id}.blend`, import.meta.url)), id + " has no editable scene");
+  assert.deepEqual(Object.keys(entry).sort(), actions.map(a => a.move).sort());
+  const radius = 500 / portraitFrame(id).full;
+  const p = new Vector3(), inverse = new Matrix4();
   const sample = (index: number, age: number) => {
-    rig.animate(5.4, 1, age, index);
+    rig.animate(5.4, age, index);
     mesh.updateMatrixWorld(true);
     inverse.copy(mesh.matrixWorld).invert();
+    mesh.traverse(child => {
+      if (child === mesh || child instanceof Bone || child instanceof PointLight) return;
+      assert(child instanceof Mesh && allowed.has(child.name), id + " attached an unexpected model " + child.name);
+      if (child instanceof InstancedMesh && child.visible) {
+        assert(child.count <= child.instanceMatrix.count, id + " too many instances");
+        for (let i=0; i<child.count*16; i++) assert(Number.isFinite(child.instanceMatrix.array[i]));
+      }
+    });
   };
   const bones = mesh.skeleton.bones;
-  const pose = () => bones.flatMap(b => b.matrix.elements);
-  const propsInUse = () => mesh.children.filter(c => c.visible && c instanceof Mesh && c !== light);
-  const visible = () => propsInUse().map(c => ({
-    name: c.name,
-    matrix: c.matrix.toArray(),
-    parts: c instanceof InstancedMesh ? c.instanceMatrix.array.slice(0, c.count * 16) : undefined,
-  }));
+  const pose = () => [...bones.flatMap(b => b.matrix.elements.map(n => n === 0 ? 0 : n)), ...(mesh.morphTargetInfluences ?? [])];
+  const point = (joint: string) => new Vector3()
+    .setFromMatrixPosition(mesh.skeleton.getBoneByName(joint)!.matrixWorld).applyMatrix4(inverse);
+  const visible = () => mesh.children.filter(c => c.visible && c instanceof Mesh && c !== light)
+    .map(c => ({
+      name: c.name, matrix: c.matrix.toArray(),
+      parts: c instanceof InstancedMesh ? c.instanceMatrix.array.slice(0, c.count * 16) : undefined,
+    }));
   sample(0, -1);
   const rest = pose(), idle = geometry.instanceCount;
-  if (!look.magic) assert.equal(idle, 0);
-  // Start with the axe, opposite to the idle sequence. Check the actual
-  // geometry, since a new pose can still be holding the previous weapon.
-  if (id === "ironwright") {
-    for (const move of ["molten", "sparks", "molten"]) {
-      sample(actions.findIndex(a => a.move === move), duration / 2);
-      const props = propsInUse();
-      assert.equal(props.length, 1);
-      const held = props[0];
-      assert(held instanceof Mesh);
-      const expected = weapon(move);
-      assert.deepEqual(held.geometry.attributes.position.array, expected.attributes.position.array,
-        move + " held the wrong weapon");
-      expected.dispose();
-    }
-  }
-  const peaks = [];
-  for (const [i, { name, move }] of actions.entries()) {
+  const ankles = ["LeftFoot", "RightFoot"].map(point);
+  const peaks: number[][] = [];
+  for (const [i, { name }] of actions.entries()) {
     let max = idle;
-    for (let step=0; step<=24; step++) {
-      const elapsed = step * duration / 24;
-      sample(i,elapsed);
+    for (let step=0; step<=36; step++) {
+      const age = step * duration / 36;
+      sample(i,age);
+      const held = age >= 1.69 && age <= 2.81;
+      const { start, finish, tint } = geometry.attributes;
       const n = geometry.instanceCount;
       max = Math.max(max,n);
       assert(n < start.count, name + " overflowed the particle budget");
-      if (elapsed >= 1.69 && elapsed <= 2.81) assert(n > idle || visible().length, name + " ended early");
+      if (held) assert(n > idle || visible().length, name + " ended early");
       for (let k=0; k<n; k++) for (const attr of [start,finish,tint]) {
         p.fromBufferAttribute(attr,k);
-        assert(Number.isFinite(p.lengthSq()) && attr.getW(k) > 0, name + " has an invalid light stroke");
+        assert(Number.isFinite(p.lengthSq()) && attr.getW(k) > 0, name + " invalid light stroke");
       }
-      for (const child of mesh.children) {
-        if (child instanceof InstancedMesh && child.visible) {
-          assert(child.count <= child.instanceMatrix.count, name + " too many instances");
-          for (let j=0; j<child.count*16; j++) assert(Number.isFinite(child.instanceMatrix.array[j]), name + " invalid pose");
-        }
+      for (const [j, joint] of ["LeftFoot", "RightFoot"].entries()) {
+        assert(point(joint).distanceTo(ankles[j]) < .001, name + " shifted a foot");
       }
-      if (elapsed < .9 || elapsed > 3.55) continue;
-      for (const a of angles) {
-        frame.compose(move,elapsed,a);
-        for (const bone of bones) {
-          p.setFromMatrixPosition(bone.matrixWorld).applyMatrix4(inverse);
-          const x = (p.x*Math.cos(a) + p.z*Math.sin(a)) * .00225;
-          assert(x > camera.left && x < camera.right, name + " clips " + bone.name + " at " + a);
-        }
+      for (const bone of bones) {
+        const pos = point(bone.name);
+        assert(Math.hypot(pos.x, pos.z) < radius, name + " clips " + bone.name + " when turned");
       }
     }
-    assert(max > idle, name + " lacks a visible effect");
+    assert(max > idle, name + " lacks a visible spell");
     sample(i,duration/2);
     const peak = pose();
     assert.notDeepEqual(peak,rest,name + " is motionless");
+    assert(peak.every(Number.isFinite),name + " contains an invalid transform");
     for (const other of peaks) assert.notDeepEqual(peak,other,name + " duplicates another pose");
     peaks.push(peak);
-    const props = visible();
-    // Switch mid-gesture, then replay at a fixed time. No old weapon,
-    // summoned creature or lingering transform should survive the switch.
-    const next = (i + 1) % actions.length;
+    const effects = visible(), next = (i+1) % actions.length;
     sample(next, 1.6);
-    const first = visible();
+    const first = visible(), firstPose = pose();
     sample(next, 1.6);
-    assert.deepEqual(visible(), first, actions[next].name + " changed on an identical frame");
+    assert.deepEqual(visible(),first,actions[next].name + " changed on an identical frame");
+    assert.deepEqual(pose(),firstPose,actions[next].name + " drifted on an identical frame");
     sample(i,duration/2);
-    assert.deepEqual(visible(),props,name + " left another action visible");
+    assert.deepEqual(visible(),effects,name + " left an effect active");
     assert.deepEqual(pose(),peak,name + " drifted on replay");
     sample(i,-1);
-    assert.deepEqual(visible(),[],name + " left a prop behind");
+    assert.deepEqual(visible(),[],name + " left an effect behind");
     assert.equal(geometry.instanceCount,idle);
     assert.deepEqual(pose(),rest,name + " never returned to rest");
   }

@@ -20,7 +20,7 @@ export function checkSpell(id: string, rig: ReturnType<typeof buildHunter>) {
   const palm = mesh.skeleton.getBoneByName("RightHand")!;
   const point = new Vector3();
   const tick = (age = -1) => {
-    rig.animate(5.78, 1, age);
+    rig.animate(5.78, age);
     mesh.updateMatrixWorld(true);
     return mesh.worldToLocal(palm.getWorldPosition(new Vector3()));
   };

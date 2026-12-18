@@ -165,9 +165,10 @@ async function existingHunter(page, capture, fallback) {
       const id = src.split("/").pop().replace(".webp", "");
       await dialog.locator('canvas[data-painted][data-model="' + id + '"]').waitFor();
       const controls = dialog.getByRole("group", { name: "Figure animations" });
-      assert.equal(await controls.getByRole("button").count(), 3);
       const look = appearances.find(item => item.id === id);
-      for (const action of look.actions) {
+      assert.equal(await controls.count(), look.magic ? 1 : 0, id + " unexpected action controls");
+      assert.equal(await controls.getByRole("button").count(), look.magic ? 3 : 0);
+      for (const action of look.actions ?? []) {
         const play = button(controls, action.name);
         await play.click();
         // Sample both parts of the temporary selection in one browser task.

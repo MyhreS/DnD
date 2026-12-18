@@ -4,9 +4,8 @@ import type { Joint, Ring, Tailor } from "./tailor";
 
 /** Details that stand away from the base garments need their own volume
  * for side light and for the shadow cast on the chapel floor. */
-export function trimmings({ loft }: Tailor, fit: Costume, id: string, [chest, spine, root]: Joint[]) {
-  const { depth, belt } = fit;
-  if (belt === undefined) return;
+export function trimmings({ loft }: Tailor, fit: Costume, id: string, [chest, spine]: Joint[]) {
+  if (fit.belt === undefined) return;
   const brass = { metal: 0.78, sides: 40 };
   const buckle = (x: number, y: number, z: number, radius: number, bone: Joint) => {
     const rows: Ring[] = [];
@@ -16,80 +15,11 @@ export function trimmings({ loft }: Tailor, fit: Costume, id: string, [chest, sp
     }
     loft([bone], rows, brass);
   };
-  // A leather tab from the belt, an open brass loop and a short link.
-  // The loop has a real hole so it also reads against a pale cloak.
-  const suspend = (x: number, end: number, z: number, radius: number) => {
-    const y = end - radius - 5;
-    loft([root], [
-      [belt - 3, Math.min(x * 0.75, fit.waist * 0.7), 5, 4, depth * 0.67],
-      [y - radius - 4, x, 6, 4, z], [y - radius + 3, x, 4, 3, z],
-    ], { sides: 16, detail: 1 });
-    const ring: Ring[] = [];
-    for (let j = 0; j <= 32; j++) {
-      const a = j * Math.PI / 16;
-      ring.push([y + Math.sin(a) * radius, x + Math.cos(a) * radius, 2, 2, z]);
-    }
-    loft([root], ring, {
-      sides: 12, metal: 0.87, detail: 1,
-      shape(p, a, j) {
-        const u = j * Math.PI / 16;
-        p.x = ring[j][1] + 2 * Math.sin(a) * Math.cos(u);
-        p.y += 2 * Math.sin(a) * Math.sin(u);
-      },
-      texel(_, a, j) {
-        return [fit.face + (id === "bellknight" ? 55 : 3) + Math.sin(2 * a) * 6,
-          (id === "bellknight" ? 459 : belt) + Math.sin(j / 4) * 3];
-      },
-    });
-    loft([root], [[end - 7, x, 2, 3, z], [end + 4, x, 3, 3, z]], { ...brass, detail: 1 });
-  };
-  if (id === "bellknight") {
-    for (let i = 0; i < 3; i++) {
-      const x = [54, 83, 106][i], y = [468, 505, 531][i];
-      const z = depth + 20 - 9 * i;
-      suspend(x, y - 38, z, 10);
-      loft([root], [
-        [y - 38, x, 3, 3, z], [y - 32, x, 10, 10, z],
-        [y - 18, x, 13, 13, z], [y - 7, x, 17, 17, z], [y, x, 20, 20, z],
-        [y + 3, x, 19, 19, z], [y + 5, x, 6, 6, z], [y + 10, x, 3, 3, z],
-      ], {
-        ...brass, detail: 1,
-        texel(p, a, row) {
-          const width = [3, 8, 12, 15, 18, 18, 5, 2][row];
-          return [fit.face + x + width * Math.sin(2 * a), p.y * fit.floor / 1000];
-        },
-      });
-    }
-    buckle(58, 198, 69, 18, chest);
-  }
+  if (id === "bellknight") buckle(58, 198, 69, 18, chest);
   if (id === "redtusk") buckle(0, 383, 109, 31, spine);
   if (id === "tidereader") {
     for (const side of [-1, 1]) buckle(side * 51, 207, 71, 14, chest);
     buckle(0, 296, 97, 36, chest);
-    suspend(75, 408, 82, 8);
-    for (const x of [77, 95]) {
-      loft([root], [
-        [405, x - 9, 12, 12, 77], [411, x - 8, 13, 13, 79], [466, x, 12, 12, 87],
-        [471, x, 13, 13, 88], [512, x + 9, 12, 12, 94],
-      ], { sides: 28, metal: 0.08, detail: 1 });
-    }
-  }
-  if (id === "rook") {
-    for (const x of [55, 80]) {
-      suspend(x, 402, 81, 7);
-      loft([root], [
-        [400, x, 4, 5, 81], [404, x, 9, 9, 83],
-        [409, x, 10, 10, 85], [417, x, 8, 8, 86], [427, x + 3, 12, 12, 87],
-        [467, x + 6, 12, 12, 90], [472, x + 6, 11, 11, 90],
-      ], {
-        sides: 40, metal: 0.44, detail: 1,
-        texel(p, a, row) {
-          const width = [3, 8, 9, 8, 10, 11, 10][row];
-          const lean = Math.max(0, p.y - 407) * 0.085;
-          return [fit.face + x + lean + width * Math.sin(a * 2), p.y * fit.floor / 1000];
-        },
-      });
-    }
   }
   if (id === "ironwright") {
     for (let i = 0; i < 4; i++) {

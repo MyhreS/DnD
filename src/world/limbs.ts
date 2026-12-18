@@ -134,7 +134,7 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
   const x = shoulder * s,
     e = elbow * s,
     w = wrist * s;
-  const h = fit.handY ?? (mage && s < 0 ? 465 : brute ? 456 : 481);
+  const h = fit.handY ?? (brute ? 456 : 481);
   const boar = id === "redtusk";
   const casting = id === "stormbinder" || id === "cinder";
   const openHand = casting || id === "moonveil" || id === "mothwitch" || id === "frostthorn";
@@ -169,7 +169,6 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
   const r = brute || boar ? 49 : knight || mage || casting || id === "bonecaller" ? 40 : 31;
   const d = id === "ironwright" ? 36 : gauntlet || mage || boar || casting ? 30 : 22;
   const metal = knight ? 0.77 : brute ? 0.55 : 0.19;
-  const sideOffset = id === "deepcaller" && s < 0 ? 20 : 0;
   const layer = id === "brute" && s < 0 ? "plate" : undefined;
   const sleeve: Ring[] = id === "gravehand" ? [
     [151, x * 0.65, 10, 19], [159, x * 0.78, 25, 33], [171, x * 0.91, 33, 45],
@@ -204,7 +203,7 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
       [h + 14, w, d - 7, 22, 45],
     ],
     {
-      layer, folds: 0.046, metal: knight ? 0.51 : 0.08, sideOffset,
+      layer, folds: 0.046, metal: knight ? 0.51 : 0.08,
       shape: boar ? (p, a, row) => {
         const rim = Math.max(0, Math.min(1, (p.y - 298) / 28, (375 - p.y) / 25));
         p.y += rim * (5 - 15 * s * Math.sin(a) - 8 * Math.cos(a) ** 2);
@@ -310,7 +309,7 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
         const drift = Math.max(0, (p.y-h)*.15);
         return [fit.face + w + s*drift + Math.sin(a)*11, (p.y - .15*drift)*fit.floor/1000];
       },
-    } : { sides: 36, metal, sideOffset },
+    } : { sides: 36, metal },
   );
   const digits: Joint[] = [];
   for (let i = 0; i < 5; i++) {
@@ -346,47 +345,8 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
           const offset = (p.y - h) * .17 + (i - 2) * 1.3;
           return [fit.face + w + s*offset + Math.sin(a)*4, (h+13+(p.y-h)*.48)*fit.floor/1000];
         },
-      } : { sides: 14, metal, sideOffset },
+      } : { sides: 14, metal },
     );
-  }
-  let lamp: Joint | undefined;
-  if (id === "deepcaller" && s < 0) {
-    lamp = joint("Lantern", hand, w, 532, z);
-    loft(
-      [lamp],
-      [
-        [528, w, 3, 3, z],
-        [548, w, 4, 4, z],
-        [557, w, 12, 12, z],
-        [570, w, 9, 9, z],
-        [581, w, 31, 30, z],
-        [600, w, 43, 42, z],
-        [608, w, 49, 48, z],
-        [614, w, 44, 43, z],
-        [621, w, 39, 39, z],
-        [692, w, 39, 39, z],
-        [698, w, 47, 48, z],
-        [709, w, 46, 47, z],
-        [721, w, 26, 27, z],
-        [736, w, 12, 13, z],
-        [755, w, 3, 3, z],
-      ],
-      { layer: "lamp", sides: 36, metal: 0.74, detail: 1 },
-    );
-    for (let i = 0; i < 8; i++) {
-      const a = (i * Math.PI) / 4;
-      const rx = w + Math.sin(a) * 40,
-        rz = z + Math.cos(a) * 40;
-      loft(
-        [lamp],
-        [
-          [609, rx, 3, 3, rz],
-          [645, rx, 4, 4, rz],
-          [702, rx, 3, 3, rz],
-        ],
-        { layer: "lamp", sides: 12, metal: 0.89, detail: 1 },
-      );
-    }
   }
   return (t: number, stride: number, breath: number) => {
     clavicle.bone.rotation.z = s * 0.004 * breath;
@@ -394,7 +354,6 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
     upper.bone.rotation.z = s * (0.008 + 0.009 * breath);
     lower.bone.rotation.x = -0.018 - 0.015 * Math.sin(t + s);
     hand.bone.rotation.y = 0.048 * Math.sin(t * 1.3 + s);
-    if (lamp) lamp.bone.rotation.z = 0.035 * Math.sin(t * 1.8 + 0.5);
     digits.forEach((j, i) => {
       j.bone.rotation.z = -s * (0.056 + 0.035 * Math.sin(t * 1.7 + i * 0.17));
     });

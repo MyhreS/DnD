@@ -6,7 +6,7 @@ import type { Joint, Tailor, Ring } from "./tailor";
 // fabric, including the insides of the Saint's two smaller wrists.
 export function vestments(cut: Tailor, fit: Costume, saint: boolean, body: Joint[]) {
   const { joint, loft } = cut;
-  const [chest, spine, root] = body;
+  const [chest, spine] = body;
   const { waist, depth, span, train, hem, face, side, back } = fit;
   const belt = fit.belt!;
   const scale = fit.floor / 1000;
@@ -108,17 +108,12 @@ export function vestments(cut: Tailor, fit: Costume, saint: boolean, body: Joint
       [191, 1, 4, 4, 71], [207, 1, 10, 8, 80], [217, 1, 16, 12, 87],
       [224, 1, 13, 10, 92], [258, 1, 13, 10, 92], [263, 1, 16, 11, 91],
       [267, 1, 12, 7, 89], [284, 1, 3, 3, 83],
-    ], { metal: 0.5, layer: "lamp", detail: 1, sides: 12 });
+    ], { metal: 0.5, layer: "jewel", detail: 1, sides: 12 });
   } else {
     loft([chest], [
       [157, 6, 4, 2, 60], [165, 6, 12, 8, 67], [178, 6, 17, 9, 71],
       [190, 6, 13, 7, 75], [199, 6, 3, 3, 76],
     ], { metal: 0.68, sides: 32, detail: 1 });
-    loft([root], [
-      [398, 61, 3, 3, 60], [409, 61, 3, 3, 70], [426, 62, 5, 5, 76], [438, 63, 9, 9, 81],
-      [445, 64, 10, 10, 86], [455, 65, 8, 8, 87], [474, 68, 9, 9, 89],
-      [478, 68, 5, 5, 89],
-    ], { metal: 0.4, sides: 24, layer: "solid", detail: 1 });
   }
   return { skirt, tail };
 }

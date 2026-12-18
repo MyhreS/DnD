@@ -1,1 +1,3 @@
 *.pdf binary
+*.blend binary
+src/world/motion/*.json linguist-generated=true

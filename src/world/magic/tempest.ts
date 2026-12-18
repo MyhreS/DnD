@@ -2,7 +2,7 @@ import * as T from "three";
 import type { Radiance } from "./radiance";
 import { ease, envelope } from "./gesture";
 import { bolt } from "./lightning";
-import { circle, frost, gold, motes, spray, tau, vapour } from "../moves/trails";
+import { circle, frost, gold, motes, spray, tau, vapour } from "./trails";
 
 const p = new T.Vector3(), q = new T.Vector3(), tip = new T.Vector3(), centre = new T.Vector3();
 const sky = 0x2e8bff, hot = 0xff4a09;

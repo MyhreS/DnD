@@ -15,7 +15,7 @@ Choose **Change figure** beside any saved hunter on **Choose a hunter**. You can
 
 Drag the figure to turn it, or use the arrow keys. The magnifying glass shows a close-up. Choose **Use appearance** to keep a look across class changes. To follow your class again, select **Class default** and then **Use appearance**. Changing your appearance leaves your class, abilities and gear alone.
 
-The gallery shows your class first. Any class can choose a spellcaster. Each figure has three animations. Tap a symbol beside the figure to play it, or hover over it to see its name. For example, the Falconer can call her falcon, draw her bow or send the bird into flight. Cinder Magus can throw a phoenix, wield twin flames or summon a firestorm.
+The gallery shows your class first. Drag any figure to turn it. Only the six mages animate, and any class can choose one. Tap a spell symbol to play it, or hover over it to see its name. Cinder Magus can throw a phoenix, wield twin flames or summon a firestorm.
 
 These actions are cosmetic. With Reduce Motion enabled, tapping a symbol shows a still pose. Devices without 3D support show the illustrated portrait.
 
