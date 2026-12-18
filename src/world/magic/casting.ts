@@ -1,17 +1,19 @@
 import * as T from "three";
-import { awakening, isCaster } from "./awakening";
+import { awakening, isCaster, type Spellcaster } from "./awakening";
 import { eclipse } from "./eclipse";
 import { embers } from "./embers";
-import { gesture } from "./gesture";
-import { lightning } from "./lightning";
+import { gesture, spellPhase } from "./gesture";
+import { storm } from "./lightning";
 import { mist } from "./mist";
 import { swarm } from "./moths";
 import { radiance } from "./radiance";
 import { winter } from "./ice";
 import { spirits } from "./spirits";
 
-function summon(id: string, mesh: T.Object3D, map: T.Texture) {
+function summon(id: Spellcaster, mesh: T.Object3D, map: T.Texture) {
   switch (id) {
+    case "stormbinder": return { object: storm(mesh), haze: 0x6ad6ff, sparks: null };
+    case "cinder": return { object: embers(mesh), haze: 0xff792b, sparks: null };
     case "moonveil": return { object: eclipse(mesh), haze: 0xa388fa, sparks: 0xffcf79 };
     case "mothwitch": return { object: swarm(mesh), haze: 0x49eeb5, sparks: 0xbefb83 };
     case "frostthorn": return { object: winter(mesh), haze: 0x598ffe, sparks: 0xabfaff };
@@ -21,33 +23,32 @@ function summon(id: string, mesh: T.Object3D, map: T.Texture) {
 
 export function casting(id: string, mesh: T.SkinnedMesh<T.BufferGeometry, T.MeshStandardMaterial>, map: T.Texture) {
   if (!isCaster(id)) return;
-  const apparition = summon(id, mesh, map);
+  const { object, haze, sparks } = summon(id, mesh, map);
   const ignition = awakening(mesh.material, id);
-  const light = radiance(mesh);
+  const light = radiance(mesh, id === "stormbinder" ? 768 : 384);
   const hands = gesture(mesh, id);
-  const colour = apparition?.haze ?? (id === "cinder" ? 0xff792b : 0x6ad6ff);
-  const key = new T.PointLight(colour, 0, 1.16);
-  const fill = new T.PointLight(colour, 0, .77);
+  const key = new T.PointLight(haze, 0, 1.16);
+  const fill = new T.PointLight(haze, 0, .77);
   mesh.add(key, fill);
   return {
-    animate(t: number, age: number) {
+    animate(t: number, elapsed: number) {
+      const age = spellPhase(elapsed);
       const charge = hands.pose(t, age);
       ignition.value = charge;
       const { right, left } = hands;
-      if (apparition) mist(light, right, left, t, charge, apparition.haze, apparition.sparks);
-      const centre = apparition ? apparition.object.cast(light, right, left, t, age)
-        : (id === "cinder" ? embers : lightning)(light, right, left, t, age, charge);
+      if (sparks) mist(light, right, left, t, charge, haze, sparks);
+      const centre = object.cast(light, right, left, t, age, charge);
       light.paint(t);
       key.position.copy(centre);
       key.position.z += 69;
       fill.position.copy(hands.left.palm);
       fill.position.z += 52;
-      key.intensity = (apparition ? .012 + charge * .055 : .036 + charge * .27) + .006 * Math.sin(t * 7);
-      fill.intensity = apparition ? .009 + charge * .017 : .028 + charge * .062;
+      key.intensity = (sparks ? .012 + charge * .055 : .033 + charge * .19) + .006 * Math.sin(t * 7);
+      fill.intensity = sparks ? .009 + charge * .017 : .022 + charge * .047;
     },
     dispose() {
       mesh.remove(key, fill);
-      apparition?.object.dispose();
+      object.dispose();
       light.dispose();
     },
   };

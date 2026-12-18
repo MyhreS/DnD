@@ -4,8 +4,16 @@ import * as T from "three";
 // left follows a fraction later. All transforms have a defined rest pose
 // so changing outfits mid-cast or pausing animation cannot leave drift.
 export const release = 1.34;
-export const duration = 3.3;
+const sustain = 1.2;
+export const duration = 3.3 + sustain;
 export const ease = T.MathUtils.smoothstep;
+
+// Ease through the crest of the gesture. Keep the original anticipation
+// and follow-through, and leave the real clock running for moving effects.
+export function spellPhase(elapsed: number) {
+  return elapsed - sustain * ease(elapsed, 1.15, duration - 1.15);
+}
+
 export function envelope(age: number, start: number, peak: number, hold: number, end: number) {
   return ease(age, start, peak) * (1 - ease(age, hold, end));
 }

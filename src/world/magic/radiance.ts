@@ -96,11 +96,10 @@ const fragmentShader = /* glsl */ `
     gl_FragColor = vec4(light, a * colour.a);
   }`;
 
-export function radiance(parent: T.Object3D) {
+export function radiance(parent: T.Object3D, capacity = 384) {
   const geometry = new T.InstancedBufferGeometry();
   geometry.setAttribute("position", new T.Float32BufferAttribute([-1,-1,0, 1,-1,0, -1,1,0, 1,1,0], 3));
   geometry.setIndex([0, 1, 2, 2, 1, 3]);
-  const capacity = 384;
   const attribute = (name: string, size = 4) => {
     const buffer = new T.InstancedBufferAttribute(new Float32Array(capacity * size), size);
     geometry.setAttribute(name, buffer.setUsage(T.DynamicDrawUsage));

@@ -1,6 +1,7 @@
 import * as T from "three";
 import { ease, envelope, release, type CastingHand } from "./gesture";
 import type { Radiance } from "./radiance";
+import { raptor } from "./raptor";
 
 const flame = 0xff540a, gold = 0xffbe4d;
 const p = new T.Vector3(), q = new T.Vector3(), fireball = new T.Vector3();
@@ -9,7 +10,8 @@ const origin = new T.Vector3(-128, 800, 266);
 // Use a parameterised arc so the tail and the sparks follow exactly the
 // same trajectory on a slow phone as they do on a high refresh display.
 function flight(f: number, out: T.Vector3) {
-  return out.set(origin.x + f * 385, origin.y + 132 * f - 244 * f * f, origin.z + 103 * f - 165 * f * f);
+  const dive = Math.sin(Math.PI*f);
+  return out.set(origin.x + f * 385, origin.y - 108*f - 112*dive, origin.z + 44*dive - 114*f*f);
 }
 
 function blaze(fx: Radiance, hand: CastingHand, s: number, t: number, charge: number) {
@@ -21,14 +23,14 @@ function blaze(fx: Radiance, hand: CastingHand, s: number, t: number, charge: nu
     fx.thread(hand.palm, tip, 4, flame, .76, 1.2);
     p.copy(tip);
     p.y += scale * (22 + 9 * Math.sin(t * 6 + i));
-    fx.flame(p, scale * 12, scale * 43, .52, i * 4 + s);
+    fx.flame(p, scale * 12, scale * 43, .36, i * 4 + s);
   }
   for (let i = -1; i <= 1; i++) {
     p.copy(hand.palm);
     p.x += i * 26;
     p.y += scale * (31 + i * 8);
     p.z += i * 19;
-    fx.flame(p, 32 * scale, (75 + 19 * Math.sin(t * 4 + s + i)) * scale, .68, i + s);
+    fx.flame(p, 32 * scale, (75 + 19 * Math.sin(t * 4 + s + i)) * scale, .51, i + s);
   }
   for (let i = 0; i < 19; i++) {
     const seed = i * 2.4 + s;
@@ -45,7 +47,7 @@ function blaze(fx: Radiance, hand: CastingHand, s: number, t: number, charge: nu
   }
 }
 
-export function embers(fx: Radiance, right: CastingHand, left: CastingHand, t: number, age: number, charge: number) {
+function throwFire(fx: Radiance, right: CastingHand, left: CastingHand, t: number, age: number, charge: number) {
   blaze(fx, right, -1, t, charge);
   blaze(fx, left, 1, t, charge);
   const energy = envelope(age, .24, 1.05, 2.05, 2.5);
@@ -66,10 +68,10 @@ export function embers(fx: Radiance, right: CastingHand, left: CastingHand, t: n
       if (i % 3 === 0) fx.flame(p, 41 - 32*u, 58 - 43*u, (1-u) * energy * f, i);
     }
   }
-  const r = (48 + 3 * Math.sin(t * 8)) * energy;
+  const r = (46 + 3 * Math.sin(t * 8)) * energy;
   fx.glow(fireball, r * 3.2, flame, .63);
-  fx.glow(fireball, r * 1.4, gold, .93);
-  fx.star(fireball, r * 1.8, 0xffdb71, .64);
+  fx.glow(fireball, r * 1.4, gold, .61);
+  fx.star(fireball, r * 1.8, 0xffdb71, .48);
   for (let i = 0; i < 8; i++) {
     const a = i * Math.PI / 4 + t * 4;
     p.copy(fireball);
@@ -89,4 +91,40 @@ export function embers(fx: Radiance, right: CastingHand, left: CastingHand, t: n
     fx.star(p, 3 + 6 * Math.sin(a) ** 2, i % 3 ? gold : flame, energy);
   }
   return fireball;
+}
+
+export function embers(parent: T.Object3D) {
+  const phoenix = raptor(parent, true);
+  const { bird } = phoenix;
+  return {
+    cast(fx: Radiance, right: CastingHand, left: CastingHand, t: number, age: number, charge: number) {
+      const centre = throwFire(fx, right, left, t, age, charge);
+      const wings = envelope(age, 1.28, 1.58, 1.85, 2.2);
+      const travel = ease(age, release, 2.14);
+      const size = wings * (1.06-.44*travel);
+      phoenix.fly(t, size, ease(age,1.32,1.6));
+      if (!bird.visible) return centre;
+      bird.position.copy(centre);
+      bird.position.z += 43*size;
+      bird.rotation.set(-.09 + .17*Math.sin(t*7.8), .24+.83*travel, .14-.37*travel);
+      // The fire clings to the trailing edge. Follow the same downstroke
+      // as the outer feathers, then shed the sparks into the wake.
+      for (const s of [-1,1]) for (let i = 0; i < 12; i++) {
+        const u = i/12;
+        const beat = t*7.8 - .85*ease(u,.27,1);
+        const phase = .43*Math.sin(beat);
+        const x = 22 + u*177;
+        p.set(s*x*Math.cos(phase), u*86+(x-19)*Math.sin(phase),-31+32*u*Math.cos(beat));
+        p.multiplyScalar(size).applyQuaternion(bird.quaternion).add(bird.position);
+        fx.flame(p,(22+13*u)*size,(46+27*u)*size,.59*wings,i*1.9+s);
+        fx.glow(p,(41+38*u)*size,flame,.31*wings);
+        q.copy(p);
+        q.x -= (32+42*u)*size;
+        q.y += (38 + 76*Math.sin(i*2.7+t*5))*size;
+        fx.star(q,(6+5*u)*size,gold,wings);
+      }
+      return centre;
+    },
+    dispose: phoenix.dispose,
+  };
 }

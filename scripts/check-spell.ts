@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { InstancedBufferGeometry, InstancedMesh, Mesh, Vector3 } from "three";
 import type { buildHunter } from "../src/world/rig";
-import { duration } from "../src/world/magic/gesture";
+import { duration, spellPhase } from "../src/world/magic/gesture";
 import { portraitFrame } from "../src/world/hunterArt";
 
 export function checkSpell(id: string, rig: ReturnType<typeof buildHunter>) {
@@ -10,6 +10,7 @@ export function checkSpell(id: string, rig: ReturnType<typeof buildHunter>) {
   assert(light instanceof Mesh && light.geometry instanceof InstancedBufferGeometry);
   const { geometry } = light;
   const summons: Record<string, string> = {
+    stormbinder: "Engraved seal", cinder: "Phoenix",
     mothwitch: "Luna moths", moonveil: "Eclipse", frostthorn: "Frost crystals", bonecaller: "Wandering souls",
   };
   const summoned = summons[id];
@@ -27,10 +28,18 @@ export function checkSpell(id: string, rig: ReturnType<typeof buildHunter>) {
   assert(idle > 0, id + " no idle magic");
   const bind = mesh.skeleton.bones.map(bone => bone.matrixWorld.clone());
   let peak = 0, reach = 0;
+  let previousPhase = -1;
   for (let step = 0; step <= 48; step++) {
     const version = object instanceof InstancedMesh ? object.instanceMatrix.version : 0;
-    const wrist = tick(step * duration / 48);
-    if (summoned && step === 24) assert(object?.visible, id + " failed to summon");
+    const elapsed = step * duration / 48;
+    const wrist = tick(elapsed);
+    const phase = spellPhase(elapsed);
+    assert(phase > previousPhase, id + " stalled or reversed in the held pose");
+    previousPhase = phase;
+    if (elapsed >= 1.65 && elapsed <= 2.85) {
+      assert(object?.visible, id + " ended its spell early");
+      assert(wrist.y - rest.y > 120, id + " dropped the casting hand early");
+    }
     if (object instanceof InstancedMesh && object.visible) {
       assert(object.instanceMatrix.version > version, id + " summon froze on its first frame");
       assert(object.count > 0 && object.count <= object.instanceMatrix.count, id + " invalid summon count");
