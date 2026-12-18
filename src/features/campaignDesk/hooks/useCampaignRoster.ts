@@ -3,6 +3,18 @@ import { prepareCampaign, watchRoster, type CampaignMember } from "@/api/campaig
 import type { SavedWorld } from "@/api/savedCampaigns";
 import { previewParticipants } from "@/dev/preview";
 
+// Reopening the same pre-code campaign while its first request is pending
+// must not start two transactions competing for the same join code.
+const preparing = new Map<string, ReturnType<typeof prepareCampaign>>();
+function ensureCode(uid: string, worldId: string) {
+  const key = JSON.stringify([uid, worldId]);
+  const pending = preparing.get(key);
+  if (pending) return pending;
+  const request = prepareCampaign({ worldId }).finally(() => preparing.delete(key));
+  preparing.set(key, request);
+  return request;
+}
+
 export function useCampaignRoster(uid: string | undefined, world: SavedWorld | undefined, preview: boolean) {
   const [list, setList] = useState<CampaignMember[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -12,7 +24,7 @@ export function useCampaignRoster(uid: string | undefined, world: SavedWorld | u
   useEffect(() => {
     if (!uid || !id || preview || code) return;
     let active = true;
-    void prepareCampaign({ worldId: id }).catch(() => { if (active) setFailed(true); });
+    void ensureCode(uid, id).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
   }, [uid, id, preview, code, retry]);
 

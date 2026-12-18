@@ -379,6 +379,10 @@ export async function play({ DM, Hunter }) {
     const context = await newContext({ viewport: { width: 1280, height: 720 } });
     context.on("page", page => observePage(page, engine.name(), errors));
     const dm = await context.newPage();
+    let preparations = 0;
+    dm.on("request", request => {
+      if (request.method() === "POST" && new URL(request.url()).pathname.endsWith("/prepareCampaign")) preparations++;
+    });
     const hunter = await context.newPage();
     pages.push(dm, hunter);
     await resize(hunter, 390, 844);
@@ -397,6 +401,7 @@ export async function play({ DM, Hunter }) {
       await dm.getByText(count, { exact: true }).waitFor();
     }
     await dm.getByRole("button", { name: /^Copy campaign code [A-Z0-9]{3}-[A-Z0-9]{3}$/ }).waitFor();
+    assert.equal(preparations, 1, "Opening a pre-code campaign must reserve its code just once");
     await shot(dm, "campaign");
     await resize(dm, 320, 568);
     await shot(dm, "campaign-mobile");
