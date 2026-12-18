@@ -104,22 +104,33 @@ export async function remote(dm, hunter, context, shot) {
   });
   await chapter(dm, "Media");
   await select("Rain at Lantern");
-  // Hold the hunter's download until the short film finishes on the TV.
-  // The late response must still play for someone who was already watching.
+  // TV playback and the hunter's Firestore feed update independently. Hold
+  // the download until this hunter has seen both the live and ended cues.
   const endpoint = "http://127.0.0.1:5001/**/tableMedia";
-  await hunter.route(endpoint, async route => {
-    if (route.request().method() === "POST") {
-      await tv.waitForFunction(() => document.querySelector("video")?.ended);
-    }
+  const gate = Promise.withResolvers();
+  const holdFilm = async route => {
+    const request = route.request();
+    if (request.method() === "POST" && request.postDataJSON().channel === "screen") await gate.promise;
     await route.fallback();
-  });
-  await click(dm, "Show on screen");
+  };
+  await hunter.route(endpoint, holdFilm);
+  try {
+    await click(dm, "Show on screen");
+    await player.getByText("Film · Ambience", { exact: true }).waitFor();
+    await tv.waitForFunction(() => document.querySelector("video")?.ended);
+    await player.getByText("Ambience", { exact: true }).waitFor();
+    await player.getByText("Loading film…").waitFor();
+    gate.resolve();
+    await player.getByText("Loading film…").waitFor({ state: "hidden" });
+  } finally {
+    gate.resolve();
+    await hunter.unroute(endpoint, holdFilm);
+  }
   await hunter.waitForFunction(() => {
     const video = document.querySelector(".hunter-display video");
-    return video && video.videoWidth === 1280 && video.readyState >= 2 && !video.paused && !video.seeking && video.currentTime > .05;
+    return video && video.videoWidth === 1280 && video.readyState >= 2 && !video.paused &&
+      !video.seeking && video.currentTime > .05 && video.currentTime < video.duration / 2;
   });
-  await player.getByText("Loading film…").waitFor({ state: "hidden" });
-  await hunter.unroute(endpoint);
   await checkPicture(hunter, shot, ".hunter-display video", "remote-video");
   const still = () => hunter.waitForFunction(() => {
     const video = document.querySelector(".hunter-display video");
