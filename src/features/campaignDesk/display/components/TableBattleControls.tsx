@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { CONDITIONS, conditionName } from "@/data/conditions";
+import { useTableBattlePanel } from "../hooks/useTableBattlePanel";
 import type { PublicBattle } from "../../types";
 import type { BattleCommands } from "../../lib/battleCommands";
 
@@ -12,9 +13,7 @@ export function TableBattleControls({ battle, commands }: {
   battle: PublicBattle;
   commands: BattleCommands;
 }) {
-  const dock = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
+  const { dock, trigger, open, setOpen } = useTableBattlePanel();
   const [selected, setSelected] = useState<string>();
   const [choosing, setChoosing] = useState(false);
   const [pending, setPending] = useState(false);
@@ -26,39 +25,6 @@ export function TableBattleControls({ battle, commands }: {
   const target = targets[index];
   const row = battle.rows[index];
   const disabled = commands.busy || pending;
-
-  // The pop-out owns a different document. Reveal the controls when the DM
-  // moves the pointer and let them fade out of the audience's view at rest.
-  useEffect(() => {
-    const element = dock.current;
-    if (!element) return;
-    const doc = element.ownerDocument;
-    let timer: number;
-    const reveal = () => {
-      if (!element.hasAttribute("data-awake")) element.dataset.awake = "";
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => { delete element.dataset.awake; }, 3500);
-    };
-    const dismiss = (event: PointerEvent) => {
-      if (!element.contains(event.target as Node)) setOpen(false);
-      reveal();
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || !element.querySelector("[aria-expanded=true]")) return;
-      setOpen(false);
-      trigger.current?.focus();
-    };
-    reveal();
-    doc.addEventListener("pointermove", reveal);
-    doc.addEventListener("pointerdown", dismiss);
-    doc.addEventListener("keydown", escape);
-    return () => {
-      window.clearTimeout(timer);
-      doc.removeEventListener("pointermove", reveal);
-      doc.removeEventListener("pointerdown", dismiss);
-      doc.removeEventListener("keydown", escape);
-    };
-  }, []);
 
   function select(position: number) {
     setSelected(targets[(position + targets.length) % targets.length].key);
