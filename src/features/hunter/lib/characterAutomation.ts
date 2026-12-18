@@ -1,5 +1,4 @@
 import { abilityModifier, formatModifier } from "@/data/abilities";
-import { ARMOR_BY_ID } from "@/data/armor";
 import { BACKGROUNDS } from "@/data/backgrounds";
 import { CLASSES, getClass, isZealot, levelFeatureDetails, levelFeatureNames } from "@/data/classes";
 import { SHEET_SKILL_FIELD, SKILLS, skillAbility } from "@/data/skills";
@@ -385,7 +384,7 @@ export function automationFor(storedCard: HunterCard): CharacterAutomationResult
     put(fields, reasons, `addon${index + 1}`, addons[index] ? armorFor(card, addons[index])?.name ?? "" : "", SOURCE.armor);
     put(fields, reasons, `studs${index + 1}`, !!addons[index] && studded.has(addons[index]), SOURCE.armor);
   }
-  const extras = (card.extraArmorIds ?? []).map((id) => ARMOR_BY_ID[id]).filter(Boolean);
+  const extras = (card.extraArmorIds ?? []).flatMap(id => armorFor(card, id) ?? []);
   // The four Extra subcategories of core-rulebook.txt [page 38] plus "Robe",
   // the slot the unique Robe of the Deepcallers occupies. Without the fifth
   // field a worn Robe is invisible on every derived and printed sheet.

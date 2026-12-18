@@ -1,5 +1,6 @@
 import { STORAGE_BY_ITEM_ID } from "@/data/storage";
 import { BLOODVIAL_PURITY_BY_ID } from "@/data/bloodvial";
+import { maxAddonPieces } from "@/lib/character";
 import { armorFor } from "@/lib/customItems";
 import { useCharacterAutomation } from "../papersheet/characterAutomationContext";
 import { useCharacterSheetPageNavigation } from "../character-sheet/characterSheetPageNavigation";
@@ -17,10 +18,13 @@ export function InventoryCard({ line }: { line: InventoryLine }) {
   const armor = armorFor(card, item.id);
   const equipped = armor && (card.mainArmorId === item.id || card.addonArmorIds?.includes(item.id)
     || card.extraArmorIds?.includes(item.id));
+  const addons = card.addonArmorIds ?? [];
+  const full = armor?.category === "Add-on Armor" && !equipped && addons.length >= maxAddonPieces(card.mainArmorId, card.customItems);
   function changeArmor() {
-    if (armor?.category === "Main Armor") automation.chooseMainArmor(equipped ? "" : item.id);
-    if (armor?.category === "Add-on Armor") automation.toggleAddonArmor(item.id);
-    if (armor?.category === "Extra" && armor.subcategory) automation.setExtra(armor.subcategory, equipped ? "" : item.id);
+    const id = equipped ? "" : item.id;
+    if (armor?.category === "Main Armor") automation.equip({ kind: "main", id });
+    if (armor?.category === "Add-on Armor") automation.equip({ kind: "addon", id, index: equipped ? addons.indexOf(item.id) : addons.length });
+    if (armor?.category === "Extra" && armor.subcategory) automation.equip({ kind: "extra", subcategory: armor.subcategory, id });
   }
   return <article className="inventory-line">
     <button type="button" className="inventory-open" data-haptic="light"
@@ -36,10 +40,10 @@ export function InventoryCard({ line }: { line: InventoryLine }) {
     {!worn && !readOnly && <NumericStepper value={qty} label={`${title} quantity`}
       onChange={next => automation.changeQty(item.id, next - qty, purity)} />}
     {!readOnly && worn && STORAGE_BY_ITEM_ID[item.id] && <button type="button" className="sheet-secondary"
-      onClick={() => automation.toggleStorage(item.id)}>Take off</button>}
+      onClick={() => automation.equip({ kind: "storage", id: item.id })}>Take off</button>}
     {armor && !worn && (readOnly ? <span>{equipped ? "Equipped" : "Unequipped"}</span>
-      : <button type="button" className="sheet-secondary" aria-pressed={!!equipped} onClick={changeArmor}>
-        {equipped ? "Unequip" : "Equip"}<span className="visually-hidden"> {item.name}</span>
+      : <button type="button" className="sheet-secondary" aria-pressed={!!equipped} disabled={full} onClick={changeArmor}>
+        {full ? "Slots full" : equipped ? "Unequip" : "Equip"}<span className="visually-hidden"> {item.name}</span>
       </button>)}
     {purity && <div className="inventory-vials">
       <AppBloodvialPurity purity={purity} readOnly={readOnly} onChange={next => automation.setBloodvialPurity(purity, next)} />

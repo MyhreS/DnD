@@ -17,6 +17,7 @@ import { CharacterSheetUpgradeCelebration, type UpgradeSummary } from "./Charact
 import { AppClassAbilities } from "../appsheet/AppClassAbilities";
 import { CharacterSheetDerivedStat } from "./CharacterSheetDerivedStat";
 import { CharacterSheetEquipment } from "./CharacterSheetEquipment";
+import { initialEquipmentPage } from "./equipmentPages";
 import { CharacterSheetHealth } from "./CharacterSheetHealth";
 import { CharacterSheetHunter } from "./CharacterSheetHunter";
 import { CharacterSheetPageStack } from "./CharacterSheetPageStack";
@@ -95,7 +96,10 @@ export function CharacterSheetHome({ model, directModel, panel, onPanelChange, o
       <CharacterSheetPageStack
         key={panel}
         panel={panel}
-        initialPage={panel === "inventory" && entry ? () => itemPage(model.card, entry) : undefined}
+        initialPage={entry ? () => {
+          if (panel === "inventory") return itemPage(model.card, entry);
+          if (panel === "equipment") return initialEquipmentPage(model.card, entry);
+        } : undefined}
         onExit={exitPanel}
         root={{
           id: panel,
@@ -111,7 +115,7 @@ export function CharacterSheetHome({ model, directModel, panel, onPanelChange, o
             {panel === "initiative" && <CharacterSheetDerivedStat model={model} kind="initiative" />}
             {panel === "inventory" && <AppGearSection model={model} />}
             {panel === "notes" && <CharacterSheetNotes entry={entry} model={directModel} saveMsg={saveMsg} />}
-            {panel === "equipment" && <CharacterSheetEquipment model={model} entry={entry} />}
+            {panel === "equipment" && <CharacterSheetEquipment entry={entry} />}
             {panel === "health" && <CharacterSheetHealth model={model} />}
             {panel === "sanity" && <CharacterSheetSanity model={model} />}
             {panel === "progress" && <CharacterSheetProgress model={model} upgradePending={upgradePending} onUpgrade={() => onPanelChange("upgrade")} />}

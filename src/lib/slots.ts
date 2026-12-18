@@ -59,6 +59,7 @@ export function availableSlotAssignmentOptions(
   index: number,
   carry: CarrySignificance,
   pinned?: SlotLocation,
+  onlyTarget?: SlotAssignment,
 ): SlotAssignmentOption[] {
   const current = card.slotAssignments?.[itemId]?.[index] ?? null;
   const assignments = [...(card.slotAssignments?.[itemId] ?? [])];
@@ -67,6 +68,8 @@ export function availableSlotAssignmentOptions(
   const withoutCurrent = { ...card, slotAssignments };
 
   return slotAssignmentOptions(carry, card.equippedStorageIds, itemId, pinned, card.customItems).filter((option) => {
+    // A slot-first picker only needs to simulate one destination per item.
+    if (onlyTarget && option.value !== onlyTarget) return false;
     if (option.value === current) return true;
     const withCandidate = [...assignments];
     withCandidate[index] = option.value;

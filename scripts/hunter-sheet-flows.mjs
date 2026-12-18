@@ -181,8 +181,11 @@ export async function verifyReadOnlyHunter(page) {
   assert.equal(await panel.locator(".appsheet-stepper, [type=radio]").count(), 0);
   await button(panel, "Back").click();
   await button(book, "Open equipment slots").click();
-  await panel.locator(".character-sheet-equip-slot").first().waitFor();
-  assert.equal(await panel.locator(".character-sheet-equipment-socket:enabled").count(), 0);
+  await panel.locator('[data-slot="main"]').click();
+  await panel.getByRole("heading", { name: "Hunter Leather Coat", exact: true }).waitFor();
+  assert.equal(await panel.locator(".loadout-list, .loadout-actions button, .loadout-create").count(), 0);
+  await button(panel, "Back").click();
+  await page.locator(".loadout-standalone").waitFor({ state: "detached" });
   await button(panel, "Back").click();
   const profile = button(book, "Hunter & build");
   await profile.click();

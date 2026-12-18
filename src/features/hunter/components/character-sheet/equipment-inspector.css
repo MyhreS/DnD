@@ -1,0 +1,122 @@
+.loadout-inspect { grid-template-rows: minmax(0, 1fr) auto; }
+.loadout-description {
+  line-height: 1.28;
+  padding: 3px 4px 10px;
+  text-wrap: pretty;
+  color: #e8d9c2;
+}
+.loadout-description header {
+  text-align: center;
+  font-size: .96em;
+  padding-bottom: clamp(9px, 1.6dvh, 18px);
+  border-bottom: 1px solid;
+  border-image: var(--hunter-rule) 1;
+}
+.loadout-description header small {
+  font: 600 clamp(12px, 1.08vw, 15px)/1.1 var(--font-display);
+  color: var(--app-warm);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.loadout-description header h3 { color: #fff0cd; margin-block: 4px 5px; text-wrap: balance; }
+.loadout-engraving {
+  --medallion: clamp(84px, min(18.6dvh, 13vw), 173px);
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: 0 auto clamp(10px, 1.9dvh, 20px);
+  width: var(--medallion);
+  aspect-ratio: 1;
+  background: radial-gradient(circle, #77553444 4%, #82512b25 49%, transparent 69%);
+  border-radius: 50%;
+  outline: 1px solid #dda75c4a;
+  box-shadow: inset 0 0 0 5px #110e0c76, inset 0 0 0 6px #daa96752, 0 0 48px #ba7d3621;
+}
+.loadout-engraving::before, .loadout-engraving::after {
+  content: "";
+  position: absolute;
+  inset: 14%;
+  transform: rotate(45deg);
+  border: 1px solid #dfb7783d;
+  background: linear-gradient(-45deg, #d6a35814, transparent 35% 65%, #d6a35814);
+}
+.loadout-engraving::after { transform: rotate(0); border-color: #d4aa6b27; }
+.loadout-engraving .loadout-mark {
+  --mark: calc(var(--medallion) * .78);
+  position: relative;
+  z-index: 1;
+  color: #f0c787;
+  filter: drop-shadow(0 0 6px #0a0706) drop-shadow(0 2px 1px #000);
+}
+.loadout-description p { margin-top: clamp(8px, 1.25dvh, 14px); }
+.loadout-description .loadout-impression { font-style: italic; color: var(--gear-quiet); }
+.loadout-replace, .loadout-warning { color: var(--gear-gold); }
+.loadout-stats {
+  margin-top: clamp(10px, 2dvh, 22px);
+  border-top: 1px solid;
+  border-image: var(--hunter-rule) 1;
+  padding-top: 5px;
+}
+.loadout-stats dl div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 4px;
+  align-items: baseline;
+  padding-block: clamp(4px, .7dvh, 9px);
+  border-bottom: 1px solid #caa46926;
+  line-height: 1.14;
+}
+.loadout-stats dl div:has(dd + dd) { grid-template-columns: 1.25fr 1fr 1fr; }
+.loadout-stats dd { text-align: right; color: #faecd5; font-weight: 600; }
+.loadout-stats dd:has(+ dd) { color: var(--gear-quiet); font-weight: 400; }
+.loadout-stats dd[data-trend=better] { color: #a6dbae; }
+.loadout-stats dd[data-trend=worse] { color: #ffa799; }
+.loadout-stats .loadout-head, .loadout-stats .loadout-head dd {
+  color: var(--app-warm);
+  font: 600 clamp(13px, 1vw, 16px)/1.15 var(--font-display);
+}
+.loadout-actions { display: flex; gap: 10px; justify-content: stretch; }
+.loadout-actions:empty { display: none; }
+.loadout-actions button { flex: 1; min-height: 44px; }
+@media (max-height: 690px), (max-width: 650px) {
+  .loadout-description header {
+    display: flex;
+    align-items: center;
+    text-align: left;
+    gap: 12px;
+    padding-bottom: 8px;
+  }
+  .loadout-description header h3 { margin-block: 2px; text-wrap: pretty; }
+  .loadout-engraving { --medallion: clamp(54px, min(15vw, 12dvh), 94px); flex: none; margin: 0; }
+  .loadout-stats { margin-top: 8px; padding-top: 3px; }
+  .loadout-stats dl div { padding-block: 3px; }
+}
+@media (max-width: 650px) and (min-height: 521px) {
+  .loadout-standalone .loadout-inspect {
+    border-left: none;
+    border-top: 1px solid;
+    border-image: var(--hunter-rule) 1;
+    padding: 8px 0 0;
+  }
+  .loadout-description { line-height: 1.18; padding: 2px 4px 6px; }
+  .loadout-actions button { padding-inline: 6px; }
+}
+@media (max-height: 520px) {
+  .loadout-actions button { min-height: 38px; padding: 4px; font-size: 15px; }
+  .loadout-description { padding-block: 1px 5px; font-size: 16px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .loadout-description header { animation: inspect-item .16s ease-out; }
+  @keyframes inspect-item { from { opacity: .45; transform: translateY(4px); } }
+}
+
+/* When space is tight the decision comes before the flavor text. */
+@media (max-height: 590px), (max-width: 650px) and (max-height: 800px) {
+  .loadout-description { display: flex; flex-direction: column; }
+  .loadout-description > * { flex: none; }
+  .loadout-description header { order: -2; }
+  .loadout-stats { order: -1; margin: 0; border: none; }
+  .loadout-stats dl:has(.loadout-head) [data-unchanged=true]:is([data-stat=speed],[data-stat=weightCondition]) { display: none; }
+  .loadout-description header h3 { font-size: 17px; line-height: 1.07; }
+  .loadout-description header span { font-size: 14px; }
+}

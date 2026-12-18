@@ -1,6 +1,6 @@
 import type { AbilityScores, CustomItem, HunterCard, HunterClass, SheetAutomationState } from "@/types";
 import { abilityModifier } from "@/data/abilities";
-import { acCategory, ARMOR_BY_ID } from "@/data/armor";
+import { acCategory } from "@/data/armor";
 import { BACKGROUNDS } from "@/data/backgrounds";
 import { getClass, isZealot } from "@/data/classes";
 import { STORAGE_BY_ITEM_ID } from "@/data/storage";
@@ -125,11 +125,11 @@ export function studdedAddonIdsOf(card: WornArmor): string[] {
 
 /** Keep only the FIRST Extra per subcategory (one hat, one scarf, …), dropping
  * later duplicates and ids that aren't known Extra pieces. */
-function dedupeExtras(ids: string[]): string[] {
+function dedupeExtras(card: HunterCard): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
-  for (const id of ids) {
-    const piece = ARMOR_BY_ID[id];
+  for (const id of card.extraArmorIds ?? []) {
+    const piece = armorFor(card, id);
     if (!piece || piece.category !== "Extra") continue;
     const key = piece.subcategory ?? id;
     if (seen.has(key)) continue;
@@ -212,7 +212,7 @@ export function normalizeCard(raw: HunterCard): HunterCard {
     ...(Array.isArray(raw.activeTransformations)
       ? { activeTransformations: Array.from(new Set(raw.activeTransformations.filter((id): id is string => typeof id === "string" && id !== ""))) }
       : {}),
-    extraArmorIds: dedupeExtras(raw.extraArmorIds ?? []),
+    extraArmorIds: dedupeExtras(raw),
     equippedStorageIds: Array.from(
       new Set(
         (Array.isArray(raw.equippedStorageIds) ? raw.equippedStorageIds : []).filter(

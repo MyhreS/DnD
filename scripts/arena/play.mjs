@@ -6,6 +6,7 @@ import { localBrowser, requireEmulators } from "../preview-fixture.mjs";
 import { title, journal } from "./adventure.mjs";
 import { observePage, refresh } from "./reload.mjs";
 import { remote } from "./remote.mjs";
+import { checkEquipment } from "./equipment.mjs";
 
 const button = (root, name) => root.getByRole("button", { name, exact: true });
 const click = (root, name) => button(root, name).click();
@@ -285,6 +286,7 @@ async function battle(dm, hunter) {
   await click(own, "Open your character sheet");
   await hunter.getByRole("dialog", { name: "Character sheet" }).waitFor();
   await hunter.keyboard.press("Escape");
+  await checkEquipment(hunter, false, shot);
   await resize(hunter, 320, 568);
   await shot(hunter, "your-turn-small");
   await resize(hunter, 390, 844);
@@ -346,6 +348,7 @@ async function battle(dm, hunter) {
   await hunter.locator(".battle-condition").filter({ hasText: /^Blinded/ }).waitFor();
   await refresh(hunter);
   await hunter.locator('[aria-label="Cable Leech health"][aria-valuenow="6"]').waitFor();
+  await checkEquipment(hunter, true, shot);
   assert.equal(await button(hunter, "Next turn").count(), 0);
   assert.equal(await dm.getByLabel("Battle options").count(), 1);
   const opened = dm.context().waitForEvent("page");

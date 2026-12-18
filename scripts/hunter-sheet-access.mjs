@@ -25,6 +25,27 @@ export async function checkHunterSheetAccess(owner, newContext, base) {
   await book.waitFor({ state: "detached" });
   await battle.waitFor();
 
+  // The sample table reads the same local Hunter as its sheet, even after
+  // the shortcut closes and the roster has to supply a fresh card.
+  await owner.setViewportSize({ width: 390, height: 844 });
+  await button(battle, "Equipment").click();
+  const scarf = owner.locator('[data-slot="Scarf"]');
+  await scarf.click();
+  await owner.locator(".loadout-item").filter({ hasText: /^Small Scarf/ }).click();
+  await button(owner.locator(".loadout-standalone"), "Equip").click();
+  await owner.locator(".loadout-standalone").waitFor({ state: "detached" });
+  await scarf.getByText("Small Scarf", { exact: true }).waitFor();
+  await owner.keyboard.press("Escape");
+  await button(book, "Back").and(owner.locator(":focus")).waitFor();
+  await owner.keyboard.press("Escape");
+  await book.waitFor({ state: "detached" });
+  await button(battle, "Equipment").click();
+  await scarf.getByText("Small Scarf", { exact: true }).waitFor();
+  await owner.keyboard.press("Escape");
+  await button(book, "Back").and(owner.locator(":focus")).waitFor();
+  await owner.keyboard.press("Escape");
+  await book.waitFor({ state: "detached" });
+
   const context = await newContext({ viewport: { width: 980, height: 600 } });
   try {
     const dm = await context.newPage();

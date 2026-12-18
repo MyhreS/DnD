@@ -187,12 +187,8 @@ export function CharacterSheetUpgrade({ model, onComplete, creating = false }: {
       {step.kind === "name" && <CreationName model={model} next={() => { if (!stepPending) goToStep(stepIndex + 1); }} />}
       {step.kind === "abilities" && <AppAbilitiesSection model={model} view="abilities" creation />}
       {step.kind === "choice" && step.choice && <CharacterSheetUpgradeChoices kind={step.choice} target={target} />}
-      {step.kind === "equipment" && <CreationEquipment model={model} />}
+      {step.kind === "equipment" && <div className="character-sheet-creation-equipment"><CharacterSheetEquipment creating /></div>}
       {step.kind === "feature" && step.feature && <CharacterSheetUpgradeFeatPage feature={step.feature} state={state} />}
       {step.kind === "review" && <Review changes={changes} creationValues={creationValues} features={features.filter((feature) => !/subclass/i.test(feature.name) && !gainedSubclassKeys.has(`${feature.level}:${feature.name}`))} state={state} remaining={remaining} pendingChoices={pendingChoices} onResolve={goToRequiredChoice} subclass={subclassChanged ? selectedSubclass : undefined} subclassFeatures={gainedSubclassFeatures} />}
   </CharacterSheetPageLayout>;
-}
-
-function CreationEquipment({ model }: { model: AppSheetModel }) {
-  return <div className="character-sheet-creation-equipment"><p>Equip armor or stay unarmored. Your Background Garments are always the first layer. Check how your gear affects Armor Class and carrying weight below.</p><CharacterSheetEquipment model={model} /></div>;
 }

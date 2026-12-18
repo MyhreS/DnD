@@ -2,7 +2,8 @@ import { SheetChoices } from "./SheetChoices";
 import { useState, type FormEvent } from "react";
 import { ITEM_BY_ID } from "@/data/items";
 import type { ExtraSubcategory, SlotAssignment } from "@/types";
-import { useCharacterAutomation, type SlotReplacement } from "../papersheet/characterAutomationContext";
+import type { SlotReplacement } from "../../lib/equipmentChanges";
+import { useCharacterAutomation } from "../papersheet/characterAutomationContext";
 
 export type UniquePickerConfig =
   | { kind: "armor"; armorCategory: "Main Armor" }

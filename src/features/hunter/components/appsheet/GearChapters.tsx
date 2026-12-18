@@ -75,7 +75,7 @@ export function ArmorChapter({ open }: { open: OpenSheet }) {
     </div>
     <div className="leaf-list chapter-gear">
       {armor.map(item => <button key={item.id} type="button"
-        onClick={() => open("equipment", item.category === "Add-on Armor" ? "Add-ons" : "Armor")}>
+        onClick={() => open("equipment", "worn:" + item.id)}>
         <ItemEngraving name={item.name} category="Armor" />
         <span>{item.name}<small>{item.ac} · {item.weightLb + (studded.includes(item.id) ? 5 : 0)} lb{studded.includes(item.id) && " · Studded"}</small></span>
         <span aria-hidden="true">›</span>
@@ -87,13 +87,13 @@ export function ArmorChapter({ open }: { open: OpenSheet }) {
     <h2 className="leaf-title">Equipment</h2>
     <div className="leaf-list chapter-gear">
       {equipment.map(({ item, label }) => <button type="button" key={item.id}
-        onClick={() => open("inventory", lineId(item.id, undefined, true))}>
+        onClick={() => open("equipment", "worn:" + item.id)}>
         <ItemEngraving name={item.name} category={item.category} />
         <span>{item.name}<small>{label}</small></span><span aria-hidden="true">›</span>
       </button>)}
       {!equipment.length && <p>No extra layers or storage worn.</p>}
       <h3>Carrying</h3>
-      {carried.map(row => <button type="button" key={row.key} onClick={() => open("equipment", "Carrying")}>
+      {carried.map(row => <button type="button" key={row.key} onClick={() => open("equipment", row.location)}>
         <CatalogCategoryIcon category="Gear" />
         <span>{SLOT_LOCATION_LABEL[row.location]}<small>{row.items.join(", ")}</small></span>
         <span aria-hidden="true">›</span>
