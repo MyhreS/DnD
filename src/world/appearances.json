@@ -7,6 +7,8 @@
   { "id": "ironwright", "name": "Ironwright", "classId": "brute", "center": 283 },
   { "id": "deepcaller", "name": "Lamplighter", "classId": "deepcaller", "center": 315 },
   { "id": "tidereader", "name": "Tide Reader", "classId": "deepcaller", "center": 281 },
+  { "id": "stormbinder", "name": "Stormbinder", "classId": "deepcaller", "center": 307, "spell": "Call lightning" },
+  { "id": "cinder", "name": "Cinder Magus", "classId": "deepcaller", "center": 307, "spell": "Throw fire" },
   { "id": "stalker", "name": "Shade", "classId": "stalker", "center": 321 },
   { "id": "rook", "name": "Rook", "classId": "stalker", "center": 307 },
   { "id": "crimson", "name": "Crimson Duke", "classId": "bloodbound", "center": 304 },

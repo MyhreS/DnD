@@ -1,5 +1,6 @@
 import type { Costume } from "./costume";
 import { crookedLeg } from "./crookedLeg";
+import { pinions } from "./magic/regalia";
 import type { Joint, Ring, Tailor } from "./tailor";
 
 export function legs(cut: Tailor, fit: Costume, id: string, root: Joint, s: number) {
@@ -158,8 +159,9 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
   const lower = joint(side + "Forearm", upper, e, 345);
   const hand = joint(side + "Hand", lower, w, h, 41);
   const arm = [clavicle, upper, lower, hand];
-  const r = brute || boar ? 49 : knight || mage ? 40 : 31;
-  const d = id === "ironwright" ? 36 : gauntlet || mage || boar ? 30 : 22;
+  const casting = id === "stormbinder" || id === "cinder";
+  const r = brute || boar ? 49 : knight || mage || casting ? 40 : 31;
+  const d = id === "ironwright" ? 36 : gauntlet || mage || boar || casting ? 30 : 22;
   const metal = knight ? 0.77 : brute ? 0.55 : 0.19;
   const sideOffset = id === "deepcaller" && s < 0 ? 20 : 0;
   const layer = id === "brute" && s < 0 ? "plate" : undefined;
@@ -232,7 +234,8 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
   } else {
     const layers = knight || id === "ironwright" || (brute && s < 0) ? 3 : 1;
     const width = brute ? 65 : knight ? 51 : id === "gravehand" ? 38 : blood ? 35 : 34;
-    if (!boar && (id !== "brute" || s < 0))
+    if (casting) pinions(loft, arm, s, id === "cinder");
+    else if (!boar && (id !== "brute" || s < 0))
       for (let i = 0; i < layers; i++) {
         const y = knight || brute ? 231 + 28 * i : id === "gravehand" ? 230 : 250;
         const a = x + s * i * 9;
@@ -260,7 +263,7 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
           },
         );
       }
-    const top = gauntlet ? 339 : id === "gravehand" ? 360 : 383;
+    const top = gauntlet || casting ? 339 : id === "gravehand" ? 360 : 383;
     loft(
       arm,
       [
@@ -278,7 +281,7 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
     );
   }
   const z = 55;
-  const handWidth = id === "ironwright" ? 34 : gauntlet || boar ? 26 : 20;
+  const handWidth = id === "ironwright" ? 34 : gauntlet || boar || casting ? 26 : 20;
   loft(
     [hand],
     [

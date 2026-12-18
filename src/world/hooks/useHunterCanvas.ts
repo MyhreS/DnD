@@ -52,7 +52,10 @@ export function useHunterCanvas(
     actor?.activate(active);
     if (!active) return;
     actor?.rotate(rotation.getState().turn);
-    return rotation.subscribe((s) => world.current?.rotate(s.turn));
+    return rotation.subscribe((s, previous) => {
+      world.current?.rotate(s.turn);
+      if (s.cast !== previous.cast) world.current?.cast();
+    });
   }, [active, rotation]);
   return canvas;
 }

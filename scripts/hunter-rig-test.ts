@@ -4,6 +4,7 @@ import sharp from "sharp";
 import assert from "node:assert/strict";
 import { Texture, Vector2, Vector3 } from "three";
 import { buildHunter } from "../src/world/rig";
+import { checkSpell } from "./check-spell";
 import { CLASSES } from "../src/data/classes";
 import { portraitLook } from "../src/features/hunter/lib/papersheet";
 import { characterSheetUpdate } from "../src/features/hunter/lib/sheetPersistence";
@@ -28,7 +29,9 @@ for (const id of bloodbound) {
   assert.equal(hunterLook("scout", id)?.classId, "bloodbound");
   assert.equal(portraitLook({ classId: "warden", appearanceId: id })?.id, id);
 }
-for (const appearanceId of [...bloodbound, null]) {
+const magic = appearances.filter(look => look.spell).map(look => look.id);
+assert(magic.includes("stormbinder") && magic.includes("cinder"));
+for (const appearanceId of [...bloodbound, ...magic, null]) {
   assert.deepEqual(characterSheetUpdate({ hpCur: "11" }, [], {}, { appearanceId }, undefined, 7),
     { appearanceId, updatedAt: 7 }, "An appearance-only patch changed the sheet");
 }
@@ -154,6 +157,8 @@ for (const { id, classId } of appearances) {
   assert.equal(used.size, bones.length);
   assert(bones.length >= 54);
   assert.equal(new Set(bones.map((b) => b.name)).size, bones.length);
+  if (magic.includes(id)) checkSpell(id, rig);
+  else assert(!mesh.getObjectByName("Spell light"), id + " gained spell effects");
   if (id === "gravehand" || id === "palesaint") {
     const bone = (name: string) => {
       const found = mesh.skeleton.getBoneByName(name);

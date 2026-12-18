@@ -209,9 +209,6 @@ body:has(#root .artwork-panel[data-active] .hunter-render[data-painted]) .hunter
   font-size: clamp(13px, 1.6dvh, 17px);
   letter-spacing: 0.075em;
 }
-.hunter-stage .turn-hunter:focus-visible {
-  outline-offset: -4px;
-}
 .appsheet-character-profile {
   position: relative;
   min-width: 0;

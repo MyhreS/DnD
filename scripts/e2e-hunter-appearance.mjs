@@ -30,7 +30,7 @@ async function checkLayouts(page, label, capture) {
         if (el.scrollWidth > el.clientWidth + 2) problems.push([el.className, el.scrollWidth, el.clientWidth]);
       }
       for (const el of root.querySelectorAll(
-        ".look-dialog footer button, .character-sheet-back, .look-trigger, .character-sheet-upgrade-actions button",
+        ".look-dialog footer button, .look-filter button, .look-dialog .hunter-spell, .character-sheet-back, .look-trigger, .character-sheet-upgrade-actions button",
       )) {
         if (getComputedStyle(el).visibility !== "visible") continue;
         const { top, left, right, bottom, width, height } = el.getBoundingClientRect();
@@ -122,6 +122,25 @@ async function existingHunter(page, capture, fallback) {
     return imgs.map(img => img.getAttribute("src"));
   });
   assert.deepEqual(new Set(images), new Set(appearances.map(({ id }) => "/world/" + id + ".webp")));
+  await button(dialog, "Magic").click();
+  assert.equal(await options.count(), appearances.filter(look => look.spell).length);
+  assert.equal(await button(dialog, "Magic").getAttribute("aria-pressed"), "true");
+  await button(dialog, "Stormbinder Deepcaller").click();
+  if (hasGL) {
+    const view = dialog.locator('canvas[data-painted][data-model="stormbinder"]');
+    await view.waitFor();
+    const still = await view.screenshot();
+    await button(dialog, "Call lightning").click();
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.notDeepEqual(await view.screenshot(), still, "No spell pose with reduced motion");
+    await button(dialog, "Cinder Magus Deepcaller").click();
+    await dialog.locator('canvas[data-painted][data-model="cinder"]').waitFor();
+    await button(dialog, "Throw fire").click();
+    assert.equal(await button(dialog, "Call lightning").count(), 0);
+  } else assert.equal(await button(dialog, "Call lightning").count(), 0);
+  await button(dialog, "Class default").click();
+  assert.equal(await button(dialog, "All").getAttribute("aria-pressed"), "true");
+  assert.equal(await options.count(), appearances.length);
   if (fallback) assert.equal(hasGL, false);
   for (const choice of await options.all()) {
     await choice.click();
