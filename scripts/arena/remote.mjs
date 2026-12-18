@@ -5,6 +5,30 @@ const button = (root, name) => root.getByRole("button", { name, exact: true });
 const click = (root, name) => button(root, name).click();
 const chapter = (dm, name) => click(dm.getByRole("navigation", { name: "Campaign chapters" }), name);
 
+// A loaded WebP and a seeked video can both have dimensions and a playback
+// position before the browser paints anything. Read the actual phone screen.
+async function checkPicture(hunter, shot, selector, name) {
+  const media = hunter.locator(selector);
+  await media.waitFor();
+  await media.evaluate(async el => {
+    if (el instanceof HTMLImageElement) await el.decode();
+    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+  });
+  const frame = await shot(hunter, name);
+  const visible = await media.evaluate(async (el, png) => {
+    const image = new Image();
+    image.src = "data:image/png;base64," + png;
+    await image.decode();
+    const rect = el.getBoundingClientRect();
+    const scale = image.naturalWidth / innerWidth;
+    const ctx = document.createElement("canvas").getContext("2d");
+    ctx.drawImage(image, rect.x * scale, rect.y * scale, rect.width * scale, rect.height * scale, 0, 0, 32, 18);
+    const pixels = ctx.getImageData(0, 0, 32, 18).data;
+    return pixels.filter((n, i) => i % 4 === 0 && n + pixels[i + 1] + pixels[i + 2] > 120).length;
+  }, frame.toString("base64"));
+  assert.ok(visible > 40, name + " must paint more than just a dark background and the expand button");
+}
+
 export async function remote(dm, hunter, context, shot) {
   const player = hunter.getByRole("region", { name: "Shared by the DM" });
   const map = player.locator(".shared-art img");
@@ -34,7 +58,7 @@ export async function remote(dm, hunter, context, shot) {
   assert.equal(await player.locator("audio,img,video").count(), 0);
   await click(dm, "Show next");
   await hunter.waitForFunction(() => document.querySelector(".shared-art img")?.naturalWidth > 900);
-  await shot(hunter, "remote-art");
+  await checkPicture(hunter, shot, ".shared-art img", "remote-art");
   await click(player, "Expand artwork");
   await hunter.getByRole("dialog", { name: "Shared artwork" }).waitFor();
   await click(hunter, "Close artwork");
@@ -83,9 +107,10 @@ export async function remote(dm, hunter, context, shot) {
   await click(dm, "Show on screen");
   await hunter.waitForFunction(() => {
     const video = document.querySelector(".hunter-display video");
-    return video && video.videoWidth === 1280 && video.currentTime > .05;
+    return video && video.videoWidth === 1280 && video.readyState >= 2 && !video.seeking && video.currentTime > .05;
   });
-  await shot(hunter, "remote-video");
+  await player.getByText("Loading film…").waitFor({ state: "hidden" });
+  await checkPicture(hunter, shot, ".hunter-display video", "remote-video");
   await click(dm, "Blackout TV");
   await player.locator("video").waitFor({ state: "detached" });
   await alive();

@@ -49,6 +49,7 @@ function TableFile({ gameId, channel, cue, sound }: {
 }) {
   const { url, failed, fail, retry } = useTableFile(gameId, channel, cue);
   const photo = useRef<HTMLDialogElement | null>(null);
+  const [frame, setFrame] = useState("");
   const { blocked, play, video, audio } = useTablePlayback(url, cue, channel, sound);
   const label = cue.kind === "image" ? "Artwork" : labels[channel];
   if (failed) return <div className="hunter-speakers" role="alert">
@@ -68,8 +69,10 @@ function TableFile({ gameId, channel, cue, sound }: {
   return <>
     {cue.kind === "video"
       ? <div className="shared-film">
-        <video ref={video} src={url} aria-label="Film shared by the DM" playsInline preload="auto" onError={fail} />
-        {document.fullscreenEnabled && <button type="button" aria-label="Expand film"
+        <video ref={video} src={url} aria-label="Film shared by the DM" playsInline preload="auto"
+          onLoadedData={() => setFrame(url)} onError={fail} />
+        {frame !== url && <span role="status">Loading film…</span>}
+        {frame === url && document.fullscreenEnabled && <button type="button" aria-label="Expand film"
           onClick={() => void video.current?.requestFullscreen().catch(() => {
             if (video.current) video.current.controls = true;
           })}>⤢</button>}

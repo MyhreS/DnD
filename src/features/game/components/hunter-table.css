@@ -51,6 +51,14 @@
   background: #070709;
 }
 .shared-film { position: relative; }
+.shared-film > [role="status"] {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--ink-dim);
+  background: #151310;
+}
 .shared-art span, .shared-art-large button, .shared-film button {
   position: absolute;
   right: max(8px, env(safe-area-inset-right));

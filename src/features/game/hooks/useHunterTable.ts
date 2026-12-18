@@ -37,10 +37,17 @@ export function useTableFile(gameId: string, channel: CueChannel, cue: Track) {
   useEffect(() => {
     const abort = new AbortController();
     let local: string | undefined;
-    void receiveTableMedia(gameId, channel, { fileId, nonce, kind, size, contentType }, abort.signal).then(file => {
+    void receiveTableMedia(gameId, channel, { fileId, nonce, kind, size, contentType }, abort.signal).then(async file => {
       if (abort.signal.aborted) return;
       local = URL.createObjectURL(file);
-      setUrl(local);
+      if (kind === "image") {
+        // A WebP can report dimensions well before its first frame paints.
+        // Keep the loading message in place until decoding finishes.
+        const photo = new Image();
+        photo.src = local;
+        await photo.decode();
+      }
+      if (!abort.signal.aborted) setUrl(local);
     }).catch(() => { if (!abort.signal.aborted) setFailed(true); });
     return () => {
       abort.abort();
