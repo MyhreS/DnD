@@ -6,7 +6,7 @@ import { localBrowser, requireEmulators } from "../preview-fixture.mjs";
 import { title, journal } from "./adventure.mjs";
 import { observePage, refresh } from "./reload.mjs";
 import { remote } from "./remote.mjs";
-import { checkEquipment } from "./equipment.mjs";
+import { checkEquipment, checkSharedEquipment } from "./equipment.mjs";
 
 const button = (root, name) => root.getByRole("button", { name, exact: true });
 const click = (root, name) => button(root, name).click();
@@ -286,7 +286,7 @@ async function battle(dm, hunter) {
   await click(own, "Open your character sheet");
   await hunter.getByRole("dialog", { name: "Character sheet" }).waitFor();
   await hunter.keyboard.press("Escape");
-  await checkEquipment(hunter, false, shot);
+  await checkSharedEquipment(dm, hunter, shot);
   await resize(hunter, 320, 568);
   await shot(hunter, "your-turn-small");
   await resize(hunter, 390, 844);
