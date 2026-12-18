@@ -4,6 +4,7 @@ import { actionClock, duration } from "../src/world/actionClock";
 import { actionFrame } from "../src/world/actionFrame";
 import { actionIcons } from "../src/world/actionIcons";
 import { hunterLooks, portraitFrame } from "../src/world/hunterArt";
+import { weapon } from "../src/world/moves/armoury";
 import type { buildHunter } from "../src/world/rig";
 
 export function checkPlayback() {
@@ -58,7 +59,8 @@ export function checkActions(look: typeof hunterLooks[number], rig: ReturnType<t
   };
   const bones = mesh.skeleton.bones;
   const pose = () => bones.flatMap(b => b.matrix.elements);
-  const visible = () => mesh.children.filter(c => c.visible && c instanceof Mesh && c !== light).map(c => ({
+  const propsInUse = () => mesh.children.filter(c => c.visible && c instanceof Mesh && c !== light);
+  const visible = () => propsInUse().map(c => ({
     name: c.name,
     matrix: c.matrix.toArray(),
     parts: c instanceof InstancedMesh ? c.instanceMatrix.array.slice(0, c.count * 16) : undefined,
@@ -66,6 +68,21 @@ export function checkActions(look: typeof hunterLooks[number], rig: ReturnType<t
   sample(0, -1);
   const rest = pose(), idle = geometry.instanceCount;
   if (!look.magic) assert.equal(idle, 0);
+  // Start with the axe, opposite to the idle sequence. Check the actual
+  // geometry, since a new pose can still be holding the previous weapon.
+  if (id === "ironwright") {
+    for (const move of ["molten", "sparks", "molten"]) {
+      sample(actions.findIndex(a => a.move === move), duration / 2);
+      const props = propsInUse();
+      assert.equal(props.length, 1);
+      const held = props[0];
+      assert(held instanceof Mesh);
+      const expected = weapon(move);
+      assert.deepEqual(held.geometry.attributes.position.array, expected.attributes.position.array,
+        move + " held the wrong weapon");
+      expected.dispose();
+    }
+  }
   const peaks = [];
   for (const [i, { name, move }] of actions.entries()) {
     let max = idle;

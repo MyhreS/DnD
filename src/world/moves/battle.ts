@@ -47,7 +47,7 @@ export function battle(kit: Equipment, fx: Radiance, actor: Pose, move: string, 
   if (move === "sun" || move === "shield" || move === "forge") {
     const forge = move === "forge", sun = move === "sun";
     const colour = forge ? heat : sun ? gold : frost;
-    const guard = kit.show("Shield", () => shield(move), left, appear);
+    const guard = kit.show("Shield " + move, () => shield(move), left, appear);
     guard.position.z += 32;
     guard.position.y -= 61;
     guard.rotation.y = .35 - .59 * ease(age, 1, 2);
@@ -79,7 +79,8 @@ export function battle(kit: Equipment, fx: Radiance, actor: Pose, move: string, 
   const swing = move === "cleave" || hot || move === "axe";
   for (let i = 0; i <= Number(dual); i++) {
     const grip = i ? left : right;
-    const blade = kit.show(i ? "Offhand blade" : "Main weapon", () => weapon(move), grip, appear);
+    const key = (i ? "Offhand blade " : "Main weapon ") + move;
+    const blade = kit.show(key, () => weapon(move), grip, appear);
     const angle = strike(move, age);
     const coil = swing ? 1 - ease(age, 1.28, 1.93) : 0;
     blade.rotation.z = dual ? (i ? -1 : 1) * (.31 + .41 * Math.sin(age * 3.4 + i)) : angle;

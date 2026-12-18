@@ -89,7 +89,7 @@ export function insignia(kit: Equipment, fx: Radiance, actor: Pose, move: string
   } else if (move === "thorns" || move === "halo") {
     const bone = move === "halo", hue = bone ? gold : blood;
     centre.set(0, (bone ? 893 : 984) + 17 * Math.sin(t*3), bone ? -104 : 15);
-    const diadem = kit.show("Diadem", () => crown(move), centre, power);
+    const diadem = kit.show("Diadem " + move, () => crown(move), centre, power);
     if (bone) diadem.rotation.z = t * .38;
     else diadem.rotation.y = t * 1.3;
     circle(fx, centre, bone ? 201 : 125, bone ? .05 : 1.34, hue, bloom * .59);
