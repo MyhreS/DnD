@@ -64,6 +64,24 @@
     --creation-height: 0px;
   }
   .creating-hunter [data-page-id="create-hunter"]:not(:has(.creating-name, .creating-review)) .creation-stage { visibility: hidden; }
+  /* On steps without the standing figure, keep its appearance control
+     opposite Back so class-specific looks are available immediately. */
+  .creating-hunter [data-page-id="create-hunter"]:not(:has(.creating-name, .creating-review)) .look-trigger {
+    visibility: visible;
+    position: absolute;
+    z-index: 3;
+    top: 5px;
+    right: 4px;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    gap: 0;
+    font-size: 0;
+    border: 1px solid #d7ab6380;
+    border-radius: 50%;
+    background: radial-gradient(#4b3624, #110d09);
+  }
   .creating-hunter [data-page-id="create-hunter"]:not(:has(.creating-name, .creating-review)) .character-sheet-header-tools { top: 0; }
   .creating-hunter [data-page-id="create-hunter"]:not(:has(.creating-name, .creating-review)) .character-sheet-page-header {
     min-height: 54px;

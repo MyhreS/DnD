@@ -7,7 +7,7 @@ body:has(.creating-hunter) {
 }
 body:has(.creating-hunter) .artwork-panel[data-place="sheet"] {
   --actor: calc(var(--creation-width) * .5);
-  --figure: min(calc(var(--creation-height) - 216px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 65vw, 75dvh);
+  --figure: min(calc(var(--creation-height) - 216px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), var(--figure-limit, 65vw), 75dvh);
   --boots: calc(var(--creation-height) - 158px - env(safe-area-inset-bottom));
 }
 body:has(.creating-hunter) .artwork-panel[data-place="sheet"] .hunter-render {

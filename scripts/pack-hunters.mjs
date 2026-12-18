@@ -56,11 +56,18 @@ for (const { id: hunter, center } of appearances) {
     .webp({ quality: 97, alphaQuality: 100, effort: 6 })
     .toFile("public/world/hunters/" + hunter + ".webp");
   const left = Math.floor(height / 2) - center;
-  const end = hunter === "warden" ? 609 : 580;
+  const end = hunter === "warden" ? 609 : hunter === "palesaint" ? 566 : 580;
+  // In the Saint's turnaround the profile boot extends a little further
+  // left than the front hand. Isolate that corner without trimming the claw.
+  const toes = hunter === "palesaint" ? [{
+    input: { create: { width: 48, height: 84, channels: 4, background: "#000" } },
+    top: height - 84, left: left + end - 48, blend: "dest-out",
+  }] : [];
   await source
     .clone()
     .extract({ top: 0, left: 0, width: end, height })
     .extend({ top: 0, bottom: 0, left, right: height - end - left, background: "#0000" })
+    .composite(toes)
     .webp({ quality: 94, alphaQuality: 100, effort: 6 })
     .toFile("public/world/" + hunter + ".webp");
 }

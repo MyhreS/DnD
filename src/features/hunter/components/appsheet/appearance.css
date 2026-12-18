@@ -63,9 +63,10 @@
   left: 50%;
   transform: translateX(-50%);
   height: 77%;
-  width: 175%;
+  width: var(--full-width);
   max-width: none;
   object-fit: contain;
+  object-position: center bottom;
   filter: drop-shadow(0 8px 8px #0009);
 }
 .look-stand .hunter-render[data-painted] + .look-front { visibility: hidden; }
@@ -108,7 +109,7 @@
 }
 .look-choices {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   grid-template-rows: repeat(2, minmax(min-content, 1fr));
   align-content: start;
   gap: 6px;
@@ -134,6 +135,7 @@
   line-height: 1.1;
 }
 .look-detail {
+  container-type: inline-size;
   display: block;
   width: 100%;
   height: clamp(88px, 18dvh, 185px);
@@ -149,6 +151,11 @@
   transform-origin: center top;
   transform: scale(2.48);
   pointer-events: none;
+}
+.look-detail[data-look="gravehand"] img {
+  max-height: 138cqw;
+  object-position: 58% top;
+  transform: translateX(-7%) scale(2.13);
 }
 .look-choices button > span:not(.look-detail) { min-height: 1.12em; }
 .look-choices small {
@@ -181,7 +188,7 @@
 }
 .look-book footer button:last-child:hover { background: #993b2d; }
 @media (max-width: 1179px) {
-  .look-choices { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: auto; }
+  .look-choices { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: auto; }
   .look-detail { height: clamp(86px, 14dvh, 140px); }
   .look-choices button { font-size: 14px; }
 }
@@ -190,6 +197,10 @@
   .look-book { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   .look-choices { grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); }
   .look-book section { padding: 8px 10px; }
+}
+@media (min-width: 701px) and (orientation: portrait) {
+  .look-book { grid-template-columns: 47fr 53fr; }
+  .look-choices { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); grid-template-rows: auto; }
 }
 @media (max-width: 700px) and (orientation: portrait) {
   .look-book {
@@ -215,8 +226,8 @@
 .look-stand[data-detail] .hunter-render { inset: 0; height: 100%; }
 .look-stand[data-detail] .look-front {
   top: 3.5%;
-  width: min(226cqh, 400cqw);
-  height: min(226cqh, 400cqw);
+  width: min(226cqh, var(--detail-width));
+  height: min(226cqh, var(--detail-width));
 }
 .look-stand[data-detail]::after {
   content: "";

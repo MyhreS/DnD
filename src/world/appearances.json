@@ -10,6 +10,8 @@
   { "id": "stalker", "name": "Shade", "classId": "stalker", "center": 321 },
   { "id": "rook", "name": "Rook", "classId": "stalker", "center": 307 },
   { "id": "crimson", "name": "Crimson Duke", "classId": "bloodbound", "center": 304 },
+  { "id": "gravehand", "name": "Gravehand", "classId": "bloodbound", "center": 258 },
+  { "id": "palesaint", "name": "Pale Saint", "classId": "bloodbound", "center": 270 },
   { "id": "greyfang", "name": "Greyfang", "classId": "bloodbound", "center": 297 },
   { "id": "redtusk", "name": "Red Tusk", "classId": "bloodbound", "center": 279 },
   { "id": "bloodbound", "name": "Countess", "classId": "bloodbound", "center": 340 }

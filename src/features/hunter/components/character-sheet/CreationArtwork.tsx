@@ -55,12 +55,14 @@ export function CreationName({ model, next }: { model: AppSheetModel; next: () =
 /** A quick visual comparison alongside the native class picker. */
 export function CreationClasses() {
   const { chooseClass, card } = useCharacterAutomation();
+  const selected = portraitLook(card);
   return (
     <div className="creation-classes" role="group" aria-label="Compare classes">
       {CLASSES.map(klass => (
         <button type="button" key={klass.id} aria-pressed={card.classId === klass.id}
           aria-label={klass.title} onClick={() => { if (card.classId !== klass.id) chooseClass(klass.id); }}>
-          <img src={hunterArt(hunterLook(klass.id)?.id)} alt="" draggable={false} />
+          <img src={hunterArt(card.classId === klass.id && selected?.classId === klass.id
+            ? selected.id : hunterLook(klass.id)?.id)} alt="" draggable={false} />
           <b>{klass.name}</b>
           <small>{klass.primaryAbility}</small>
         </button>

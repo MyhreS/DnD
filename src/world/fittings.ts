@@ -17,6 +17,18 @@ export const fittings: Record<string, Fitting> = {
     waist: 79, belt: 353, hip: 48, knee: 62, ankle: 72, sole: 35, shoeOffset: -30,
     hem: 951, span: 232, depth: 80, train: 209, dye: 0x541c23,
   },
+  gravehand: {
+    pattern: "bloodbound", face: 258, side: 718, back: 1251, floor: 1015,
+    hair: 6, jaw: 131, headRadius: 49, shoulder: 121, elbow: 137, wrist: 162, handY: 480, handZ: 29,
+    waist: 84, belt: 348, hip: 49, knee: 71, ankle: 84, sole: 36, shoeOffset: -5,
+    hem: 932, span: 178, depth: 77, train: 182, dye: 0x471c24,
+  },
+  palesaint: {
+    pattern: "bloodbound", face: 270, side: 717, back: 1232, floor: 1018,
+    hair: 5, jaw: 121, headRadius: 39, shoulder: 118, elbow: 208, wrist: 259, handY: 496, handZ: -126,
+    waist: 67, belt: 352, hip: 39, knee: 48, ankle: 65, sole: 29, shoeOffset: -69,
+    hem: 965, span: 167, depth: 73, train: 117, dye: 0x172331,
+  },
   greyfang: {
     pattern: "bloodbound", face: 296, side: 748, back: 1228, floor: 1017,
     hair: 15, jaw: 140, headRadius: 50, shoulder: 119, elbow: 137, wrist: 154, handY: 513, handZ: 31,

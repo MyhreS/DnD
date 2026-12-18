@@ -1,5 +1,6 @@
 import { nativeRatio, quality } from "./quality";
 import { makeStage } from "./stage";
+import { portraitFrame } from "./hunterArt";
 import * as T from "three";
 
 // A shallow downward angle matches the perspective of the chapel floor.
@@ -13,6 +14,7 @@ export function createWorld(canvas: HTMLCanvasElement) {
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const stage = makeStage(scene, canvas, wake);
   let active = true,
+    framing = portraitFrame(""),
     editor = false,
     detail = false,
     frame = 0,
@@ -30,7 +32,7 @@ export function createWorld(canvas: HTMLCanvasElement) {
     const figure = editor ? 0.8 * h : mobile ? h - 120 : 0.75 * h;
     // In the gallery, move the camera to the upper body instead of enlarging
     // the rendered canvas. Keep tall crests and turned muzzles in the frame.
-    const span = detail ? Math.min(2.26 * h, 4 * w) : Math.min(figure, w * 1.75);
+    const span = detail ? Math.min(2.26 * h, framing.detail * w) : Math.min(figure, w * framing.full);
     const floor = detail ? span + 0.035 * h : editor ? 0.88 * h : mobile ? h - 108 : 0.845 * h;
     const units = 2.25 / Math.max(1, span);
     Object.assign(camera, {
@@ -75,6 +77,7 @@ export function createWorld(canvas: HTMLCanvasElement) {
     },
     rotate: stage.rotate,
     visit(appearanceId: string, editing: boolean, closeUp = false) {
+      framing = portraitFrame(appearanceId);
       editor = editing;
       detail = closeUp;
       stage.show(appearanceId);
