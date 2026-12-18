@@ -15,7 +15,10 @@ export function playbackTarget(
   const position = Math.max(0, cue.position) + (catchUp ? 0 : elapsed);
   if (!Number.isFinite(duration) || duration <= 0) return { position: 0, finished: false };
   if (cue.loop) return { position: position % duration, finished: false };
-  const finished = position >= duration;
   const end = channel === "screen" ? finalFrame(duration) : duration;
+  // A live download can reach the last displayable frame just before the
+  // ended cue arrives. Playing from that still would show only a flash.
+  // Keep an explicit pause near the end distinct from finishing the clip.
+  const finished = position >= duration || (cue.playing && end > 0 && position >= end);
   return { position: Math.min(position, end), finished };
 }
