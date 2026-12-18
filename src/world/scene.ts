@@ -18,10 +18,11 @@ export function createWorld(canvas: HTMLCanvasElement) {
   const stage = makeStage(scene, canvas, wake);
   let selected: typeof hunterLooks[number] | undefined;
   const clock = actionClock();
-  let still = 0;
+  let still = false, restore = 0;
   function resetAction(count?: number) {
-    clearTimeout(still);
-    still = 0;
+    clearTimeout(restore);
+    restore = 0;
+    still = false;
     clock.reset(count);
   }
   function actionAge(now: number) {
@@ -71,6 +72,15 @@ export function createWorld(canvas: HTMLCanvasElement) {
     if (!detail) view.compose(selected?.actions[clock.index]?.move, age, stage.angle);
     stage.update(motion.matches ? 0 : now / 1000, age, clock.index);
     renderer.render(scene, camera);
+    // Start the hold once the pose has rendered. Compiling the first
+    // shader for a new prop should never consume its time on screen.
+    if (still && !restore) {
+      restore = window.setTimeout(() => {
+        still = false;
+        restore = 0;
+        wake();
+      }, stillMs);
+    }
     if (!canvas.dataset.painted) canvas.dataset.painted = "true";
   }
   function wake() {
@@ -95,8 +105,9 @@ export function createWorld(canvas: HTMLCanvasElement) {
     cast(index = 0) {
       if (!active || !canvas.dataset.painted || !clock.request(index)) return;
       if (motion.matches) {
-        clearTimeout(still);
-        still = window.setTimeout(() => { still = 0; wake(); }, stillMs);
+        clearTimeout(restore);
+        restore = 0;
+        still = true;
       }
       wake();
     },

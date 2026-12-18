@@ -170,9 +170,13 @@ async function existingHunter(page, capture, fallback) {
       for (const action of look.actions) {
         const play = button(controls, action.name);
         await play.click();
-        assert.equal(await play.getAttribute("data-playing"), "true");
-        assert.equal(await controls.locator("button[data-playing]").count(), 1);
-        assert.equal(await dialog.locator(".turn-hunter span").innerText(), action.name);
+        // Sample both parts of the temporary selection in one browser task.
+        // A slow graphics context can outlive a round trip to the runner.
+        const active = await controls.evaluate(group => ({
+          names: [...group.querySelectorAll("button[data-playing]")].map(b => b.ariaLabel),
+          label: group.nextElementSibling.innerText,
+        }));
+        assert.deepEqual(active, { names: [action.name], label: action.name }, look.name + " " + action.name);
       }
       const slider = dialog.getByRole("slider", { name: "Rotate hunter" });
       await slider.press("ArrowLeft");
