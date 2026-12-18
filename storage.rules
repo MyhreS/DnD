@@ -31,13 +31,22 @@ service firebase.storage {
           && mediaId.matches('^[A-Za-z0-9]{20}$');
       }
 
+      // Firebase assigns a UUID at upload finalization. The Storage emulator
+      // extracts that key from custom metadata before evaluating the rule.
+      function campaignUploadMetadata() {
+        let fields = request.resource.metadata;
+        return fields == null || fields.keys().hasOnly([])
+          || (fields.keys().hasOnly(['firebaseStorageDownloadTokens'])
+            && fields.firebaseStorageDownloadTokens.matches('^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'));
+      }
+
       // The object is created before the library entry. A failed metadata
       // write must still allow the owner to remove the uploaded object.
       allow get, delete: if ownsCampaignMedia();
       allow create: if ownsCampaignMedia()
         && resource == null
         && request.resource.size > 0 && request.resource.size <= 250 * 1024 * 1024
-        && request.resource.metadata.keys().hasOnly([])
+        && campaignUploadMetadata()
         && request.resource.contentType in [
           'application/pdf',
           'image/jpeg', 'image/png', 'image/webp', 'image/gif',
