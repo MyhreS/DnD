@@ -1,6 +1,9 @@
 import type { MediaCue } from "@/api/tablePresentation";
 import type { CueChannel } from "@/features/campaignDesk/types";
 
+// WebKit can render an empty surface when seeking to the exact duration.
+export const finalFrame = (duration: number) => Math.max(0, duration - .08);
+
 /** A new listener catches up with music and films. Short effects still play
  * once if the download took longer than the effect itself. */
 export function playbackTarget(
@@ -12,5 +15,7 @@ export function playbackTarget(
   const position = Math.max(0, cue.position) + (catchUp ? 0 : elapsed);
   if (!Number.isFinite(duration) || duration <= 0) return { position: 0, finished: false };
   if (cue.loop) return { position: position % duration, finished: false };
-  return { position: Math.min(position, duration), finished: position >= duration };
+  const finished = position >= duration;
+  const end = channel === "screen" ? finalFrame(duration) : duration;
+  return { position: Math.min(position, end), finished };
 }

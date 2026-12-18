@@ -3,7 +3,7 @@ import {
   receiveTableMedia, watchTable, type MediaCue, type PresentationFeed,
 } from "@/api/tablePresentation";
 import type { CueChannel } from "@/features/campaignDesk/types";
-import { playbackTarget } from "../lib/playbackTarget";
+import { finalFrame, playbackTarget } from "../lib/playbackTarget";
 
 export function useTableFeed(gameId: string) {
   const [feed, setFeed] = useState<PresentationFeed>({});
@@ -66,17 +66,31 @@ export function useTableFile(gameId: string, channel: CueChannel, cue: Track) {
 export function useTablePlayback(url: string, cue: Track, channel: CueChannel, sound: boolean) {
   const video = useRef<HTMLVideoElement | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
-  const [blocked, setBlocked] = useState(false);
+  const [blocked, setBlocked] = useState<"live" | "late" | null>(null);
   const [attempt, setAttempt] = useState(0);
   const first = useRef(true);
+  const downloading = useRef(false);
+  const lateClip = useRef(false);
   useLayoutEffect(() => {
     const player = video.current ?? audio.current;
     if (!url || !player) return;
-    return () => { player.pause(); };
+    const hold = () => {
+      lateClip.current = false;
+      if (player === video.current && Number.isFinite(player.duration)) {
+        player.pause();
+        player.currentTime = finalFrame(player.duration);
+      }
+    };
+    player.addEventListener("ended", hold);
+    return () => {
+      player.removeEventListener("ended", hold);
+      player.pause();
+    };
   }, [url]);
 
   useLayoutEffect(() => {
     const player = video.current ?? audio.current;
+    if (first.current && cue.playing) downloading.current = true;
     if (!player || !url) return;
     let disposed = false;
     const sync = () => {
@@ -85,16 +99,23 @@ export function useTablePlayback(url: string, cue: Track, channel: CueChannel, s
       player.muted = !sound || cue.muted;
       player.volume = cue.volume / 100;
       player.loop = cue.loop;
-      if (target.finished || !cue.playing) player.pause();
-      if (first.current || !cue.playing || Math.abs(target.position - player.currentTime) > .65) {
-        player.currentTime = target.position;
+      // A short clip can finish on the DM's screen during the download.
+      // A waiting hunter still gets one viewing. A later arrival sees a still.
+      const shortEnd = channel === "screen" && target.finished && player.duration <= 30;
+      if (shortEnd && !first.current && !player.paused) return;
+      if (first.current || !shortEnd) lateClip.current = shortEnd && first.current && downloading.current;
+      const playing = lateClip.current || (cue.playing && !target.finished);
+      const position = lateClip.current ? 0 : target.position;
+      if (!playing) player.pause();
+      if (first.current || !playing || Math.abs(position - player.currentTime) > .65) {
+        player.currentTime = position;
       }
       first.current = false;
-      if (!target.finished && cue.playing && player.paused) {
+      if (playing && player.paused) {
         void player.play().then(() => {
-          if (!disposed) setBlocked(false);
+          if (!disposed) setBlocked(null);
         }).catch(error => {
-          if (!disposed && error.name !== "AbortError") setBlocked(true);
+          if (!disposed && error.name !== "AbortError") setBlocked(lateClip.current ? "late" : "live");
         });
       }
     };
@@ -109,5 +130,5 @@ export function useTablePlayback(url: string, cue: Track, channel: CueChannel, s
     };
   }, [url, cue, channel, sound, attempt]);
 
-  return { audio, video, blocked: blocked && cue.playing, play: () => setAttempt(value => value + 1) };
+  return { audio, video, blocked: blocked === "late" || (blocked === "live" && cue.playing), play: () => setAttempt(value => value + 1) };
 }

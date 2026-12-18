@@ -295,7 +295,7 @@ console.log("Campaign media validation, isolation, progress, rollback and deleti
 
 // Fast-forwarding a late listener must respect pause, looping, and the end
 // of a one-shot. A short sound still plays if the byte fetch took a moment.
-const { playbackTarget } = await import("../src/features/game/lib/playbackTarget");
+const { playbackTarget, finalFrame } = await import("../src/features/game/lib/playbackTarget");
 const stamp = 12_000;
 const track = { stamp, playing: true, position: 2, loop: false };
 assert.deepEqual(playbackTarget(track, "music", 10, 15_000, true), { position: 5, finished: false });
@@ -304,6 +304,11 @@ assert.deepEqual(playbackTarget({ ...track, loop: true }, "ambience", 4, 19_000,
 assert.deepEqual(playbackTarget({ ...track, position: 0 }, "effect", 1, 15_000, true), { position: 0, finished: false });
 assert.deepEqual(playbackTarget(track, "effect", 5, 20_000, true), { position: 5, finished: true });
 assert.deepEqual(playbackTarget(track, "screen", 12, 7_000, false), { position: 2, finished: false });
+
+assert.equal(finalFrame(.05), 0);
+assert.deepEqual(playbackTarget(track, "screen", 10, 32_000, true), { position: 9.92, finished: true });
+assert.deepEqual(playbackTarget({ ...track, position: 10, playing: false }, "screen", 10, 32_000, true),
+  { position: 9.92, finished: true });
 
 const sent: { id: string; channel: string; cue: Record<string, unknown> | null }[] = [];
 mock.module("../src/api/tablePresentation", () => ({

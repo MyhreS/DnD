@@ -104,13 +104,29 @@ export async function remote(dm, hunter, context, shot) {
   });
   await chapter(dm, "Media");
   await select("Rain at Lantern");
+  // Hold the hunter's download until the short film finishes on the TV.
+  // The late response must still play for someone who was already watching.
+  const endpoint = "http://127.0.0.1:5001/**/tableMedia";
+  await hunter.route(endpoint, async route => {
+    if (route.request().method() === "POST") {
+      await tv.waitForFunction(() => document.querySelector("video")?.ended);
+    }
+    await route.fallback();
+  });
   await click(dm, "Show on screen");
   await hunter.waitForFunction(() => {
     const video = document.querySelector(".hunter-display video");
-    return video && video.videoWidth === 1280 && video.readyState >= 2 && !video.seeking && video.currentTime > .05;
+    return video && video.videoWidth === 1280 && video.readyState >= 2 && !video.paused && !video.seeking && video.currentTime > .05;
   });
   await player.getByText("Loading film…").waitFor({ state: "hidden" });
+  await hunter.unroute(endpoint);
   await checkPicture(hunter, shot, ".hunter-display video", "remote-video");
+  await hunter.waitForFunction(() => {
+    const video = document.querySelector(".hunter-display video");
+    return video && video.paused && !video.seeking && video.currentTime > 9.8 && video.currentTime < video.duration;
+  });
+  await checkPicture(hunter, shot, ".hunter-display video", "remote-still");
+  console.log("A slow film download played through and held a visible final frame.");
   await click(dm, "Blackout TV");
   await player.locator("video").waitFor({ state: "detached" });
   await alive();
