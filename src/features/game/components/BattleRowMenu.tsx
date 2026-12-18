@@ -1,107 +1,97 @@
 import { useState } from "react";
-import { createPortal } from "react-dom";
 import { useCombatStore } from "@/features/play/store/combatStore";
 import { useCharactersStore } from "@/features/play/store/charactersStore";
 import type { Combatant, Game, HunterCard } from "@/types";
 import type { CombatVitals } from "../lib/combatPresentation";
 import { HunterDeathDialog } from "./HunterDeathDialog";
+import { BattleEnemyPlan } from "./BattleEnemyPlan";
+import { BattleMenu } from "./BattleMenu";
 
-/** The per-combatant ••• menu on a battle row: enemy switches, the Hunter death
- * action (with its Favor prompt) and removal. */
 export function BattleRowMenu({
-  combatant,
-  game,
-  vitals,
-  hunterCard,
-  dead,
-  disabled,
-  encounterCombatants,
-  onAddDamage,
-  onSetMaxHp,
-  deathOpen,
-  onDeathOpenChange,
+  combatant, game, vitals, hunterCard, dead, disabled, encounterCombatants, onAddDamage,
 }: {
   combatant: Combatant;
   game: Game;
   vitals: CombatVitals;
-  hunterCard: HunterCard | undefined;
+  hunterCard?: HunterCard;
   dead: boolean;
   disabled: boolean;
   encounterCombatants: Combatant[];
   onAddDamage: (amount: number) => void;
-  onSetMaxHp: (maxHp: number) => void;
-  /** The death confirmation is owned by the row, so lethal damage can open it too. */
-  deathOpen: boolean;
-  onDeathOpenChange: (open: boolean) => void;
 }) {
-  const patch = useCombatStore((state) => state.patch);
-  const remove = useCombatStore((state) => state.remove);
-  const resetMonster = useCombatStore((state) => state.resetMonster);
-  const killCharacter = useCharactersStore((state) => state.killCharacter);
-  const charactersBusy = useCharactersStore((state) => state.busy);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const patch = useCombatStore(state => state.patch);
+  const remove = useCombatStore(state => state.remove);
+  const reset = useCombatStore(state => state.resetMonster);
+  const kill = useCharactersStore(state => state.killCharacter);
+  const [dialog, setDialog] = useState<"death" | "plan" | null>(null);
   const [maxHpDraft, setMaxHpDraft] = useState("");
-  const unknownHp = combatant.kind === "monster" && vitals.maxHp === null;
+  const { name, id, revealHp, revealStats } = combatant;
+  const monster = combatant.kind === "monster";
+  const unknown = vitals.maxHp === null;
 
-  function runMenuAction(action: () => void | Promise<unknown>) {
-    setMenuOpen(false);
-    void action();
+  async function confirmDeath(spendFavor: boolean) {
+    if (!hunterCard || disabled) return;
+    setDialog(null);
+    if (await kill(hunterCard, game.id, spendFavor)) await patch(game.id, id, { defeated: true });
   }
 
-  /** Archive the Hunter (the Favor decision is already made) and leave the row
-   * marked dead so the initiative order shows what happened. */
-  async function confirmDeath(spendFavor: boolean) {
-    if (!hunterCard) return;
-    onDeathOpenChange(false);
-    const killed = await killCharacter(hunterCard, game.id, spendFavor);
-    if (killed) await patch(game.id, combatant.id, { defeated: true });
+  function setMaxHp(maxHp: number) {
+    const damage = vitals.damageTaken ?? 0;
+    setMaxHpDraft("");
+    void patch(game.id, id, {
+      maxHp, currentHp: maxHp - damage, damageTaken: null, defeated: damage >= maxHp,
+      ...(combatant.baseStats ? { baseStats: { ...combatant.baseStats, maxHp } } : {}),
+    });
   }
 
   return (
     <div className="battle-row-actions">
-      <details className="battle-more" open={menuOpen} onToggle={(event) => setMenuOpen(event.currentTarget.open)}>
-        <summary aria-label={`More options for ${combatant.name}`}>•••</summary>
-        <div className="battle-more-menu">
-          {combatant.kind === "monster" && <>
-            <button data-haptic="warning"
-              className="battle-death-toggle"
-              type="button"
-              aria-label={dead ? `Revive ${combatant.name}` : `Kill ${combatant.name}`}
-              aria-pressed={dead}
-              disabled={disabled}
-              onClick={() => runMenuAction(() => patch(game.id, combatant.id, unknownHp ? { defeated: !dead } : { currentHp: dead ? 1 : 0, defeated: !dead }))}
-            >{dead ? "Revive" : "Kill enemy"}</button>
-            {unknownHp && <form className="battle-more-maxhp" onSubmit={(event) => {
+      <BattleMenu className="battle-row-menu" label={`More options for ${name}`} trigger={<span aria-hidden="true">•••</span>}>
+        {close => <>
+          <strong>{name}</strong>
+          {monster && <>
+            {unknown && <form onSubmit={event => {
               event.preventDefault();
-              const maxHp = Math.min(9999, Number.parseInt(maxHpDraft, 10) || 0);
-              if (maxHp < 1) return;
-              setMaxHpDraft("");
-              runMenuAction(() => onSetMaxHp(maxHp));
+              if (disabled || !maxHpDraft) return;
+              close();
+              setMaxHp(Number(maxHpDraft));
             }}>
-              <input type="number" inputMode="numeric" min="1" max="9999" placeholder="Max HP" aria-label={`Max HP for ${combatant.name}`} value={maxHpDraft} disabled={disabled} onChange={(event) => setMaxHpDraft(event.target.value)} />
+              <input type="number" inputMode="numeric" required min="1" max="9999" placeholder="Max HP"
+                aria-label={`Max HP for ${name}`} value={maxHpDraft} disabled={disabled}
+                onChange={event => setMaxHpDraft(event.target.value)} />
               <button type="submit" disabled={disabled || !maxHpDraft}>Set</button>
             </form>}
-            <button data-haptic="light" type="button" disabled={disabled || dead} onClick={() => runMenuAction(() => onAddDamage(5))}>Add 5 damage</button>
-            <button type="button" aria-pressed={combatant.revealHp === true} disabled={disabled} onClick={() => runMenuAction(() => patch(game.id, combatant.id, { revealHp: combatant.revealHp !== true }))}>{combatant.revealHp === true ? "Hide HP" : "Show HP"}</button>
-            <button type="button" aria-pressed={combatant.revealStats === true} disabled={disabled} onClick={() => runMenuAction(() => patch(game.id, combatant.id, { revealStats: combatant.revealStats !== true }))}>{combatant.revealStats === true ? "Hide AC" : "Show AC"}</button>
-            <button type="button" disabled={disabled} onClick={() => runMenuAction(() => resetMonster(game.id, combatant.id))}>Reset stats</button>
+            <button type="button" disabled={disabled || dead} onClick={() => { close(); onAddDamage(5); }}>Add 5 damage</button>
+            <button type="button" disabled={disabled} aria-label={`Opponent and notes for ${name}`}
+              onClick={() => { close(); setDialog("plan"); }}>Opponent &amp; notes…</button>
+            <button type="button" disabled={disabled} aria-pressed={!!revealHp}
+              onClick={() => { close(); void patch(game.id, id, { revealHp: !revealHp }); }}>{revealHp ? "Hide HP" : "Show HP"}</button>
+            <button type="button" disabled={disabled} aria-pressed={!!revealStats}
+              onClick={() => { close(); void patch(game.id, id, { revealStats: !revealStats }); }}>{revealStats ? "Hide AC" : "Show AC"}</button>
+            <button type="button" disabled={disabled} onClick={() => { close(); void reset(game.id, id); }}>Reset stats</button>
+            <button data-haptic="warning" type="button" className="battle-danger"
+              aria-label={dead ? `Revive ${name}` : `Kill ${name}`} disabled={disabled}
+              onClick={() => {
+                close();
+                void patch(game.id, id, unknown ? { defeated: !dead } : { currentHp: dead ? 1 : 0, defeated: !dead });
+              }}>{dead ? "Revive" : "Kill enemy"}</button>
           </>}
-          {hunterCard && !dead && <button
-            className="battle-death-toggle"
-            type="button"
-            aria-label={`Mark ${combatant.name} dead`}
-            disabled={disabled}
-            onClick={() => runMenuAction(() => onDeathOpenChange(true))}
-          >Mark dead…</button>}
-          <button data-haptic="warning" className="battle-remove" type="button" disabled={disabled} onClick={() => runMenuAction(() => remove(game.id, combatant.id, game, encounterCombatants))}>Remove {combatant.kind === "monster" ? "enemy" : "Hunter"}</button>
-        </div>
-      </details>
-      {/* Portalled: the initiative list is a size container, which would
-          otherwise trap this fixed-position dialog inside it. */}
-      {deathOpen && hunterCard && createPortal(
-        <HunterDeathDialog card={hunterCard} busy={charactersBusy} onConfirm={(spendFavor) => void confirmDeath(spendFavor)} onClose={() => onDeathOpenChange(false)} />,
-        document.body,
-      )}
+          {hunterCard && !dead && <>
+            {combatant.ac != null && <button type="button" disabled={disabled}
+              onClick={() => { close(); void patch(game.id, id, { ac: null }); }}>Use sheet AC</button>}
+            <button type="button" className="battle-danger" aria-label={`Mark ${name} dead`} disabled={disabled}
+              onClick={() => { close(); setDialog("death"); }}>Mark dead…</button>
+          </>}
+          <button data-haptic="warning" className="battle-danger" type="button" disabled={disabled}
+            onClick={() => { close(); void remove(game.id, id, game, encounterCombatants); }}>
+            Remove {monster ? "enemy" : "Hunter"}
+          </button>
+        </>}
+      </BattleMenu>
+      {dialog === "plan" && monster && <BattleEnemyPlan gameId={game.id} enemy={combatant}
+        combatants={encounterCombatants} disabled={disabled} onClose={() => setDialog(null)} />}
+      {dialog === "death" && hunterCard && <HunterDeathDialog card={hunterCard} busy={disabled}
+        onConfirm={spendFavor => void confirmDeath(spendFavor)} onClose={() => setDialog(null)} />}
     </div>
   );
 }

@@ -1,30 +1,62 @@
+import { useRef, type RefObject } from "react";
 import type { Combatant, HunterCard } from "@/types";
-import { combatVitals } from "../lib/combatPresentation";
+import { BattlePortrait } from "./BattleEmblem";
 
-/** The whole initiative order at a glance: one chip per combatant, the acting
- * one lit. Tapping a chip brings that combatant's card into view. */
-export function BattleTurnTrack({ order, currentId, characters }: {
+/** Keep the current name in the visible part of the rail, without scrolling
+ * the page away from a Hunter's own actions or a DM editing someone else. */
+function reveal(button: HTMLButtonElement | null) {
+  const rail = button?.closest("ol");
+  if (!button || !rail) return;
+  function follow() {
+    if (!button || !rail) return;
+    const rect = button.getBoundingClientRect();
+    const box = rail.getBoundingClientRect();
+    if (rect.left < box.left || rect.right > box.right) rail.scrollLeft += rect.left - box.left - (box.width - rect.width) / 2;
+    if (rect.top < box.top || rect.bottom > box.bottom) rail.scrollTop += rect.top - box.top - (box.height - rect.height) / 2;
+  }
+  follow();
+  const observer = new ResizeObserver(follow);
+  observer.observe(rail);
+  return () => observer.disconnect();
+}
+
+export function BattleTurnTrack({ order, currentId, characters, roster, dm }: {
   order: Combatant[];
   currentId: string | null;
   characters: HunterCard[];
+  roster: RefObject<HTMLDivElement | null>;
+  dm: boolean;
 }) {
+  const last = useRef<HTMLElement | null>(null);
+  function find(id: string) {
+    const row = Array.from(roster.current?.querySelectorAll<HTMLElement>(".battle-row") ?? [])
+      .find(element => element.dataset.testid === "battle-combatant-" + id);
+    if (!row) return;
+    last.current?.removeAttribute("data-located");
+    row.dataset.located = "";
+    last.current = row;
+    row.focus({ preventScroll: true });
+    row.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "nearest" });
+  }
+
   return (
-    <nav className="battle-track" aria-label="Turn order overview">
+    <nav className="battle-turn-order" aria-label="Turn order overview">
+      <h2>Turn order</h2>
       <ol>
-        {order.map((combatant, index) => {
-          const vitals = combatVitals(combatant, characters);
-          const dead = combatant.defeated === true
-            || (combatant.kind === "monster" && vitals.currentHp !== null && vitals.currentHp <= 0);
+        {order.map((row, index) => {
+          const monster = row.kind === "monster";
+          const dead = row.defeated || (monster && row.currentHp != null && row.currentHp <= 0);
+          const card = monster ? undefined : characters.find(c => c.id === row.characterId);
+          const active = row.id === currentId;
           return (
-            <li key={combatant.id}>
-              <button
-                type="button"
-                className={`battle-track-chip${combatant.kind === "monster" ? " is-monster" : ""}${combatant.id === currentId ? " is-current" : ""}${dead ? " is-dead" : ""}`}
-                aria-current={combatant.id === currentId ? "step" : undefined}
-                onClick={() => document.querySelector(`[data-testid="battle-combatant-${combatant.id}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" })}
-              >
+            <li key={row.id}>
+              <button type="button" ref={active ? reveal : undefined} title={row.name}
+                data-monster={monster || undefined} data-dead={dead || undefined}
+                aria-current={active ? "step" : undefined} onClick={() => find(row.id)}>
                 <b>{index + 1}</b>
-                <span>{combatant.name}</span>
+                {dm && <BattlePortrait monster={monster} card={card} />}
+                <span>{row.name}</span>
+                <small aria-label={`Initiative ${row.initiative}`}>{row.initiative}</small>
               </button>
             </li>
           );

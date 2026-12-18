@@ -1,51 +1,55 @@
+import { useState } from "react";
 import { useCharactersStore } from "@/features/play/store/charactersStore";
-import type { ArchivedCharacter } from "@/types";
+import { useCombatStore } from "@/features/play/store/combatStore";
+import type { ArchivedCharacter, Combatant } from "@/types";
+import { BattlePortrait } from "./BattleEmblem";
 
-/** The fallen of this game: who is archived, and — for a Hunter who expended a
- * Favor — that they are waiting on the Band's next Long Rest. core-rulebook.txt
- * [page 45]. Returning them is the DM's call, made when that rest completes. */
-export function BattleFallenRoster({ gameId, isDm, disabled }: { gameId: string; isDm: boolean; disabled: boolean }) {
-  const archive = useCharactersStore((state) => state.archive);
-  const recover = useCharactersStore((state) => state.recover);
-  const busy = useCharactersStore((state) => state.busy);
-  const fallen = archive.filter((entry) => entry.gameId === gameId && entry.reason === "dead");
-  if (fallen.length === 0) return null;
-  const pending = fallen.filter((entry) => entry.favorSpent).length;
+/** Recovery restores the Hunter's sheet first. It does not add a removed
+ * combatant, or touch a later fight if the DM changed battles in the meantime. */
+export function BattleFallenRoster({ gameId, isDm, disabled, fallen, combatants }: {
+  gameId: string;
+  isDm: boolean;
+  disabled: boolean;
+  fallen: ArchivedCharacter[];
+  combatants: Combatant[];
+}) {
+  const recover = useCharactersStore(state => state.recover);
+  const patch = useCombatStore(state => state.patch);
+  const [returning, setReturning] = useState(false);
+  if (!fallen.length) return null;
+  const pending = fallen.filter(entry => entry.favorSpent).length;
+
+  async function returnHunter(entry: ArchivedCharacter) {
+    if (disabled || returning || !isDm) return;
+    const row = combatants.find(c => c.kind === "pc" && c.characterId === entry.card.id);
+    setReturning(true);
+    try {
+      if (await recover(entry) && row?.defeated) {
+        await patch(gameId, row.id, { defeated: false, currentHp: null });
+      }
+    } finally {
+      setReturning(false);
+    }
+  }
 
   return (
     <section className="battle-fallen" aria-label="The fallen">
-      <div className="battle-roster-heading">
-        <div>
-          <span>The fallen</span>
-          <h2>Out of the fight</h2>
-        </div>
-        <strong>{pending > 0 ? `${pending} awaiting a Long Rest` : `${fallen.length} fallen`}</strong>
-      </div>
-      <div className="battle-fallen-list">
-        {fallen.map((entry) => <FallenRow key={entry.id} entry={entry} isDm={isDm} disabled={disabled || busy} onRecover={() => void recover(entry)} />)}
-      </div>
+      <h2>The fallen <small>{fallen.length}{pending > 0 && ` · ${pending} awaiting a Long Rest`}</small></h2>
+      {fallen.map(entry => (
+        <article key={entry.id}>
+          <BattlePortrait monster={false} card={entry.card} />
+          <div>
+            <strong>{entry.card.name}</strong>
+            <p>{entry.favorSpent
+              ? "Favor spent. Returns with their gear during the Band’s next Long Rest."
+              : "No Favor spent. Their gear dropped as loot."}</p>
+          </div>
+          {isDm && <button data-haptic="success" type="button" disabled={disabled || returning}
+            onClick={() => void returnHunter(entry)}>
+            {entry.favorSpent ? "Long Rest complete — return" : "Recover"}
+          </button>}
+        </article>
+      ))}
     </section>
-  );
-}
-
-function FallenRow({ entry, isDm, disabled, onRecover }: {
-  entry: ArchivedCharacter;
-  isDm: boolean;
-  disabled: boolean;
-  onRecover: () => void;
-}) {
-  return (
-    <article className={`battle-fallen-row${entry.favorSpent ? " is-pending" : ""}`}>
-      <div className="battle-fallen-name">
-        <strong>{entry.card.name}</strong>
-        <small>{entry.favorSpent
-          ? "Favor expended · body and gear gone from the world. Returns during the Band's next Long Rest."
-          : "Died without a Favor · their gear dropped as loot."}</small>
-      </div>
-      {entry.favorSpent && <span className="battle-fallen-tag">Pending return</span>}
-      {isDm && <button data-haptic="success" className="btn btn-ghost" type="button" disabled={disabled} onClick={onRecover}>
-        {entry.favorSpent ? "Long Rest complete — return" : "Recover"}
-      </button>}
-    </article>
   );
 }

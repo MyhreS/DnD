@@ -399,6 +399,17 @@ try {
   await player.getByRole("navigation", { name: "Current campaigns" }).getByRole("button", { name: /The Sunless Vault/ }).click();
   await player.getByRole("heading", { name: "The Sunless Vault", exact: true }).waitFor();
   const liveBattle = player.getByTestId("session-battle-screen");
+  const ownBattle = liveBattle.getByRole("region", { name: "Your battle" });
+  await ownBattle.getByRole("button", { name: /Hit points/ }).click();
+  const health = player.getByRole("heading", { name: "Health", exact: true });
+  await health.waitFor();
+  await player.keyboard.press("Escape");
+  await health.waitFor({ state: "hidden" });
+  await player.keyboard.press("Escape");
+  await ownBattle.waitFor();
+  if (await liveBattle.getByRole("button", { name: "Battle options" }).count()) {
+    throw new Error("A player received the DM’s battle controls");
+  }
   await liveBattle.getByRole("button", { name: "Session", exact: true }).click();
   await player.getByRole("button", { name: "Return to battle", exact: true }).click();
   await liveBattle.getByRole("button", { name: "Session", exact: true }).click();

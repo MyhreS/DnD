@@ -6,8 +6,7 @@
 
 .game-creator-heading,
 .game-session-heading,
-.game-section-heading,
-.game-enemy-title {
+.game-section-heading {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -252,7 +251,6 @@ dialog.game-dialog-backdrop > .game-dialog {
 }
 dialog.game-dialog-backdrop .game-dialog footer { flex-wrap: wrap; }
 .game-dialog { width: min(620px, 100%); max-height: min(760px, calc(100dvh - var(--safe-top) - max(18px, var(--safe-bottom)) - 12px)); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: clamp(20px, 4vw, 30px); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-elev); box-shadow: var(--shadow); }
-.game-enemy-editor { max-height: min(840px, calc(100dvh - var(--safe-top) - max(18px, var(--safe-bottom)) - 12px)); }
 .game-dialog > header { display: flex; align-items: start; justify-content: space-between; gap: 18px; margin-bottom: 18px; }
 .game-dialog h2 { margin: 2px 0 0; font-family: var(--font-display); font-size: 1.8rem; }
 .game-dialog-close { flex: none; width: 44px; height: 44px; border: 0; background: transparent; color: var(--ink-dim); font: inherit; font-size: 1.7rem; cursor: pointer; }
@@ -260,15 +258,9 @@ dialog.game-dialog-backdrop .game-dialog footer { flex-wrap: wrap; }
 .game-dialog > footer .btn { width: auto; }
 .game-dialog-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
 .game-dialog-wide { grid-column: 1 / -1; }
-.game-enemy-editor-fields { grid-template-columns: minmax(0, 1fr); }
 .game-dialog textarea { min-height: 84px; resize: vertical; }
-.game-check,
-.game-inline-check { display: flex; align-items: center; gap: 8px; color: var(--ink-dim); font-size: 0.85rem; }
+.game-check { display: flex; align-items: center; gap: 8px; color: var(--ink-dim); font-size: 0.85rem; }
 .game-check { margin-top: 10px; }
-.game-inline-check { margin-left: 6px; }
-.game-visibility-options { margin: 18px 0 0; padding: 14px 0 0; border: 0; border-top: 1px solid var(--border); }
-.game-visibility-options legend { padding: 0; color: var(--ink); font-size: 0.9rem; font-weight: 700; }
-.game-visibility-options .game-check { margin-top: 10px; }
 .game-dialog-note { padding: 10px 12px; border-left: 2px solid var(--gold); background: rgba(201, 164, 90, 0.07); color: var(--ink-dim); }
 .session-resume {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -277,20 +269,6 @@ dialog.game-dialog-backdrop .game-dialog footer { flex-wrap: wrap; }
 .session-resume button { flex: none; min-height: 44px; width: auto; }
 .session-resume { flex-wrap: wrap; margin-top: 12px; }
 .session-resume p { flex: 1 1 230px; margin: 0; }
-.game-library-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
-.game-library-toolbar .btn { width: auto; }
-.game-library-toolbar .game-check { margin: 0; }
-.game-library-list { border-top: 1px solid var(--border-strong); }
-.game-library-list article { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 15px 0; border-bottom: 1px solid var(--border); }
-.game-library-list article.is-archived { opacity: 0.58; }
-.game-library-list article > div:first-child { min-width: 0; }
-.game-library-list strong,
-.game-library-list span,
-.game-library-list small { display: block; }
-.game-library-list span,
-.game-library-list small { overflow: hidden; color: var(--ink-faint); font-size: 0.8rem; text-overflow: ellipsis; white-space: nowrap; }
-.game-library-actions { display: flex; align-items: center; gap: 12px; }
-.game-library-actions .btn { width: auto; min-height: 34px; padding: 6px 10px; }
 .game-battle-picker { max-height: 360px; overflow-y: auto; border-top: 1px solid var(--border-strong); }
 .game-battle-picker label { display: flex; align-items: center; gap: 12px; padding: 13px 4px; border-bottom: 1px solid var(--border); cursor: pointer; }
 .game-battle-picker label > span,
@@ -314,8 +292,6 @@ dialog.game-dialog-backdrop .game-dialog footer { flex-wrap: wrap; }
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.16), inset 0 1px rgba(255, 255, 255, 0.02);
 }
 .game-combat-stage::before { position: absolute; top: -1px; left: 22px; width: 48px; height: 2px; background: var(--gold); box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 58%, transparent); content: ""; }
-.game-combat-stage.is-live { border-color: color-mix(in srgb, var(--blood-bright) 50%, var(--border)); background: linear-gradient(120deg, color-mix(in srgb, var(--blood) 12%, transparent), transparent 42%), color-mix(in srgb, var(--bg-elev) 96%, transparent); }
-.game-combat-stage.is-live::before { background: var(--blood-bright); box-shadow: 0 0 12px color-mix(in srgb, var(--blood-bright) 58%, transparent); }
 .game-combat-mark { display: grid; width: 68px; height: 68px; place-items: center; border: 1px solid var(--border-strong); border-radius: 50%; background: color-mix(in srgb, var(--bg-elev-3) 72%, transparent); color: var(--gold); }
 .game-combat-mark svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .game-combat-copy { min-width: 0; }
@@ -324,79 +300,6 @@ dialog.game-dialog-backdrop .game-dialog footer { flex-wrap: wrap; }
 .game-combat-copy > p:last-child { margin: 5px 0 0; color: var(--ink-faint); font-size: 0.78rem; }
 .game-combat-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 14px; }
 .game-combat-actions .btn { width: auto; min-width: 168px; flex: none; }
-.game-initiative { border-top: 1px solid var(--border-strong); }
-.game-initiative-row {
-  display: grid;
-  grid-template-columns: 32px minmax(130px, 1.1fr) 88px 120px minmax(180px, 1.6fr);
-  gap: 12px;
-  align-items: center;
-  min-width: 0;
-  padding: 13px 8px;
-  border-bottom: 1px solid var(--border);
-  border-left: 2px solid transparent;
-}
-.game-initiative-row.is-current { border-left-color: var(--gold); background: rgba(201, 164, 90, 0.07); }
-.game-initiative-position { color: var(--ink-faint); font-family: var(--font-display); font-size: 1.15rem; text-align: center; }
-.game-initiative-name { min-width: 0; }
-.game-initiative-name strong,
-.game-initiative-name span { display: block; }
-.game-initiative-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.game-initiative-name span,
-.game-initiative-score > span { color: var(--ink-faint); font-size: 0.72rem; }
-.game-initiative-score { display: grid; gap: 2px; min-width: 0; }
-.game-initiative-score input {
-  width: 58px;
-  padding: 2px 0;
-  border: 0;
-  border-bottom: 1px solid var(--border-strong);
-  border-radius: 0;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  font-variant-numeric: tabular-nums;
-}
-.game-initiative-score input:focus { outline: 2px solid var(--gold); outline-offset: 2px; }
-.game-initiative-vitals { display: grid; gap: 1px; color: var(--ink-dim); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
-.game-condition-controls { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
-.game-condition-list { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; min-width: 0; }
-.game-condition-list button,
-.game-condition-list > span:not(.game-no-conditions) {
-  padding: 3px 6px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: transparent;
-  color: var(--ink-dim);
-  font: inherit;
-  font-size: 0.72rem;
-}
-.game-condition-list button { cursor: pointer; }
-.game-condition-list button:hover { border-color: var(--gold-dim); color: var(--ink); }
-.game-no-conditions { color: var(--ink-faint); font-size: 0.75rem; }
-.game-condition-controls select {
-  max-width: 130px;
-  padding: 3px 20px 3px 4px;
-  border: 0;
-  border-bottom: 1px solid var(--border-strong);
-  border-radius: 0;
-  background: transparent;
-  color: var(--ink-dim);
-  font: inherit;
-  font-size: 0.75rem;
-}
-
-.game-battle-dialog { display: flex; flex-direction: column; width: min(920px, 100%); overflow: hidden; }
-.game-battle-dialog > header { flex: none; margin-bottom: 12px; }
-.game-battle-dialog-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-.game-battle-dialog-tools {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 18px;
-}
-.game-battle-dialog-tools .btn { width: auto; min-height: 38px; padding: 8px 12px; }
-.game-battle-dialog .game-initiative { margin-bottom: 20px; }
-.game-battle-dialog .game-enemy-section { padding: 18px 0 0; border-bottom: 0; }
-.game-battle-dialog .game-enemy-section .game-section-heading { margin-bottom: 4px; }
-.game-dialog > footer.game-battle-dialog-footer { flex: none; align-items: center; justify-content: space-between; margin-top: 0; padding-top: 14px; border-top: 1px solid var(--border-strong); background: var(--bg-elev); }
 .game-danger-text { color: var(--blood-bright); }
 .game-danger-text:hover { color: var(--ink); }
 
@@ -491,36 +394,6 @@ button.game-player-open:hover strong { color: var(--gold); }
 .game-field { display: grid; gap: 5px; margin-bottom: 14px; color: var(--ink-dim); font-size: 0.84rem; }
 .game-field .input { margin: 0; }
 
-.game-enemy-form {
-  display: grid;
-  grid-template-columns: minmax(160px, 2fr) repeat(3, minmax(82px, 0.65fr));
-  gap: 10px;
-  margin: 0 0 18px;
-  padding: 14px 0;
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-}
-.game-enemy-form .game-field { margin: 0; }
-.game-enemy-note { grid-column: 1 / -2; }
-.game-enemy-form .btn { align-self: end; min-height: 43px; }
-
-.game-enemies { display: grid; }
-.game-enemy { padding: 16px 0; border-top: 1px solid var(--border); }
-.game-enemy:first-child { border-top: 0; }
-.game-enemy-title { align-items: center; }
-.game-enemy-title > div strong,
-.game-enemy-title > div span { display: block; }
-.game-enemy-title > div span { color: var(--ink-faint); font-size: 0.8rem; }
-.game-damage { color: var(--blood-bright); font-size: 1.3rem; font-variant-numeric: tabular-nums; text-align: right; }
-.game-damage small { color: var(--ink-faint); font-size: 0.72rem; font-weight: 400; text-transform: uppercase; letter-spacing: 0.06em; }
-.game-damage-track { height: 3px; margin-top: 10px; background: var(--bg-elev-3); }
-.game-damage-track span { display: block; height: 100%; background: var(--blood-bright); transition: width 160ms ease; }
-.game-enemy > p { margin: 9px 0 0; color: var(--ink-dim); font-size: 0.88rem; }
-.game-damage-controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 12px; }
-.game-damage-controls > button:not(.game-text-button) { min-width: 42px; padding: 5px 8px; border: 1px solid var(--border-strong); border-radius: 4px; background: transparent; color: var(--ink); cursor: pointer; }
-.game-damage-controls > button:disabled { opacity: 0.4; cursor: default; }
-.game-damage-controls > span { margin-right: auto; color: var(--ink-faint); font-size: 0.8rem; }
-
 @media (max-width: 760px) {
   .game-page { padding-top: 2px; }
   .game-layout { display: block; }
@@ -530,21 +403,8 @@ button.game-player-open:hover strong { color: var(--gold); }
   .game-dialog-wide { grid-column: auto; }
   .game-dialog-backdrop { padding: calc(var(--safe-top) + 10px) 10px max(10px, var(--safe-bottom)); }
   .game-dialog { max-height: calc(100dvh - var(--safe-top) - max(18px, var(--safe-bottom)) - 12px); padding: 20px 18px; }
-  .game-inline-check { margin: 8px 8px 0 0; }
-  .game-library-list article { grid-template-columns: 1fr; gap: 10px; }
-  .game-library-actions { flex-wrap: wrap; }
   .game-player { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
   .game-player-open { grid-template-columns: 1fr; gap: 3px; }
-  .game-enemy-form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .game-enemy-name,
-  .game-enemy-note { grid-column: 1 / -1; }
-  .game-enemy-form .btn { grid-column: 1 / -1; }
-  .game-initiative-row {
-    grid-template-columns: 28px minmax(0, 1fr) 72px 92px;
-    gap: 8px;
-  }
-  .game-condition-controls { grid-column: 2 / -1; justify-content: flex-start; }
-  .game-condition-list { justify-content: flex-start; }
 }
 
 @media (max-width: 480px) {
@@ -558,8 +418,6 @@ button.game-player-open:hover strong { color: var(--gold); }
   .game-waiting-start { align-items: stretch; flex-direction: column; gap: 12px; }
   .game-waiting-start .btn { width: 100%; }
   .game-section { padding: 24px 0; }
-  .game-enemy-title { align-items: end; }
-  .game-damage small { display: block; }
   .game-combat-stage { grid-template-columns: 54px minmax(0, 1fr); gap: 14px; padding: 18px 16px; }
   .game-combat-mark { width: 54px; height: 54px; }
   .game-combat-mark svg { width: 23px; height: 23px; }
@@ -567,9 +425,6 @@ button.game-player-open:hover strong { color: var(--gold); }
   .game-combat-actions .btn { width: 100%; min-width: 0; }
   .game-switch-requests article { align-items: stretch; flex-direction: column; gap: 12px; }
   .game-switch-requests article > div:last-child { justify-content: space-between; }
-  .game-initiative-row { grid-template-columns: 24px minmax(0, 1fr) 68px; padding-inline: 2px; }
-  .game-initiative-vitals { grid-column: 2 / -1; display: flex; gap: 14px; }
-  .game-condition-controls { grid-column: 2 / -1; flex-wrap: wrap; justify-content: flex-start; }
 }
 
 /* --- Session shop (DM controls; the big-screen board lives in ShopBoard) --- */

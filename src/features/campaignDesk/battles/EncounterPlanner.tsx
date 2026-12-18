@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BattleEmblem } from "@/features/game/components/BattleEmblem";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import type { EnemyTemplate, Game } from "@/types";
 import type { useEncounterPlans } from "./hooks/useEncounterPlans";
@@ -136,12 +137,9 @@ export function EncounterPlanner({ game, catalogue, enemies, onPrepare, onBestia
           </footer>
         </section>
       ) : <section className="cs-plan-empty">
-        <svg viewBox="0 0 120 120" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-          <circle cx="60" cy="60" r="52" opacity=".45"/><circle cx="60" cy="60" r="46" opacity=".35"/>
-          <path d="M20 18l16 5 57 63-7 7-61-59zM18 88l10 10m-5-5 17-17m-10-8 18 18M100 18l-16 5-57 63 7 7 61-59zM102 88 92 98m5-5L80 76m10-8L72 86" />
-        </svg>
+        <BattleEmblem />
         <h2>Prepare a battle</h2>
-        <p>Plans stay private until you start a battle. The table sees only the combatants you put in play.</p>
+        <p>Build a lineup from the bestiary and assign opponents. Only you see the matchups and notes.</p>
       </section>}
       {deleting && current && <ConfirmDialog title="Delete encounter?" description="The enemies and past battles will stay in the campaign."
         confirmLabel="Delete encounter" cancelLabel="Cancel" onCancel={() => setDeleting(false)}

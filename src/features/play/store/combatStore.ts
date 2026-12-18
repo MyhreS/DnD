@@ -44,6 +44,7 @@ interface CombatState {
   remove: (gameId: string, id: string, game: Game, combatants: Combatant[]) => Promise<boolean>;
   toggleCondition: (gameId: string, c: Combatant, conditionId: string, round: number) => Promise<boolean>;
   nextTurn: (gameId: string, game: Game, combatants: Combatant[]) => Promise<boolean>;
+  previousTurn: (gameId: string, game: Game, combatants: Combatant[]) => Promise<boolean>;
   closeSessionEncounter: (gameId: string, encounter: EncounterState) => Promise<boolean>;
 }
 
@@ -129,6 +130,25 @@ export const useCombatStore = create<CombatState>((set, get) => {
       previewEncounter(gameId, current);
       savePreview(gameId, get().combatants, updated);
     }, "Couldn't save this turn. Check your connection and try again.");
+  }
+
+  function stepTurn(gameId: string, game: Game, combatants: Combatant[], step: 1 | -1) {
+    const encounter = game.combat;
+    if (!encounter?.active || game.id !== gameId || !combatants.length) return Promise.resolve(false);
+    const order = initiativeOrder(combatants);
+    // After an empty battle receives a reinforcement, the view is already
+    // showing the first combatant even though there is no saved turn yet.
+    const index = Math.max(0, order.findIndex(row => row.id === encounter.turnId)) + step;
+    const round = Math.max(1, encounter.round) + (index < 0 ? -1 : index >= order.length ? 1 : 0);
+    if (round < 1) return Promise.resolve(false);
+    return move(gameId, encounter, {
+      ...encounter,
+      round,
+      turnId: order[(index + order.length) % order.length].id,
+      timerPhase: "idle",
+      timerEndsAt: null,
+      pausedRemainingMs: null,
+    });
   }
 
   return {
@@ -297,20 +317,8 @@ export const useCombatStore = create<CombatState>((set, get) => {
       return get().patch(gameId, c.id, { conditions, conditionSince });
     },
 
-    nextTurn: async (gameId, game, combatants) => {
-      const encounter = game.combat;
-      if (!encounter?.active || game.id !== gameId || !combatants.length) return false;
-      const order = initiativeOrder(combatants);
-      const index = order.findIndex(row => row.id === encounter.turnId) + 1;
-      return move(gameId, encounter, {
-        ...encounter,
-        round: encounter.round + (index >= order.length ? 1 : 0),
-        turnId: order[index % order.length].id,
-        timerPhase: "idle",
-        timerEndsAt: null,
-        pausedRemainingMs: null,
-      });
-    },
+    nextTurn: (gameId, game, combatants) => stepTurn(gameId, game, combatants, 1),
+    previousTurn: (gameId, game, combatants) => stepTurn(gameId, game, combatants, -1),
 
     closeSessionEncounter: (gameId, encounter) => move(gameId, encounter, {
       ...encounter,
