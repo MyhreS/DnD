@@ -9,7 +9,7 @@ export function mageVesture(cut: Tailor, fit: Costume, fire: boolean, body: Join
   const [chest, spine, hips] = body;
   const { waist, depth, shoulder, hem, span, train } = fit;
   const belt = fit.belt!;
-  const yoke = joint("Mantle", chest, 0, 172, -31);
+  const yoke = joint("Mantle", hips, 0, 172, -31);
   const skirt = joint("Train", yoke, 0, 435, -68);
   const tail = joint("Hem", skirt, 0, 701, -92);
   const drape = [yoke, skirt, tail];

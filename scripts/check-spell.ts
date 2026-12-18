@@ -9,6 +9,9 @@ export function checkSpell(id: string, rig: ReturnType<typeof buildHunter>) {
   const light = mesh.getObjectByName("Spell light");
   assert(light instanceof Mesh && light.geometry instanceof InstancedBufferGeometry);
   const { geometry } = light;
+  const summoned = id === "mothwitch" ? "Luna moths" : id === "moonveil" ? "Eclipse" : "";
+  const object = summoned ? mesh.getObjectByName(summoned) : null;
+  if (summoned) assert(object && !object.visible, id + " summoned before casting");
   const palm = mesh.skeleton.getBoneByName("RightHand")!;
   const point = new Vector3();
   const tick = (age = -1) => {
@@ -23,6 +26,7 @@ export function checkSpell(id: string, rig: ReturnType<typeof buildHunter>) {
   let peak = 0, reach = 0;
   for (let step = 0; step <= 48; step++) {
     const wrist = tick(step * duration / 48);
+    if (summoned && step === 24) assert(object?.visible, id + " failed to summon");
     reach = Math.max(reach, wrist.y - rest.y);
     const n = geometry.instanceCount;
     peak = Math.max(peak, n);
@@ -34,13 +38,22 @@ export function checkSpell(id: string, rig: ReturnType<typeof buildHunter>) {
         assert(Number.isFinite(point.lengthSq()) && data.getW(i) > 0, id + " invalid light segment");
       }
     }
+    const limit = 500 / portraitFrame(id).full;
     for (const bone of mesh.skeleton.bones) {
       mesh.worldToLocal(bone.getWorldPosition(point));
-      assert(Math.hypot(point.x, point.z) < 500 / portraitFrame(id).full, id + " clips " + bone.name);
+      assert(Math.hypot(point.x, point.z) < limit, id + " clips " + bone.name);
+    }
+    if (step % 6 === 0) {
+      for (let i = 0; i < mesh.geometry.attributes.position.count; i++) {
+        mesh.getVertexPosition(i, point);
+        assert(Math.hypot(point.x, point.z) < limit, id + " leaves the frame when turned");
+        assert(point.y >= -.05, id + " sank below the floor");
+      }
     }
   }
   assert(reach > 180 && peak > idle, id + " missing the raised hand or release");
   tick();
+  if (summoned) assert(!object?.visible, id + " summon was left behind");
   mesh.skeleton.bones.forEach((bone, i) => assert(bone.matrixWorld.equals(bind[i]), id + " drifted on " + bone.name));
   assert.equal(geometry.instanceCount, idle);
   assert.equal(tick(duration + 1).distanceTo(rest), 0, id + " stuck casting");

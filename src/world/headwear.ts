@@ -1,6 +1,7 @@
 import { rookMask } from "./rookMask";
 import { travellerHat } from "./travellerHat";
 import { humanHead } from "./humanHead";
+import { moonCrown, witchesHair } from "./magic/crowns";
 import { regalia } from "./magic/regalia";
 import { sculpt } from "./sculpt";
 import type { Costume } from "./costume";
@@ -11,7 +12,9 @@ export function headwear(cut: Tailor, fit: Costume, id: string, head: Joint, nec
   const skull = [head];
   const pattern = fit.pattern ?? id;
   if (fit.pattern) sculpt(cut, id, head);
-  regalia(cut, head, id);
+  if (id === "moonveil") moonCrown(cut, head, neck);
+  else if (id === "mothwitch") witchesHair(cut, head, neck);
+  else regalia(cut, head, id);
   const jaw = fit.jaw,
     top = fit.hair;
   const helmet = pattern === "warden",

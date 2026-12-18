@@ -5,6 +5,18 @@ import type { Costume } from "./costume";
 type Fitting = Costume & Required<Pick<Costume, "pattern" | "headRadius" | "handY" | "handZ" | "belt" | "shoeOffset">>;
 
 export const fittings: Record<string, Fitting> = {
+  moonveil: {
+    pattern: "bloodbound", face: 315, side: 760, back: 1216, floor: 1018,
+    hair: 24, jaw: 144, headRadius: 47, shoulder: 91, elbow: 113, wrist: 147, handY: 480, handZ: 30,
+    waist: 68, belt: 356, hip: 43, knee: 49, ankle: 58, sole: 26, shoeOffset: -24,
+    hem: 964, span: 241, depth: 78, train: 157, dye: 0xc5aa89,
+  },
+  mothwitch: {
+    pattern: "bloodbound", face: 294, side: 743, back: 1242, floor: 1017,
+    hair: 64, jaw: 175, headRadius: 44, shoulder: 85, elbow: 106, wrist: 138, handY: 486, handZ: 31,
+    waist: 58, belt: 374, hip: 40, knee: 46, ankle: 50, sole: 25, shoeOffset: -15,
+    hem: 955, span: 196, depth: 75, train: 194, dye: 0x263124,
+  },
   stormbinder: {
     pattern: "bloodbound", face: 307, side: 774, back: 1234, floor: 1021,
     hair: 9, jaw: 131, headRadius: 46, shoulder: 111, elbow: 138, wrist: 171, handY: 459, handZ: 34,

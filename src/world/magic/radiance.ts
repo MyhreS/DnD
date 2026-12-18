@@ -77,9 +77,21 @@ const fragmentShader = /* glsl */ `
       a *= 1.-smoothstep(.72,1.,abs(vUv.x));
       light = mix(vec3(1.,.09,.005), vec3(1.,.49,.035),smoothstep(-.07,.22,density));
       light = mix(light, vec3(1.,.98,.56),smoothstep(.24,.57,density));
-    } else {
+    } else if (effect.x < 3.5) {
       float core = pow(max(0.,1.-d),2.);
       a = core*.55 + pow(max(0.,1.-abs(p.x*p.y)*27.),5.)*core;
+    } else {
+      // A drifting bank of mist has a broad translucent body and a
+      // narrower twisting edge. Each bank travels on its own orbit.
+      float t = seconds*.39 + effect.y;
+      vec2 flow = vec2(p.x*2.1 + t, p.y*.74 - t*.35);
+      float curl = billow(flow) - .5;
+      float vapour = billow(flow*1.9 + vec2(-2.*t,1.6*curl));
+      float height = p.y - curl*1.1 + sin(4.*p.x+t)*.16;
+      float wisp = height + .37 - vapour*.65;
+      float ribbon = exp(-118.*wisp*wisp);
+      a = pow(max(0.,1.-d),1.5) * (.25+vapour) * (.58*exp(-3.*height*height) + .5*ribbon);
+      light = mix(light, vec3(.83,1.,1.), ribbon*.37);
     }
     gl_FragColor = vec4(light, a * colour.a);
   }`;
@@ -122,6 +134,9 @@ export function radiance(parent: T.Object3D) {
       stroke(2, p, p, r, h, 0, a, seed);
     },
     star(p: T.Vector3, r: number, colour: number, a: number) { stroke(3, p, p, r, r, colour, a); },
+    mist(p: T.Vector3, w: number, h: number, colour: number, a: number, seed: number) {
+      stroke(4, p, p, w, h, colour, a, seed);
+    },
     paint(t: number) {
       seconds.value = t % 600;
       geometry.instanceCount = count;

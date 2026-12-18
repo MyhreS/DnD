@@ -10,7 +10,8 @@ export function envelope(age: number, start: number, peak: number, hold: number,
   return ease(age, start, peak) * (1 - ease(age, hold, end));
 }
 
-function arm(skeleton: T.Skeleton, s: number) {
+function arm(skeleton: T.Skeleton, s: number, id: string) {
+  const ritual = id === "moonveil" || id === "mothwitch";
   const name = s < 0 ? "Right" : "Left";
   const joint = (part: string) => skeleton.getBoneByName(name + part)!;
   const upper = joint("UpperArm"), elbow = joint("Forearm"), hand = joint("Hand");
@@ -23,25 +24,42 @@ function arm(skeleton: T.Skeleton, s: number) {
   const change = new T.Matrix4();
   return {
     palm, tips, wrist,
-    pose(age: number, fire: boolean) {
+    pose(age: number) {
+      const fire = id === "cinder";
       const lead = s < 0;
       const lift = envelope(age, lead ? 0 : .17, lead ? .96 : 1.18, 1.77, 3.1);
       const aim = envelope(age, .09, 1.04, 1.08, release + .1);
       const thrust = envelope(age, 1.1, 1.46, 1.59, 2.52);
       const settle = envelope(age, 1.55, 1.91, 1.96, 2.88);
-      // X bends the elbow, Z abducts the arm and Y turns the palm.
-      // The long casting sleeve is split at the elbow to clear the cuff.
-      clavicle.rotation.z += s * .11 * lift;
-      upper.rotation.z += s * (lead ? .16 * lift + .13 * aim : .22 * lift);
-      upper.rotation.x += lead ? .09 * aim - (fire ? .98 : 1.32) * thrust - .23 * lift : -.28 * lift;
-      upper.rotation.y = s * (-.22 * lift + (lead ? (fire ? -.31 : .19) : .1) * thrust);
-      elbow.rotation.x -= lead
-        ? 1.52 * lift + .29 * aim - (fire ? 1.15 : .82) * thrust + .11 * settle
-        : 1.18 * lift + .17 * thrust;
-      elbow.rotation.z = -s * (.11 * lift + (fire ? .22 : .03) * thrust);
-      hand.rotation.y += s * (1.1 * lift - (lead ? .76 : .28) * thrust);
-      hand.rotation.x = -.35 * lift + .21 * thrust;
-      hand.rotation.z = s * (.25 * aim - .29 * thrust);
+      if (ritual) {
+        // Cup the object, then spread both hands to free it. The witch
+        // sends her swarm a little ahead of the opening of her left hand.
+        const part = envelope(age, 1.03, 1.76, 2.04, 2.83);
+        const flourish = id === "mothwitch" ? .18 * s * aim : 0;
+        clavicle.rotation.z += s * .065 * lift;
+        upper.rotation.z += s * (.09 * lift + .24 * part);
+        upper.rotation.x -= .35 * lift + .14 * part + flourish;
+        upper.rotation.y = s * (-.52 * lift + .57 * part);
+        elbow.rotation.x -= 1.09 * lift + .28 * part;
+        elbow.rotation.z = -s * (.26 * lift - .15 * part);
+        hand.rotation.y += s * (1.12 * lift + .21 * part);
+        hand.rotation.x = -.18 * lift + .3 * part;
+        hand.rotation.z = s * (.12 * aim - .22 * part);
+      } else {
+        // X bends the elbow, Z abducts the arm and Y turns the palm.
+        // The long casting sleeve is split at the elbow to clear the cuff.
+        clavicle.rotation.z += s * .11 * lift;
+        upper.rotation.z += s * (lead ? .16 * lift + .13 * aim : .22 * lift);
+        upper.rotation.x += lead ? .09 * aim - (fire ? .98 : 1.32) * thrust - .23 * lift : -.28 * lift;
+        upper.rotation.y = s * (-.22 * lift + (lead ? (fire ? -.31 : .19) : .1) * thrust);
+        elbow.rotation.x -= lead
+          ? 1.52 * lift + .29 * aim - (fire ? 1.15 : .82) * thrust + .11 * settle
+          : 1.18 * lift + .17 * thrust;
+        elbow.rotation.z = -s * (.11 * lift + (fire ? .22 : .03) * thrust);
+        hand.rotation.y += s * (1.1 * lift - (lead ? .76 : .28) * thrust);
+        hand.rotation.x = -.35 * lift + .21 * thrust;
+        hand.rotation.z = s * (.25 * aim - .29 * thrust);
+      }
       for (const [i, finger] of fingers.entries()) {
         const fan = (i === 0 ? -.62 : (i - 2.5) * .14) * lift;
         finger.root.rotation.x = fan;
@@ -63,12 +81,17 @@ function arm(skeleton: T.Skeleton, s: number) {
 }
 export type CastingHand = ReturnType<typeof arm>;
 
-export function gesture(mesh: T.SkinnedMesh, fire: boolean) {
+export function gesture(mesh: T.SkinnedMesh, id: string) {
+  const fire = id === "cinder";
+  const ritual = id === "moonveil" || id === "mothwitch";
   const { skeleton } = mesh;
   const head = skeleton.getBoneByName("Head")!, chest = skeleton.getBoneByName("Chest")!;
   const lock = skeleton.getBoneByName("Forelock");
   const plaits = skeleton.bones.filter(b => b.name.endsWith("Braid"));
-  const right = arm(skeleton, -1), left = arm(skeleton, 1);
+  const right = arm(skeleton, -1, id), left = arm(skeleton, 1, id);
+  const curls = skeleton.bones.filter(b => b.name.endsWith("Curl"));
+  const drops = skeleton.bones.filter(b => b.name.endsWith("Earring"));
+  const veil = skeleton.getBoneByName("VeilHem");
   const inverse = new T.Matrix4();
   return {
     right, left,
@@ -88,8 +111,24 @@ export function gesture(mesh: T.SkinnedMesh, fire: boolean) {
         braid.rotation.z = .034 * Math.sin(t * 2.3 + i) + (i ? .1 : -.1) * draw - .12 * send;
         braid.rotation.x = -.38 * draw - .32 * send;
       });
-      right.pose(age, fire);
-      left.pose(age, fire);
+      if (ritual) {
+        chest.rotation.y = .14 * draw - .11 * send;
+        head.rotation.x += .06 * draw + .15 * send;
+        curls.forEach((curl, i) => {
+          curl.rotation.z = .046 * Math.sin(2.1*t+i) + (i ? .24 : -.24) * charge;
+          curl.rotation.x = .06 * Math.cos(2*t+i) + .29 * send;
+        });
+        drops.forEach((drop, i) => {
+          drop.rotation.z = -.62 * head.rotation.z + .079 * Math.sin(t*3.2+i);
+          drop.rotation.x = -head.rotation.x - chest.rotation.x + .042 * Math.sin(t*3.1);
+        });
+        if (veil) {
+          veil.rotation.x = .026 * Math.sin(2.3*t) + .17 * charge;
+          veil.rotation.z = .04 * Math.sin(1.25*t) + .14 * draw;
+        }
+      }
+      right.pose(age);
+      left.pose(age);
       mesh.updateMatrixWorld(true);
       inverse.copy(mesh.matrixWorld).invert();
       right.follow(inverse);
