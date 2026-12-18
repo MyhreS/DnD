@@ -9,7 +9,7 @@
 3. In **Campaigns**, accept an invitation or open a current session. Your selected hunter stays editable beside the list on desktop and below it on a phone.
 4. **Back** returns one step. From the campaign list it returns to **Choose a hunter**.
 
-Choose **Change appearance** when naming a hunter or reviewing your choices. For a saved hunter, open **Edit** and select the portrait icon at the top right. You can also find **Change appearance** under **Hunter & build**.
+Choose **Change figure** beside any saved hunter on **Choose a hunter**. You can also open **Edit** and select the portrait icon at the top right. During creation or under **Hunter & build**, choose **Change appearance**.
 
 Drag the figure to turn it, or use the arrow keys. The magnifying glass shows a close-up. Choose **Use appearance** to keep a look across class changes. To follow your class again, select **Class default** and then **Use appearance**. Changing your appearance leaves your class, abilities and gear alone.
 
