@@ -14,6 +14,19 @@ function watch(page, errors) {
   });
 }
 
+async function assertHunterLobby(page) {
+  const lobby = page.getByRole("region", { name: "Live campaigns" });
+  await lobby.getByRole("navigation", { name: "Current campaigns" }).waitFor({ state: "attached" });
+  if (
+    await lobby.getByRole("searchbox").count() ||
+    await lobby.getByRole("button", { name: /previous campaigns/i }).count() ||
+    await lobby.getByRole("link", { name: /play as DM/i }).count() ||
+    await lobby.getByText("The Old Cathedral", { exact: true }).count()
+  ) {
+    throw new Error("The hunter lobby should show only invitations and current campaigns");
+  }
+}
+
 async function assertNoHorizontalOverflow(page, label) {
   const report = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
@@ -61,26 +74,15 @@ try {
   const desktopRequest = owner.getByRole("region", { name: "Session requests" });
   await desktopRequest.getByText("The Ashen Cathedral", { exact: true }).waitFor();
   await desktopRequest.getByText("Second DM invited you. Accepting will leave your current session.", { exact: true }).waitFor();
+  await assertHunterLobby(owner);
   await assertNoHorizontalOverflow(owner, "Desktop session request");
   await owner.screenshot({ path: "screenshots/session-switch-request-desktop.png", fullPage: true });
   await desktopRequest.getByRole("button", { name: "Decline", exact: true }).click();
   await desktopRequest.waitFor({ state: "detached" });
   await owner.goto(`${BASE}/game?preview=user.player&game=empty`, { waitUntil: "domcontentloaded" });
   await owner.getByRole("heading", { name: "Campaigns", exact: true }).waitFor();
-  await owner.getByRole("link", { name: "Back", exact: true }).click();
-  await owner.getByRole("heading", { name: "Choose a hunter" }).waitFor();
-  await owner.getByRole("link", { name: "Back", exact: true }).click();
-  await owner.waitForURL(`${BASE}/`);
-  const menu = owner.getByRole("navigation", { name: "Main menu" });
-  await menu.getByRole("link", { name: /as hunter/i }).waitFor();
-  await menu.getByRole("link", { name: /as DM/i }).waitFor();
-  await menu.getByRole("link", { name: "Codex" }).waitFor();
-  await owner.screenshot({ path: "screenshots/main-menu-desktop.png", fullPage: true });
-  await owner.goto(`${BASE}/game?preview=user.player&game=empty`, { waitUntil: "domcontentloaded" });
-  await owner.getByRole("heading", { name: "Campaigns", exact: true }).waitFor();
   await owner.getByText("No current campaigns.", { exact: true }).waitFor();
-  const createGameAction = owner.getByRole("link", { name: /Play as DM/ });
-  await createGameAction.waitFor();
+  await assertHunterLobby(owner);
   if (await owner.getByRole("button", { name: "Create session", exact: true }).count()) {
     throw new Error("Sessions must belong to a saved campaign");
   }
@@ -93,7 +95,16 @@ try {
   await owner.screenshot({ path: "screenshots/games-menu-empty-mobile.png", fullPage: true });
   await owner.setViewportSize({ width: 1440, height: 1000 });
 
-  await createGameAction.click();
+  await owner.getByRole("link", { name: "Back", exact: true }).click();
+  await owner.getByRole("heading", { name: "Choose a hunter" }).waitFor();
+  await owner.getByRole("link", { name: "Back", exact: true }).click();
+  await owner.waitForURL(`${BASE}/`);
+  const menu = owner.getByRole("navigation", { name: "Main menu" });
+  await menu.getByRole("link", { name: /as hunter/i }).waitFor();
+  await menu.getByRole("link", { name: /as DM/i }).waitFor();
+  await menu.getByRole("link", { name: "Codex" }).waitFor();
+  await owner.screenshot({ path: "screenshots/main-menu-desktop.png", fullPage: true });
+  await menu.getByRole("link", { name: /as DM/i }).click();
   await owner.getByLabel("New campaign").fill("The Long Night");
   await owner.getByRole("button", { name: "Create campaign", exact: true }).click();
   await owner.getByRole("button", { name: "New session", exact: true }).click();
@@ -375,22 +386,15 @@ try {
   await playerSheet.getByRole("button", { name: /Back/ }).click();
   await playerSheet.waitFor({ state: "hidden" });
   if (await player.getByText("The Old Cathedral", { exact: true }).count()) {
-    throw new Error("Saved sessions should stay hidden until history is opened");
+    throw new Error("A previous session is visible on the active Hunter screen");
   }
   if (await player.getByText("Cleric Beast", { exact: true }).count()) throw new Error("Normal player session page exposes the encounter roster");
   if (await player.getByText("Players", { exact: true }).count()) throw new Error("Normal player session page exposes the party roster");
   await player.getByRole("button", { name: /Campaigns$/ }).click();
-  await player.getByRole("button", { name: "Show previous campaigns", exact: true }).click();
-  await player.getByRole("navigation", { name: "Previous campaigns" }).getByRole("button", { name: /The Old Cathedral/ }).waitFor();
-  await assertNoHorizontalOverflow(player, "Mobile previous Games menu");
-  await player.screenshot({ path: "screenshots/games-menu-previous-mobile.png", fullPage: true });
-  await player.getByText("The Old Cathedral", { exact: true }).click();
-  await player.getByText("Session history", { exact: true }).waitFor();
-  if (await player.getByRole("button", { name: "Return to battle", exact: true }).count()) {
-    throw new Error("A previous game should not offer a return to its ended battle");
-  }
-  await assertNoHorizontalOverflow(player, "Mobile Game page");
-  await player.screenshot({ path: "screenshots/game-page-player-mobile.png", fullPage: true });
+  await player.getByRole("navigation", { name: "Current campaigns" }).getByRole("button", { name: /The Sunless Vault/ }).waitFor();
+  await assertHunterLobby(player);
+  await assertNoHorizontalOverflow(player, "Mobile Hunter lobby");
+  await player.screenshot({ path: "screenshots/games-menu-current-only-mobile.png", fullPage: true });
 
   await player.goto(`${BASE}/dm?preview=user.player`, { waitUntil: "domcontentloaded" });
   await player.waitForURL(/\/play\/dm(?:\?|$)/);

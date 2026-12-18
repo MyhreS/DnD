@@ -120,9 +120,9 @@ try {
   await wait("Cancel request");
   await choose("Done");
   await button(hunter, "Join").waitFor();
-  await hunter.getByLabel("Search campaigns").fill("no match");
-  await button(hunter, "Join").waitFor({ state: "hidden" });
-  await hunter.getByLabel("Search campaigns").fill("sunken");
+  assert.equal(await hunter.getByRole("searchbox", { name: "Search campaigns" }).count(), 0);
+  assert.equal(await hunter.getByRole("button", { name: "Show previous campaigns" }).count(), 0);
+  assert.equal(await hunter.getByRole("link", { name: /Play as DM/ }).count(), 0);
   await click(hunter, "Join");
   await hunter.getByLabel("Table message").fill("We have arrived.");
   await click(hunter, "Send");
