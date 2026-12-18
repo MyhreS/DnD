@@ -15,8 +15,7 @@ export function makeStage(scene: T.Scene, canvas: HTMLCanvasElement, wake: () =>
   key.position.set(-1.5, 3.3, 5.4);
   const rim = new T.DirectionalLight(0xb9dfff, 4.3);
   rim.position.set(...windowLight);
-  const lantern = new T.PointLight(0x67bfff, 0, 0.85);
-  group.add(key, rim, candles, spill, lantern, new T.HemisphereLight(0xe1edff, 0xc0ada7, 1.47));
+  group.add(key, rim, candles, spill, new T.HemisphereLight(0xe1edff, 0xc0ada7, 1.47));
 
   const contact = soleShadow();
   const plane = new T.PlaneGeometry(1, 1);
@@ -31,7 +30,6 @@ export function makeStage(scene: T.Scene, canvas: HTMLCanvasElement, wake: () =>
 
   let model: ReturnType<typeof buildHunter> | undefined;
   let mirror: ReturnType<typeof wetStone> | undefined;
-  let lamp: T.Bone | undefined;
   const loader = new T.TextureLoader();
   let current = "",
     turn = 0;
@@ -54,7 +52,6 @@ export function makeStage(scene: T.Scene, canvas: HTMLCanvasElement, wake: () =>
       footprints.clear();
       model.dispose();
       model = undefined;
-      lamp = undefined;
     }
     const url = hunterAtlas(id);
     if (!url) return;
@@ -78,7 +75,6 @@ export function makeStage(scene: T.Scene, canvas: HTMLCanvasElement, wake: () =>
       map.colorSpace = T.SRGBColorSpace;
       map.anisotropy = 16;
       model = buildHunter(id, map);
-      lamp = model.mesh.skeleton.getBoneByName("Lantern");
       mirror = wetStone(model.mesh, map);
       group.add(model.mesh, mirror);
       const scale = model.mesh.scale.x;
@@ -120,12 +116,6 @@ export function makeStage(scene: T.Scene, canvas: HTMLCanvasElement, wake: () =>
       if (floor.visible) shadow.update(model.mesh);
       candles.intensity = 1.02 + 0.11 * Math.sin(t * 4.2) + 0.042 * Math.sin(t * 13.5);
       spill.intensity = 0.7 + 0.12 * Math.sin(t * 6.1);
-      lantern.intensity = lamp ? .044 + .006 * Math.sin(3.8 * t) : 0;
-      if (lamp) {
-        lantern.position.set(0, -117, 0);
-        group.worldToLocal(lamp.localToWorld(lantern.position));
-        lantern.position.z += .1;
-      }
     },
     dispose() {
       show("");

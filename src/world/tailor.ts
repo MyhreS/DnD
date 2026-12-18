@@ -5,7 +5,7 @@ export type Joint = { index: number; bone: T.Bone; x: number; y: number; z: numb
 export type Ring = [y: number, x: number, radius: number, depth: number, z?: number];
 
 type Cut = {
-  layer?: "mantle" | "robe" | "face" | "hair" | "plate" | "lamp" | "ivory" | "muzzle" | "sleeve"
+  layer?: "mantle" | "robe" | "face" | "hair" | "plate" | "jewel" | "ivory" | "muzzle" | "sleeve"
     | "ichor" | "cornea" | "slime" | "bone" | "solid";
   sides?: number;
   gap?: number;
@@ -35,7 +35,7 @@ type Cut = {
 // through deformation, including the separately posed fingers and hems.
 export function tailor(fit: Costume, id: string) {
   const layers = {
-    face: 1, hair: 2, lamp: 3, mantle: 4, ivory: 5, muzzle: id === "redtusk" ? 6 : 7, sleeve: 8,
+    face: 1, hair: 2, jewel: 3, mantle: 4, ivory: 5, muzzle: id === "redtusk" ? 6 : 7, sleeve: 8,
     robe: 0, plate: 0, ichor: 9, cornea: 10, slime: 11, bone: 12, solid: 13,
   };
   const [width, height] = fit.pattern ? [1536, 1024] : [1561, 1008];
@@ -92,7 +92,6 @@ export function tailor(fit: Costume, id: string) {
         cut.shape?.(point, angle, row);
         positions.push(point.x, 1000 - point.y, point.z);
         const cloth = cut.layer === "mantle" || cut.layer === "robe";
-        const lantern = id === "deepcaller" && cloth && point.y > 465 && point.x < -100;
         // Keep the scroll beside the Tide Reader's sleeve, off the cuff.
         const underScroll = id === "tidereader" && cut.layer === "sleeve"
           ? T.MathUtils.smoothstep(point.y, 300, 370) * (1 - T.MathUtils.smoothstep(point.y, 470, 505)) : 0;
@@ -103,7 +102,7 @@ export function tailor(fit: Costume, id: string) {
           underScroll * (26 + point.z * 0.41) + underClasp * Math.max(0, point.z - 9) * 0.64;
         const plate = fit.face + x - ((point.z - z) * radius * 0.82) / depth;
         const rear = fit.back - point.x * (cut.rearWidth ?? 1);
-        // Never transfer a hanging lantern or a hand to the garment
+        // Never transfer the painted accessories or a hand to the garment
         // *under* it. Borrow the same embroidered panel on the other side.
         let lining = 0, underHand = 0;
         if (fit.handY !== undefined && layers[cut.layer ?? "robe"] < layers.sleeve) {
@@ -133,9 +132,9 @@ export function tailor(fit: Costume, id: string) {
           const [x, y] = texel;
           views.push(x / width, x / width, x / width, 1 - y / height);
         } else views.push(
-          (lantern ? fit.face - point.x : fit.face + point.x) / width,
+          (fit.face + point.x) / width,
           (cut.layer === "plate" ? plate : profile) / width,
-          (lantern ? fit.back + point.x * 0.91 : rear) / width,
+          rear / width,
           1 - (point.y * fit.floor) / (1000 * height),
         );
         const patch = cut.patch?.(point, angle, row);
@@ -195,6 +194,8 @@ export function tailor(fit: Costume, id: string) {
     return mesh;
   }
 
-  return { joint, loft, finish };
+  // Gravity and other secondary motion must see the finished pose.
+  const afterPose: ((t: number) => void)[] = [];
+  return { joint, loft, finish, afterPose };
 }
 export type Tailor = ReturnType<typeof tailor>;

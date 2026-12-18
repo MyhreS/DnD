@@ -40,8 +40,8 @@ function arm(skeleton: T.Skeleton, s: number, id: string) {
       const thrust = envelope(age, 1.1, 1.46, 1.59, 2.52);
       const settle = envelope(age, 1.55, 1.91, 1.96, 2.88);
       if (action === 1) {
-        // Gather with fingers curled towards one another. Lead the ice
-        // spear with the right hand and let the starfall follow the left.
+        // Gather with fingers curled towards one another. Lead the frost
+        // with the right hand and let the starfall follow the left.
         const open = envelope(age, .97, 1.65, 2.14, 2.93);
         const split = id === "cinder" || id === "bonecaller";
         const reach = id === "frostthorn" && lead || id === "moonveil" && !lead;
@@ -83,7 +83,7 @@ function arm(skeleton: T.Skeleton, s: number, id: string) {
         hand.rotation.x = bone ? .47 * pull - .44 * spread : -.49 * lift - .22 * spread;
         hand.rotation.z = s * (.13 * aim - .17 * spread);
       } else if (ritual) {
-        // Cup the object, then spread both hands to free it. The witch
+        // Bring the palms together, then release the spell. The witch
         // sends her swarm a little ahead of the opening of her left hand.
         const part = envelope(age, 1.03, 1.76, 2.04, 2.83);
         const flourish = id === "mothwitch" ? .18 * s * aim : 0;

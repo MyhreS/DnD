@@ -1,27 +1,26 @@
 import { MathUtils, type OrthographicCamera } from "three";
 import { duration } from "./actionClock";
+import bounds from "./motion/bounds.json";
 
-// Room for the complete motion, in the same units as the rig. Use the
-// whole sweep, not a moving bounding box that chases a weapon every frame.
-// The front and back extents differ when a blade or glove points forward.
+const sweeps: Record<string, number[]> = bounds;
+const step = Math.PI / 6;
+
+// Bounds hold the highest point and twelve distances from the origin.
+// Intersect the two bordering planes to enclose views between samples.
+function extent(box: number[], angle: number) {
+  const turn = MathUtils.euclideanModulo(angle, 2 * Math.PI);
+  const i = Math.floor(turn / step) % 12;
+  const delta = turn - i * step;
+  return (box[i + 1] * Math.sin(step - delta) + box[(i + 1) % 12 + 1] * Math.sin(delta)) / Math.sin(step);
+}
+
+// Frame the complete gesture once, including the forearms in profile.
+// Units are thousandths of the figure's height above its soles.
 type Reach = [halfWidth: number, forward: number, back: number, top: number];
-const swing: Reach = [334, 582, 250, 1164];
-const falcon: Reach = [371, 498, 247, 1090];
-const bow: Reach = [262, 456, 217, 1060];
-const shield: Reach = [269, 448, 227, 1030];
-const claw: Reach = [312, 562, 260, 1030];
-const light: Reach = [354, 396, 239, 1040];
-const normal: Reach = [299, 379, 235, 1040];
+const normal: Reach = [301, 345, 235, 1040];
 const ranges: Record<string, Reach> = {
-  cleave: swing, axe: swing, sparks: swing, molten: swing, rapier: [343, 499, 235, 1081],
-  lights: light, fog: light,
-  falcon, release: falcon, raven: [427, 569, 285, 1040],
-  shield, sun: shield, forge: shield, loose: bow, draw: bow, rend: claw, drain: claw,
-  halo: [331, 451, 287, 1147], break: [331, 421, 287, 1040],
-  slam: [271, 354, 330, 1040], quake: [277, 354, 330, 1040],
-  gore: [276, 298, 331, 1040], courtesy: [264, 245, 331, 1040],
-  moon: [280, 363, 438, 1040], phoenix: [342, 498, 253, 1040],
-  thorns: [258, 347, 234, 1130], ward: [270, 376, 230, 1040],
+  phoenix: [342, 498, 253, 1040], ward: [270, 376, 230, 1040],
+  winter: [330, 345, 250, 1110],
 };
 
 export function actionFrame(camera: OrthographicCamera) {
@@ -30,18 +29,20 @@ export function actionFrame(camera: OrthographicCamera) {
   function compose(move?: string, age = -1, angle = 0) {
     let scale = 1, offset = 0;
     if (move && age >= 0) {
-      const [side, reach, back, top] = ranges[move] ?? normal;
+      const box = sweeps[move];
+      const [side, reach, back, height] = ranges[move] ?? normal;
       const room = width * middle * 1000 / span;
       const face = Math.sin(angle);
       const profile = Math.min(1, 1.6 * Math.abs(face));
-      const near = MathUtils.lerp(side, reach, profile);
-      const far = MathUtils.lerp(side, back, profile);
-      const strength = MathUtils.smoothstep(age, 0, .86) * (1 - MathUtils.smoothstep(age, duration - .93, duration));
+      const near = box ? extent(box, angle) : MathUtils.lerp(side, face < 0 ? back : reach, profile);
+      const far = box ? extent(box, angle + Math.PI) : MathUtils.lerp(side, face < 0 ? reach : back, profile);
+      const top = box?.[0] ?? height;
+      const strength = MathUtils.smoothstep(Math.min(age, duration - age), 0, box ? .55 : .86);
       const fit = Math.max(1, (near + far) / (2 * room), top * span / (1000 * floor));
       scale = MathUtils.lerp(1, fit, strength);
       // Pan only by what would otherwise be clipped. The base pose and
       // roomy viewports retain the normal centre and full portrait size.
-      offset = Math.sign(face) * strength * (Math.max(0, near - room * fit) - Math.max(0, far - room * fit));
+      offset = strength * (Math.max(0, near - room * fit) - Math.max(0, far - room * fit));
     }
     const units = 2.25 * scale / span;
     if (units === previous && offset === shift) return;

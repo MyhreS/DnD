@@ -13,7 +13,7 @@ export function dress(cut: Tailor, fit: Costume, id: string, body: Joint[]) {
   if (id === "stormbinder" || id === "cinder") return mageVesture(cut, fit, id === "cinder", body);
   if (id === "gravehand" || id === "palesaint") return vestments(cut, fit, id === "palesaint", body);
   const { loft, joint } = cut;
-  const [chest, spine, root] = body;
+  const [chest, spine] = body;
   const pattern = fit.pattern ?? id;
   if (fit.pattern) trimmings(cut, fit, id, body);
   const { shoulder, waist, depth, span, hem, train } = fit;
@@ -152,7 +152,7 @@ export function dress(cut: Tailor, fit: Costume, id: string, body: Joint[]) {
     }
   }
 
-  // Belt edge piping and individual buckle, scabbard and purse forms.
+  // Belt edge piping and buckle.
   if (!beast) for (const [y, height, edge] of [
     [belt, 32, 7],
     [belt - 15, 4, 9],
@@ -179,24 +179,6 @@ export function dress(cut: Tailor, fit: Costume, id: string, body: Joint[]) {
     ],
     { sides: 24, metal: 0.84 },
   );
-  for (const s of [-1, 1]) {
-    const x = s * waist;
-    const z = depth * 0.67;
-    const mid = belt + 65;
-    if (id === "bellknight" || id === "crimson" || id === "redtusk") continue;
-    if ((mage || blood || id === "rook") && s > 0) continue;
-    loft(
-      [root],
-      [
-        [belt + 5, x, 15, 13, z],
-        [mid - 36, x, 25, 19, z + 3],
-        [mid - 18, x + s * 7, 28, 23, z + 5],
-        [mid + 14, x + s * 11, 28, 26, z + 6],
-        [mid + 31, x + s * 13, 19, 17, z + 5],
-      ],
-      { metal: 0.22 },
-    );
-  }
   if (mage || brute) {
     // Pleats fall over the legs. The shortened front of the kilt opens
     // over the kneecaps while its rear drapes into the mantle.

@@ -1,10 +1,8 @@
 import * as T from "three";
-import { equipment } from "../moves/carving";
-import { chains } from "../moves/chains";
-import { gold, motes } from "../moves/trails";
+import { gold, motes } from "./trails";
 import { envelope } from "./gesture";
 import type { Radiance } from "./radiance";
-import { briars, gate, rime } from "./rites";
+import { briars, gate, harvest, rime } from "./rites";
 import { seal } from "./seal";
 import { fireSpell, stormSpell } from "./tempest";
 
@@ -27,14 +25,10 @@ function starfall(fx: Radiance, t: number, power: number) {
   return centre;
 }
 
-// Alternate casts share one pool of articulated parts. Clear it on every
-// handoff, even when the next frame is an idle still or a primary cast.
 export function repertoire(mesh: T.Object3D, hue: number) {
-  const kit = equipment(mesh);
   let dial: ReturnType<typeof seal> | undefined;
   return {
     perform(fx: Radiance, move: string | undefined, right: T.Vector3, left: T.Vector3, t: number, age: number) {
-      kit.hide();
       if (dial) dial.ring.visible = false;
       const power = envelope(age,.23,1.22,2.23,3.14);
       if (!move || !power) return;
@@ -42,7 +36,7 @@ export function repertoire(mesh: T.Object3D, hue: number) {
         dial ??= seal(mesh,hue);
         dial.ring.name = "Summoning circle";
         const ward = move === "ward";
-        const at = ward ? stormSpell(fx,right,left,t,age,power,true) : gate(kit,fx,t,age,power,move === "grave");
+        const at = ward ? stormSpell(fx,right,left,t,age,power,true) : gate(fx,t,age,power,move === "grave");
         dial.ring.position.copy(at);
         dial.ring.rotation.z = ward ? .09*t : -.21*t;
         dial.show(t,power,(ward ? 240 : 329)*power);
@@ -52,21 +46,12 @@ export function repertoire(mesh: T.Object3D, hue: number) {
         case "ball": return stormSpell(fx,right,left,t,age,power,false);
         case "twins": case "firestorm": return fireSpell(fx,right,left,t,age,power,move === "firestorm");
         case "starfall": return starfall(fx,t,power);
-        case "bloom": case "dance": return briars(kit,fx,right,left,t,age,power,move === "dance");
-        case "lance": case "winter": return rime(kit,fx,right,left,t,age,power,move === "winter");
-        case "chains":
-          chains(kit,fx,right,left,t,age,power,false);
-          centre.lerpVectors(right,left,.5);
-          centre.y -= 319;
-          centre.z += 79;
-          fx.glow(centre,152,hue,.93*power);
-          fx.star(centre,103,0xffa9e6,power);
-          motes(fx,centre,t,154,338,0xff69ca,power);
-          return centre;
+        case "bloom": case "dance": return briars(fx,right,left,t,age,power,move === "dance");
+        case "blizzard": case "winter": return rime(fx,right,left,t,age,power,move === "winter");
+        case "harvest": return harvest(fx,right,left,t,age,power);
       }
     },
     dispose() {
-      kit.dispose();
       dial?.dispose();
     },
   };

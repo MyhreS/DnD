@@ -1,7 +1,7 @@
 import * as T from "three";
-import type { Radiance } from "../magic/radiance";
+import type { Radiance } from "./radiance";
 
-export const gold = 0xffbc52, frost = 0x91dfff, blood = 0xff3a37;
+export const gold = 0xffbc52, frost = 0x91dfff;
 export const tau = 2 * Math.PI;
 const p = new T.Vector3(), q = new T.Vector3();
 

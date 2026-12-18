@@ -18,7 +18,7 @@ export function ichor(cut: Tailor, parent: Joint, name: string, at: [number, num
     });
   }
   const rotation = new Quaternion();
-  return (t: number) => {
+  cut.afterPose.push(t => {
     rotation.identity();
     for (let bone: Bone | null = parent.bone; bone; bone = bone.parent instanceof Bone ? bone.parent : null) {
       rotation.premultiply(bone.quaternion);
@@ -34,5 +34,5 @@ export function ichor(cut: Tailor, parent: Joint, name: string, at: [number, num
     drop.bone.scale.setScalar(Math.max(0.01, (0.95 + 0.68 * swell) * form * fade));
     // Half of g in the rig's coordinates (1000 units per 2.25 metres).
     drop.bone.position.y = -length - Math.min(158, 2178 * release ** 2) / strand.bone.scale.y;
-  };
+  });
 }

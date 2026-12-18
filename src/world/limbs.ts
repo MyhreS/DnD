@@ -134,10 +134,10 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
   const x = shoulder * s,
     e = elbow * s,
     w = wrist * s;
-  const h = fit.handY ?? (mage && s < 0 ? 465 : brute ? 456 : 481);
+  const h = fit.handY ?? (brute ? 456 : 481);
   const boar = id === "redtusk";
   const casting = id === "stormbinder" || id === "cinder";
-  const openHand = casting || id === "moonveil" || id === "mothwitch" || id === "frostthorn";
+  const openHand = id !== "bonecaller";
   // Fit the wrist to the hand in the profile. Keep both the joints and the
   // fabric on that same line so the cuff follows the hand during the stride.
   const setback = (y: number) => {
@@ -169,9 +169,17 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
   const r = brute || boar ? 49 : knight || mage || casting || id === "bonecaller" ? 40 : 31;
   const d = id === "ironwright" ? 36 : gauntlet || mage || boar || casting ? 30 : 22;
   const metal = knight ? 0.77 : brute ? 0.55 : 0.19;
-  const sideOffset = id === "deepcaller" && s < 0 ? 20 : 0;
   const layer = id === "brute" && s < 0 ? "plate" : undefined;
-  const sleeve: Ring[] = id === "gravehand" ? [
+  // Veteran's left arm is bare. Denser rings let its Blender shape key
+  // shorten and round the muscle without moving the wrist or bracer.
+  const exposed = id === "brute" && s > 0;
+  const sleeve: Ring[] = exposed ? [
+    [170,155,16,20], [183,155,40,41], [206,155,49,55],
+    [229,158,49,53], [244,161,48,51], [255,164,46,49], [265,166,45,48],
+    [275,170,45,48], [285,173,45,47], [295,177,44,46], [305,181,42,44],
+    [315,185,39,42,1], [325,188,38,40,2], [335,191,37,37,3], [345,192,38,37,4],
+    [355,192,41,37,7],
+  ] : id === "gravehand" ? [
     [151, x * 0.65, 10, 19], [159, x * 0.78, 25, 33], [171, x * 0.91, 33, 45],
     [189, x, 36, 55], [219, x, 35, 54], [253, x + s * 4, 34, 50],
     [278, e * 0.95, 34, 49, -2], [299, e * 0.98, 35, 47, -2],
@@ -204,7 +212,24 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
       [h + 14, w, d - 7, 22, 45],
     ],
     {
-      layer, folds: 0.046, metal: knight ? 0.51 : 0.08, sideOffset,
+      layer, folds: exposed ? .012 : .046, metal: knight ? .51 : .08,
+      texel: exposed ? (p, a) => {
+        // Continue the skin from under the fur to the inner elbow. The coat
+        // on the rear painting would otherwise appear across the biceps.
+        if (p.y >= 355) return [fit.face+p.x, fit.side-p.z, fit.back-p.x, p.y*fit.floor/1000];
+        const u = Math.max(0, Math.min(1, (p.y-246)/98));
+        const along = 438 + 23*u;
+        const y = 280 + 47*u;
+        const shade = Math.sin(a);
+        const blend = Math.max(0, Math.min(1, (p.y-239)/24));
+        const lerp = (v: number, skin: number) => v + (skin-v)*blend;
+        return [
+          lerp(fit.face+p.x, along+26*shade),
+          lerp(fit.side-p.z, 788-21*Math.cos(a)+9*u),
+          lerp(fit.back-p.x, 1104-16*shade-9*u),
+          lerp(p.y*fit.floor/1000, y),
+        ];
+      } : undefined,
       shape: boar ? (p, a, row) => {
         const rim = Math.max(0, Math.min(1, (p.y - 298) / 28, (375 - p.y) / 25));
         p.y += rim * (5 - 15 * s * Math.sin(a) - 8 * Math.cos(a) ** 2);
@@ -274,7 +299,7 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
       }
     const top = gauntlet || casting ? 339 : id === "gravehand" ? 360 : 383;
     loft(
-      arm,
+      id === "brute" ? [lower] : arm,
       [
         [top, e, r * 0.94, 42, 10],
         [top + 6, e, r + 2, 45, 10],
@@ -286,7 +311,18 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
         [h, w, d + 1, 33, 43],
         [h + 3, w, d, 31, 43],
       ],
-      { metal: gauntlet ? 0.79 : 0.32, folds: 0.022 },
+      {
+        metal: gauntlet ? 0.79 : 0.32, folds: 0.022,
+        // The rigid vambrace turns with the forearm. Keep the inner edge
+        // on the same blued plate even when the arm is fully bent.
+        texel: id === "brute" ? (p,a) => {
+          const u = (p.y-top)/(h-top);
+          const x = 193 + 17*u + (30-9*u)*Math.sin(a);
+          const v = 355+95*u;
+          const at = fit.face+s*x;
+          return [at, at+(26-6*u)*Math.cos(a)-16*Math.sin(a), at-19*Math.sin(a), v];
+        } : undefined,
+      },
     );
   }
   const z = 55;
@@ -301,21 +337,28 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
       [h + 41, w, handWidth - 2, 27, z],
       [h + 51, w, handWidth - 6, 23, z],
     ],
-    openHand ? {
-      // A casting palm turns through almost 180 degrees. Reconstruct the
+    {
+      // A raised palm can turn through almost 180 degrees. Reconstruct the
       // hidden skin from the painted back of the hand, clear of the gaps
       // in the original finger silhouette.
-      layer: "solid", sides: 36, metal: .07,
+      layer: "solid", sides: 36, metal: gauntlet ? metal : .07,
       texel(p, a) {
+        if (gauntlet) {
+          const u = Math.max(0,(p.y-h+12)/63);
+          const center = fit.face+w+s*(id==="brute" ? 5-19*u : 2-10*u);
+          const width = 15+4*Math.sin(Math.PI*u);
+          const front = center+width*Math.sin(a);
+          return [front, center-width*Math.cos(a), front, (h+7+45*u)*fit.floor/1000];
+        }
         const drift = Math.max(0, (p.y-h)*.15);
         return [fit.face + w + s*drift + Math.sin(a)*11, (p.y - .15*drift)*fit.floor/1000];
       },
-    } : { sides: 36, metal, sideOffset },
+    },
   );
   const digits: Joint[] = [];
   for (let i = 0; i < 5; i++) {
     const thumb = i === 0;
-    const dx = w + s * (thumb ? -handWidth + (openHand || id === "bonecaller" ? 8 : 2) : 6);
+    const dx = w + s * (thumb ? -handWidth + 8 : 6);
     const dz = z + (thumb ? (openHand ? 17 : 23) : (2.5 - i) * 12);
     const y = h + (thumb ? 16 : 38);
     const len = (thumb ? 41 : [0, 48, 52, 48, 37][i]) * (id === "bonecaller" ? 1.32 : gauntlet ? 1.03 : 0.89);
@@ -340,53 +383,19 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
         [y + len * 0.91, end, size - 2, 5, dz],
         [y + len, end - s * 2, 2, 3, dz],
       ],
-      openHand ? {
-        layer: "solid", sides: 14, metal: .06,
+      {
+        layer: "solid", sides: 14, metal: gauntlet ? metal : .06,
         texel(p, a) {
+          if (gauntlet) {
+            const v = Math.min(.99,(p.y-y)/len);
+            const u = fit.face+w-s*(11+v*3+(i-2)*5);
+            return [u+5*Math.sin(a), (h+43+v*33)*fit.floor/1000];
+          }
           const offset = (p.y - h) * .17 + (i - 2) * 1.3;
           return [fit.face + w + s*offset + Math.sin(a)*4, (h+13+(p.y-h)*.48)*fit.floor/1000];
         },
-      } : { sides: 14, metal, sideOffset },
+      },
     );
-  }
-  let lamp: Joint | undefined;
-  if (id === "deepcaller" && s < 0) {
-    lamp = joint("Lantern", hand, w, 532, z);
-    loft(
-      [lamp],
-      [
-        [528, w, 3, 3, z],
-        [548, w, 4, 4, z],
-        [557, w, 12, 12, z],
-        [570, w, 9, 9, z],
-        [581, w, 31, 30, z],
-        [600, w, 43, 42, z],
-        [608, w, 49, 48, z],
-        [614, w, 44, 43, z],
-        [621, w, 39, 39, z],
-        [692, w, 39, 39, z],
-        [698, w, 47, 48, z],
-        [709, w, 46, 47, z],
-        [721, w, 26, 27, z],
-        [736, w, 12, 13, z],
-        [755, w, 3, 3, z],
-      ],
-      { layer: "lamp", sides: 36, metal: 0.74, detail: 1 },
-    );
-    for (let i = 0; i < 8; i++) {
-      const a = (i * Math.PI) / 4;
-      const rx = w + Math.sin(a) * 40,
-        rz = z + Math.cos(a) * 40;
-      loft(
-        [lamp],
-        [
-          [609, rx, 3, 3, rz],
-          [645, rx, 4, 4, rz],
-          [702, rx, 3, 3, rz],
-        ],
-        { layer: "lamp", sides: 12, metal: 0.89, detail: 1 },
-      );
-    }
   }
   return (t: number, stride: number, breath: number) => {
     clavicle.bone.rotation.z = s * 0.004 * breath;
@@ -394,7 +403,6 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
     upper.bone.rotation.z = s * (0.008 + 0.009 * breath);
     lower.bone.rotation.x = -0.018 - 0.015 * Math.sin(t + s);
     hand.bone.rotation.y = 0.048 * Math.sin(t * 1.3 + s);
-    if (lamp) lamp.bone.rotation.z = 0.035 * Math.sin(t * 1.8 + 0.5);
     digits.forEach((j, i) => {
       j.bone.rotation.z = -s * (0.056 + 0.035 * Math.sin(t * 1.7 + i * 0.17));
     });

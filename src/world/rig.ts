@@ -8,7 +8,7 @@ import { gravehand } from "./gravehand";
 import { paleSaint } from "./paleSaint";
 import { tailor } from "./tailor";
 import { casting } from "./magic/casting";
-import { performance } from "./moves/performance";
+import { bodyActions } from "./motion/play";
 
 export function buildHunter(id: string, map: T.Texture) {
   const fit = costume(id);
@@ -28,12 +28,12 @@ export function buildHunter(id: string, map: T.Texture) {
   });
   const mesh = cut.finish(brocade(map, !!fit.pattern, id));
   const spell = casting(id, mesh, map);
-  const moves = !spell ? performance(id, mesh) : null;
+  const body = bodyActions(id, mesh);
   return {
     mesh,
     soles: gait.map((leg) => leg.sole),
     animate(t: number, walk = 1, castAge = -1, action = 0) {
-      moves?.reset();
+      body?.reset();
       // Solve the two-link leg in the sagittal plane. The ankle
       // counter-rotates so a planted boot always remains flush.
       const phase = walk * 3;
@@ -43,7 +43,7 @@ export function buildHunter(id: string, map: T.Texture) {
       const pelvis = (feet[0] + feet[1]) * 0.5;
       const swing = Math.sin(phase * Math.PI);
       const stride = (feet[0] - feet[1]) / (2 * reach);
-      const drop = 64 * stride * stride + 6 * swing * swing + (moves?.crouch(action, castAge) ?? 0);
+      const drop = 64 * stride * stride + 6 * swing * swing;
       mesh.position.z = pelvis * mesh.scale.x;
       root.bone.position.y = 580 - drop;
       for (const [i, { thigh, shin, ankle }] of gait.entries()) {
@@ -74,11 +74,11 @@ export function buildHunter(id: string, map: T.Texture) {
         if (hat.braid) hat.braid.bone.rotation.z = 0.026 * Math.sin(t * 1.31);
       }
       for (const animate of sleeves) animate(t, stride, breath);
-      moves?.animate(t, castAge, action);
+      body?.animate(castAge, action);
+      for (const settle of cut.afterPose) settle(t);
       spell?.animate(t, castAge, action);
     },
     dispose() {
-      moves?.dispose();
       spell?.dispose();
       mesh.geometry.dispose();
       mesh.material.dispose();

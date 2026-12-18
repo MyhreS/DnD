@@ -88,14 +88,6 @@ export function gown({ loft, joint }: Tailor, fit: Costume, oracle: boolean, bod
   } else {
     brooch(chest, 0, 214, 74, 14, 8);
     brooch(spine, 44, 382, 69, 14, 9);
-    // Each stoppered vial has a suspension ring above its glass body.
-    for (const x of [-73,-47,-21]) {
-      const y = 429 - (x+73)*.18;
-      const z = 91 + x*.18;
-      loft([hips], [[y-19,x,5,5,z-8], [y-13,x,8,8,z], [y-6,x,6,6,z+3],
-        [y,x,9,9,z+3], [y+5,x,8,8,z+4], [y+10,x,12,10,z+6], [y+64,x,12,11,z+8],
-        [y+69,x,11,11,z+8], [y+71,x,9,9,z+8]], { metal: .43, sides: 24, detail: 1 });
-    }
   }
   return { skirt, tail };
 }

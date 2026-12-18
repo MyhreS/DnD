@@ -201,6 +201,19 @@ These conventions keep parallel agents from colliding and keep `main` clean.
    or drive a signed-in session in Playwright.
 4. **Keep secrets out of git** (they live in Doppler / GitHub Actions secrets).
 
+## Hunter figure animation
+
+Author body actions in Blender with the actual figure, its skin weights and its
+skeleton in the scene. Keep the editable action with that character. Animate
+the posture, hands, fingers and clothing. Inspect it from the front and side in
+the game, including the return to rest.
+
+Never attach a stock or shared prop to a figure. Do not recreate a runtime
+armoury or layer weapons, books or other items over the body. Keep the figures
+unarmed. Any future request for a held item requires a bespoke model built,
+bound and animated in Blender with its own character. Spells may use light,
+mist and other magical effects. Leave gameplay equipment and inventory alone.
+
 ## Testing on the iOS Simulator
 
 This is a phone app — for anything layout/safe-area/PWA related, verify on a real

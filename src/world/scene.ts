@@ -73,7 +73,7 @@ export function createWorld(canvas: HTMLCanvasElement) {
     stage.update(motion.matches ? 0 : now / 1000, age, clock.index);
     renderer.render(scene, camera);
     // Start the hold once the pose has rendered. Compiling the first
-    // shader for a new prop should never consume its time on screen.
+    // shader for an effect should never consume its time on screen.
     if (still && !restore) {
       restore = window.setTimeout(() => {
         still = false;

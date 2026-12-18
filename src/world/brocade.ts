@@ -7,9 +7,8 @@ const channels = /* glsl */ `
   varying vec4 vLayer;
 `;
 
-// Center, left edge, right edge and bottom of the belt decorations in
-// source pixels. The hanging pieces have their own geometry. Replace the
-// same area beneath them with the corresponding unadorned panel.
+// Sample uninterrupted cloth under the belt where the original front
+// artwork would project detail onto the robe. Coordinates are in pixels.
 const beltGear: Record<string, T.Vector4> = {
   bellknight: new T.Vector4(277, 33, 120, 547),
   rook: new T.Vector4(307, 42, 99, 480),
@@ -42,7 +41,10 @@ export function brocade(sheet: T.Texture, fitted: boolean, id: string) {
       vSheet = projections;
       vGarment = garment;
       vLayer = vec4(facet.zw, liningUV);
-      vFacet = vec3(facet.xy, normalize(modelMatrix[2].xyz).z);
+      // A hand can turn while the root stands still. Choose the painting
+      // using the orientation of the weighted skin at this vertex.
+      vec3 forward = mat3(modelMatrix) * skinMatrix[2].xyz;
+      vFacet = vec3(facet.xy, forward.z / max(length(forward), 0.000001));
     `,
       );
     shader.fragmentShader =

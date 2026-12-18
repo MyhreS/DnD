@@ -85,18 +85,8 @@ export function mageVesture(cut: Tailor, fit: Costume, fire: boolean, body: Join
   if (fire) {
     jewel(chest, 4, 262, 109, 35, 30);
     jewel(spine, 5, belt, 104, 27, 10);
-    for (const x of [78, 100, 122]) loft([hips], [
-      [414, x - 11, 7, 8, 95], [426, x - 5, 11, 12, 101], [437, x - 5, 9, 10, 102],
-      [497, x + 5, 9, 10, 108], [505, x + 6, 11, 11, 109], [510, x + 6, 9, 10, 110],
-    ], etching);
   } else {
     loft([chest], [[171, 4, 2, 3, 80], [200, 4, 26, 16, 83], [229, 4, 1, 2, 81]], etching);
-    // A brass-bound book hangs at the left hip. Bevel each corner.
-    loft([hips], [[385, 54, 28, 9, 84], [390, 55, 34, 16, 85],
-      [476, 68, 34, 16, 88], [486, 69, 31, 14, 87]], {
-      ...etching, sides: 48, metal: .42,
-      shape(p, a) { p.y -= Math.sin(a) * 5; p.z -= Math.sin(a) * 14; },
-    });
   }
   return { skirt, tail };
 }

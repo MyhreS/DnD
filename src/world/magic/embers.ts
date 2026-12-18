@@ -94,7 +94,7 @@ function throwFire(fx: Radiance, right: CastingHand, left: CastingHand, t: numbe
 }
 
 export function embers(parent: T.Object3D) {
-  const phoenix = raptor(parent, true);
+  const phoenix = raptor(parent);
   const { bird } = phoenix;
   return {
     cast(fx: Radiance, right: CastingHand, left: CastingHand, t: number, age: number, charge: number) {
