@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { mock } from "bun:test";
 import type { CampaignMedia } from "../src/features/campaignDesk/types";
-import { checkMediaHeader, mediaAccept, mediaKind } from "../src/features/campaignDesk/media/lib/mediaFiles";
+import { checkMediaHeader, mediaAccept, mediaKind, startAction } from "../src/features/campaignDesk/media/lib/mediaFiles";
 
 const maxSize = 250 * 1024 * 1024;
 const signatures = {
@@ -226,9 +226,6 @@ await assert.rejects(api.loadCampaignMedia(live, pdf));
 uid = scope.uid;
 const { DisplaySession } = await import("../src/features/campaignDesk/display/lib/session");
 const display = new DisplaySession(live);
-display.blackout();
-display.stop("screen");
-assert.equal(display.snapshot().scene, "blackout", "cancelled cues cannot lift a blackout");
 display.ready();
 assert.equal(display.snapshot().scene, "ready");
 const beforeCue = downloads;
@@ -236,59 +233,12 @@ for (const channel of ["screen", "ambience", "music", "effect"] as const) {
   display.cue(pdf, channel);
   assert.equal(display.snapshot().host, null);
   assert.equal(display.snapshot().scene, "ready");
-  display.queue.add(pdf, channel);
   await display.players[channel].cue(live, pdf, {} as HTMLElement);
 }
-assert.deepEqual(display.queue.snapshot().items, []);
-const queue = display.queue;
 const image = { ...first, id: "map", title: "Map", kind: "image" as const, contentType: "image/png" };
-queue.add(first, "screen");
-queue.add(image, "effect");
-assert.deepEqual(queue.snapshot().items, []);
-queue.add(first, "music");
-queue.add(first, "effect");
-queue.add(image, "screen");
-const [music, effect, map] = queue.snapshot().items;
-assert.notEqual(music.id, effect.id);
-queue.move(map.id, -1);
-queue.move(map.id, -1);
-assert.deepEqual(queue.snapshot().items, [map, music, effect]);
-let finish: (ok: boolean) => void = () => assert.fail("No cue was sent");
-queue.next((file, channel, done) => {
-  assert.equal(channel, "screen");
-  assert.deepEqual(file, image);
-  finish = done;
-});
-queue.next(() => assert.fail("Submitting twice must not send two cues."));
-queue.move(music.id, -1);
-queue.remove(map.id);
-assert.deepEqual(queue.snapshot().items, [map, music, effect]);
-finish(false);
-assert.equal(queue.snapshot().pending, null);
-assert.equal(queue.snapshot().items[0], map, "Failed cues stay in place.");
-queue.next((_file, _channel, done) => done(true));
-assert.deepEqual(queue.snapshot().items, [music, effect]);
-queue.remove(music.id);
-queue.sync([{ ...first, title: "Renamed" }]);
-assert.equal(queue.snapshot().items[0].media.title, "Renamed");
-assert.equal(queue.snapshot().items[0].channel, "effect");
-display.close();
-assert.equal(queue.snapshot().items.length, 1);
-assert.equal(new DisplaySession(scope).queue.snapshot().items.length, 0);
-queue.add(image, "screen");
-queue.next((_file, _channel, done) => { finish = done; });
-queue.sync([image]);
-assert.equal(queue.snapshot().pending, null);
-assert.deepEqual(queue.snapshot().items[0].media, image);
-queue.next((_file, _channel, done) => {
-  finish(true);
-  assert.equal(queue.snapshot().pending, queue.snapshot().items[0].id);
-  done(true);
-});
-assert.equal(queue.snapshot().items.length, 0);
-queue.add(image, "screen");
-queue.sync([]);
-assert.equal(queue.snapshot().items.length, 0);
+display.cue(first, "screen");
+display.cue(image, "effect");
+assert.equal(display.snapshot().host, null);
 assert.equal(downloads, beforeCue);
 console.log("Campaign media validation, isolation, progress, rollback and deletion passed.");
 
@@ -328,10 +278,8 @@ mock.module("../src/api/tablePresentation", () => ({
 const { LiveTable } = await import("../src/features/campaignDesk/display/lib/liveTable");
 const liveTable = new LiveTable("opening", () => assert.fail("Unexpected publish error"));
 const unshare = display.share(liveTable);
-display.queue.add(first, "music");
-display.editDraft("Secret draft");
 display.cue(pdf, "screen");
-assert.equal(sent.length, 0, "Joining, drafts, queued items and DM documents stay private");
+assert.equal(sent.length, 0, "Joining and DM documents stay private");
 liveTable.handout("The bell rang");
 assert.deepEqual(Object.keys(sent[0].cue!).sort(), ["kind", "nonce", "text"]);
 const musicTrack = display.players.music;
@@ -348,48 +296,31 @@ assert.equal(sent.length, 3);
 assert.equal(sent[2].cue?.nonce, original.nonce);
 assert.equal(sent[2].cue?.volume, 65);
 assert.equal(sent[2].cue?.muted, true);
-display.blackout();
+display.ready();
 assert.deepEqual(sent.at(-1), { id: "opening", channel: "screen", cue: null });
 musicTrack.volume(40);
 unshare();
 musicTrack.volume(45);
 await new Promise(resolve => setTimeout(resolve, 120));
 assert.equal(sent.length, 4, "A delayed adjustment cannot cross into another game");
-console.log("Remote playback, queue privacy, channel controls and session isolation passed.");
+console.log("Remote playback, channel controls and session isolation passed.");
 
-// Player handouts share the same private, manual queue, but unlike library
-// records each copy is frozen at the time the DM adds it.
 const { audienceFor } = await import("../src/features/campaignDesk/display/lib/audience");
 assert.equal(audienceFor(false, false), "Opens TV");
 assert.equal(audienceFor(true, false), "TV only");
 assert.equal(audienceFor(false, true), "Live hunters");
 assert.equal(audienceFor(true, true), "TV + live hunters");
 const handouts = new DisplaySession(scope);
-const story = handouts.queue;
-story.addHandout("   ");
-story.addHandout("x".repeat(50_001));
-assert.equal(story.snapshot().items.length, 0);
-handouts.editDraft("The tower falls at dawn.");
-story.addHandout(handouts.getDraft());
-handouts.editDraft("Private revision");
-story.add(image, "screen");
-story.addHandout("Last call");
-story.sync([image]);
-assert.deepEqual(story.snapshot().items.map(item => item.media.kind), ["handout", "image", "handout"]);
-story.sync([]);
-assert.deepEqual(story.snapshot().items.map(item => item.media.title), ["The tower falls at dawn.", "Last call"]);
-assert.doesNotMatch(JSON.stringify(story.snapshot()), /Private revision/);
+assert.equal(handouts.show("handout", "  "), false);
+assert.equal(handouts.show("handout", "x".repeat(50_001)), false);
 const prior = sent.length;
 Object.defineProperty(globalThis, "document", { configurable: true, value: { hidden: false } });
 try {
-  story.next(handouts.cue);
-  assert.equal(story.snapshot().items.length, 2, "A missing popup must leave the handout in place");
-  assert.equal(story.snapshot().pending, null);
+  assert.equal(handouts.show("handout", "No popup"), false);
   handouts.remote({ isConnected: true } as HTMLElement);
   const detach = handouts.share(new LiveTable("remote", () => assert.fail("Unexpected remote failure")));
-  assert.equal(sent.length, prior, "A new audience must not automatically receive a queued handout");
-  story.next(handouts.cue);
-  assert.equal(story.snapshot().items.length, 1);
+  assert.equal(sent.length, prior, "Connecting must never publish a handout");
+  assert.equal(handouts.show("handout", "The tower falls at dawn."), true);
   assert.equal(sent.length, prior + 1);
   assert.deepEqual(Object.keys(sent.at(-1)!.cue!).sort(), ["kind", "nonce", "text"]);
   assert.equal(sent.at(-1)!.cue!.text, "The tower falls at dawn.");
@@ -397,9 +328,16 @@ try {
   handouts.ready();
   assert.equal(handouts.snapshot().scene, "ready");
   assert.deepEqual(sent.at(-1), { id: "remote", channel: "screen", cue: null });
-  assert.equal(story.snapshot().items.length, 1, "Clearing the picture must preserve queued items");
   detach();
 } finally {
   Reflect.deleteProperty(globalThis, "document");
 }
-console.log("Handout copies, audience labels, remote-only sharing and failed popup recovery passed.");
+console.log("Handout limits, audience labels, remote-only sharing and failed popup recovery passed.");
+
+assert.equal(startAction({ kind: "pdf" }), null);
+assert.equal(startAction({ kind: "video" })?.channel, "screen");
+assert.equal(startAction({ kind: "image" })?.channel, "screen");
+for (const [folder, expected] of [
+  ["Ambience", "ambience"], [" Effects ", "effect"], ["SFX", "effect"],
+  ["Music", "music"], ["A storm", "music"], [undefined, "music"],
+] as const) assert.equal(startAction({ kind: "audio", folder })?.channel, expected);

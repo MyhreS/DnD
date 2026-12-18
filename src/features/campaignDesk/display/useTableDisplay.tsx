@@ -3,8 +3,8 @@ import { createPortal } from "react-dom";
 import type { CampaignScope, PublicBattle, TableMessage } from "../types";
 import type { BattleCommands } from "../lib/battleCommands";
 import { TableBattleControls } from "./components/TableBattleControls";
-import { DisplayControls } from "./components/DisplayControls";
-import { Battle, Chat, Handout, ReadyScreen } from "./components/TableViews";
+import { ReadyScreen } from "./components/ReadyScreen";
+import { Battle, Chat, Handout } from "./components/TableViews";
 import { useDisplaySession } from "./hooks/useDisplaySession";
 import { autoplay } from "./lib/session";
 
@@ -12,6 +12,7 @@ type DisplayScope = CampaignScope & { joinCode?: string; sessionId?: string; enc
 
 export function useTableDisplay(
   scope: DisplayScope, battle: PublicBattle | null, chat: TableMessage[], commands: BattleCommands | null,
+  looks: string[],
 ) {
   const hasBattle = !!battle?.rows.length;
   const hasChat = chat.length > 0;
@@ -22,20 +23,11 @@ export function useTableDisplay(
   const showChat = () => hasChat ? session.show("chat", "", chatSource) : session.missing("Send a table message first.");
   const showText = (text: string) => session.show("handout", text);
 
-  const controls = (
-    <DisplayControls
-      key={JSON.stringify([scope.uid, scope.worldId, scope.preview])}
-      session={session} view={view} hasBattle={hasBattle} hasChat={hasChat}
-      live={!!scope.liveId}
-      showBattle={showBattle} showChat={showChat} showText={showText}
-    />
-  );
-
   // A presentation is a projection of the chosen public fields only. Media
   // elements are attached beside this portal and outlive chapter navigation.
   const projection = view.host && !stale && createPortal(
     <>
-      {view.scene === "ready" && <ReadyScreen />}
+      {view.scene === "ready" && <ReadyScreen looks={looks} />}
       {view.scene === "battle" && battle && commands && <TableBattleControls battle={battle} commands={commands} />}
       {view.scene === "battle" && battle && hasBattle && <Battle battle={battle} />}
       {view.scene === "chat" && hasChat && <Chat messages={chat} />}
@@ -51,7 +43,7 @@ export function useTableDisplay(
         srcDoc='<meta name="referrer" content="no-referrer">' />
       <div hidden ref={host => session.remote(host)} aria-hidden="true" />
       {projection}
-      {view.host && view.notice === autoplay && view.scene !== "blackout" && createPortal(
+      {view.host && view.notice === autoplay && createPortal(
         <button type="button" className="table-unlock">Click for sound</button>,
         view.host.ownerDocument.body,
       )}
@@ -64,8 +56,8 @@ export function useTableDisplay(
 
   return {
     open: session.open, isOpen: !!view.host, cue: session.cue,
-    showBattle, showChat, showText, ready: session.ready, blackout: session.blackout,
+    showBattle, showChat, showText, ready: session.ready,
     scene: view.scene, hasBattle, session,
-    controls, output, notice: view.notice,
+    output, notice: view.notice, looks,
   };
 }

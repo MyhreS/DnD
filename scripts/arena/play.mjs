@@ -59,9 +59,14 @@ async function presentation(dm, context) {
   await resize(tv, 1280, 720);
   const code = await dm.locator(".desk-code strong").innerText();
   assert.match(code, /^[A-Z0-9]{3}-[A-Z0-9]{3}$/);
-  const ready = tv.getByRole("heading", { name: "Table display ready" });
+  const ready = tv.locator(".table-ready");
   await ready.waitFor();
   await tv.locator(".table-code").filter({ hasText: code }).waitFor();
+  await tv.waitForFunction(() => ["--table-title", "--table-painting"].every(key =>
+    document.querySelector("main").style.getPropertyValue(key).includes("blob:")));
+  assert.equal((await tv.locator("body").innerText()).trim(), code);
+  assert.equal(await ready.locator(".hall-hunter").count(), 0);
+  await dm.getByText("Empty hall", { exact: true }).waitFor();
   await shot(tv, "welcome");
   await chapter(dm, "Journal");
   const handout = dm.getByRole("button", { name: /^Player handout/ });
@@ -72,10 +77,9 @@ async function presentation(dm, context) {
   await tv.getByText(journal[0].handout, { exact: true }).waitFor();
   assert.doesNotMatch(await tv.content(), secrets);
   await shot(tv, "handout");
-  await click(dm, "Blackout TV");
+  await click(dm, "Blank TV");
   await tv.locator(".table-handout").waitFor({ state: "detached" });
   assert.equal((await tv.locator("body").innerText()).trim(), code);
-  await click(dm, "Blank TV");
   await ready.waitFor();
   await chapter(dm, "Media");
   const select = title => dm.getByRole("group", { name: "Media files" })
@@ -94,36 +98,42 @@ async function presentation(dm, context) {
   await click(dm, "Close");
   await click(dm, "Back to files");
   await select("Ferry chart");
-  await click(dm, "Add to queue");
   await select("Water beneath");
-  await click(dm, "Add to queue");
-  await click(dm, "Queue as ambience");
   await select("Rain at Lantern");
-  await click(dm, "Add to queue");
-  await button(dm, "Queue (3)").waitFor();
   assert.ok(await ready.isVisible(), "Previews must not take over the TV");
   assert.equal(await tv.locator("audio,video").count(), 0);
-  await shot(dm, "queued");
-  await click(dm, "Show next");
+  await dm.locator(".media-stage video").waitFor();
+  await dm.waitForFunction(() => document.querySelector(".media-stage video")?.readyState >= 1);
+  await shot(dm, "before-show");
+  const file = name => dm.getByRole("group", { name, exact: true });
+  await click(file("Lowmere · Ferry chart"), "Show image now");
   await checkMap(dm, tv);
-  await click(dm, "Play next");
+  await select("Water beneath");
+  await click(dm, "Play as ambience");
   await tv.waitForFunction(() => (document.querySelector("audio")?.currentTime ?? 0) > .05);
   assert.equal(await tv.locator("img").count(), 1);
-  await click(dm, "Play next");
+  await click(file("Rain at Lantern Quay"), "Play video now");
   await tv.waitForFunction(() => (document.querySelector("video")?.currentTime ?? 0) > .05);
   assert.equal(await tv.locator("video").evaluate(el => el.videoWidth), 1280);
-  await click(dm, "Blackout TV");
+  await click(dm, "Blank TV");
   await tv.locator("video").waitFor({ state: "detached" });
   assert.equal(await tv.locator("audio").evaluate(el => el.paused), false);
-  await click(dm, "Blank TV");
   await ready.waitFor();
-  await tv.close();
+  const closed = tv.waitForEvent("close");
+  await click(dm, "Close TV");
+  await closed;
+  await button(dm, "Open TV").waitFor();
   await chapter(dm, "Sessions");
-  console.log("DM notes stayed private. PDF search, handout, queue, audio, video, welcome and blackout passed.");
+  console.log("DM notes stayed private. PDF search, handout, private previews, audio, video, welcome and TV toggle passed.");
 }
 
 async function join(dm, hunter) {
   const code = await dm.locator(".desk-code strong").innerText();
+  const opened = dm.context().waitForEvent("page");
+  await click(dm, "Open TV");
+  const tv = await opened;
+  await resize(tv, 1280, 720);
+  await tv.locator(".table-ready .table-title").waitFor();
   const field = hunter.getByLabel("Campaign code");
   await inView(field);
   await field.pressSequentially("3dE--393");
@@ -139,6 +149,17 @@ async function join(dm, hunter) {
   const waiting = hunter.getByText("The session hasn’t started yet.");
   await waiting.waitFor();
   await shot(hunter, "waiting-hunter");
+  await tv.waitForFunction(() => {
+    const figure = document.querySelector(".hall-hunter");
+    return figure?.style.getPropertyValue("--portrait").includes("blob:") &&
+      (!document.querySelector(".hall-party canvas") || figure.dataset.painted);
+  });
+  assert.equal((await tv.locator("body").innerText()).trim(), code);
+  assert.doesNotMatch(await tv.content(), /Silas Reed|Hugo Ash|arena-hunter|arena-silas|example.test/);
+  await dm.getByText("Hall · 1 Hunter", { exact: true }).waitFor();
+  await shot(tv, "lobby");
+  await click(dm, "Close TV");
+  await button(dm, "Open TV").waitFor();
   assert.equal(await hunter.getByLabel("Table message").count(), 0);
   await hunter.getByRole("region", { name: "Selected hunter" }).waitFor();
   await click(dm, "Campaign players (1)");
@@ -168,7 +189,33 @@ async function join(dm, hunter) {
   assert.equal(await dm.getByLabel("Search for a player or Hunter").count(), 0);
   await dm.getByLabel("Session name").fill("Night Crossing");
   await click(dm, "Create session");
-  await dm.getByText("Joined", { exact: true }).waitFor();
+  await dm.getByText("1 at the table", { exact: true }).waitFor();
+  const picker = dm.getByRole("dialog");
+  await click(dm, "Add media");
+  for (const name of ["Lowmere · Ferry chart", "Water beneath the quay", "The Last Ferry · DM guide"]) await click(picker, name);
+  await click(picker, "Add to session (3)");
+  await click(dm, "New artifact");
+  await picker.getByLabel("Name", { exact: true }).fill("Ferryman’s token");
+  await picker.getByLabel("DM notes").fill("Senn locked the passage. Only the DM should know this.");
+  await picker.getByLabel(/Player handout/).fill("A brass token engraved with six small oars.");
+  await click(picker, "Save artifact");
+  await click(dm, "Add from journal");
+  await click(picker, "Start here · The Last Ferry");
+  await click(picker, "Add to session (1)");
+  await click(dm, "Add encounter");
+  await picker.getByRole("button", { name: /Something on the line/ }).click();
+  await click(picker, "Add to session (1)");
+  await button(dm, "Open Ferryman’s token").waitFor();
+  await picker.waitFor({ state: "hidden" });
+  await refresh(dm);
+  await button(dm, "Open Ferryman’s token").waitFor();
+  await button(dm, "Open The Last Ferry · DM guide").waitFor();
+  assert.equal(await dm.getByRole("listitem").filter({ hasText: /Ferryman’s token/ }).count(), 1);
+  assert.doesNotMatch(await hunter.locator("body").innerText(), /Senn locked|Ferryman’s token|brass token/);
+  await shot(dm, "prepared");
+  await resize(dm, 390, 844);
+  await shot(dm, "prepared-phone");
+  await resize(dm, 1280, 720);
   assert.equal(await button(dm, "Manage players").count(), 0);
   await waiting.waitFor();
   await shot(dm, "waiting-dm");
@@ -192,22 +239,30 @@ async function join(dm, hunter) {
   await input.fill("The lantern is still burning.");
   await click(hunter, "Send");
   await dm.getByTitle("New table message").waitFor();
-  await chapter(dm, "Chat");
+  await click(dm, "Chat");
   await dm.getByText("The lantern is still burning.").waitFor();
   const reply = dm.getByLabel("Table message");
   await reply.fill("Look beneath the rope.");
   await chapter(dm, "Journal");
+  await click(dm, "Collapse controls");
   assert.equal(await dm.getByTitle("New table message").count(), 0);
-  await chapter(dm, "Chat");
+  await input.fill("I can see the knot.");
+  await click(hunter, "Send");
+  await dm.getByTitle("New table message").waitFor();
+  await click(dm, "Presentation controls");
+  await dm.getByText("I can see the knot.").waitFor();
   assert.equal(await reply.inputValue(), "Look beneath the rope.");
   await click(dm, "Send");
   await hunter.getByText("Look beneath the rope.").waitFor();
+  await shot(dm, "chat");
+  await click(dm, "Display");
   await chapter(dm, "Sessions");
   console.log("Code entry, waiting, roster, saved membership, chat and automatic start passed.");
 }
 
 async function shop(dm, hunter) {
   await resize(dm, 980, 540);
+  await click(dm, "Shop & loot");
   await click(dm, "Open shop");
   const dialog = dm.getByRole("dialog", { name: "Stock the shop" });
   await dialog.waitFor();
@@ -233,7 +288,9 @@ async function shop(dm, hunter) {
   await hunter.getByText("A coil of tarred rope.").waitFor();
   await hunter.getByText("3.5 GP", { exact: true }).waitFor();
   await shot(hunter, "shop");
+  await click(dm.getByRole("dialog", { name: "Shop & loot" }), "Close");
   await click(hunter, "Ask to buy");
+  await click(dm, "Shop · 1 request");
   await button(dm, "Approve").waitFor();
   await click(dm, "Edit shop");
   const edit = dm.getByRole("dialog", { name: "Edit the shop" });
@@ -249,6 +306,7 @@ async function shop(dm, hunter) {
   await hunter.getByText("21.5 GP", { exact: true }).waitFor();
   await hunter.getByText(/Bought ✓/).waitFor();
   await click(dm, "Close shop");
+  await click(dm.getByRole("dialog", { name: "Shop & loot" }), "Close");
   await hunter.getByRole("region", { name: "Merrit's Chandlery" }).waitFor({ state: "hidden" });
   console.log("DM opened the shop, hunter paid exactly 3.5 GP after approval.");
 }
@@ -256,8 +314,8 @@ async function shop(dm, hunter) {
 async function battle(dm, hunter) {
   await resize(dm, 1280, 720);
   await chapter(dm, "Media");
-  await dm.getByRole("group", { name: "Media files" }).getByRole("button").filter({ hasText: "Night crossing" }).click();
-  await click(dm, "Play as music");
+  await click(dm.getByRole("group", { name: "Night crossing", exact: true }), "Play music now");
+  await dm.getByRole("region", { name: "Playback" }).getByText("Night crossing", { exact: true }).waitFor();
   const music = hunter.locator(".hunter-display audio");
   await hunter.waitForFunction(() => {
     const el = document.querySelector(".hunter-display audio");
@@ -270,7 +328,7 @@ async function battle(dm, hunter) {
   );
   await chapter(dm, "Battles");
   await dm.getByRole("heading", { name: /Something on the line/ }).waitFor();
-  await click(dm, "Review battle");
+  await dm.getByRole("button", { name: /^Review battle, .*Something on the line/ }).click();
   const picker = dm.getByRole("dialog", { name: "Choose enemies" });
   await click(picker, "Start battle");
   await hunter.getByTestId("session-battle-screen").waitFor();
@@ -322,6 +380,7 @@ async function battle(dm, hunter) {
   await checkMusic();
   assert.equal(await hunter.getByText("A threat appears").count(), 0);
   assert.equal(await hunter.evaluate(() => window.scrollY), 0);
+  await chapter(dm, "Sessions");
   await dm.getByLabel("Session options").click();
   await click(dm, "End session");
   await click(dm.getByRole("alertdialog"), "End session");
@@ -339,7 +398,9 @@ async function battle(dm, hunter) {
   await refresh(hunter, campaignLink);
   await hunter.getByText("The session hasn’t started yet.").waitFor();
   await refresh(dm);
+  await button(dm, "Open Ferryman’s token").waitFor();
   await click(dm, "Resume session");
+  await chapter(dm, "Battles");
   await click(dm, "Resume battle");
   await hunter.getByTestId("session-battle-screen").waitFor();
   await hunter.getByText("Table sound", { exact: true }).waitFor();
@@ -354,10 +415,12 @@ async function battle(dm, hunter) {
   const opened = dm.context().waitForEvent("page");
   await click(dm, "Open TV");
   const tv = await opened;
-  await chapter(dm, "Display");
-  await click(dm, "Battle");
+  await tv.locator(".hall-hunter").waitFor();
+  await click(dm, "Display");
+  await click(dm, "Show battle on TV");
   await tv.locator(".table-battle").waitFor();
   await chapter(dm, "Sessions");
+  await shot(dm, "in-session");
   await tv.mouse.move(210, 240);
   await click(tv, "Battle controls");
   await shot(tv, "battle-controls");
@@ -365,6 +428,8 @@ async function battle(dm, hunter) {
   const second = await acting(hunter);
   await click(tv, "Next turn");
   await hunter.getByRole("region", { name: "Current turn" }).getByText(/Turn 1 of 2/i).waitFor();
+  await dm.locator(".desk-quick-turn").getByText(/Turn 1\/2/i).waitFor();
+  await chapter(dm, "Battles");
   await dm.getByRole("region", { name: "Current turn" }).getByText(/Turn 1 of 2/i).waitFor();
   assert.equal(await acting(dm), await acting(hunter), "Both seats must keep receiving live turns after a reload");
   await click(tv, "Previous turn");
@@ -407,19 +472,19 @@ export async function play({ DM, Hunter }) {
     await hunter.getByRole("region", { name: "Selected hunter" }).waitFor();
     assert.equal(await hunter.getByRole("searchbox", { name: "Search campaigns" }).count(), 0);
     await dm.getByRole("link", { name: title }).click();
-    for (const count of ["21 entries", "8 enemies", "5 prepared encounters", "12 files"]) {
-      await dm.getByText(count, { exact: true }).waitFor();
-    }
+    await dm.getByText("No sessions yet.", { exact: true }).waitFor();
+    assert.equal(await dm.getByText(/prepared encounters|21 entries|8 enemies|12 files/).count(), 0);
     await dm.getByRole("button", { name: /^Copy campaign code [A-Z0-9]{3}-[A-Z0-9]{3}$/ }).waitFor();
     assert.equal(preparations, 1, "Opening a pre-code campaign must reserve its code just once");
     await shot(dm, "campaign");
     await resize(dm, 320, 568);
     await shot(dm, "campaign-mobile");
     await inView(button(dm, "New session"));
-    const shortcuts = dm.getByRole("navigation", { name: "Prepare your first session" });
-    await inView(shortcuts.getByRole("button", { name: /Media/ }));
+    await inView(button(dm, "Collapse controls"));
+    await inView(button(dm, "Open TV"));
+    assert.equal(await dm.locator(".desk-sessions .desk-choice").count(), 0);
     await resize(dm, 1280, 720);
-    console.log("Independent tabs and all four chapter counts passed.");
+    console.log("Independent accounts, empty session list and open phone controls passed.");
     console.timeEnd("Sign in and choose a campaign");
     console.time("Present to the table");
     await presentation(dm, context);

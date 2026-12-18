@@ -55,13 +55,25 @@ async function run(browser) {
     await button("Start session").waitFor();
     await fit("lobby");
     await click("Start session");
-    await button("Start battle").waitFor();
+    await page.getByText("Live session", { exact: true }).waitFor();
+    assert.equal(await button("Start battle").count(), 0);
     await fit("live");
+    await click("Shop & loot");
+    await click("Open shop");
+    const stock = page.getByRole("dialog", { name: "Stock the shop" });
+    await stock.waitFor();
+    await page.keyboard.press("Escape");
+    await stock.waitFor({ state: "hidden" });
+    const shop = page.getByRole("dialog", { name: "Shop & loot" });
+    assert.ok(await shop.isVisible(), "Escape closes only the stock editor");
+    assert.ok(await button("Open shop").evaluate(el => document.activeElement === el));
+    await click("Close", shop);
     await chapter("Battles");
     await click("Edit");
     await page.getByLabel("Opponent for enemy 1").selectOption({ index: 1 });
     await click("Save encounter");
-    await click("Review battle");
+    await click("Review battle, Omen at the lighthouse");
+    assert.ok(!await page.getByTestId("session-battle-screen").isVisible(), "The row button reviews before starting");
     const dialog = page.getByRole("dialog");
     await dialog.getByText(/2 enemies/).waitFor();
     await shot("review");
@@ -101,9 +113,9 @@ async function run(browser) {
     const popup = context.waitForEvent("page");
     await click("Open TV");
     const tv = await popup;
-    await chapter("Display");
+    await click("Display");
     await fit("display");
-    await click("Battle");
+    await click("Show battle on TV");
     await tv.getByText("Ash Hound 2", { exact: true }).first().waitFor();
     assert.doesNotMatch(await tv.content(), /Omen at the lighthouse|tide changes|vs\.|Cinder bite|Circle the last|Stay under the bell/);
     const projection = tv.locator(".table-turn").filter({ hasText: "Lantern Shade" });
@@ -130,7 +142,7 @@ async function run(browser) {
     await chapter("Journal");
     await fit("journal");
     assert(await tv.locator(".table-battle").isVisible());
-    await chapter("Sessions");
+    await chapter("Battles");
     const acting = page.locator(".battle-live-status strong");
     const first = await acting.innerText();
     await click("Next turn");
@@ -151,7 +163,7 @@ async function run(browser) {
     await dialog.locator("select").selectOption({ index: 1 });
     await click("Start new battle", dialog);
     await page.getByTestId("session-battle-screen").waitFor();
-    await tv.getByRole("heading", { name: "Table display ready" }).waitFor();
+    await tv.locator(".table-ready").waitFor();
     assert.equal(await tv.locator(".table-battle").count(), 0, "the next encounter needs another cue");
     await chapter("Battles");
     await click("Battle history");
@@ -159,12 +171,20 @@ async function run(browser) {
     await page.locator(".cs-history-order .battle-target").first().waitFor();
     await fit("history");
     await chapter("Sessions");
-    await page.locator(".battle-back").click();
+    assert.equal(await page.getByTestId("session-battle-screen").filter({visible:true}).count(), 0);
     await page.getByLabel("Session options").click();
     await click("End session");
     await click("End session", page.getByRole("alertdialog"));
     await click("Resume session");
+    await chapter("Battles");
     await button("Resume battle").waitFor();
+    for (const width of [320, 844, 980, 1280]) {
+      await page.setViewportSize({width, height: width === 844 ? 390 : 700});
+      assert.ok(await button("Resume battle").evaluate(el => {
+        const bounds = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2));
+      }), "Resume battle must remain reachable at " + width);
+    }
     await click("Resume battle");
     await page.getByTestId("session-battle-screen").waitFor();
     assert.equal(onTV(), tv);

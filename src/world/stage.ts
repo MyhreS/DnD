@@ -4,7 +4,7 @@ import { buildHunter } from "./rig";
 import { hunterAtlas } from "./hunterArt";
 import { castShadow, soleShadow, wetStone } from "./paving";
 
-export function makeStage(scene: T.Scene, canvas: HTMLCanvasElement, wake: () => void) {
+export function makeStage(scene: T.Scene, canvas: HTMLElement, wake: () => void) {
   const group = new T.Group();
   scene.add(group);
   const candles = new T.PointLight(0xffa24f, 1.04, 4.2);

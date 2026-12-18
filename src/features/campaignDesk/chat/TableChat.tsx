@@ -20,10 +20,9 @@ export function TableChat({ game, feed, onPresent, visible = true }: Props) {
     if (visible && list.current) list.current.scrollTop = list.current.scrollHeight;
   }, [last, visible]);
   return (
-    <section hidden={!visible} className={onPresent ? "table-chat desk-panel" : "table-chat game-focus-panel"} aria-label="Table chat">
+    <section hidden={!visible} className={onPresent ? "table-chat desk-chat" : "table-chat game-focus-panel"} aria-label="Table chat">
       <header>
         <div>
-          {onPresent && <p className="eyebrow">Table chat</p>}
           <h2>{onPresent ? game.title : "Table chat"}</h2>
         </div>
         {onPresent && <button className="btn btn-ghost" type="button" onClick={onPresent} disabled={!last}>Show chat on TV</button>}

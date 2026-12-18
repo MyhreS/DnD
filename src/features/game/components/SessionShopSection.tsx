@@ -1,5 +1,6 @@
 import { useState, type MouseEvent } from "react";
-import type { Game } from "@/types";
+import { useShopRequests } from "../hooks/useShopRequests";
+import type { Game, ShopRequest } from "@/types";
 import { emptyShop, shopSummary } from "@/features/play/lib/shop";
 import { useShopStore } from "@/features/play/store/shopStore";
 import { ShopRequestList } from "./ShopRequestList";
@@ -7,7 +8,11 @@ import { ShopStockDialog } from "./ShopStockDialog";
 
 /** The DM's shop controls, alongside the battle stage: stock a shop, open it on
  * the table's big screen, and close it again when the party moves on. */
-export function SessionShopSection({ game, disabled, live = true }: { game: Game; disabled: boolean; live?: boolean }) {
+export function SessionShopSection({ game, disabled, live = true, requests }: {
+  game: Game; disabled: boolean; live?: boolean; requests?: ShopRequest[];
+}) {
+  // The workshop keeps the subscription open for its purchase indicator.
+  const local = useShopRequests(game.id, live && !requests);
   const shop = game.shop ?? emptyShop();
   const busy = useShopStore((state) => state.busy);
   const save = useShopStore((state) => state.save);
@@ -46,7 +51,7 @@ export function SessionShopSection({ game, disabled, live = true }: { game: Game
       </div>
       <div className="shop-requests-slot">
         {closeFailed && shop.open && <p role="alert">Couldn’t close the shop. Try again.</p>}
-        <ShopRequestList game={game} live={live} />
+        <ShopRequestList game={game} requests={requests ?? local} />
       </div>
       {editing && (
         <ShopStockDialog

@@ -61,27 +61,24 @@ async function assertNoHorizontalOverflow(page, label) {
   }
 }
 
-async function assertDocumentScrolls(page, label) {
-  await page.evaluate(() => {
-    window.scrollTo(0, 0);
+async function assertSessionScrolls(page) {
+  const chapter = page.locator(".campaign-chapter");
+  const dock = page.getByRole("complementary", { name: "Presentation controls" });
+  const bounds = await dock.boundingBox();
+  await chapter.evaluate(el => {
     const probe = document.createElement("div");
     probe.dataset.scrollProbe = "true";
     probe.style.height = "1200px";
-    document.querySelector(".game-table")?.append(probe);
+    el.querySelector(".session-prep").append(probe);
   });
+  await chapter.hover();
   await page.mouse.wheel(0, 500);
-  await page.waitForTimeout(100);
-  const report = await page.evaluate(() => ({
-    scrollY: window.scrollY,
-    overflow: document.body.style.overflow,
-  }));
-  await page.evaluate(() => {
-    document.querySelector('[data-scroll-probe="true"]')?.remove();
-    window.scrollTo(0, 0);
+  await page.waitForFunction(() => document.querySelector(".campaign-chapter").scrollTop > 0);
+  if ((await dock.boundingBox()).y !== bounds.y) throw new Error("Session scrolling moved the controls");
+  await chapter.evaluate(el => {
+    el.querySelector("[data-scroll-probe]").remove();
+    el.scrollTop = 0;
   });
-  if (report.overflow === "hidden" || report.scrollY === 0) {
-    throw new Error(`${label} did not scroll: ${JSON.stringify(report)}`);
-  }
 }
 
 const errors = [];
@@ -159,33 +156,23 @@ try {
     throw new Error("Session owner can create a second active session");
   }
 
-  const waitingRoom = owner.getByRole("region", { name: "Waiting room" });
-  await waitingRoom.getByRole("heading", { name: "Hunters", exact: true }).waitFor();
-  await waitingRoom.getByText("1 Hunter joined", { exact: true }).waitFor();
+  const prep = owner.getByRole("region", { name: "Night of the Pale Moon session" });
+  const chapter = name => owner.getByRole("navigation", { name: "Campaign chapters" })
+    .getByRole("button", { name, exact: true }).click();
+  await prep.getByRole("heading", { name: "Session materials" }).waitFor();
+  await prep.getByText("1 at the table", { exact: true }).waitFor();
+  await prep.getByRole("button", { name: "Discard session", exact: true }).waitFor();
   const managePlayersButton = owner.getByRole("button", { name: "Campaign players (1)", exact: true });
   if (await managePlayersButton.count() !== 1) throw new Error("DM should have one campaign roster");
-  const discardSessionButton = waitingRoom.getByRole("button", { name: "Discard session", exact: true });
-  const discardPresentation = await discardSessionButton.evaluate((button) => {
-    const box = button.getBoundingClientRect();
-    return {
-      text: button.textContent?.trim(),
-      svgCount: button.querySelectorAll("svg").length,
-      width: box.width,
-      height: box.height,
-      dangerClass: button.classList.contains("btn-danger"),
-    };
-  });
-  if (discardPresentation.text || discardPresentation.svgCount !== 1 || discardPresentation.dangerClass
-      || Math.abs(discardPresentation.width - discardPresentation.height) > 1) {
-    throw new Error(`Discard session should be a square, icon-only control: ${JSON.stringify(discardPresentation)}`);
-  }
-  if (await owner.getByRole("region", { name: "Session notes" }).count()) {
-    throw new Error("Session notes remain on the game page instead of the Hunter sheet");
+  if (await prep.getByRole("region", { name: /Waiting room|Session notes/ }).count()) {
+    throw new Error("The workshop duplicates roster or sheet content");
   }
   // A session sheet closes without changing the URL. The departing page
   // should still carry that party member's name and matching portrait.
   await owner.emulateMedia({ reducedMotion: "no-preference" });
-  await waitingRoom.getByRole("button", { name: "Open Gascoigne character sheet", exact: true }).click();
+  await managePlayersButton.click();
+  const managePlayers = owner.getByRole("dialog", { name: "Players" });
+  await managePlayers.getByRole("button", { name: "View Gascoigne character sheet", exact: true }).click();
   const waitingRoomSheet = owner.getByRole("dialog", { name: "Character sheet" });
   await waitingRoomSheet.waitFor();
   await owner.locator('.artwork-world[data-room="sheet"]:not([data-moving])').evaluate((stage) => {
@@ -205,8 +192,6 @@ try {
   await owner.locator('.artwork-world[data-room="council"]:not([data-moving])').waitFor();
   if (!await owner.evaluate(() => window.sheetReturn)) throw new Error("Session sheet lost its contents during Back");
   await owner.emulateMedia({ reducedMotion: "reduce" });
-  await managePlayersButton.click();
-  const managePlayers = owner.getByRole("dialog", { name: "Players" });
   await managePlayers.getByText("Preview Hunter · Bloodbound · Level 3", { exact: true }).waitFor();
   await owner.screenshot({ path: "screenshots/manage-players-desktop.png" });
   await managePlayers.getByRole("button", { name: /Gascoigne/ }).click();
@@ -217,8 +202,8 @@ try {
 
   if (await managePlayers.locator("input, [aria-label^=Invite]").count()) throw new Error("Campaign roster allows manual changes");
   await managePlayers.getByRole("button", { name: "Close", exact: true }).click();
-  await assertNoHorizontalOverflow(owner, "Desktop waiting room");
-  await owner.screenshot({ path: "screenshots/game-waiting-room-desktop.png", fullPage: true });
+  await assertNoHorizontalOverflow(owner, "Desktop session preparation");
+  await owner.screenshot({ path: "screenshots/game-session-prep-desktop.png", fullPage: true });
 
   await owner.setViewportSize({ width: 390, height: 844 });
   await managePlayersButton.click();
@@ -229,8 +214,8 @@ try {
   if (await owner.evaluate(() => document.body.style.overflow === "hidden")) {
     throw new Error("Closing the session roster left document scrolling locked");
   }
-  await assertNoHorizontalOverflow(owner, "Mobile waiting room");
-  await owner.screenshot({ path: "screenshots/game-waiting-room-mobile.png", fullPage: true });
+  await assertNoHorizontalOverflow(owner, "Mobile session preparation");
+  await owner.screenshot({ path: "screenshots/game-session-prep-mobile.png", fullPage: true });
   await owner.setViewportSize({ width: 1440, height: 1000 });
 
   await owner.getByRole("button", { name: "Start session" }).click();
@@ -239,7 +224,10 @@ try {
   }
   if (await owner.getByTestId("session-clock").count()) throw new Error("Session timer is still visible.");
   if (await owner.getByRole("button", { name: /^(Pause|Resume)$/ }).count()) throw new Error("Session timer controls are still visible.");
-  await owner.getByRole("heading", { name: "Ready for battle", exact: true }).waitFor();
+  await prep.getByText("Live session", { exact: true }).waitFor();
+  if (await owner.getByRole("button", { name: "Start battle", exact: true }).count()) {
+    throw new Error("The battle launcher should stay in Battles");
+  }
   const sessionOptions = owner.getByLabel("Session options", { exact: true });
   for (const label of ["Manage players", "Create item", "Manage enemies", "End session"]) {
     if (await owner.getByRole("button", { name: label, exact: true }).isVisible()) {
@@ -250,7 +238,7 @@ try {
   await owner.screenshot({ path: "screenshots/game-active-session-desktop.png", fullPage: true });
   await owner.setViewportSize({ width: 390, height: 844 });
   await assertNoHorizontalOverflow(owner, "Mobile active session");
-  await assertDocumentScrolls(owner, "Mobile active session");
+  await assertSessionScrolls(owner);
   await owner.screenshot({ path: "screenshots/game-active-session-mobile.png", fullPage: true });
   await owner.setViewportSize({ width: 1440, height: 1000 });
   await sessionOptions.click();
@@ -292,6 +280,7 @@ try {
   await owner.screenshot({ path: "screenshots/enemy-library-mobile.png", fullPage: true });
   await owner.setViewportSize({ width: 1440, height: 1000 });
   await enemyLibrary.getByRole("button", { name: "Done", exact: true }).click();
+  await chapter("Battles");
   await owner.getByRole("button", { name: "Start battle", exact: true }).click();
   const battlePicker = owner.getByRole("dialog", { name: "Choose enemies" });
   await owner.screenshot({ path: "screenshots/start-battle-picker-desktop.png", fullPage: true });
@@ -302,9 +291,11 @@ try {
   await battlePicker.getByRole("button", { name: "Start battle", exact: true }).click();
   await owner.getByTestId("session-battle-screen").waitFor();
   await owner.locator(".battle-name").getByText("Moon Beast", { exact: true }).waitFor();
-  await owner.getByRole("button", { name: /Session$/ }).click();
-  await owner.getByRole("button", { name: "Return to battle", exact: true }).waitFor();
-  await owner.getByRole("button", { name: "Return to battle", exact: true }).click();
+  await owner.locator(".battle-back").click();
+  await prep.waitFor();
+  await owner.getByRole("button", { name: "Next battle turn" }).waitFor();
+  if (await owner.getByTestId("session-battle-screen").isVisible()) throw new Error("Session prep shows the battle");
+  await chapter("Battles");
   await owner.getByTestId("session-battle-screen").waitFor();
   await owner.getByLabel("Battle options").click();
   await owner.getByRole("button", { name: "End battle", exact: true }).click();
@@ -328,6 +319,7 @@ try {
   await owner.getByRole("button", { name: "End battle", exact: true }).click();
   await owner.getByRole("alertdialog", { name: "End battle?" }).getByRole("button", { name: "End battle" }).click();
   await owner.getByTestId("session-battle-screen").waitFor({ state: "detached" });
+  await chapter("Sessions");
 
   await sessionOptions.click();
   await owner.getByRole("button", { name: "End session" }).click();
@@ -339,7 +331,7 @@ try {
   await owner.getByRole("button", { name: "End session" }).click();
   await owner.getByRole("alertdialog", { name: "End session?" }).getByRole("button", { name: "End session" }).click();
   await owner.getByText("Session history", { exact: true }).waitFor();
-  await owner.getByText("1 player attended", { exact: true }).waitFor();
+  await prep.getByText(/^1 attended/).waitFor();
   await owner.getByRole("button", { name: "Resume session", exact: true }).waitFor();
   await owner.getByRole("button", { name: /‹ Sessions$/ }).click();
   await currentGameRow.getByText(/Ended/).waitFor();
@@ -357,7 +349,7 @@ try {
   await owner.getByRole("button", { name: "Discard session" }).waitFor();
   await owner.getByRole("button", { name: "Discard session" }).click();
   const discardSessionDialog = owner.getByRole("alertdialog", { name: "Discard session?" });
-  await discardSessionDialog.getByText("This unstarted session will be removed and will not appear in session history.", { exact: true }).waitFor();
+  await discardSessionDialog.getByText("The session and its private prep will be removed. Campaign files and journal entries will stay.", { exact: true }).waitFor();
   await discardSessionDialog.getByRole("button", { name: "Discard session" }).click();
   await currentGameRow.waitFor();
   if (await owner.getByText("Throwaway lobby", { exact: true }).count()) {

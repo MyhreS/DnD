@@ -272,61 +272,7 @@ body > audio { display: none; }
   @keyframes light { from { opacity: 0.25; } }
 }
 
-.table-ready {
-  place-items: center start;
-  background-position: center;
-  background-size: cover;
-  background-repeat: no-repeat;
-  background-image:
-    linear-gradient(90deg, #03060be8, #0408108f 37%, transparent 70%),
-    linear-gradient(0deg, #04060bc9, transparent 48%), var(--table-painting, none);
-}
-.table-ready > div {
-  width: min(38vw, 72dvh);
-  text-align: center;
-}
-.table-title {
-  aspect-ratio: 3 / 2;
-  margin-bottom: 4dvh;
-  background: var(--table-title, none) center / contain no-repeat;
-}
-.table-ready h1 {
-  display: block;
-  overflow: visible;
-  line-height: 1.32;
-  padding-block: 0.08em;
-  color: var(--gold);
-  font-size: clamp(22px, min(3vw, 5.5dvh), 135px);
-  letter-spacing: 0.025em;
-  text-wrap: balance;
-}
-.table-ready p {
-  margin-top: 1.6dvh;
-  font-size: clamp(16px, min(1.94vw, 3.4dvh), 88px);
-  text-wrap: balance;
-}
-.table-ready small {
-  position: absolute;
-  inset: auto 0 6dvh;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 0.44em;
-  font-size: clamp(14px, min(1.55vw, 2.65dvh), 62px);
-  color: #f7e8cc;
-}
-@media (orientation: portrait) {
-  .table-ready {
-    justify-items: center;
-    background-image: linear-gradient(0deg, #03060bea, #03060b66 72%, #03060b30), var(--table-painting, none);
-  }
-  .table-ready > div { width: min(78vw, 63dvh); }
-  .table-ready h1 { font-size: clamp(22px, min(6.4vw, 5dvh), 110px); }
-  .table-ready p { font-size: clamp(17px, min(4.3vw, 3.4dvh), 80px); }
-}
-
-
-/* Fixed above pictures and film, separate from the scene cleared by Blackout. */
+/* Fixed above the artwork and media in every scene. */
 .table-code {
   position: fixed;
   z-index: 5;

@@ -2,7 +2,6 @@ import { useState } from "react";
 import { resolveShopPurchase } from "@/api/shopRequests";
 import type { Game, ShopRequest } from "@/types";
 import { matchesShopRequest } from "@/features/play/lib/shop";
-import { useShopRequests } from "../hooks/useShopRequests";
 
 function blockedReason(game: Game, request: ShopRequest) {
   if (!game.shop?.open) return "Reopen the shop to approve this purchase.";
@@ -13,9 +12,9 @@ function blockedReason(game: Game, request: ShopRequest) {
 
 /** The DM's queue of purchase requests: approve takes the gold and gives the
  * item; decline just answers. */
-export function ShopRequestList({ game, live }: { game: Game; live: boolean }) {
+export function ShopRequestList({ game, requests }: { game: Game; requests: ShopRequest[] }) {
   const gameId = game.id;
-  const pending = useShopRequests(gameId, live).filter((request) => request.status === "pending");
+  const pending = requests.filter((request) => request.status === "pending");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
   if (pending.length === 0) return null;

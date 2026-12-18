@@ -1,11 +1,10 @@
-import type { CampaignScope, CueChannel } from "../../types";
+import type { CampaignMedia, CampaignScope, CueChannel } from "../../types";
 import { Player } from "./player";
 import type { LiveTable } from "./liveTable";
-import { canPresent, handoutLimit, MediaQueue, type Cue } from "./queue";
 import { Store } from "./store";
 import { openWindow, type TableWindow } from "./window";
 
-type Scene = "ready" | "blackout" | "battle" | "chat" | "handout" | "image" | "video";
+type Scene = "ready" | "battle" | "chat" | "handout" | "image" | "video";
 export interface Presentation {
   host: HTMLElement | null;
   scene: Scene;
@@ -16,14 +15,13 @@ export interface Presentation {
   notice: string | null;
 }
 
+export const handoutLimit = 50_000;
 const waiting = { scene: "ready" as const, source: "", text: "", page: 0, pages: 1 };
 export const autoplay = "Click the TV window to allow playback.";
 const hidden = "Display cleared. Keep the DM tab visible, or use two windows on a computer.";
 
 export class DisplaySession extends Store<Presentation> {
-  readonly queue = new MediaQueue(channel => this.stop(channel));
   private tv: TableWindow | null = null;
-  private draft = "";
   private source: HTMLIFrameElement | null = null;
   private receiver: HTMLElement | null = null;
   private live: LiveTable | null = null;
@@ -119,8 +117,8 @@ export class DisplaySession extends Store<Presentation> {
     // Operating the visible battle pop-out can hide the desk itself. Its
     // projection is public, and pagehide, freeze and sign-out still close it.
     if (this.state.scene === "battle" && this.tv.available() && !this.tv.host.ownerDocument.hidden) return;
-    // Focusing the popup may hide its opener. The welcome screen has no
-    // campaign data, so it can stay up even if the DM tab is suspended.
+    // Focusing the popup may hide its opener. Public Hunter appearances
+    // and the join code can stay up even if the workshop tab is suspended.
     const presented = this.tv.host.firstElementChild;
     if (this.state.scene === "ready" && (!presented || presented.classList.contains("table-ready"))) {
       this.clear();
@@ -129,28 +127,22 @@ export class DisplaySession extends Store<Presentation> {
     // Clear synchronously even if the browser immediately freezes React.
     this.tv.host.hidden = true;
     this.clear();
-    this.update({ ...waiting, scene: this.state.scene === "blackout" ? "blackout" : "ready", notice: hidden });
+    this.update({ ...waiting, notice: hidden });
   };
 
-  stop = (channel: CueChannel, welcome = this.state.scene !== "blackout") => {
+  stop = (channel: CueChannel) => {
     this.live?.stop(channel);
     this.players[channel].stop();
-    if (channel === "screen" && welcome) this.update({ ...waiting, notice: null });
+    if (channel === "screen") this.update({ ...waiting, notice: null });
     this.permission();
   };
 
-  ready = () => this.stop("screen", true);
-
-  blackout = () => {
-    this.stop("screen", false);
-    this.update({ ...waiting, scene: "blackout", notice: null });
-    this.permission();
-  };
+  ready = () => this.stop("screen");
 
   stopAll = () => {
     this.live?.stopAll();
     this.clear();
-    this.update({ ...waiting, scene: this.state.scene === "blackout" ? "blackout" : "ready", notice: null });
+    this.update({ ...waiting, notice: null });
   };
 
   show = (scene: "chat" | "battle" | "handout", text = "", source = "") => {
@@ -170,26 +162,20 @@ export class DisplaySession extends Store<Presentation> {
     return true;
   };
 
-  cue = (media: Cue["media"], channel: CueChannel, delivery?: (delivered: boolean) => void) => {
-    if (media.kind === "handout") {
-      const delivered = channel === "screen" && this.show("handout", media.text);
-      return delivery?.(delivered);
-    }
-    if (!canPresent(media, channel)) {
+  cue = (media: CampaignMedia, channel: CueChannel) => {
+    if (channel === "screen" ? media.kind !== "image" && media.kind !== "video" : media.kind !== "audio") {
       this.update({ notice: "Choose an image or video for the screen, or audio for music and effects." });
-      return delivery?.(false);
+      return;
     }
     const host = this.target();
-    if (!host) return delivery?.(false);
+    if (!host) return;
     const live = this.live;
     live?.release(channel);
     const scene = media.kind;
     if (scene === "image" || scene === "video") {
       if (this.tv) this.tv.host.hidden = false;
-      // Keep a visible welcome screen during downloads. A deliberate blackout
-      // stays black until the image or first video frame is actually ready.
-      const backdrop = this.state.scene === "blackout" ? "blackout" : "ready";
-      this.update({ ...waiting, scene: backdrop, notice: null });
+      // Leave the artwork visible until the first new frame is ready.
+      this.update({ ...waiting, notice: null });
     } else {
       this.update({ notice: null });
     }
@@ -197,14 +183,11 @@ export class DisplaySession extends Store<Presentation> {
     void player.cue(this.scope, media, host, delivered => {
       if (delivered && (scene === "image" || scene === "video")) this.update({ ...waiting, scene });
       if (delivered && live === this.live) live?.present(channel, media, player);
-      delivery?.(delivered);
     });
     this.permission();
   };
 
   missing = (message: string) => this.update({ notice: message });
-  getDraft = () => this.draft;
-  editDraft = (text: string) => { this.draft = text; };
 
   countPages = (pages: number) => {
     if (this.state.scene === "handout" && this.state.pages !== pages) {

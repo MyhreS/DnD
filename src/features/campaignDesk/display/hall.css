@@ -1,0 +1,92 @@
+/* The floor and both banks of candles stay registered to the painting,
+   including when a narrower TV crops the edges. */
+.table-ready {
+  place-items: center;
+  padding: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 50% 52%, #273443, #05080b 80%);
+}
+.hall-arch {
+  position: absolute;
+  z-index: -1;
+  width: max(100vw, 177.7dvh);
+  height: max(100dvh, 56.28vw);
+  left: 50%;
+  top: 66%;
+  transform: translate(-50%, -66%);
+  background: var(--table-painting, none) center / cover no-repeat;
+}
+.hall-arch::before, .hall-arch::after {
+  content: "";
+  position: absolute;
+  top: 47%;
+  left: -2.5%;
+  width: 20%;
+  height: 34%;
+  background: radial-gradient(ellipse, #fd932e42, #ef782017 30%, transparent 69%);
+  mix-blend-mode: screen;
+}
+.hall-arch::after { left: 82.5%; }
+.table-title {
+  width: min(81vw, 72dvh);
+  margin-bottom: 6dvh;
+  aspect-ratio: 3 / 2;
+  background: var(--table-title, none) center / contain no-repeat;
+  filter: drop-shadow(0 3px 6px #010203) drop-shadow(0 0 28px #04080c);
+}
+.hall-party, .hall-party canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.hall-hunter {
+  position: absolute;
+  aspect-ratio: 1;
+  transform: translate(-50%, -100%);
+}
+.hall-hunter:not([data-painted])::before {
+  content: "";
+  position: absolute;
+  bottom: -3.5%;
+  left: 19%;
+  width: 62%;
+  height: 10%;
+  background: radial-gradient(ellipse, #020307fc, #030508b8 32%, transparent 70%);
+}
+.hall-hunter:not([data-painted])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--portrait, none) center bottom / contain no-repeat;
+  filter: brightness(.93) drop-shadow(0 2px 3px #03060899);
+}
+.hall-party canvas { filter: brightness(.93); }
+@media (prefers-reduced-motion: no-preference) {
+  .hall-arch::before { animation: ember 3.8s ease-in-out infinite alternate; }
+  .hall-arch::after { animation: ember 4.6s -2.4s ease-in-out infinite alternate-reverse; }
+  .hall-arch i {
+    position: absolute;
+    height: clamp(1px, .17dvh, 3px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    color: #e4cfa9;
+    background: currentColor;
+    opacity: 0;
+    box-shadow: 0 0 .28dvh currentColor;
+    animation: drift linear infinite;
+  }
+  @keyframes ember {
+    0%, 43%, 72% { opacity: .4; }
+    22%, 53%, 94% { opacity: .86; }
+    38%, 67%, 100% { opacity: .61; }
+  }
+  @keyframes drift {
+    0% { transform: translate(0, 0); }
+    35% { opacity: .32; }
+    65% { opacity: .19; }
+    100% { transform: translate(3dvh, -14dvh); opacity: 0; }
+  }
+}

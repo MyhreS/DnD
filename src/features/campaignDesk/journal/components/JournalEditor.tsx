@@ -1,6 +1,4 @@
 import { useId, useRef, useState, type ClipboardEvent } from "react";
-import { QueuedHandout } from "../../display/components/QueuedHandout";
-import type { MediaQueue } from "../../display/lib/queue";
 import { kindChoices, kinds, limits, validEntry, type JournalEntry } from "../lib/entries";
 import type { Journal } from "../store/journal";
 import { Mark } from "./JournalArt";
@@ -13,13 +11,14 @@ interface EditorProps {
   preview: boolean;
   busy: "save" | "delete" | "import" | null;
   onRemove: () => void;
+  onPrepare?: (id: string) => void;
+  saved: boolean;
   audience: string;
   onPresent: (text: string) => void;
-  queue: MediaQueue;
 }
 
 export function JournalEditor({
-  entry, journal, draft, conflict, preview, busy, onRemove, audience, onPresent, queue,
+  entry, journal, draft, conflict, preview, busy, onRemove, audience, onPresent, saved, onPrepare,
 }: EditorProps) {
   const group = useId();
   const [publicPage, setPublicPage] = useState(false);
@@ -157,13 +156,8 @@ export function JournalEditor({
           <div className="cj-margin">
             {pasteLimit === "handout" ? <small role="alert">Paste too long. Handouts hold 2,000 characters.</small>
               : <small>Only this text · {audience} <span>{entry.handout.length} / {limits.handout}</span>
-                  <QueuedHandout queue={queue} text={entry.handout} />
                 </small>}
             <div className="cj-present">
-              <button type="button" className="cj-link" disabled={!!busy || !entry.handout.trim()}
-                onClick={() => queue.addHandout(entry.handout)} title="Keep a private copy in the queue for later">
-                <Mark name="plus" /> Queue handout
-              </button>
               <button type="button" className="cj-link" disabled={!!busy || !entry.handout.trim()}
                 aria-description={audience}
                 onClick={() => onPresent(entry.handout)}>
@@ -178,6 +172,8 @@ export function JournalEditor({
           {draft ? "Discard" : "Delete"}
         </button>
         <span role="status">{status}</span>
+        {(onPrepare || saved) && !draft && <button type="button" className="cj-link cj-session-save" disabled={!!busy || saved}
+          onClick={() => onPrepare?.(entry.id)}>{saved ? "Saved to session" : "Save to session"}</button>}
         <button type="button" className="btn btn-primary" aria-keyshortcuts="Control+S Meta+S"
           disabled={!canSave} onClick={() => void journal.save(entry.id)}>
           {conflict ? "Save copy" : "Save"}

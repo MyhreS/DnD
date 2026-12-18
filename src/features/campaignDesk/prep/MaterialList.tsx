@@ -1,0 +1,52 @@
+import { startAction } from "../media/lib/mediaFiles";
+import { DeskChoice } from "../DeskChoice";
+import type { CampaignMedia, CueChannel } from "../types";
+import { itemKey, type Resource } from "./lib/resources";
+import { MaterialArt } from "./MaterialArt";
+
+interface Props {
+  rows: Resource[];
+  organizing: boolean;
+  audience: string;
+  busy: boolean;
+  open: (row: Resource) => void;
+  move: (index: number, delta: -1 | 1) => void;
+  remove: (row: Resource) => void;
+  show: (text: string) => void;
+  cue: (file: CampaignMedia, channel: CueChannel) => void;
+  review?: (id: string) => void;
+}
+
+export function MaterialList(props: Props) {
+  const { rows, organizing, busy, audience, open, move, remove, cue, review, show } = props;
+  return (
+    <div className="desk-choices prep-materials desktop-list" aria-label="Session materials" role="list">
+      {rows.map((row, index) => {
+        const { file, handout, plan, title, caption, detail } = row;
+        const action = file && startAction(file);
+        const readable = !row.missing && !organizing;
+        return (
+          <div role="listitem" key={itemKey(row.item)}>
+            <DeskChoice title={title} caption={caption} detail={detail} art={<MaterialArt row={row} />}
+              disabled={!readable} onClick={() => open(row)} aria-label={"Open " + title}>
+              {organizing ? <>
+                <button type="button" aria-label={"Move up " + title} disabled={busy || !index} onClick={() => move(index, -1)}>↑</button>
+                <button type="button" aria-label={"Move down " + title} disabled={busy || index === rows.length - 1} onClick={() => move(index, 1)}>↓</button>
+                <button type="button" aria-label={"Remove " + title} disabled={busy} onClick={() => remove(row)}>Remove</button>
+              </> : file && action ? (
+                <button type="button" onClick={() => cue(file, action.channel)}>
+                  {action.label}
+                  <small>{audience}</small>
+                </button>
+              ) : handout?.trim() ? (
+                <button type="button" onClick={() => show(handout)}>Show handout<small>{audience}</small></button>
+              ) : plan && review ? (
+                <button type="button" onClick={() => review(plan.id)}>Review battle</button>
+              ) : null}
+            </DeskChoice>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

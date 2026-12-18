@@ -2,27 +2,32 @@ import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { SavedWorld } from "@/api/savedCampaigns";
 import type { EnemyTemplate, Game, HunterCard } from "@/types";
+import { DeskChoice } from "./DeskChoice";
+import { Mark } from "./journal/components/JournalArt";
+import { useJournal } from "./journal/hooks/useJournal";
+import { useSessionPrep } from "./prep/hooks/useSessionPrep";
+import type { SessionActions } from "./prep/SessionHeading";
+import { SessionPrep } from "./prep/SessionPrep";
 import { CampaignParty } from "./CampaignParty";
 import type { CampaignRoster } from "./hooks/useCampaignRoster";
-import { CampaignPreparation } from "./CampaignPreparation";
 import { BattlesChapter } from "./battles/BattlesChapter";
 import type { useEncounterPlans } from "./battles/hooks/useEncounterPlans";
 import { Bestiary } from "./bestiary/Bestiary";
 import type { EnemyLibrary } from "./bestiary/lib/enemies";
 import type { BattleCommands } from "./lib/battleCommands";
-import { TableChat } from "./chat/TableChat";
 import type { useTableChat } from "./hooks/useTableChat";
-import { DisplayToolbar } from "./display/components/DisplayToolbar";
+import { RestoreControls } from "./display/components/DisplayToolbar";
 import { PresentationPanel } from "./display/components/PresentationPanel";
 import { useControlPanel } from "./display/hooks/useControlPanel";
 import { audienceFor } from "./display/lib/audience";
+import { lobbyLooks } from "./display/lib/hall";
 import { useTableDisplay } from "./display/useTableDisplay";
 import { CampaignJournal } from "./journal/CampaignJournal";
 import { MediaLibrary } from "./media/MediaLibrary";
-import type { CampaignScope, PublicBattle } from "./types";
+import type { CampaignMedia, CampaignScope, CueChannel, PublicBattle } from "./types";
 import "./sessions.css";
 
-const chapters = ["Sessions", "Journal", "Bestiary", "Battles", "Media", "Chat", "Display"] as const;
+const chapters = ["Sessions", "Journal", "Bestiary", "Battles", "Media"] as const;
 type Chapter = typeof chapters[number];
 
 interface Props {
@@ -34,13 +39,17 @@ interface Props {
   sessions: Game[];
   occupied: boolean;
   loading: boolean;
-  creating: boolean;
+  creator: ReactNode;
+  openSession: Game | null;
+  setup: ReactNode;
+  renderBattle: ((back: () => void) => ReactNode) | null;
+  actions: SessionActions;
   error: string | null;
   library: EnemyLibrary;
   catalogue: ReturnType<typeof useEncounterPlans>;
   onPrepare: (planId: string) => void;
   onAdd?: (template: EnemyTemplate) => Promise<boolean>;
-  onOpen: (id: string) => void;
+  onOpen: (id: string | null) => void;
   onCreate: () => void;
   chat: ReturnType<typeof useTableChat>;
   battle: PublicBattle | null;
@@ -49,86 +58,105 @@ interface Props {
 }
 
 export function CampaignDesk(props: Props) {
-  const { scope, selected, chat, battle, library } = props;
+  const { scope, selected, openSession, chat, battle, library } = props;
   const [chapter, setChapter] = useState<Chapter>("Sessions");
   const [visited, setVisited] = useState<Set<Chapter>>(() => new Set());
-  const [readMessage, setReadMessage] = useState<string>();
-  const unread = selected && selected.status !== "ended" && chapter !== "Chat" && chat.incoming && chat.incoming !== readMessage;
-  const media = useRef<HTMLDivElement>(null);
+  const main = useRef<HTMLElement>(null);
+  const session = openSession ?? selected;
+  const prep = useSessionPrep(scope, session?.id);
+  const book = useJournal(scope, !!openSession || visited.has("Journal"));
+  const materials = session && session.status !== "ended" ? prep.items : null;
   const active = props.sessions.find(session => session.status !== "ended");
   const liveId = !scope.preview && active?.status === "active" ? active.id : undefined;
   const display = useTableDisplay({
     ...scope, liveId, joinCode: props.world.joinCode, sessionId: selected?.id, encounterId: selected?.combat?.encounterId,
-  }, battle, chat.messages, props.commands);
-  const panel = useControlPanel(chapter !== "Display" && (display.isOpen || !!liveId));
+  }, battle, chat.messages, props.commands, lobbyLooks(active, props.roster.members, props.cards));
+  const panel = useControlPanel(
+    selected && selected.status !== "ended" ? chat.incoming : undefined,
+    display.hasBattle ? selected?.id + ":" + selected?.combat?.encounterId : undefined,
+  );
+  function cue(file: CampaignMedia, channel: CueChannel) {
+    display.cue(file, channel);
+    panel.reveal(channel);
+  }
+  function show(text: string) {
+    display.showText(text);
+    panel.reveal("screen");
+  }
   const audience = audienceFor(display.isOpen, !!liveId);
   function pausePreview() {
-    media.current?.querySelectorAll("video, audio").forEach((node) => (node as HTMLMediaElement).pause());
+    main.current?.querySelectorAll("video, audio").forEach((node) => (node as HTMLMediaElement).pause());
   }
   function turn(next: Chapter) {
-    if (chapter === "Media" && next !== chapter) pausePreview();
-    if (chapter === "Chat") setReadMessage(chat.incoming);
+    if (next !== chapter) {
+      pausePreview();
+      main.current?.scrollTo(0, 0);
+    }
     setVisited((seen) => new Set(seen).add(next));
     setChapter(next);
   }
-  const missingSession = (
-    <section className="desk-panel desk-empty">
-      <p className="eyebrow">{props.world.name}</p>
-      <h2>Table chat</h2>
-      <p>Open a session to see its conversation.</p>
-      <button type="button" className="btn btn-ghost" onClick={() => turn("Sessions")}>Go to sessions</button>
-    </section>
-  );
-
+  function review(id: string) {
+    props.onPrepare(id);
+    turn("Battles");
+  }
   return (
     <div className="campaign-desk">
       <header className="desk-bar">
         <Link to="/play/dm" title={props.world.name}>‹ Campaigns</Link>
         <nav aria-label="Campaign chapters">
           {chapters.map((item) => (
-            <button key={item} type="button" onClick={() => turn(item)} aria-current={chapter === item ? "page" : undefined}
-              className={item === "Chat" && unread ? "chat-unread" : undefined}
-              title={item === "Chat" && unread ? "New table message" : undefined}>
+            <button key={item} type="button" onClick={() => turn(item)} aria-current={chapter === item ? "page" : undefined}>
               {item}
             </button>
           ))}
         </nav>
-        <DisplayToolbar display={display} live={!!liveId} panel={panel} />
+        {panel.collapsed && <RestoreControls panel={panel} />}
         <CampaignParty code={props.world.joinCode} roster={props.roster} cards={props.cards} active={active} />
       </header>
-      <PresentationPanel display={display} panel={panel} live={!!liveId} pausePreview={pausePreview} turn={turn} />
-      <main aria-label={props.world.name} className="campaign-chapter">
-        {props.creating || (chapter === "Sessions" && selected)
-          ? <div className="desk-session desk-panel" hidden={chapter !== "Sessions"}>{props.children}</div>
-          : chapter === "Sessions" && <Sessions {...props} turn={turn} />}
+      <main ref={main} aria-label={props.world.name} className="campaign-chapter">
+        {props.creator ? (
+          <div className="desk-session desk-panel" hidden={chapter !== "Sessions"}>
+            {props.error && <p role="alert">{props.error}</p>}
+            <div className="game-page">{props.creator}</div>
+          </div>
+        ) : openSession ? (
+          <div className="desk-leaf" hidden={chapter !== "Sessions"}>
+            <SessionPrep key={openSession.id} {...{ scope, prep, book, audience, review }} game={openSession} error={props.error}
+              actions={props.actions} catalogue={props.catalogue} cue={cue} show={show}
+              back={() => props.onOpen(null)} browse={source => turn(source === "entry" ? "Journal" : source === "media" ? "Media" : "Battles")} />
+          </div>
+        ) : chapter === "Sessions" && <Sessions {...props} />}
         {/* Keep drafts and active uploads in this campaign across chapter changes. */}
         {visited.has("Journal") && <div className="desk-leaf" hidden={chapter !== "Journal"}>
-          <CampaignJournal scope={scope} audience={audience} onPresent={display.showText} queue={display.session.queue} />
+          <CampaignJournal scope={scope} book={book} audience={audience} onPresent={show}
+            prepared={new Set(prep.items?.filter(item => item.kind === "entry").map(item => item.id))}
+            onPrepare={materials ? id => void prep.save([...materials, { kind: "entry", id }]) : undefined} />
         </div>}
         {visited.has("Bestiary") && <div className="desk-leaf" hidden={chapter !== "Bestiary"}>
           <Bestiary scope={scope} library={library} onAdd={props.onAdd} />
         </div>}
-        {visited.has("Media") && <div className="desk-leaf" ref={media} hidden={chapter !== "Media"}>
-          <MediaLibrary scope={scope} audience={audience} onCue={display.cue} queue={display.session.queue} />
+        {visited.has("Media") && <div className="desk-leaf" hidden={chapter !== "Media"}>
+          <MediaLibrary preparing={prep.busy} scope={scope} audience={audience} onCue={cue}
+            prepared={new Set(prep.items?.filter(item => item.kind === "media").map(item => item.id))}
+            onPrepare={materials ? file => void prep.save([...materials, { kind: "media", id: file.id }]) : undefined} />
         </div>}
         {visited.has("Battles") && <div className="desk-leaf" hidden={chapter !== "Battles"}>
-          <BattlesChapter game={selected} preview={scope.preview} catalogue={props.catalogue} enemies={library.templates}
-            onSessions={() => turn("Sessions")} onBestiary={() => turn("Bestiary")}
-            onPrepare={(id) => { props.onPrepare(id); turn("Sessions"); }} />
+          <BattlesChapter game={selected} history={session} preview={scope.preview} catalogue={props.catalogue} enemies={library.templates}
+            onSessions={() => { if (selected) props.onOpen(selected.id); turn("Sessions"); }} onBestiary={() => turn("Bestiary")}
+            setup={props.setup} renderBattle={props.renderBattle} onPrepare={review} />
         </div>}
-        {visited.has("Chat") && selected && (
-          <TableChat key={selected.id} visible={chapter === "Chat"} game={selected} feed={chat} onPresent={display.showChat} />
-        )}
-        {chapter === "Chat" && !selected && missingSession}
-        {chapter === "Display" && display.controls}
       </main>
-      {display.notice && !panel.docked && !panel.overlay && <p className="desk-notice" role="status">{display.notice}</p>}
+      <PresentationPanel display={display} panel={panel} live={!!liveId} pausePreview={pausePreview}
+        onSessions={() => turn("Sessions")} game={selected} chat={chat} battle={battle} commands={props.commands} />
+      {display.notice && panel.collapsed && <p className="desk-notice" role="status">{display.notice}</p>}
+      {prep.error && chapter !== "Sessions" && <p className="desk-notice" role="alert">{prep.error}</p>}
+      {props.children}
       {display.output}
     </div>
   );
 }
 
-function Sessions({ scope, world, sessions, library, catalogue, occupied, loading, onCreate, onOpen, error, turn }: Props & { turn: (chapter: Chapter) => void }) {
+function Sessions({ world, sessions, occupied, loading, onCreate, onOpen, error }: Props) {
   const [query, setQuery] = useState("");
   const term = query.trim().toLocaleLowerCase();
   const matches = sessions.length > 1 ? sessions.filter(session => session.title.toLocaleLowerCase().includes(term)) : sessions;
@@ -143,21 +171,14 @@ function Sessions({ scope, world, sessions, library, catalogue, occupied, loadin
         <p>Finish your <Link to="/game">current session</Link> before starting one here.</p>}
       {sessions.length > 1 && <input className="input" type="search" placeholder="Find a session…" aria-label="Find a session"
         value={query} onChange={(event) => setQuery(event.currentTarget.value)} />}
-      {!loading && sessions.length === 0 && !error ? (
-        <CampaignPreparation scope={scope} turn={turn}
-          enemies={library.templates.filter(enemy => !enemy.archived).length} encounters={catalogue.plans?.length} />
-      ) : <nav aria-label="Saved sessions" className="desktop-list">
+      <nav aria-label="Saved sessions" className="desktop-list desk-choices">
         {loading ? <p role="status">Loading sessions…</p> : matches.length ? matches.map((session) => (
-          <button type="button" key={session.id} onClick={() => onOpen(session.id)}>
-            <span>
-              <strong>{session.title}</strong>
-              <small>{new Date(session.endedAt || session.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}
-                {" · "}{(session.attendeeRoster ?? session.participantRoster).length} at the table</small>
-            </span>
-            <span>{session.status === "ended" ? "Ended" : session.combat?.active ? "In battle" : session.status === "active" ? "Live" : "Waiting"} ›</span>
-          </button>
-        )) : query ? <p>No sessions match your search.</p> : null}
-      </nav>}
+          <DeskChoice key={session.id} title={session.title} onClick={() => onOpen(session.id)} art={<Mark name="plan" />}
+            caption={session.status === "ended" ? "Ended" : session.status === "active" ? "Live" : "Preparing"}
+            detail={new Date(session.endedAt || session.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })
+              + " · " + (session.attendeeRoster ?? session.participantRoster).length + " at the table"} />
+        )) : query ? <p>No sessions match your search.</p> : !error && <p>No sessions yet.</p>}
+      </nav>
     </section>
   );
 }

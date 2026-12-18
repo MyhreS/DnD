@@ -5,22 +5,26 @@ import { useMediaPreview } from "./hooks/useMediaPreview";
 import { mediaDetails, mediaErrorMessage, titleLimit } from "./lib/mediaFiles";
 import { PdfReader } from "./PdfReader";
 import { MediaActions } from "./MediaActions";
+import { PrepareMedia } from "./MediaChoice";
 import { Lyre } from "./Lyre";
+import "./media.css";
 
 interface Props {
   audience: string;
-  queued?: number;
+  onPrepare?: (file: CampaignMedia) => void;
+  saved?: boolean;
+  preparing?: boolean;
   scope: CampaignScope;
   media: CampaignMedia;
-  folders: string[];
-  pending: boolean;
-  onPending: (file: CampaignMedia | null) => void;
+  folders?: string[];
+  pending?: boolean;
+  onPending?: (file: CampaignMedia | null) => void;
   onClose: () => void;
-  onQueue: (media: CampaignMedia, channel: CueChannel) => void;
   onCue: (media: CampaignMedia, channel: CueChannel) => void;
 }
 
-export function MediaPreview({ scope, audience, queued, media, folders, onClose, onCue, onQueue, pending, onPending }: Props) {
+export function MediaPreview(props: Props) {
+  const { scope, audience, media, folders = [], onClose, onCue, pending, onPending, onPrepare, saved, preparing } = props;
   const { url, error: previewError, retry, unsupported, attach, pause } = useMediaPreview(scope, media);
   const [mode, setMode] = useState<"rename" | "delete" | null>(null);
   const [title, setTitle] = useState(media.title);
@@ -37,7 +41,7 @@ export function MediaPreview({ scope, audience, queued, media, folders, onClose,
   }
 
   async function save() {
-    if (pending || !mode) return;
+    if (pending || !mode || !onPending) return;
     onPending(media);
     setError("");
     try {
@@ -74,9 +78,9 @@ export function MediaPreview({ scope, audience, queued, media, folders, onClose,
       }}>
       <div className="media-tools">
         <button type="button" className="game-text-button" ref={back} autoFocus onClick={onClose} disabled={pending}>
-          <span aria-hidden="true">‹ </span>Back to files
+          <span aria-hidden="true">‹ </span>{onPending ? "Back to files" : "Back to session"}
         </button>
-        {!mode && <>
+        {onPending && !mode && <>
           <button type="button" className="game-text-button"
             onClick={() => { setTitle(media.title); setFolder(media.folder ?? ""); setMode("rename"); }}>Organize</button>
           <button type="button" className="game-text-button"
@@ -84,11 +88,13 @@ export function MediaPreview({ scope, audience, queued, media, folders, onClose,
         </>}
       </div>
       <div className="media-heading">
-        <h2 dir="auto">{media.title}</h2>
-        <p>{mediaDetails(media)} · {media.kind === "pdf" ? "DM only" : "Private preview"}
-          {queued && <em aria-live="polite"> · Queued ×{queued}</em>}
-          {media.kind === "pdf" && playable && <a className="pdf-original" href={url} download={media.title + ".pdf"}>Download PDF</a>}
-        </p>
+        <div>
+          <h2 dir="auto" title={media.title}>{media.title}</h2>
+          <p>{mediaDetails(media)} · <span>{media.kind === "pdf" ? "DM only" : "Private preview"}</span>
+            {media.kind === "pdf" && playable && <a className="pdf-original" href={url} download={media.title + ".pdf"}>Download PDF</a>}
+          </p>
+        </div>
+        {!mode && <PrepareMedia file={media} onPrepare={onPrepare} saved={saved} preparing={preparing} />}
       </div>
       <div className="media-stage">
         {previewError ? (
@@ -140,8 +146,7 @@ export function MediaPreview({ scope, audience, queued, media, folders, onClose,
           </div>
         </form>
       ) : media.kind !== "pdf" && (
-        <MediaActions kind={media.kind} audience={audience} playable={playable} send={cue}
-          enqueue={channel => { pause(); onQueue(media, channel); }} />
+        <MediaActions kind={media.kind} audience={audience} playable={playable} send={cue} />
       )}
     </section>
   );

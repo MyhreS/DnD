@@ -1,19 +1,20 @@
 import { useState } from "react";
-import type { MediaQueue } from "../display/lib/queue";
 import type { CampaignScope } from "../types";
 import { JournalDialog, type JournalAction } from "./components/JournalDialog";
 import { JournalEditor } from "./components/JournalEditor";
 import { JournalIndex, JournalWelcome } from "./components/JournalIndex";
-import { useJournal, useJournalPosition } from "./hooks/useJournal";
+import { type useJournal, useJournalPosition } from "./hooks/useJournal";
 import { newestFirst, type EntryKind } from "./lib/entries";
 import { hasConflict, journalPages } from "./store/journal";
 import "./journal.css";
 
 interface JournalProps {
   scope: CampaignScope;
+  book: ReturnType<typeof useJournal>;
+  onPrepare?: (id: string) => void;
+  prepared: ReadonlySet<string>;
   audience: string;
   onPresent: (text: string) => void;
-  queue: MediaQueue;
 }
 
 export function CampaignJournal(props: JournalProps) {
@@ -21,8 +22,8 @@ export function CampaignJournal(props: JournalProps) {
   return <JournalBook key={JSON.stringify([preview, uid, worldId])} {...props} />;
 }
 
-function JournalBook({ scope, audience, onPresent, queue }: JournalProps) {
-  const { journal, state, retry } = useJournal(scope);
+function JournalBook({ book, scope, audience, onPresent, prepared, onPrepare }: JournalProps) {
+  const { journal, state, retry } = book;
   const [query, setQuery] = useState("");
   const [action, setAction] = useState<JournalAction | null>(null);
   const entries = journalPages(state);
@@ -67,7 +68,8 @@ function JournalBook({ scope, audience, onPresent, queue }: JournalProps) {
             })} />
           <JournalEditor key={active.id} entry={active} journal={journal}
             preview={scope.preview} draft={dirty} conflict={hasConflict(state, active.id)}
-            busy={state.busy} audience={audience} onPresent={onPresent} queue={queue}
+            busy={state.busy} audience={audience} onPresent={onPresent}
+            saved={prepared.has(active.id)} onPrepare={onPrepare}
             onRemove={() => setAction({ type: dirty ? "discard" : "delete", entry: active })} />
         </div>
       )}

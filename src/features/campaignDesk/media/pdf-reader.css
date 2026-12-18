@@ -104,8 +104,20 @@ body:has(.pdf-dialog[open]) { overflow: hidden; }
 .pdf-search span:empty { display: none; }
 .pdf-unlock { display: grid; gap: 12px; margin: auto; width: min(90%, 290px); }
 .pdf-unlock .input { width: 100%; display: block; margin-top: 5px; }
-@media (max-width: 979px) {
+@media (width < 980px) {
   .media-stage:has(.pdf-reader, .pdf-dialog) { height: clamp(300px, 57dvh, 680px); }
+
+  /* Keep page controls above the dock while the document scrolls on its own. */
+  .campaign-desk:has(> .desk-console:not([hidden])) .media-library:has(.pdf-reader, .pdf-dialog) {
+    min-height: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .campaign-desk:has(> .desk-console:not([hidden])) .media-stage:has(.pdf-reader, .pdf-dialog) {
+    flex: 1;
+    height: auto;
+    min-height: 192px;
+  }
 }
 @container (width < 410px) {
   .pdf-controls { column-gap: 0; }

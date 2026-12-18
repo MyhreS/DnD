@@ -1,5 +1,5 @@
+.desk-console { --button: 44px; }
 .desk-mixer {
-  --button: 44px;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -84,20 +84,7 @@
   transform: rotate(45deg);
 }
 @media (min-width: 980px) {
-  .desk-mixer { --button: clamp(32px, 4.7dvh, 42px); }
-  .desk-display .desk-playback { flex: 1 0 auto; padding-block: 5px; }
-  .desk-display .desk-playback[data-active=false] {
-    grid-template-columns: minmax(118px, .82fr) minmax(0, 1.18fr);
-  }
-  .desk-display .desk-playback[data-active=false] .desk-playback-head { flex-direction: column; align-items: start; gap: 0; }
-  .desk-display .desk-playback[data-active=true] {
-    grid-template-columns: repeat(2, var(--button)) minmax(0, 1.6fr) repeat(2, var(--button)) minmax(0, 1fr) 2.5em;
-    row-gap: clamp(3px, 1dvh, 10px);
-  }
-  .desk-display .desk-playback[data-active=true] .desk-transport { display: contents; }
-  .desk-display .desk-playback[data-active=true] .desk-playback-head { grid-column: 1/-1; }
-  .desk-display .desk-seek { grid-column: 3; grid-row: 2; }
-  .desk-display .desk-seek span { font-size: .86rem; }
+  .desk-console { --button: clamp(32px, 4.7dvh, 42px); }
 }
 @media (max-width: 399px) {
   .desk-playback-head span { flex-basis: 100%; order: 1; }

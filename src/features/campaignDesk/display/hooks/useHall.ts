@@ -1,0 +1,71 @@
+import { useLayoutEffect, useRef } from "react";
+import { hunterArt } from "@/world/hunterArt";
+import { arrangeHunters, type Place } from "../lib/hall";
+import { paint } from "../lib/painting";
+import type { animateHall } from "../lib/hallScene";
+
+export function usePortrait(look: string) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const art = hunterArt(look);
+    if (ref.current && art) return paint(ref.current, art, "--portrait");
+  }, [look]);
+  return ref;
+}
+
+export function useHall(looks: string[]) {
+  const group = useRef<HTMLDivElement>(null);
+  const lineup = looks.join(",");
+  useLayoutEffect(() => {
+    const host = group.current;
+    const tv = host?.ownerDocument.defaultView;
+    if (!host || !tv || !lineup) return;
+    const ids = lineup.split(",");
+    const figures = Array.from(host.querySelectorAll<HTMLElement>(".hall-hunter"));
+    const still = tv.matchMedia("(prefers-reduced-motion: reduce)");
+    let scene: ReturnType<typeof animateHall>;
+    let places: Place[] = [];
+    let mounted = true;
+
+    function position() {
+      if (!host || !host.clientWidth || !host.clientHeight) return;
+      places = arrangeHunters(ids, host.clientWidth / host.clientHeight);
+      places.forEach(({ x, feet, height }, i) => {
+        const { style } = figures[i];
+        style.left = 100 * x + "%";
+        style.top = 100 * feet + "%";
+        style.height = 100 * height + "%";
+      });
+      scene?.resize(places);
+    }
+
+    // Keep the illustrations visible while the rigs load. Big parties
+    // use the same full-length illustrations to bound GPU/texture usage.
+    function motion() {
+      if (!host || ids.length > 6 || still.matches) {
+        scene?.dispose();
+        scene = undefined;
+        return;
+      }
+      void import("../lib/hallScene").then(({ animateHall }) => {
+        if (!mounted || !host || scene || still.matches) return;
+        scene = animateHall(host, figures, ids);
+        scene?.resize(places);
+      }).catch(() => { /* The illustrated lineup also works without 3D. */ });
+    }
+
+    const resize = new tv.ResizeObserver(position);
+    resize.observe(host);
+    position();
+    still.addEventListener("change", motion);
+    motion();
+    return () => {
+      mounted = false;
+      resize.disconnect();
+      still.removeEventListener("change", motion);
+      scene?.dispose();
+    };
+  }, [lineup]);
+
+  return group;
+}

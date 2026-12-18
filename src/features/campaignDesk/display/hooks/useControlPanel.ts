@@ -1,47 +1,67 @@
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import type { CueChannel } from "../../types";
 
-// At 1301px the chapter still has 912px, the usable width of the smallest
-// desktop layout. Keep this breakpoint in step with panel.css.
-const wide = "(min-width: 1301px)";
-function subscribe(notify: () => void) {
-  const query = window.matchMedia(wide);
-  query.addEventListener("change", notify);
-  return () => query.removeEventListener("change", notify);
-}
+type Target = CueChannel | "battle";
+const controls = {
+  battle: ".desk-quick-battle",
+  music: '.desk-playback[aria-label="Music"]',
+  ambience: '.desk-playback[aria-label="Ambience"]',
+  effect: '.desk-playback[aria-label="Sound effect"]',
+};
 
-export function useControlPanel(enabled: boolean) {
-  const roomy = useSyncExternalStore(subscribe, () => window.matchMedia(wide).matches);
+export const sections = ["Display", "Handout", "Chat"] as const;
+type Section = typeof sections[number];
+
+// The desk is keyed by campaign. Only the two explicit buttons change the
+// panel's visibility. Neither a new session nor closing the TV changes it.
+export function useControlPanel(incoming?: string, battle?: string) {
   const [collapsed, setCollapsed] = useState(false);
-  const [drawer, setDrawer] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const docked = enabled && roomy && !collapsed;
-  const overlay = enabled && !roomy && drawer;
-  // A closed TV or a larger layout ends a temporary drawer. Opening a TV
-  // again must not cover the current chapter without another click.
-  if (drawer && !overlay) setDrawer(false);
+  const [section, setSection] = useState<Section>("Display");
+  const [read, setRead] = useState<string>();
+  const [lastBattle, setLastBattle] = useState(battle);
+  const [scroll, setScroll] = useState<{ to: Target }>();
+  const restore = useRef<HTMLButtonElement>(null);
+  const fold = useRef<HTMLButtonElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const moveFocus = useRef(false);
+  const chatVisible = !collapsed && section === "Chat";
 
-  function close() {
-    if (docked) {
-      setCollapsed(true);
-      trigger.current?.focus();
-    }
-    setDrawer(false);
+  useLayoutEffect(() => {
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    (collapsed ? restore : fold).current?.focus({ preventScroll: true });
+  }, [collapsed]);
+
+  // Only scroll the dock. A phone may have room for a single track.
+  useLayoutEffect(() => {
+    const dock = body.current;
+    if (!dock || !scroll) return;
+    const row = scroll.to !== "screen" && dock.querySelector(controls[scroll.to]);
+    const offset = row ? row.getBoundingClientRect().bottom - dock.getBoundingClientRect().bottom + dock.scrollTop + 8 : 0;
+    dock.scrollTo(0, Math.max(0, offset));
+  }, [scroll]);
+
+  function choose(next: Section, to: Target = "screen") {
+    if (chatVisible) setRead(incoming);
+    setSection(next);
+    setScroll({ to });
+  }
+
+  function reveal(target: Target) {
+    if (!collapsed) choose("Display", target);
+  }
+
+  if (lastBattle !== battle) {
+    setLastBattle(battle);
+    if (battle) reveal("battle");
   }
 
   function toggle() {
-    if (roomy) setCollapsed(!collapsed);
-    else setDrawer(true);
+    if (chatVisible) setRead(incoming);
+    moveFocus.current = true;
+    setCollapsed(!collapsed);
   }
 
-  return { enabled, trigger, docked, overlay, toggle, close };
-}
-
-export function useDrawer() {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useLayoutEffect(() => {
-    const element = dialog.current;
-    element?.showModal();
-    return () => element?.close();
-  }, []);
-  return dialog;
+  const unread = !chatVisible && !!incoming && incoming !== read;
+  return { collapsed, section, chatVisible, unread, restore, fold, body, choose, toggle, reveal };
 }
