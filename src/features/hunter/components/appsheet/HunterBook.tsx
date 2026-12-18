@@ -169,7 +169,7 @@ export function HunterBook({ model, directModel, open, panel, backRef, onBack, s
         {armor.map((item) => <article key={item.id}><h3>{item.name}</h3><p>{item.ac} · {item.weightLb} lb</p></article>)}
         {!armor.length && <p>No armor equipped.</p>}
       </div>
-      {action("equipment", "Manage armor", "armor")}
+      {action("equipment", directModel.readOnly ? "View armor" : "Manage armor", "armor")}
     </>} right={<>
       <h2 className="leaf-title">Equipment</h2>
       <div className="leaf-list ledger-list">
@@ -186,7 +186,7 @@ export function HunterBook({ model, directModel, open, panel, backRef, onBack, s
         </button>)}
         {!items.length && <p>Your pack is empty.</p>}
       </div>
-      {action("inventory", "Manage inventory", "inventory")}
+      {action("inventory", directModel.readOnly ? "View inventory" : "Manage inventory", "inventory")}
     </>} right={<>
       <h2 className="leaf-title">Load & coin</h2>
       <div className="ledger-grid">{readout("inventory", "Gold", String(card.coins ?? 0))}{readout("equipment", "Weight", value("weight"))}</div>
@@ -231,7 +231,7 @@ export function HunterBook({ model, directModel, open, panel, backRef, onBack, s
         <button type="button" ref={backRef} aria-label="Back" onClick={onBack}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-8-8 8 8 8" /></svg>
         </button>
-        <span role="status">{saveMsg}</span>
+        {directModel.readOnly ? <small className="hunter-view-only">View only</small> : <span role="status">{saveMsg}</span>}
         <HunterAppearance model={directModel} iconOnly />
       </div>}
       <HunterIdentity model={model} compact={compact} />

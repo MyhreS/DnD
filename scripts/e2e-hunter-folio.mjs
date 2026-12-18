@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 import { previewFixture } from "./preview-fixture.mjs";
+import { checkHunterSheetAccess } from "./hunter-sheet-access.mjs";
 
 const engine = process.argv.includes("--webkit") ? webkit : chromium;
 const { BASE, newContext, close } = await previewFixture(engine === chromium ? 5239 : 5240, engine);
@@ -155,6 +156,7 @@ try {
   await button(page, "Edit Eileen the Crow").click();
   await meter.waitFor();
   assert.match(await meter.innerText(), /21\s*\/\s*31/, "The full sheet lost the compact edit");
+  await checkHunterSheetAccess(page, newContext, BASE);
   assert.deepEqual(errors, []);
   console.log(`${engine.name()}: ${sizes.length} sizes, seven chapters, both layouts, equipment and autosave passed.`);
 } finally {
