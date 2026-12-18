@@ -69,7 +69,7 @@ export function useTablePlayback(url: string, cue: Track, channel: CueChannel, s
   const [blocked, setBlocked] = useState<"live" | "late" | null>(null);
   const [attempt, setAttempt] = useState(0);
   const first = useRef(true);
-  const downloading = useRef(false);
+  const receivedLive = useRef(false);
   const lateClip = useRef(false);
   useLayoutEffect(() => {
     const player = video.current ?? audio.current;
@@ -90,24 +90,29 @@ export function useTablePlayback(url: string, cue: Track, channel: CueChannel, s
 
   useLayoutEffect(() => {
     const player = video.current ?? audio.current;
-    if (first.current && cue.playing) downloading.current = true;
+    if (first.current && cue.playing) receivedLive.current = true;
     if (!player || !url) return;
     let disposed = false;
+    // In WebKit, seeking a paused video on loadedmetadata can discard its
+    // only frame. Wait for the first decoded frame before positioning it.
+    const film = channel === "screen";
+    const ready = film ? "loadeddata" : "loadedmetadata";
     const sync = () => {
-      if (!player.readyState) return;
+      if (!player.readyState || (film && first.current && player.readyState < 2)) return;
       const target = playbackTarget(cue, channel, player.duration, Date.now(), first.current);
       player.muted = !sound || cue.muted;
       player.volume = cue.volume / 100;
       player.loop = cue.loop;
       // A short clip can finish on the DM's screen during the download.
       // A waiting hunter still gets one viewing. A later arrival sees a still.
-      const shortEnd = channel === "screen" && target.finished && player.duration <= 30;
+      const shortEnd = film && target.finished && player.duration <= 30;
       if (shortEnd && !first.current && !player.paused) return;
-      if (first.current || !shortEnd) lateClip.current = shortEnd && first.current && downloading.current;
+      if (!shortEnd) lateClip.current = false;
+      else if (first.current) lateClip.current = receivedLive.current;
       const playing = lateClip.current || (cue.playing && !target.finished);
       const position = lateClip.current ? 0 : target.position;
       if (!playing) player.pause();
-      if (first.current || !playing || Math.abs(position - player.currentTime) > .65) {
+      if (Math.abs(position - player.currentTime) > (first.current || !playing ? .01 : .65)) {
         player.currentTime = position;
       }
       first.current = false;
@@ -120,15 +125,18 @@ export function useTablePlayback(url: string, cue: Track, channel: CueChannel, s
       }
     };
     const visible = () => { if (!document.hidden) sync(); };
-    player.addEventListener("loadedmetadata", sync);
+    player.addEventListener(ready, sync);
     document.addEventListener("visibilitychange", visible);
     sync();
     return () => {
       disposed = true;
-      player.removeEventListener("loadedmetadata", sync);
+      player.removeEventListener(ready, sync);
       document.removeEventListener("visibilitychange", visible);
     };
   }, [url, cue, channel, sound, attempt]);
 
-  return { audio, video, blocked: blocked === "late" || (blocked === "live" && cue.playing), play: () => setAttempt(value => value + 1) };
+  return {
+    audio, video, blocked: blocked === "late" || (blocked === "live" && cue.playing),
+    play: () => setAttempt(value => value + 1),
+  };
 }

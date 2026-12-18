@@ -121,12 +121,27 @@ export async function remote(dm, hunter, context, shot) {
   await player.getByText("Loading film…").waitFor({ state: "hidden" });
   await hunter.unroute(endpoint);
   await checkPicture(hunter, shot, ".hunter-display video", "remote-video");
-  await hunter.waitForFunction(() => {
+  const still = () => hunter.waitForFunction(() => {
     const video = document.querySelector(".hunter-display video");
     return video && video.paused && !video.seeking && video.currentTime > 9.8 && video.currentTime < video.duration;
   });
+  await still();
   await checkPicture(hunter, shot, ".hunter-display video", "remote-still");
-  console.log("A slow film download played through and held a visible final frame.");
+  await chapter(dm, "Display");
+  await click(dm, "Pause ambience");
+  await dm.getByLabel("Seek ambience").fill("2");
+  await hunter.getByRole("link", { name: "Campaigns", exact: true }).click();
+  await hunter.getByRole("button", { name: /The Last Ferry/ }).click();
+  await still();
+  await click(player, "Enable sound");
+  await hunter.waitForFunction(() => {
+    const track = document.querySelector(".hunter-display audio");
+    return track && track.paused && Math.abs(track.currentTime - 2) < .3;
+  });
+  await checkPicture(hunter, shot, ".hunter-display video", "remote-return");
+  await click(dm, "Play ambience");
+  await alive();
+  console.log("Slow film playback, visible last frame and rejoining a paused soundtrack passed.");
   await click(dm, "Blackout TV");
   await player.locator("video").waitFor({ state: "detached" });
   await alive();
