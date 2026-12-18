@@ -11,11 +11,12 @@ const cookieOptions = { httpOnly: true, secure: true, sameSite: "strict" as cons
 export const privateWorkspace = onRequest({ region: "europe-west1", memory: "512MiB", maxInstances: 5, concurrency: 2, cors: false }, async (req, res) => {
   res.set({ "Cache-Control": "private, no-store, max-age=0", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex, nofollow, noarchive", "Cross-Origin-Opener-Policy": "same-origin", "Permissions-Policy": "camera=(), microphone=(), geolocation=()", "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'self'" });
   try {
+    // An archived workspace must also disappear from bookmarks to its sign-in page.
+    const config = await settings();
     if (["GET","HEAD"].includes(req.method)) {
       const entry=await publicEntry(req.path);
       if(entry){res.set({"Content-Security-Policy":gatePolicy,"Cross-Origin-Opener-Policy":"same-origin-allow-popups"}).type(entry.type).send(req.method === "HEAD"?"":entry.body);return;}
     }
-    const config = await settings();
     if (req.hostname !== new URL(config.origin).hostname && process.env.FUNCTIONS_EMULATOR !== "true") throw new Error("Unavailable");
     if (Object.keys(req.query).length) throw new Error("Unavailable");
     if (!["GET", "HEAD"].includes(req.method) && req.get("Origin") !== config.origin) throw new Error("Unavailable");

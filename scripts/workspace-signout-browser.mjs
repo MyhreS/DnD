@@ -11,7 +11,6 @@ export async function workspaceSignoutBrowser({ db, owner, player, origin, signe
   const { BASE, newContext, close } = await previewFixture(5462, chromium, true);
   async function play(user, isOwner) {
     const context = await newContext({ viewport: { width: isOwner ? 1280 : 390, height: 800 } });
-    context.setDefaultTimeout(20000);
     const profile = db.doc("users/" + user.uid);
     await profile.set({ email: user.email, firstName: "Sample", lastName: "Keeper" });
     const worlds = profile.collection("worlds");

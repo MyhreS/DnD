@@ -91,6 +91,18 @@ for (const action of ['copy','prepare']) {
 }
 assert.doesNotMatch(await (await call('/runtime.js',{cookie:gm.cookie})).text(),/\/api\/book\//);
 assert.deepEqual(await (await call('/api/state',{cookie:gm.cookie})).json(),{revision:1,state:reference});
+// Archiving closes both the public entry and an already unlocked session, without touching the book.
+const settings = db.doc('privateWorkspaceSettings/current');
+await settings.update({enabled:false});
+for (const path of ['/', '/index.html', '/app/', '/api/session', '/api/state', '/runtime.js']) {
+  assert.equal((await call(path, {cookie:gm.cookie})).status,404, 'Archived entry must be unavailable at ' + path);
+}
+assert.equal((await call('/', {method:'HEAD'})).status,404);
+assert.equal((await (await callable('getPrivateWorkspaceAccess',gm)).json()).result.available,false);
+await settings.update({enabled:true});
+assert.equal((await call('/')).status,200);
+assert.equal((await settings.get()).get('release'),release);
+assert.deepEqual(await (await call('/api/state',{cookie:gm.cookie})).json(),{revision:1,state:reference});
 assert.equal((await db.doc('privateCampaignBooks/current').get()).exists,false);
 const customToken=await auth.createCustomToken(gm.uid);
 const customResponse=await fetch(`http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=fake`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:customToken,returnSecureToken:true})});
