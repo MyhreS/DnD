@@ -182,6 +182,7 @@ async function join(dm, hunter) {
   await waiting.waitFor();
   await click(dm, "Start session");
   await hunter.getByText("Live session", { exact: true }).waitFor();
+  await hunter.locator(".hunter-session-info").filter({ hasText: /The Last Ferry.*Martin.*1 Hunter/ }).waitFor();
   const input = hunter.getByLabel("Table message");
   await input.waitFor();
   await inView(input);
@@ -258,6 +259,20 @@ async function battle(dm, hunter) {
   const picker = dm.getByRole("dialog", { name: "Choose enemies" });
   await click(picker, "Start battle");
   await hunter.getByTestId("session-battle-screen").waitFor();
+  const own = hunter.getByRole("region", { name: "Your battle" });
+  const acting = page => page.locator(".battle-live-status strong").innerText();
+  await hunter.getByRole("region", { name: "Current turn" }).getByText(/Turn 1 of 2/i).waitFor();
+  const first = await acting(hunter);
+  assert.ok(["Silas Reed", "Cable Leech"].includes(first));
+  const hunterFirst = first === "Silas Reed";
+  await own.getByText(hunterFirst ? "Your turn" : "You’re next", { exact: true }).waitFor();
+  await shot(hunter, hunterFirst ? "your-turn" : "next-turn");
+  await click(own, "Open your character sheet");
+  await hunter.getByRole("dialog", { name: "Character sheet" }).waitFor();
+  await hunter.keyboard.press("Escape");
+  await resize(hunter, 320, 568);
+  await shot(hunter, "your-turn-small");
+  await resize(hunter, 390, 844);
   const controls = dm.locator(".battle-health-actions button");
   await button(dm, "Damage Cable Leech").waitFor();
   assert.ok(await controls.evaluateAll(rows => rows.length === 3 && rows.every(el =>
@@ -269,8 +284,10 @@ async function battle(dm, hunter) {
   for (const page of [dm, hunter]) {
     await page.getByRole("region", { name: "Current turn" }).getByText(/Turn 2 of 2/i).waitFor();
   }
-  const acting = page => page.locator(".battle-live-status strong").innerText();
+  await own.getByText(hunterFirst ? "You’re next" : "Your turn", { exact: true }).waitFor();
   assert.equal(await acting(dm), await acting(hunter));
+  assert.notEqual(await acting(hunter), first);
+  await shot(hunter, hunterFirst ? "next-turn" : "your-turn");
   await hunter.locator(".battle-condition").filter({ hasText: /^Blinded/ }).waitFor();
   await hunter.locator('[aria-label="Cable Leech health"][aria-valuenow="6"]').waitFor();
   assert.doesNotMatch(await hunter.locator("body").innerText(), secrets);

@@ -6,6 +6,7 @@ import type { Game, HunterCard } from "@/types";
 import { BattleCombatantRow } from "./BattleCombatantRow";
 import { BattleFallenRoster } from "./BattleFallenRoster";
 import { BattleTurnTrack } from "./BattleTurnTrack";
+import { HunterTurn } from "./HunterTurn";
 import { encounterCombatants } from "../lib/combatPresentation";
 import { useStickyTopbarOffset } from "../hooks/useStickyTopbarOffset";
 import "./battle-screen.css";
@@ -14,6 +15,8 @@ export function SessionBattleView({
   game,
   characters,
   isDm,
+  hunter,
+  onOpenSheet,
   dmControls,
   disabled,
   onBack,
@@ -21,6 +24,8 @@ export function SessionBattleView({
   game: Game;
   characters: HunterCard[];
   isDm: boolean;
+  hunter?: HunterCard;
+  onOpenSheet: (card: HunterCard) => void;
   dmControls: ReactNode;
   disabled: boolean;
   onBack: () => void;
@@ -62,6 +67,9 @@ export function SessionBattleView({
           <strong>{next?.name ?? "—"}</strong>
         </div>
         {isDm && dmControls}
+        {!isDm && loaded && hunter && <HunterTurn card={hunter} open={onOpenSheet}
+          row={combatants.find(row => row.kind === "pc" && row.characterId === hunter.id)}
+          current={current?.id} next={next?.id} />}
       </section>
 
       {order.length > 0 && <BattleTurnTrack order={order} currentId={current?.id ?? null} characters={characters} />}

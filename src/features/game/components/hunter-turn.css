@@ -1,0 +1,80 @@
+.hunter-turn {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 2vw, 22px);
+  padding: 10px 0 0;
+  border-top: 1px solid var(--border-strong);
+  min-width: 0;
+  position: relative;
+}
+.hunter-turn.is-acting { border-color: var(--gold); }
+.hunter-turn img { width: 44px; height: 55px; object-fit: contain; }
+.hunter-turn-name { display: grid; gap: 3px; flex: 1; min-width: 0; }
+.hunter-turn-name span, .hunter-turn p {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hunter-turn-name span { font: 600 clamp(1rem, 2vw, 1.3rem)/1.2 var(--font-display); }
+.hunter-turn-name strong, .hunter-turn-stats span {
+  color: var(--gold);
+  font: 700 .78rem/1.2 var(--font-body);
+  letter-spacing: .075em;
+  text-transform: uppercase;
+}
+.hunter-turn-name strong { overflow-wrap: anywhere; }
+.hunter-turn.is-acting strong { color: #ffe1a0; text-shadow: 0 0 12px #ffbc5977; }
+.hunter-turn.is-acting strong::before {
+  content: "";
+  display: inline-block;
+  width: .55em;
+  height: .55em;
+  margin-right: .5em;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: .1em;
+}
+.hunter-turn-stats { display: flex; gap: clamp(12px, 3vw, 32px); text-align: center; }
+.hunter-turn-stats span { display: grid; gap: 1px; }
+.hunter-turn-stats b {
+  font: 600 clamp(1.05rem, 2vw, 1.3rem)/1.2 var(--font-display);
+  letter-spacing: 0;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.hunter-turn-stats em { color: #a9ddbc; font-style: normal; }
+.hunter-turn button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  background: #171511;
+  color: var(--gold);
+  font: 600 1rem var(--font-body);
+}
+.hunter-turn button:hover, .hunter-turn button:focus-visible { border-color: var(--gold); }
+.hunter-turn p { order: -1; margin: 0; color: #ffd4c5; max-width: 32%; }
+@media (max-width: 760px) {
+  .hunter-turn { flex-wrap: wrap; row-gap: 4px; }
+  .hunter-turn p { order: 1; flex-basis: 100%; max-width: 100%; font-size: .94rem; }
+  .hunter-turn img { width: 34px; height: 46px; }
+  .hunter-turn-stats { gap: 9px; }
+  .hunter-turn button { padding: 0 8px; }
+}
+@media (max-width: 465px) {
+  .hunter-turn img { display: none; }
+  .hunter-turn-name strong { font-size: .73rem; letter-spacing: .04em; }
+}
+@media (max-width: 370px) {
+  .battle-screen:has(.hunter-turn) .battle-header { gap: 10px; padding-bottom: 12px; }
+  .battle-screen:has(.hunter-turn) .battle-header h1 { font-size: 1rem; }
+  .battle-screen:has(.hunter-turn) .battle-back { padding-inline: 10px; }
+  .hunter-turn { justify-content: space-between; }
+  .hunter-turn-name { flex: 1 0 100%; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .hunter-turn-name strong { flex: none; }
+  .hunter-turn-stats { gap: 15px; }
+  .hunter-turn-stats b { font-size: 1rem; }
+}
+@media (max-height: 470px) {
+  .battle-command:has(.hunter-turn) { position: relative; top: 0; }
+}

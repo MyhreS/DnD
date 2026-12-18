@@ -47,6 +47,10 @@ export function GameSessionHeader({
           {isActive ? "Live session" : game.status === "ended" ? "Session history" : "Waiting room"}
         </p>
         <h1>{game.title}</h1>
+        {!isDm && isActive && game.worldId && (
+          <p className="hunter-session-info">{[game.worldName, game.dmName && "DM " + game.dmName,
+            game.participantUids.length === 1 ? "1 Hunter" : game.participantUids.length + " Hunters"].filter(Boolean).join(" · ")}</p>
+        )}
         {!isDm && game.status === "lobby" && (
           <p className="game-waiting-host">{game.dmName || "The DM"} is preparing the session.</p>
         )}
