@@ -5,6 +5,7 @@ import { usePlayerStore } from "@/features/hunter/store/playerStore";
 import type { CampaignPlay } from "../hooks/useCampaignPlay";
 import { editCampaignCode } from "../lib/campaignCode";
 import { JoinFound } from "./JoinFound";
+import { ScreenStage } from "./ScreenStage";
 import "./hunter-campaigns.css";
 
 export function HunterCampaigns({ play, hasSessions }: { play: CampaignPlay; hasSessions: boolean }) {
@@ -91,7 +92,10 @@ export function HunterWaiting({ play }: { play: CampaignPlay }) {
               : play.list && !campaign && !play.joining ? <p>This campaign is unavailable.</p>
                 : <p role="status">{pending ? "Joining the table…" : "The session hasn’t started yet."}</p>}
       </header>
-      {card && <SelectedHunterSheet characterId={card.id} />}
+      {/* Players only read the screen during a live session, so it stays dark here. */}
+      <ScreenStage gameId={null}>
+        {card && <SelectedHunterSheet characterId={card.id} />}
+      </ScreenStage>
     </div>
   );
 }

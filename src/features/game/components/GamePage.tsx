@@ -44,7 +44,7 @@ import { GameSessionHeader } from "./GameSessionHeader";
 import { GameWaitingRoom } from "./GameWaitingRoom";
 import { CreateItemDialog, SessionLootFeed, SessionSwitchRequests } from "./GameSessionPanels";
 import { SessionBattleView } from "./SessionBattleView";
-import { HunterTable } from "./HunterTable";
+import { ScreenStage } from "./ScreenStage";
 import { SessionCombatControls, SessionCombatSection } from "./SessionCombatSection";
 import { PlayerShopPanel } from "./PlayerShopPanel";
 import { SessionShopSection } from "./SessionShopSection";
@@ -500,12 +500,11 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   ) : null;
 
   if (play.key && selected?.status !== "active") return <HunterWaiting play={play} />;
-  // Keep the same media elements mounted when the DM starts or ends a battle.
-  const table = selected?.status === "active" && selected.worldId && !preview && !isSessionDm
-    ? <HunterTable key={selected.id} gameId={selected.id} /> : null;
+  // A campaign hunter can open the DM's screen beside either view. The stage
+  // wraps both, so its media stays mounted when a battle starts or ends.
+  const screenGame = selected?.status === "active" && selected.worldId && !preview && !isSessionDm ? selected.id : null;
   const renderBattle = !creating && selected && battleMode ? (onBack: () => void) => (
       <div ref={sessionView} className="game-page game-page-battle">
-        {table}
         {(error || charactersError || combatError || enemyLibrary.error) && <div className="banner-error" role="alert">{error || charactersError || combatError || enemyLibrary.error}</div>}
         <SessionSwitchRequests
           invitations={pendingInvitations}
@@ -579,7 +578,6 @@ export function GamePage({ world }: { world?: SavedWorld }) {
 
   const page = renderBattle ? renderBattle(() => setDismissedBattleKey(battleKey)) : (
     <div ref={sessionView} className={"game-page" + (play.found?.turningOut ? " is-turning" : "")}>
-      {table}
       {(error || charactersError || combatError || enemyLibrary.error) && <div className="banner-error" role="alert">{error || charactersError || combatError || enemyLibrary.error}</div>}
 
       {selected && <SessionSwitchRequests
@@ -688,7 +686,10 @@ export function GamePage({ world }: { world?: SavedWorld }) {
       )}
     </div>
   );
-  return <>{page}{dialogs}</>;
+  return <>
+    {play.key && !isSessionDm ? <ScreenStage key={screenGame} gameId={screenGame}>{page}</ScreenStage> : page}
+    {dialogs}
+  </>;
 }
 
 function CreateSession({ busy, onCancel, onCreate }: {

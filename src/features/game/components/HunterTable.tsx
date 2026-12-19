@@ -1,61 +1,86 @@
 import { useRef, useState } from "react";
-import { channels, type MediaCue } from "@/api/tablePresentation";
+import type { MediaCue } from "@/api/tablePresentation";
 import type { CueChannel } from "@/features/campaignDesk/types";
-import { useSharedScene, useTableFeed, useTableFile, useTablePlayback } from "../hooks/useHunterTable";
+import { useTableFile, useTablePlayback, type TableFeed } from "../hooks/useHunterTable";
+import { useScreenVolume } from "../hooks/useScreenDock";
 import "./hunter-table.css";
 
 type Track = MediaCue & { stamp: number };
 const labels = { music: "Audio", screen: "Film" };
+const kinds = { handout: "Handout", image: "Artwork", video: "Film", audio: "Film" };
 
-export function HunterTable({ gameId }: { gameId: string }) {
-  const { feed, lost, reconnect } = useTableFeed(gameId);
+/** A read-only mirror of the DM's screen and, once the player opts in, its sound. */
+export function HunterTable({ gameId, table, active, onClose }: {
+  gameId: string | null; table: TableFeed; active: boolean; onClose: () => void;
+}) {
+  const { feed, lost, reconnect } = table;
   const [sound, setSound] = useState(false);
+  const { level, setLevel } = useScreenVolume();
+  const hearing = sound && active && !lost;
   const screen = feed.screen;
-  const area = useSharedScene(screen?.nonce);
-  const playing = channels.filter(key => {
-    const track = feed[key];
-    return track && (track.kind === "audio" || track.kind === "video") && track.playing && !track.muted;
-  });
+  const music = feed.music;
+  const audible = music?.kind === "audio" && music.playing && !music.muted;
+  const status = lost ? "Disconnected"
+    : [screen ? kinds[screen.kind] : "Dark", audible && (hearing ? "Audio playing" : "Audio muted")].filter(Boolean).join(" · ");
   return (
-    <section ref={area} className="hunter-display" aria-label="Shared by the DM">
-      <div className="hunter-speakers">
-        <span role="status">{lost ? "Display disconnected" : playing.length
-          ? playing.map(key => labels[key]).join(" · ") : "Table sound"}</span>
-        {lost ? <button type="button" onClick={reconnect}>Reconnect</button>
-          : <button type="button" onClick={() => setSound(!sound)} aria-pressed={sound}>
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M3 9h4l5-4v14l-5-4H3Z" />
-              <path d={sound ? "M16 8q4 4 0 8M19 5q7 7 0 14" : "M16 9l6 6m0-6-6 6"} />
+    <section className="hunter-display" aria-label="Shared screen">
+      <header className="hunter-screen-view-head">
+        <h2>Screen</h2>
+        <span role="status">{status}</span>
+        <button type="button" className="hunter-screen-sound" onClick={() => setSound(!sound)} aria-pressed={sound}
+          disabled={!gameId || lost} aria-label={sound ? "Mute sound" : "Enable sound"} title={sound ? "Mute sound" : "Enable sound"}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M3 9h4l5-4v14l-5-4H3Z" />
+            <path d={sound ? "M16 8q4 4 0 8M19 5q7 7 0 14" : "M16 9l6 6m0-6-6 6"} />
+          </svg>
+        </button>
+        <button type="button" className="hunter-screen-close" onClick={onClose} aria-label="Hide screen" title="Hide screen">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </header>
+      {sound && !lost && <label className="hunter-screen-volume">
+        <span>Volume</span>
+        <input type="range" min={0} max={100} value={Math.round(level * 100)} aria-label="Screen volume"
+          onChange={event => setLevel(Number(event.currentTarget.value) / 100)} />
+      </label>}
+      <div className={screen?.kind === "handout" ? "hunter-screen-frame is-handout" : "hunter-screen-frame"}>
+        {lost ? <div className="hunter-screen-dark" role="alert">
+          <p>The screen lost its connection.</p>
+          <button type="button" className="btn btn-ghost" onClick={reconnect}>Reconnect</button>
+        </div>
+          : !screen ? <div className="hunter-screen-dark">
+            <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="12" rx="1" /><path d="M8 20h8M12 17v3" />
             </svg>
-            {sound ? "Mute sound" : "Enable sound"}
-          </button>}
+            <p>The screen is dark</p>
+            <small>{gameId ? "Nothing is shown right now." : "It lights up when the DM starts the session."}</small>
+          </div>
+            : screen.kind === "handout" ? <article className="shared-handout" key={screen.nonce} aria-live="polite">
+              <h3>Handout</h3><p>{screen.text}</p>
+            </article>
+              : gameId && <TableFile key={"screen." + screen.nonce + "." + screen.fileId}
+                gameId={gameId} channel="screen" cue={screen} sound={hearing} level={level} />}
       </div>
-      {screen?.kind === "handout" && <article className="shared-handout" key={screen.nonce} aria-live="polite">
-        <h3>Handout</h3><p>{screen.text}</p>
-      </article>}
-      {channels.map(channel => {
-        const cue = feed[channel];
-        if (!cue || cue.kind === "handout" || (cue.kind === "audio" && !sound)) return null;
-        return <TableFile key={channel + "." + cue.nonce + "." + cue.fileId}
-          gameId={gameId} channel={channel} cue={cue} sound={sound} />;
-      })}
+      {gameId && hearing && music && music.kind !== "handout" && <TableFile key={"music." + music.nonce + "." + music.fileId}
+        gameId={gameId} channel="music" cue={music} sound={hearing} level={level} />}
     </section>
   );
 }
 
-function TableFile({ gameId, channel, cue, sound }: {
-  gameId: string; channel: CueChannel; cue: Track; sound: boolean;
+function TableFile({ gameId, channel, cue, sound, level }: {
+  gameId: string; channel: CueChannel; cue: Track; sound: boolean; level: number;
 }) {
   const { url, failed, fail, retry } = useTableFile(gameId, channel, cue);
   const photo = useRef<HTMLDialogElement | null>(null);
   const [frame, setFrame] = useState("");
-  const { blocked, play, video, audio } = useTablePlayback(url, cue, channel, sound);
+  const { blocked, play, video, audio } = useTablePlayback(url, cue, channel, sound, level);
   const label = cue.kind === "image" ? "Artwork" : labels[channel];
-  if (failed) return <div className="hunter-speakers" role="alert">
-    <span>{label} couldn’t load.</span><button type="button" onClick={retry}>Retry</button>
+  if (failed) return <div className="hunter-screen-dark" role="alert">
+    <p>{label} couldn’t load.</p><button type="button" className="btn btn-ghost" onClick={retry}>Retry</button>
   </div>;
-  if (!url) return channel === "screen" ? <p role="status">Loading {label.toLowerCase()}…</p> : null;
+  if (!url) return channel === "screen" ? <p className="hunter-screen-dark" role="status">Loading {label.toLowerCase()}…</p> : null;
   if (cue.kind === "image") return <>
     <button className="shared-art" type="button" aria-label="Expand artwork" onClick={() => photo.current?.showModal()}>
       <img src={url} alt="Artwork shared by the DM" onError={fail} />
@@ -78,6 +103,6 @@ function TableFile({ gameId, channel, cue, sound }: {
           })}>⤢</button>}
       </div>
       : <audio ref={audio} src={url} aria-label={label} preload="auto" onError={fail} />}
-    {blocked && <button className="btn btn-ghost" type="button" onClick={play}>Play {label.toLowerCase()}</button>}
+    {blocked && <button className="btn btn-ghost hunter-screen-play" type="button" onClick={play}>Play {label.toLowerCase()}</button>}
   </>;
 }

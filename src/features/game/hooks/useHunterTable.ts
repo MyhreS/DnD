@@ -5,29 +5,26 @@ import {
 import type { CueChannel } from "@/features/campaignDesk/types";
 import { finalFrame, playbackTarget } from "../lib/playbackTarget";
 
-export function useTableFeed(gameId: string) {
-  const [feed, setFeed] = useState<PresentationFeed>({});
+const nothing: PresentationFeed = {};
+
+/** Follow what the DM shows. Without a live game the screen is simply dark. */
+export function useTableFeed(gameId: string | null) {
+  const [received, setFeed] = useState<{ gameId: string; feed: PresentationFeed } | null>(null);
   const [lost, setLost] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  useEffect(() => watchTable(gameId, setFeed, () => {
-    setFeed({});
-    setLost(true);
-  }), [gameId, attempt]);
-  return { feed, lost, reconnect: () => { setLost(false); setAttempt(x => x + 1); } };
+  useEffect(() => {
+    if (!gameId) return;
+    return watchTable(gameId, feed => setFeed({ gameId, feed }), () => {
+      setFeed(null);
+      setLost(true);
+    });
+  }, [gameId, attempt]);
+  const feed = gameId && received?.gameId === gameId ? received.feed : nothing;
+  return { feed, lost: !!gameId && lost, reconnect: () => { setLost(false); setAttempt(x => x + 1); } };
 }
+export type TableFeed = ReturnType<typeof useTableFeed>;
 
 type Track = MediaCue & { stamp: number };
-
-export function useSharedScene(nonce?: string) {
-  const area = useRef<HTMLElement>(null);
-  useLayoutEffect(() => {
-    const node = area.current;
-    if (!node || !nonce || document.querySelector("dialog[open]")) return;
-    if (document.activeElement?.matches("input,textarea,[contenteditable=true]")) return;
-    if (node.getBoundingClientRect().top < -12) node.scrollIntoView({ block: "start" });
-  }, [nonce]);
-  return area;
-}
 
 export function useTableFile(gameId: string, channel: CueChannel, cue: Track) {
   const [url, setUrl] = useState("");
@@ -63,7 +60,7 @@ export function useTableFile(gameId: string, channel: CueChannel, cue: Track) {
 
 // A track is mounted once per nonce. Volume, a seek and the switch from
 // session to combat must not throw away the already decoded file.
-export function useTablePlayback(url: string, cue: Track, channel: CueChannel, sound: boolean) {
+export function useTablePlayback(url: string, cue: Track, channel: CueChannel, sound: boolean, level = 1) {
   const video = useRef<HTMLVideoElement | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
   const [blocked, setBlocked] = useState<"live" | "late" | null>(null);
@@ -101,7 +98,7 @@ export function useTablePlayback(url: string, cue: Track, channel: CueChannel, s
       if (!player.readyState || (film && first.current && player.readyState < 2)) return;
       const target = playbackTarget(cue, channel, player.duration, Date.now(), first.current);
       player.muted = !sound || cue.muted;
-      player.volume = cue.volume / 100;
+      player.volume = cue.volume / 100 * level;
       player.loop = cue.loop;
       // A short clip can finish on the DM's screen during the download.
       // A waiting hunter still gets one viewing. A later arrival sees a still.
@@ -133,7 +130,7 @@ export function useTablePlayback(url: string, cue: Track, channel: CueChannel, s
       player.removeEventListener(ready, sync);
       document.removeEventListener("visibilitychange", visible);
     };
-  }, [url, cue, channel, sound, attempt]);
+  }, [url, cue, channel, sound, level, attempt]);
 
   return {
     audio, video, blocked: blocked === "late" || (blocked === "live" && cue.playing),
