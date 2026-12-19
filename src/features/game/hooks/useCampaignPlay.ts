@@ -5,6 +5,7 @@ import {
 } from "@/api/campaignAccess";
 import { useUrlState } from "@/hooks/common/useUrlState";
 import { usePlayerStore } from "@/features/hunter/store/playerStore";
+import { useJoinHandoff } from "./useJoinHandoff";
 import type { Game, HunterCard } from "@/types";
 
 function message(error: unknown) {
@@ -79,11 +80,24 @@ export function useCampaignPlay(uid: string | undefined, preview: boolean, games
 
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState("");
+  // A code that was just accepted: shown as "Campaign found" until the page turns.
+  const [found, setFound] = useState<string | null>(null);
+  const [arrived, setArrived] = useState<string | null>(null);
+  // Campaigns listed when the code was submitted. The new membership can sync
+  // before the join call returns; it must not pop into the list meanwhile.
+  const [before, setBefore] = useState<string[] | null>(null);
+  const joined = found ? list?.find(row => row.tableId === found) : undefined;
   function choose(tableId: string) {
     setError("");
     setResult(undefined);
+    setFound(null);
+    setBefore(null);
     open(tableId);
   }
+  const handoff = useJoinHandoff(found, !!joined?.table, (tableId, animateIn) => {
+    setArrived(animateIn ? tableId : null);
+    choose(tableId);
+  });
 
   // A confirmation belongs to the exact session that prompted it. Never
   // carry it into a new session or a second visit to the same campaign.
@@ -101,20 +115,25 @@ export function useCampaignPlay(uid: string | undefined, preview: boolean, games
   }
 
   async function join(code: string) {
-    if (!uid || !card || card.ownerUid !== uid || joining || code.length !== 7) return;
+    if (!uid || !card || card.ownerUid !== uid || joining || found || code.length !== 7) return;
     setJoining(true);
     setError("");
+    setBefore(list?.map(row => row.tableId) ?? []);
     try {
       if (preview) {
-        if (code !== "3DE-393") return setError("No campaign has that code. Check it with your DM.");
+        if (code !== "3DE-393") {
+          setBefore(null);
+          return setError("No campaign has that code. Check it with your DM.");
+        }
         const member = sampleCampaign(uid, card);
         setSample(member);
-        choose(member.tableId);
+        setFound(member.tableId);
         return;
       }
       const { data } = await joinByCode({ code, characterId: card.id });
-      choose(data.tableId);
+      setFound(data.tableId);
     } catch (reason) {
+      setBefore(null);
       setError(message(reason));
     } finally {
       setJoining(false);
@@ -124,7 +143,12 @@ export function useCampaignPlay(uid: string | undefined, preview: boolean, games
   const issue = result?.id === id && !seated ? result : undefined;
   return {
     card: card?.ownerUid === uid ? card : null,
-    key: uid ? key : null, list, campaign, gameId, choose, join, joining, error, failure,
+    key: uid ? key : null, list, campaign,
+    // The lobby's list, without the campaign being joined (shown as "found").
+    rows: list?.filter(row => row.tableId !== found && (!before || before.includes(row.tableId))), gameId, choose, join, joining, error, failure,
+    // `found` stays set from the accepted code until the page turns.
+    found: found ? { tableId: found, campaign: joined, ...handoff } : null,
+    arriving: !!key && arrived === key,
     issue, switchTable: () => confirmEntry(issue?.characterId, issue?.change?.switchFrom),
     replaceMissingHunter: () => confirmEntry(card?.id),
     clearError: () => setError(""),
