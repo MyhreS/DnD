@@ -111,7 +111,7 @@ async function run(browser) {
     await shade.locator(".battle-target").waitFor();
     await fit("battle");
     const popup = context.waitForEvent("page");
-    await click("Open TV");
+    await click("Open screen");
     const tv = await popup;
     await click("Display");
     await fit("display");

@@ -1,7 +1,7 @@
 /** Receiving devices for the next explicit media or handout action. */
 export function audienceFor(tv: boolean, live: boolean) {
-  if (live) return tv ? "TV + live hunters" : "Live hunters";
-  return tv ? "TV only" : "Opens TV";
+  if (live) return tv ? "Screen + live hunters" : "Live hunters";
+  return tv ? "Screen only" : "Opens screen";
 }
 
 export interface MediaAudience {

@@ -48,7 +48,7 @@ export async function remote(dm, hunter, context, shot) {
   await player.getByText(message).waitFor();
   assert.equal(context.pages().length, 2, "Sharing remotely must not open a TV");
   await shot(hunter, "remote-handout");
-  await click(dm, "Blank TV");
+  await click(dm, "Clear screen");
   await player.getByText(message).waitFor({ state: "detached" });
   await chapter(dm, "Sessions");
   await click(dm, "Open Ferryman’s token");
@@ -88,7 +88,7 @@ export async function remote(dm, hunter, context, shot) {
   await alive();
   await shot(hunter, "remote-sound");
   const popup = context.waitForEvent("page");
-  await click(dm, "Open TV");
+  await click(dm, "Open screen");
   const tv = await popup;
   await tv.locator(".table-code").waitFor();
   await tv.locator("img").waitFor();
@@ -154,7 +154,7 @@ export async function remote(dm, hunter, context, shot) {
   await click(dm, "Play audio");
   await alive();
   console.log("Slow film playback, visible last frame and rejoining a paused soundtrack passed.");
-  await click(dm, "Blank TV");
+  await click(dm, "Clear screen");
   await player.locator("video").waitFor({ state: "detached" });
   await alive();
   await tv.locator(".table-ready").waitFor();

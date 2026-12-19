@@ -143,7 +143,7 @@ async function sessionPrep(engine) {
     await dialog.getByLabel(/Player handout/).fill("Changed copy");
     await click("Save artifact");
     assert.ok(await tv.getByText(key, { exact: true }).isVisible());
-    await click("Blank TV");
+    await click("Clear screen");
 
     // Hold decoding through a scene change. Late frames must not replace the welcome screen.
     await tv.evaluate(() => {
@@ -162,7 +162,7 @@ async function sessionPrep(engine) {
     await show();
     await pending();
     assert.ok(await tv.locator(".table-ready").isVisible());
-    await click("Blank TV");
+    await click("Clear screen");
     await release();
     assert.equal(await tv.locator("img").count(), 0);
     await show();
@@ -195,7 +195,7 @@ async function sessionPrep(engine) {
     assert.equal(await page.locator(".desk-output audio").count(), 1);
     assert.doesNotMatch(await tv.content(), /hidden passage|Silver bell|Private-cue|Hidden-storm|draft|preview-world/);
     await tv.close();
-    await button("Open TV").waitFor();
+    await button("Open screen").waitFor();
     assert.ok(await panel.isVisible());
     assert.equal(await items.getByRole("listitem").count(), 4);
     assert.deepEqual(errors, []);

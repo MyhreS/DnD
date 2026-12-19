@@ -1,0 +1,162 @@
+/* "On screen": one live 16:9 miniature of the table screen plus a status line. */
+.desk-screen-body { display: grid; gap: 8px; min-width: 0; }
+.desk-screen {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+.screen-frame {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 0;
+  color: var(--ink);
+  background: #05070a;
+  border: 1px solid var(--border-strong);
+  box-shadow: inset 0 0 0 1px #000c, inset 0 0 28px #000, 0 2px 10px #0008;
+  font: inherit;
+  text-shadow: 0 1px 2px #000;
+}
+.screen-frame > * { grid-area: 1/1; }
+.desk-screen[data-scene="ready"] .screen-frame { background: #0a0d11 url("/world/gathering.webp") center / cover; }
+.desk-screen[data-scene="handout"] .screen-frame { background: #0a0d11 url("/world/archive.webp") center / cover; }
+.desk-screen[data-scene="battle"] .screen-frame { background: #0a0d11 url("/world/council.webp") center / cover; }
+.desk-screen:is([data-scene="ready"], [data-scene="handout"], [data-scene="battle"]) .screen-frame::before {
+  content: "";
+  grid-area: 1/1;
+  place-self: stretch;
+  background: radial-gradient(ellipse at 50% 45%, #05070a73, #05070ae6 85%);
+}
+.desk-screen[data-scene="ready"] .screen-frame::before { background: #05070acc; }
+.screen-art { width: 100%; height: 100%; object-fit: contain; background: #000; }
+
+/* Closed: the frame itself is the "Open screen" button. */
+button.screen-frame { cursor: pointer; border-style: dashed; border-color: var(--border-strong);
+  background: radial-gradient(ellipse at 50% 55%, #c3985214, transparent 70%), #05070a; transition: border-color .15s, background-color .15s; }
+.screen-open {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: var(--gold);
+  font: 600 1rem/1.1 var(--font-display);
+  font-variant: small-caps;
+  letter-spacing: .06em;
+}
+.screen-open svg { width: 30px; height: 30px; color: var(--gold-dim); transition: color .15s, transform .15s; }
+button.screen-frame:hover { border-style: solid; border-color: var(--gold); background-color: #c3985214; }
+button.screen-frame:hover .screen-open svg { color: var(--gold); transform: translateY(-1px); }
+button.screen-frame:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+button.screen-frame:active { background-color: #c398522b; }
+/* Live hunters can see a picture while the screen window is closed. */
+.screen-frame:has(> :not(.screen-open)) .screen-open {
+  place-self: end stretch;
+  grid-auto-flow: column;
+  justify-content: center;
+  align-items: center;
+  padding: 18px 8px 7px;
+  font-size: .85rem;
+  background: linear-gradient(transparent, #000d 60%);
+}
+.screen-frame:has(> :not(.screen-open)) .screen-open svg { width: 18px; height: 18px; }
+
+/* Corner × clears what is shown. */
+.screen-clear {
+  z-index: 2;
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--ink);
+  background: #05070acc;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background-color .15s, color .15s, border-color .15s;
+}
+.screen-clear::after { content: ""; position: absolute; inset: -9px; }
+.screen-clear svg { width: 15px; height: 15px; }
+.screen-clear:hover { color: #fff; background: var(--blood); border-color: #e0806e; }
+.screen-clear:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* Previews of each scene. */
+.screen-hall { position: relative; width: 100%; height: 100%; opacity: .7; }
+.screen-hall:empty { background: url("/world/title.webp") center / 62% no-repeat; opacity: .5; }
+.screen-hall i { position: absolute; aspect-ratio: 1; transform: translate(-50%, -100%); background: center / contain no-repeat; }
+.screen-handout {
+  z-index: 1;
+  max-width: 78%;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  font: .8rem/1.3 var(--font-body);
+  text-align: center;
+  text-wrap: balance;
+  color: var(--ink);
+}
+.screen-battle { z-index: 1; display: grid; gap: 3px; width: 72%; font-variant-numeric: tabular-nums; }
+.screen-battle small { color: var(--gold); font: 600 .7rem var(--font-display); font-variant: small-caps; letter-spacing: .08em; }
+.screen-battle ol { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.screen-battle li { display: flex; gap: 7px; padding: 1px 6px; font-size: .76rem; color: var(--ink-dim); border-left: 2px solid transparent; }
+.screen-battle li b { width: 1.4em; text-align: right; color: var(--gold-dim); font-weight: 600; }
+.screen-battle li span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.screen-battle li[data-current] { color: var(--ink); background: #c3985233; border-left-color: var(--gold); }
+.screen-badge {
+  z-index: 1;
+  place-self: end start;
+  margin: 6px;
+  padding: 1px 7px;
+  color: var(--ink);
+  background: #000c;
+  border: 1px solid var(--border);
+  font: 600 .7rem/1.5 var(--font-display);
+  font-variant: small-caps;
+  letter-spacing: .06em;
+}
+
+/* One status line: dot, state, what is showing. */
+.screen-status { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 24px; }
+.screen-status p { display: flex; align-items: baseline; gap: 7px; flex: 1; min-width: 0; color: var(--ink-dim); }
+.screen-status i {
+  flex: none;
+  align-self: center;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e2493a;
+  box-shadow: 0 0 0 3px #e2493a2e, 0 0 8px #e2493a;
+}
+.screen-status strong { flex: none; color: var(--ink); font: 600 .84rem var(--font-display); font-variant: small-caps; letter-spacing: .07em; }
+.screen-status span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.screen-status[data-state="closed"] i { background: none; box-shadow: inset 0 0 0 1.5px var(--ink-faint); }
+.screen-status[data-state="closed"] strong { color: var(--ink-faint); }
+.screen-status:is([data-state="paused"], [data-state="ended"], [data-state="loading"]) i { background: var(--gold); box-shadow: 0 0 6px #ebc68680; }
+@media (prefers-reduced-motion: no-preference) {
+  .screen-status[data-state="live"] i { animation: screen-live 2.4s ease-in-out infinite; }
+  @keyframes screen-live { 50% { box-shadow: 0 0 0 5px #e2493a12, 0 0 4px #e2493a; } }
+}
+
+/* Phones' bottom sheet and short laptop screens: put the status beside the frame. */
+@media (width < 980px), (height < 820px) {
+  .desk-screen-body { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; }
+  .desk-screen { width: calc(clamp(76px, 12dvh, 108px) * 16 / 9); }
+  .screen-status { flex-direction: column; align-items: stretch; }
+  .screen-status p { display: grid; grid-template-columns: auto minmax(0, 1fr); row-gap: 2px; align-items: center; }
+  .screen-status p span { grid-column: 1/-1; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .screen-open { font-size: .85rem; gap: 3px; }
+  .screen-clear { top: 4px; right: 4px; width: 22px; height: 22px; }
+  .screen-status span { font-size: .95rem; }
+  .screen-clear::after { inset: -10px; }
+  .screen-clear svg { width: 13px; height: 13px; }
+  .screen-open svg { width: 22px; height: 22px; }
+  .screen-handout { font-size: .55rem; -webkit-line-clamp: 3; }
+  .screen-battle { width: 86%; gap: 1px; }
+  .screen-battle small { font-size: .55rem; }
+  .screen-battle li { font-size: .55rem; padding-block: 0; }
+}

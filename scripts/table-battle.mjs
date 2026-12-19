@@ -169,7 +169,7 @@ export async function testBattleShortcut(page, tv, browser) {
   for (const width of [1301, 320]) {
     await page.setViewportSize({ width, height: width === 320 ? 568 : 768 });
     assert.ok(await controls.isVisible(), "The panel remains open through a resize");
-    await controls.getByRole("status").filter({ hasText: /^Ready$/ }).waitFor();
+    await controls.getByRole("status").filter({ hasText: /^LiveHall · / }).waitFor();
     assert.equal((await tv.locator("body").innerText()).trim(), "3DE-393", "The welcome screen shows only the join code over artwork");
     await battle.click();
     await tv.locator(".table-battle").waitFor();
@@ -177,7 +177,7 @@ export async function testBattleShortcut(page, tv, browser) {
     assert.ok(await controls.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
     assert.equal(await controls.getByText(/Choose media|Full controls|queue/i).count(), 0);
     if (browser.name() === "chromium") await page.screenshot({ path: "screenshots/desk-battle-" + width + ".png" });
-    await button(controls, "Blank TV").click();
+    await button(controls, "Clear screen").click();
     await tv.locator(".table-ready").waitFor();
     await button(page, "Collapse controls").click();
     await button(page, "Presentation controls").click();

@@ -5,7 +5,6 @@ import { sections, type useControlPanel } from "../hooks/useControlPanel";
 import { Chevron } from "./ControlRail";
 import { audienceFor } from "../lib/audience";
 import type { useTableDisplay } from "../useTableDisplay";
-import { DisplayToolbar } from "./DisplayToolbar";
 import { HandoutComposer } from "./HandoutComposer";
 import { Mixer } from "./Mixer";
 import { OnScreen } from "./OnScreen";
@@ -45,8 +44,7 @@ export function PresentationPanel({ display, panel, live, players, battle, comma
       <div className="desk-console-body" ref={body} data-section={section}>
         {section === "Display" && <>
           <section className="desk-overview" aria-label="Table display">
-            <OnScreen session={session} live={live} looks={display.looks} />
-            <DisplayToolbar display={display} live={live} />
+            <OnScreen session={session} live={live} looks={display.looks} battle={battle} />
             <Playback name="Video" track={session.players.screen} stop={session.ready} hideIdle />
           </section>
           <Mixer session={session} onOpen={() => onChapter("Media")} />

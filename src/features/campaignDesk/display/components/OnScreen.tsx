@@ -1,61 +1,78 @@
 import { useSyncExternalStore } from "react";
-import { hunterArt } from "@/world/hunterArt";
-import { arrangeHunters } from "../lib/hall";
-import { Mark } from "../../journal/components/JournalArt";
-import { MediaMark } from "../../media/MediaMark";
+import type { PublicBattle } from "../../types";
 import type { DisplaySession } from "../lib/session";
+import { ScreenPreview } from "./ScreenPreview";
+import "../screen.css";
 
-const names = {
-  ready: "Ready", battle: "Battle",
-  handout: "Handout", image: "Image", video: "Video",
-};
+const names = { ready: "Hall", battle: "Initiative", handout: "Handout", image: "Image", video: "Video" };
 
-function HallPreview({ looks }: { looks: string[] }) {
-  return <div className="monitor-hall">
-    {arrangeHunters(looks, 16 / 10).map(({ x, feet, height }, i) =>
-      <i key={i} style={{
-        top: feet * 100 + "%", left: x * 100 + "%", height: height * 100 + "%",
-        backgroundImage: "url(" + hunterArt(looks[i]) + ")",
-      }} />)}
-  </div>;
+interface Props {
+  session: DisplaySession;
+  live: boolean;
+  looks: string[];
+  battle: PublicBattle | null;
 }
 
-/** The monitor belongs to the DM. It must never be rendered into the TV portal. */
-export function OnScreen({ session, live, looks }: { session: DisplaySession; live: boolean; looks: string[] }) {
+/** The monitor belongs to the DM. It must never be rendered into the screen portal. */
+export function OnScreen({ session, live, looks, battle }: Props) {
   const { scene, host, text, pages, page } = useSyncExternalStore(session.subscribe, session.snapshot);
-  const { title, artwork, loading, kind, playing } = useSyncExternalStore(session.players.screen.subscribe, session.players.screen.snapshot);
+  const screen = useSyncExternalStore(session.players.screen.subscribe, session.players.screen.snapshot);
+  const { title, loading, playing } = screen;
   const active = !!host || live;
-  const status = !active ? "Closed" : scene !== "video" || playing ? names[scene]
-    : session.players.screen.ended ? "Ended" : "Paused";
-  const hall = looks.length ? "Hall · " + looks.length + (looks.length === 1 ? " Hunter" : " Hunters") : "Empty hall";
-  const caption = loading ? "Loading " + title : scene === "handout" ? text
-    : scene === "image" || scene === "video" ? title
-    : scene === "battle" ? "Initiative order"
-    : host ? hall : live ? "No shared picture" : "Ready to present";
+  // A picture that is still loading can be cleared before it arrives.
+  const showing = active && (scene !== "ready" || loading);
+  const state = !active ? "Closed" : loading ? "Loading" : scene === "video" && !playing
+    ? session.players.screen.ended ? "Ended" : "Paused" : "Live";
+  const hall = looks.length ? looks.length + (looks.length === 1 ? " Hunter" : " Hunters") : "Empty hall";
+  const detail = !active ? "Players see nothing yet" : loading ? title
+    : scene === "ready" ? (host ? "Hall · " + hall : "Nothing shared")
+    : scene === "handout" ? "Handout · " + text
+    : scene === "image" || scene === "video" ? names[scene] + " · " + title
+    : "Initiative" + (battle ? " · Round " + battle.round : "");
   return (
     <>
       <div className="desk-display-heading"><h3>On screen</h3></div>
-      <div className="desk-monitor" data-scene={!host && scene === "ready" ? "empty" : scene}>
-        <div className="monitor-art" aria-hidden="true">
-          {artwork ? <img src={artwork} alt="" draggable={false} />
-            : host && scene === "ready" ? <HallPreview looks={looks} />
-            : scene === "handout" ? <Mark name="handout" />
-            : kind === "video" ? <MediaMark name="video" />
-            : <Mark name="screen" />}
+      <div className="desk-screen-body">
+        <div className="desk-screen" data-scene={host || showing ? scene : "closed"}>
+          {host
+            ? <div className="screen-frame" aria-hidden="true">
+                <ScreenPreview scene={scene} screen={screen} text={text} looks={looks} battle={battle} />
+              </div>
+            : <button type="button" className="screen-frame" onClick={session.open} aria-label="Open screen"
+                title="Open the screen window for the table">
+                {showing && <ScreenPreview scene={scene} screen={screen} text={text} looks={looks} battle={battle} />}
+                <span className="screen-open">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                    <rect x="2.5" y="4" width="19" height="13" rx="1" /><path d="M12 17v3.5m-4.5 0h9" />
+                  </svg>
+                  Open screen
+                </span>
+              </button>}
+          {showing && (
+            <button type="button" className="screen-clear" onClick={session.ready} aria-label="Clear screen"
+              title="Clear the screen back to the hall. Sound keeps playing.">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="m7 7 10 10M17 7 7 17" />
+              </svg>
+            </button>
+          )}
         </div>
-        <div className="monitor-copy">
-          <strong role="status">{status}</strong>
-          <p dir="auto" title={caption}>{caption}</p>
+        <div className="screen-status" data-state={state.toLowerCase()}>
+          <p role="status" title={detail}>
+            <i aria-hidden="true" />
+            <strong>{state}</strong>
+            <span dir="auto">{detail}</span>
+          </p>
+          {pages > 1 && (
+            <div className="desk-page-actions">
+              <button className="game-text-button" type="button" disabled={page === 0} onClick={() => session.turn(-1)}
+                aria-label="Previous handout page">‹</button>
+              <span aria-live="polite">{page + 1} / {pages}</span>
+              <button className="game-text-button" type="button" disabled={page >= pages - 1} onClick={() => session.turn(1)}
+                aria-label="Next handout page">›</button>
+            </div>
+          )}
         </div>
-        {pages > 1 && (
-          <div className="desk-page-actions">
-            <button className="game-text-button" type="button" disabled={page === 0} onClick={() => session.turn(-1)}
-              aria-label="Previous handout page">‹</button>
-            <span aria-live="polite">{page + 1} / {pages}</span>
-            <button className="game-text-button" type="button" disabled={page >= pages - 1} onClick={() => session.turn(1)}
-              aria-label="Next handout page">›</button>
-          </div>
-        )}
       </div>
     </>
   );

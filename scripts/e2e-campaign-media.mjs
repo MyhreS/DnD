@@ -16,11 +16,11 @@ async function run(engine) {
   };
   try {
     await page.goto(BASE + "/play/dm?preview=admin.dm&world=preview-world");
-    await button("Open TV").waitFor({ timeout: 60000 });
+    await button("Open screen").waitFor({ timeout: 60000 });
     const video = await film(page);
     const openTV = async () => {
       const popup = context.waitForEvent("page");
-      await click("Open TV");
+      await click("Open screen");
       const tv = await popup;
       await tv.locator(".table-ready").waitFor();
       return tv;
@@ -60,7 +60,7 @@ async function run(engine) {
     const first = await openTV();
     assert.equal(await first.locator("audio").count(), 0);
     await first.close();
-    await button("Open TV").waitFor();
+    await button("Open screen").waitFor();
     assert.ok(await original.evaluate(el => el.isConnected && !el.paused && !el.muted), "Closing the TV must not disturb music");
     const tv = await openTV();
     assert.equal(await tv.locator("audio").count(), 0);
@@ -108,7 +108,7 @@ async function run(engine) {
       el.querySelectorAll(".desk-playback[data-active=true]").length === 2 &&
       el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1),
       "Audio and video controls must fit in the open panel on a laptop");
-    await click("Blank TV");
+    await click("Clear screen");
     assert.equal(await tv.locator("video").count(), 0);
     await playing();
     assert.equal((await tv.locator("body").innerText()).trim(), "3DE-393");

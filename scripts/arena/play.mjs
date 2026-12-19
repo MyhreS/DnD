@@ -54,7 +54,7 @@ async function inView(locator) {
 
 async function presentation(dm, context) {
   const opened = context.waitForEvent("page");
-  await click(dm, "Open TV");
+  await click(dm, "Open screen");
   const tv = await opened;
   await resize(tv, 1280, 720);
   const code = await dm.locator(".desk-code strong").innerText();
@@ -77,7 +77,7 @@ async function presentation(dm, context) {
   await tv.getByText(journal[0].handout, { exact: true }).waitFor();
   assert.doesNotMatch(await tv.content(), secrets);
   await shot(tv, "handout");
-  await click(dm, "Blank TV");
+  await click(dm, "Clear screen");
   await tv.locator(".table-handout").waitFor({ state: "detached" });
   assert.equal((await tv.locator("body").innerText()).trim(), code);
   await ready.waitFor();
@@ -116,14 +116,12 @@ async function presentation(dm, context) {
   await click(file("Rain at Lantern Quay"), "Play video now");
   await tv.waitForFunction(() => (document.querySelector("video")?.currentTime ?? 0) > .05);
   assert.equal(await tv.locator("video").evaluate(el => el.videoWidth), 1280);
-  await click(dm, "Blank TV");
+  await click(dm, "Clear screen");
   await tv.locator("video").waitFor({ state: "detached" });
   assert.equal(await dm.locator(".desk-output audio").evaluate(el => el.paused), false);
   await ready.waitFor();
-  const closed = tv.waitForEvent("close");
-  await click(dm, "Close TV");
-  await closed;
-  await button(dm, "Open TV").waitFor();
+  await tv.close();
+  await button(dm, "Open screen").waitFor();
   assert.equal(await dm.locator(".desk-output audio").evaluate(el => el.paused || el.muted), false);
   await click(dm, "Stop audio");
   await chapter(dm, "Sessions");
@@ -133,7 +131,7 @@ async function presentation(dm, context) {
 async function join(dm, hunter) {
   const code = await dm.locator(".desk-code strong").innerText();
   const opened = dm.context().waitForEvent("page");
-  await click(dm, "Open TV");
+  await click(dm, "Open screen");
   const tv = await opened;
   await resize(tv, 1280, 720);
   await tv.locator(".table-ready .table-title").waitFor();
@@ -161,8 +159,8 @@ async function join(dm, hunter) {
   assert.doesNotMatch(await tv.content(), /Silas Reed|Hugo Ash|arena-hunter|arena-silas|example.test/);
   await dm.getByText("Hall · 1 Hunter", { exact: true }).waitFor();
   await shot(tv, "lobby");
-  await click(dm, "Close TV");
-  await button(dm, "Open TV").waitFor();
+  await tv.close();
+  await button(dm, "Open screen").waitFor();
   assert.equal(await hunter.getByLabel("Table message").count(), 0);
   await hunter.getByRole("region", { name: "Selected hunter" }).waitFor();
   await click(dm, "Players");
@@ -405,7 +403,7 @@ async function battle(dm, hunter) {
   assert.equal(await button(hunter, "Next turn").count(), 0);
   assert.equal(await dm.getByLabel("Battle options").count(), 1);
   const opened = dm.context().waitForEvent("page");
-  await click(dm, "Open TV");
+  await click(dm, "Open screen");
   const tv = await opened;
   await tv.locator(".hall-hunter").waitFor();
   await click(dm, "Display");
@@ -518,7 +516,7 @@ export async function play({ DM, Hunter }) {
     await shot(dm, "campaign-mobile");
     await inView(button(dm, "New session"));
     await inView(button(dm, "Collapse controls"));
-    await inView(button(dm, "Open TV"));
+    await inView(button(dm, "Open screen"));
     assert.equal(await dm.locator(".desk-sessions .desk-choice").count(), 0);
     await resize(dm, 1280, 720);
     console.log("Independent accounts, empty session list and open phone controls passed.");

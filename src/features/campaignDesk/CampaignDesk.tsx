@@ -17,7 +17,7 @@ import type { useEncounterPlans } from "./battles/hooks/useEncounterPlans";
 import { Bestiary } from "./bestiary/Bestiary";
 import type { EnemyLibrary } from "./bestiary/lib/enemies";
 import type { BattleCommands } from "./lib/battleCommands";
-import { RestoreControls } from "./display/components/DisplayToolbar";
+import { RestoreControls } from "./display/components/ControlRail";
 import { ControlRail } from "./display/components/ControlRail";
 import { PresentationPanel } from "./display/components/PresentationPanel";
 import { useControlPanel } from "./display/hooks/useControlPanel";
