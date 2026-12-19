@@ -27,6 +27,14 @@
 }
 .character-sheet-page-layer.is-covered { pointer-events: none; }
 .character-sheet-page-layer.is-covered:not(.is-exiting) { visibility: hidden; }
+/* The page underneath stays on screen while the new page rises over it, then
+   hides. Hiding it at once dropped to the bare stage for a frame on every open. */
+@media (prefers-reduced-motion: no-preference) {
+  .character-sheet-page-layer.is-covered:not(.is-exiting) {
+    opacity: 0;
+    transition: opacity .24s cubic-bezier(.22,.8,.26,1), visibility 0s .3s;
+  }
+}
 .character-sheet-page-layout {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
