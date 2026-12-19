@@ -9,6 +9,14 @@
 }
 body:has(.character-sheet-page-layer.is-active .character-sheet-page-content > :is(.loadout-standalone, .loadout, .pack-ledger, .item-detail))
   .artwork-panel[data-place="sheet"] :is(.hunter-render, .artwork-portrait) { visibility: hidden; }
+/* Fade the figure out under an opening picker instead of cutting it. */
+@media (prefers-reduced-motion: no-preference) {
+  body:has(.character-sheet-page-layer.is-active .character-sheet-page-content > :is(.loadout-standalone, .loadout, .pack-ledger, .item-detail))
+    .artwork-panel[data-place="sheet"] :is(.hunter-render, .artwork-portrait) {
+    opacity: 0;
+    transition: opacity .24s cubic-bezier(.22,.8,.26,1), visibility 0s .3s;
+  }
+}
 .character-sheet-page-shell:has(.loadout-standalone) { max-width: 920px; }
 .loadout, .loadout-standalone {
   --gear-gutter: clamp(14px, 1.45vw, 24px);
