@@ -29,7 +29,7 @@ async function checkDeskBounds(page) {
       if (innerWidth >= 980 && [...document.querySelectorAll(".campaign-chapter, .desk-console")].some(
         el => el.getBoundingClientRect().bottom > innerHeight - 34 + 1,
       )) return false;
-      return root.scrollWidth <= root.clientWidth && [...bar.querySelectorAll("a, button")].every(control => {
+      return root.scrollWidth <= root.clientWidth && [...bar.querySelectorAll("a, button")].filter(control => control.checkVisibility()).every(control => {
         const { left, right } = control.getBoundingClientRect();
         return left >= bounds.left - 1 && right <= bounds.right + 1;
       });

@@ -108,12 +108,12 @@ body:has(.pdf-dialog[open]) { overflow: hidden; }
   .media-stage:has(.pdf-reader, .pdf-dialog) { height: clamp(300px, 57dvh, 680px); }
 
   /* Keep page controls above the dock while the document scrolls on its own. */
-  .campaign-desk:has(> .desk-console:not([hidden])) .media-library:has(.pdf-reader, .pdf-dialog) {
+  .campaign-desk:has(> .desk-console:not([data-collapsed])) .media-library:has(.pdf-reader, .pdf-dialog) {
     min-height: 100%;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
   }
-  .campaign-desk:has(> .desk-console:not([hidden])) .media-stage:has(.pdf-reader, .pdf-dialog) {
+  .campaign-desk:has(> .desk-console:not([data-collapsed])) .media-stage:has(.pdf-reader, .pdf-dialog) {
     flex: 1;
     height: auto;
     min-height: 192px;

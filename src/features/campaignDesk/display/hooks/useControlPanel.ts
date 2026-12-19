@@ -8,7 +8,7 @@ const controls = {
 };
 
 export const sections = ["Display", "Handout", "Players"] as const;
-type Section = typeof sections[number];
+export type Section = typeof sections[number];
 
 // The desk is keyed by campaign. Only the two explicit buttons change the
 // panel's visibility. Neither a new session nor closing the TV changes it.
@@ -18,6 +18,7 @@ export function useControlPanel(battle?: string) {
   const [lastBattle, setLastBattle] = useState(battle);
   const [scroll, setScroll] = useState<{ to: Target }>();
   const restore = useRef<HTMLButtonElement>(null);
+  const rail = useRef<HTMLButtonElement>(null);
   const fold = useRef<HTMLButtonElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const moveFocus = useRef(false);
@@ -25,7 +26,9 @@ export function useControlPanel(battle?: string) {
   useLayoutEffect(() => {
     if (!moveFocus.current) return;
     moveFocus.current = false;
-    (collapsed ? restore : fold).current?.focus({ preventScroll: true });
+    // Desktop restores from the rail, narrow layouts from the header button.
+    const target = collapsed ? [rail.current, restore.current].find(el => el?.checkVisibility?.() ?? !!el?.offsetParent) : fold.current;
+    target?.focus({ preventScroll: true });
   }, [collapsed]);
 
   // Only scroll the dock. A phone may have room for a single track.
@@ -57,5 +60,12 @@ export function useControlPanel(battle?: string) {
     setCollapsed(!collapsed);
   }
 
-  return { collapsed, section, restore, fold, body, choose, toggle, reveal };
+  // A rail icon opens the panel straight on its section.
+  function expand(next: Section) {
+    choose(next);
+    moveFocus.current = true;
+    setCollapsed(false);
+  }
+
+  return { collapsed, section, restore, rail, fold, body, choose, toggle, expand, reveal };
 }

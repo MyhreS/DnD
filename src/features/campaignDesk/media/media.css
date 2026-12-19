@@ -282,11 +282,11 @@
   .media-actions .btn { padding-inline: 6px; }
 
   /* With Controls docked, leave the play buttons near the private preview. */
-  .campaign-desk:has(> .desk-console:not([hidden])) .media-preview {
+  .campaign-desk:has(> .desk-console:not([data-collapsed])) .media-preview {
     gap: clamp(5px, 1dvh, 12px);
     padding-block: 10px;
   }
-  .campaign-desk:has(> .desk-console:not([hidden])) .media-stage:has(> img, > video) {
+  .campaign-desk:has(> .desk-console:not([data-collapsed])) .media-stage:has(> img, > video) {
     height: clamp(140px, 25dvh, 300px);
   }
   .media-stage:has(.media-audio) { height: clamp(140px, 18dvh, 190px); }

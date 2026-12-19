@@ -1,0 +1,39 @@
+import type { ReactNode } from "react";
+import { sections, type Section, type useControlPanel } from "../hooks/useControlPanel";
+
+const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+
+/** Points right while the panel is open (collapse), left on the rail (expand). */
+export function Chevron({ back }: { back?: boolean }) {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" {...stroke} aria-hidden="true">
+      <path d={back ? "M14.5 6 8.5 12l6 6" : "m9.5 6 6 6-6 6"} />
+    </svg>
+  );
+}
+
+const icons: Record<Section, ReactNode> = {
+  Display: <><rect x="3" y="4.5" width="18" height="12" rx="1" /><path d="M9 20h6M12 16.5V20" /></>,
+  Handout: <><path d="M6 3.5h9l3.5 3.5v13.5H6z" /><path d="M14.5 3.5V7.5h4M9 11h6.5M9 14h6.5M9 17h4" /></>,
+  Players: <><circle cx="9" cy="8.5" r="3" /><path d="M3.5 19.5c.5-3.4 2.6-5.3 5.5-5.3s5 1.9 5.5 5.3" />
+    <path d="M15.5 5.8a3 3 0 0 1 0 5.6M17 14.6c2 .6 3.2 2.3 3.5 4.9" /></>,
+};
+
+/** On desktop a collapsed Controls panel folds into this rail on the right edge. */
+export function ControlRail({ panel }: { panel: ReturnType<typeof useControlPanel> }) {
+  const { rail, toggle, expand, section } = panel;
+  return (
+    <nav className="desk-rail" aria-label="Controls rail">
+      <button type="button" ref={rail} className="desk-rail-expand" onClick={toggle}
+        aria-expanded={false} aria-controls="desk-controls" aria-label="Presentation controls" title="Expand controls">
+        <Chevron back />
+      </button>
+      {sections.map(item => (
+        <button type="button" key={item} onClick={() => expand(item)} aria-controls="desk-controls"
+          aria-current={section === item ? "true" : undefined} aria-label={"Open " + item.toLowerCase()} title={item}>
+          <svg width="22" height="22" viewBox="0 0 24 24" {...stroke} aria-hidden="true">{icons[item]}</svg>
+        </button>
+      ))}
+    </nav>
+  );
+}
