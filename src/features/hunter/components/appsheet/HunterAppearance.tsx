@@ -1,6 +1,5 @@
 import { useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { patchCharacterSheet } from "@/api/players";
 import { getClass } from "@/data/classes";
 import type { HunterCard } from "@/types";
 import { hunterArt, hunterLook, hunterLooks, portraitFrame } from "@/world/hunterArt";
@@ -17,15 +16,9 @@ export function HunterAppearance({ model, iconOnly = false }: { model: AppSheetM
     onUse={appearanceId => model.setFields({}, { appearanceId })} />;
 }
 
-export function RosterAppearance({ card }: { card: HunterCard }) {
-  return <AppearancePicker card={card} roster
-    onUse={appearanceId => patchCharacterSheet(card.id, card.sheet ?? {}, [], {}, { appearanceId })} />;
-}
-
-function AppearancePicker({ card, iconOnly, roster, onUse }: {
+function AppearancePicker({ card, iconOnly, onUse }: {
   card: HunterCard;
   iconOnly?: boolean;
-  roster?: boolean;
   onUse: (id: string | null) => void | Promise<void>;
 }) {
   // Browsing never stages a change. An empty string follows the class.
@@ -36,7 +29,7 @@ function AppearancePicker({ card, iconOnly, roster, onUse }: {
   const current = portraitLook(card);
   const klass = portraitClass(card);
   const preview = hunterLook(klass?.id ?? "warden", selection) ?? hunterLooks[0];
-  const label = roster ? "Change figure for " + (card.name || "unnamed hunter") : "Change appearance";
+  const label = "Change figure";
 
   function open() {
     setFailed(false);
@@ -71,13 +64,13 @@ function AppearancePicker({ card, iconOnly, roster, onUse }: {
     ...look, caption: getClass(look.classId)?.name,
   }));
   return <>
-    <button type="button" className={roster ? "roster-figure" : "look-trigger"} aria-haspopup="dialog" disabled={saving}
+    <button type="button" className="look-trigger" aria-haspopup="dialog" disabled={saving}
       aria-label={label} title={label} onClick={open}>
-      {!roster && <svg viewBox="0 0 24 24" aria-hidden="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M7 19c0-3 2-5 5-5s5 2 5 5M12 13a3.7 4.3 0 1 1 0-8.6 3.7 4.3 0 0 1 0 8.6Z" />
         <path d="M6 3H3v4m15-4h3v4M6 21H3v-4m15 4h3v-4" />
-      </svg>}
-      {roster ? (saving ? "Saving…" : failed ? "Retry figure" : "Change figure") : !iconOnly && "Change appearance"}
+      </svg>
+      {!iconOnly && label}
     </button>
     {selection !== null && createPortal(
       <dialog ref={dialog} className="look-dialog" aria-label="Hunter appearance" onClose={() => select(null)}

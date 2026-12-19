@@ -385,7 +385,7 @@ body .book-opening {
 .realm .hunter-choice button { text-shadow: 0 1px 4px black; }
 .realm .world-library input::placeholder { color: #c8bda9; }
 
-.hunter-choices { display: grid; grid-template-rows: repeat(3, 1fr); }
+.hunter-choices { display: grid; }
 .hunter-choices button {
   background: #06080d70;
   color: var(--gold);
@@ -396,19 +396,12 @@ body .book-opening {
   padding: 4px clamp(8px, 1.5vw, 18px);
   min-height: 44px;
 }
-.hunter-choices button + button { border-top: none; }
-.hunter-choices .roster-figure { max-width: 7.2em; line-height: 1.15; text-wrap: balance; }
-.hunter-choices button:last-child { color: var(--ink-dim); }
 .hunter-choices button:hover { background: var(--bg-elev-3); }
 @media (max-width: 480px) {
-  .hunter-choice { grid-template-columns: minmax(0, 1fr); }
   .hunter-choice .hunter-slot { min-height: 98px; }
   .hunter-choice .hunter-slot img { height: 94px; }
   .hunter-roster { margin-top: 12px; }
-  .hunter-choices { grid-template-columns: 1fr 2fr 1fr; grid-template-rows: auto; }
-  .hunter-choices button { border-top: none; padding-inline: 4px; font-size: clamp(12px, 3.5vw, 15px); }
-  .hunter-choices button:first-child { border-left: 1px solid var(--border-strong); }
-  .hunter-choices .roster-figure { max-width: none; }
+  .hunter-choices button { padding-inline: 12px; font-size: clamp(13px, 3.8vw, 15px); }
 }
 @media (max-width: 480px) and (max-height: 610px) {
   .realm-body .roster-panel { padding-block: 8px; }
