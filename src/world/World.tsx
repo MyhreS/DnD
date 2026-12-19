@@ -11,7 +11,7 @@ import "./world.css";
 export function World({ onReady }: { onReady: (value: boolean) => void }) {
   const { pathname, search } = useLocation();
   const params = new URLSearchParams(search);
-  const path = pathname === "/character" ? "/play/hunter" : pathname === "/game" ? "/play/hunter/games" : pathname;
+  const path = pathname === "/character" ? "/play/hunter" : pathname;
   const view = params.has("session") ? "/session" : params.has("world") ? "/world" : path;
   const appearanceId = useFocus((s) => s.appearanceId);
   const roster = usePlayerStore((s) => s.card ? portraitLook(s.card)?.id : undefined);
@@ -31,7 +31,7 @@ export function World({ onReady }: { onReady: (value: boolean) => void }) {
     ? "chapel"
     : view.startsWith("/codex")
       ? "archive"
-      : view.startsWith("/play/") || view === "/status" || view === "/game" || view === "/session" || view === "/world"
+      : view.startsWith("/play/") || view === "/status" || view === "/session" || view === "/world"
         ? "council"
         : "citadel";
   const room = editing ? "sheet" : place;

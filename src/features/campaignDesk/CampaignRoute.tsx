@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { isPreviewActive } from "@/dev/preview";
+import { RealmHeader } from "@/components/RealmHeader";
 import { useAuthStore } from "@/features/auth/store/authStore";
 import { GamePage } from "@/features/game/components/GamePage";
 import { Mark } from "./journal/components/JournalArt";
@@ -28,11 +29,8 @@ function Library({ uid }: { uid: string }) {
   const term = search.trim().toLocaleLowerCase();
   const matches = worlds && worlds.length > 1 ? worlds.filter(entry => entry.name.toLocaleLowerCase().includes(term)) : worlds;
   return (
-    <div className="campaign-desk">
-      <header className="desk-bar">
-        <Link to="/" aria-label="Back">‹ Back</Link>
-        <Link to="/game">My sessions →</Link>
-      </header>
+    <div className="campaign-desk desk-library-page">
+      <RealmHeader back="/" />
       <main className="campaign-chapter desk-library">
         <section className="desk-panel desk-library-book">
           <header>

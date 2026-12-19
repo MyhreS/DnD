@@ -58,6 +58,12 @@ function LegacyCodexRedirect() {
   return <Navigate to={{ pathname: "/codex", search: next.toString() }} replace />;
 }
 
+/** The old "My sessions" page is gone. Keep saved links (incl. ?session=) working. */
+function LegacyGameRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={{ pathname: "/play/hunter/games", search }} replace />;
+}
+
 function AuthedApp() {
   useHunterCard();
   useCampaignSync();
@@ -70,8 +76,8 @@ function AuthedApp() {
           <Route path="play/hunter" element={<CharacterPage />} />
           <Route path="play/hunter/games" element={<GamePage />} />
           <Route path="character" element={<CharacterPage />} />
-          <Route path="game" element={<GamePage />} />
-          <Route path="game/:gameId/battle" element={<Navigate to="/game" replace />} />
+          <Route path="game" element={<LegacyGameRedirect />} />
+          <Route path="game/:gameId/battle" element={<Navigate to="/play/hunter/games" replace />} />
           <Route path="codex" element={<CodexPage />} />
           <Route path="codex/documents" element={<CodexDocumentsPage />} />
           <Route path="handbook" element={<LegacyCodexRedirect />} />

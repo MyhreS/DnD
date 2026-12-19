@@ -38,7 +38,8 @@ interface Props {
   cards: HunterCard[];
   selected: Game | null;
   sessions: Game[];
-  occupied: boolean;
+  /** Link to the current session in another campaign, if one is running. */
+  occupied: string | null;
   loading: boolean;
   creator: ReactNode;
   openSession: Game | null;
@@ -173,7 +174,7 @@ function Sessions({ world, sessions, occupied, loading, onCreate, onOpen, error 
       </header>
       {error && <p role="alert">{error}</p>}
       {occupied && !sessions.some((session) => session.status !== "ended") &&
-        <p>Finish your <Link to="/game">current session</Link> before starting one here.</p>}
+        <p>Finish your <Link to={occupied}>current session</Link> before starting one here.</p>}
       {sessions.length > 1 && <input className="input" type="search" placeholder="Find a session…" aria-label="Find a session"
         value={query} onChange={(event) => setQuery(event.currentTarget.value)} />}
       <nav aria-label="Saved sessions" className="desktop-list desk-choices">

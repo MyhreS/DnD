@@ -13,12 +13,12 @@ const viewports = [
   { name: "desktop", width: 1440, height: 900 },
   { name: "wide", width: 1920, height: 1080 },
 ];
-const privateRoutes = ["/", "/character", "/game", "/codex", "/codex/documents", "/profile", "/status"];
+const privateRoutes = ["/", "/character", "/play/hunter/games", "/codex", "/codex/documents", "/profile", "/status"];
 const publicRoutes = ["/", "/codex", "/codex/documents"];
 const privateExpected = {
   "/": "as hunter",
   "/character": "Choose a hunter",
-  "/game": "The Sunless Vault",
+  "/play/hunter/games": "The Sunless Vault",
   "/codex": "Codex",
   "/codex/documents": "Source library",
   "/profile": "Settings",

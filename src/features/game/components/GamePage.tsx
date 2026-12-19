@@ -61,6 +61,12 @@ function historyDate(game: Game): string {
   return value ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(value)) : "Saved session";
 }
 
+function sessionPath(game: Game, uid: string): string {
+  if (game.worldId && game.dmUid === uid) return "/play/dm?" + new URLSearchParams({ world: game.worldId, session: game.id });
+  if (game.worldId) return "/play/hunter/games?" + new URLSearchParams({ campaign: game.worldId + "." + game.dmUid });
+  return "/play/hunter/games?" + new URLSearchParams({ session: game.id });
+}
+
 export function GamePage({ world }: { world?: SavedWorld }) {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
@@ -83,7 +89,6 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   const selectedId = play.key ? play.gameId ?? null : sessionLink;
   const [dismissedBattleKey, setDismissedBattleKey] = useState<string | null>(null);
   const [lastCombatActive, setLastCombatActive] = useState(false);
-  const [showingPrevious, setShowingPrevious] = useState(false);
   const [participants, setParticipants] = useState<GameParticipant[]>([]);
   const [previewRosters, setPreviewRosters] = useState<Record<string, GameParticipant[]>>({
     "preview-game": previewParticipants(),
@@ -167,7 +172,6 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   const canAdd = selected?.status === "active" && (selected.combat?.active || !hasSavedBattle(selected.combat ?? emptyEncounter()));
   const currentGames = joinedGames.filter((game) => game.status !== "ended");
   const activeGame = currentGames[0] ?? null;
-  const history = joinedGames.filter((game) => game.status === "ended");
   const isSessionDm = Boolean(user && selected?.dmUid === user.uid);
   const { dialog, openDialog, closeDialog } = useGameDialog(isSessionDm ? selected : null);
   const editingEnemy = dialog?.kind === "edit-enemy" ? dialog.template : null;
@@ -555,7 +559,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
     <CampaignDesk
       roster={party} cards={characters ?? []}
       scope={{ uid: user.uid, worldId: world.id, preview }} world={world}
-      selected={selected} sessions={sessions} occupied={!!activeGame} creator={create}
+      selected={selected} sessions={sessions} occupied={activeGame && user ? sessionPath(activeGame, user.uid) : null} creator={create}
       openSession={requested && requested.id === selected?.id ? selected : requested ?? null}
       error={error || charactersError || combatError || enemyLibrary.error} loading={loading} library={enemyLibrary}
       catalogue={catalogue} renderBattle={renderBattle} setup={combat}
@@ -594,13 +598,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
           invitations={pendingInvitations}
           busy={busy}
           onRespond={respondToInvite}
-          previousGames={history}
-          showingPrevious={showingPrevious}
           loading={loading}
-          onTogglePrevious={() => {
-            setError(null);
-            setShowingPrevious((current) => !current);
-          }}
           onOpen={(id) => {
             setError(null);
             const session = sessions.find((item) => item.id === id);

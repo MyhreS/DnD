@@ -195,15 +195,14 @@ try {
   const dmPage = await dmContext.newPage();
   watch(dmPage, errors);
   await signIn(dmPage, dmToken);
-  await dmPage.goto(`${BASE}/game`, { waitUntil: "domcontentloaded" });
-  await dmPage.getByRole("button", { name: /The Ashen Hunt/ }).click();
+  await dmPage.goto(`${BASE}/play/hunter/games?session=${gameId}`, { waitUntil: "domcontentloaded" });
   await dmPage.getByRole("heading", { name: "The Ashen Hunt" }).waitFor();
 
   const playerContext = await newContext({ viewport: { width: 1440, height: 900 } });
   const playerPage = await playerContext.newPage();
   watch(playerPage, errors);
   await signIn(playerPage, playerToken);
-  await playerPage.goto(`${BASE}/game`, { waitUntil: "domcontentloaded" });
+  await playerPage.goto(`${BASE}/play/hunter/games`, { waitUntil: "domcontentloaded" });
   await playerPage.getByRole("button", { name: /The Ashen Hunt/ }).click();
   await playerPage.getByRole("heading", { name: "The Ashen Hunt" }).waitFor();
 
