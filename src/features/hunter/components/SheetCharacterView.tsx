@@ -9,12 +9,14 @@ export function SheetCharacterView({
   card,
   autoOpen = true,
   onDismiss,
+  onDelete,
 }: {
   card: HunterCard;
   /** Open the character sheet immediately when the Hunter is selected. */
   autoOpen?: boolean;
   /** Called when the popup closes, so the caller can stop re-auto-opening. */
   onDismiss?: () => void;
+  onDelete?: (card: HunterCard) => Promise<boolean>;
 }) {
   const [open, setOpen] = useState(autoOpen);
   const cls = cardClassName(card);
@@ -37,7 +39,7 @@ export function SheetCharacterView({
           Open character
         </button>
       </div>
-      {open && <PaperSheetModal card={card} onClose={close} />}
+      {open && <PaperSheetModal card={card} onClose={close} onDelete={onDelete} />}
     </>
   );
 }

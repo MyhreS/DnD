@@ -11,6 +11,7 @@ import type { AppSheetModel } from "../appsheet/appSheetShared";
 import { AppPanel } from "../appsheet/appSheetShared";
 import { sheetText } from "../appsheet/appSheetValues";
 import { useCharacterAutomation } from "../papersheet/characterAutomationContext";
+import { CharacterSheetDeleteHunter } from "./CharacterSheetDeleteHunter";
 export function CharacterSheetHunter({ model, directModel }: { model: AppSheetModel; directModel: AppSheetModel }) {
   const automation = useCharacterAutomation();
   const { card, klass, result } = automation;
@@ -69,5 +70,6 @@ export function CharacterSheetHunter({ model, directModel }: { model: AppSheetMo
         {!tools.length && <p className="appsheet-empty-copy">No tool proficiency is currently granted.</p>}
       </AppPanel>
     </div>
+    {!model.readOnly && <CharacterSheetDeleteHunter />}
   </div>;
 }

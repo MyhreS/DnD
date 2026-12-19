@@ -133,3 +133,34 @@
   .whisper-selector .rule-reader { grid-template-columns: minmax(0, 1fr); }
   .whisper-selector .rule-index > div { max-height: clamp(120px, 24dvh, 220px); }
 }
+
+/* The editor's one destructive action, set apart at the foot of "Hunter & build". */
+.character-sheet-hunter-build:has(> .character-sheet-delete-hunter) { grid-template-rows: minmax(0, 1fr) auto; row-gap: 18px; }
+.character-sheet-delete-hunter {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  padding-top: 16px;
+  border-top: 1px solid #a3463a66;
+}
+.character-sheet-delete-hunter h4 { margin: 0; color: #ffac9c; font-family: var(--font-display); }
+.character-sheet-delete-hunter p { margin: 4px 0 0; color: var(--app-muted); }
+.character-sheet-delete-hunter button {
+  width: auto;
+  min-height: 46px;
+  padding: 10px 18px;
+  border: 1px solid #c0584a;
+  border-radius: 0;
+  background: #2a0f10;
+  color: #ffd8cc;
+  font: 600 16px/1.2 var(--font-display);
+  cursor: pointer;
+}
+.character-sheet-delete-hunter button:hover { background: linear-gradient(#88322a,#50151a); color: #fff0d8; }
+.character-sheet-delete-hunter button:focus-visible { outline: 2px solid #ffdf98; outline-offset: 2px; }
+@media (max-width: 979px) {
+  .character-sheet-delete-hunter button { width: 100%; }
+}
