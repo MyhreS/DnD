@@ -28,7 +28,7 @@ export function SheetChoices<T extends string>({ label, options, value, onChange
     {searchable && <div className="sheet-choice-filter">
       <input type="search" aria-label={"Search " + label} placeholder={placeholder ?? "Search choices"} value={search}
         onChange={event => setSearch(event.currentTarget.value)} />
-      <span role="status">{selected ? selected.label : visible.length + " choices"}</span>
+      <span className="appsheet-visually-hidden" role="status">{visible.length + " choices"}</span>
     </div>}
     <div className="sheet-choice-options">
       {visible.map(option => <label key={option.value}>

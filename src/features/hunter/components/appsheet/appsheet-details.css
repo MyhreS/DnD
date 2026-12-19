@@ -76,7 +76,6 @@
 .appsheet-choice:has(:disabled:not(:checked)) { opacity: .66; cursor: default; }
 .sheet-choice-filter { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
 .sheet-choice-filter input { flex: 1 1 50%; }
-.sheet-choice-filter span { flex: 0 1 auto; max-width: 48%; color: var(--app-warm); }
 .sheet-choice-value { display: grid; gap: 5px; }
 .character-sheet-slot-unique, .character-sheet-inventory-add-page form {
   display: grid;
