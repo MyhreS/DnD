@@ -1,5 +1,5 @@
 /* The library uses the main-menu top bar, so Back sits where it does everywhere else. */
-.campaign-desk.desk-library-page { padding-top: 0; padding-inline: 0; }
+.campaign-desk.desk-library-page { --desk-pad-left: 0px; --desk-pad-right: 0px; }
 .desk-library-page > .desk-library { width: min(1190px, 93vw); }
 .desk-library {
   display: grid;

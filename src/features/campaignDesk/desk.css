@@ -21,10 +21,20 @@
   color: var(--ink);
   min-height: 100dvh;
   background: linear-gradient(180deg, #05070ce0, #080b1024 40%, #080b1059);
-  padding-block: max(10px, var(--safe-top)) max(32px, var(--safe-bottom));
-  padding-inline: max(3.5vw, env(safe-area-inset-left)) max(3.5vw, env(safe-area-inset-right));
+  --desk-pad-left: max(3.5vw, env(safe-area-inset-left));
+  --desk-pad-right: max(3.5vw, env(safe-area-inset-right));
+  padding-block: 0 max(32px, var(--safe-bottom));
+  padding-inline: var(--desk-pad-left) var(--desk-pad-right);
 }
-.campaign-chapter, .desk-bar {
+/* The shared header spans the full width, edge to edge, so its back link sits
+   exactly where it does on every other page. */
+.campaign-desk > .realm-header {
+  width: auto;
+  margin-inline: calc(-1 * var(--desk-pad-left)) calc(-1 * var(--desk-pad-right));
+}
+/* Its right end (join code) lines up with the desk's own right edge. */
+.campaign-desk > .realm-header.desk-bar { padding-right: var(--desk-pad-right); }
+.campaign-chapter {
   min-width: 0;
   width: min(1190px, 100%);
   margin-inline: auto;
@@ -80,7 +90,7 @@
   margin-bottom: 12px;
   text-shadow: 0 1px 4px black;
 }
-.desk-bar a, .desk-bar button {
+.desk-bar button {
   font: 600 clamp(0.82rem, 1.2vw, 0.9rem)/1.2 var(--font-display);
   color: var(--ink-dim);
   border: 0;
@@ -93,8 +103,7 @@
   justify-content: center;
   gap: 6px;
 }
-.desk-bar a { color: var(--gold); }
-.desk-bar :is(a, button):hover:not(:disabled) { color: var(--ink); }
+.desk-bar button:hover:not(:disabled) { color: var(--ink); }
 .desk-bar button[aria-current=page] {
   color: var(--gold);
   border-bottom-color: var(--gold);
@@ -130,7 +139,7 @@
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
     grid-template-columns: minmax(0, 1fr);
-    padding-block: max(clamp(2px, 1.2dvh, 18px), var(--safe-top)) max(clamp(12px, 2.2dvh, 26px), var(--safe-bottom));
+    padding-block: 0 max(clamp(12px, 2.2dvh, 26px), var(--safe-bottom));
   }
   /* The desk stops growing at 1190px. Let the chapters wrap before pushing the join code off the edge. */
   .desk-bar { margin-bottom: clamp(4px, 1.6dvh, 20px); flex-wrap: nowrap; gap: 12px; }

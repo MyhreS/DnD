@@ -4,7 +4,6 @@ import { RealmHeader } from "./RealmHeader";
 
 function parentPage(path: string, search: string, from?: string) {
   const params = new URLSearchParams(search);
-  if (path === "/profile" && from?.startsWith("/") && !from.startsWith("//")) return from;
   if (path === "/play/hunter/games") {
     if (!params.has("session") && !params.has("campaign")) return "/play/hunter";
     params.delete("campaign");

@@ -4,6 +4,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { SavedWorld } from "@/api/savedCampaigns";
 import type { EnemyTemplate, Game, HunterCard } from "@/types";
+import { RealmHeader } from "@/components/RealmHeader";
 import { DeskChoice } from "./DeskChoice";
 import { Mark } from "./journal/components/JournalArt";
 import { useJournal } from "./journal/hooks/useJournal";
@@ -105,8 +106,7 @@ export function CampaignDesk(props: Props) {
   return (
     <RestContext.Provider value={rolls && hunters.length && hunters.every(h => rolls[h.id]) ? rolls : null}>
     <div className="campaign-desk">
-      <header className="desk-bar">
-        <Link to="/play/dm" title={props.world.name}>‹ Campaigns</Link>
+      <RealmHeader className="desk-bar" back="/play/dm" label="Campaigns">
         <nav aria-label="Campaign chapters">
           {chapters.map((item) => (
             <button key={item} type="button" onClick={() => turn(item)} aria-current={chapter === item ? "page" : undefined}>
@@ -116,7 +116,7 @@ export function CampaignDesk(props: Props) {
         </nav>
         {panel.collapsed && <RestoreControls panel={panel} />}
         <CampaignCode code={props.world.joinCode} roster={props.roster} />
-      </header>
+      </RealmHeader>
       <main ref={main} aria-label={props.world.name} className="campaign-chapter">
         {props.creator ? (
           <div className="desk-session desk-panel" hidden={chapter !== "Sessions"}>
