@@ -368,10 +368,10 @@ assert.equal(sent.length, countBeforeDetach, "A delayed adjustment cannot cross 
 console.log("Remote playback, channel controls and session isolation passed.");
 
 const { audienceFor } = await import("../src/features/campaignDesk/display/lib/audience");
-assert.equal(audienceFor(false, false), "Opens TV");
-assert.equal(audienceFor(true, false), "TV only");
+assert.equal(audienceFor(false, false), "Opens screen");
+assert.equal(audienceFor(true, false), "Screen only");
 assert.equal(audienceFor(false, true), "Live hunters");
-assert.equal(audienceFor(true, true), "TV + live hunters");
+assert.equal(audienceFor(true, true), "Screen + live hunters");
 const handouts = new DisplaySession(scope);
 assert.equal(handouts.show("handout", "  "), false);
 assert.equal(handouts.show("handout", "x".repeat(50_001)), false);

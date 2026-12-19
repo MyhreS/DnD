@@ -74,20 +74,21 @@ async function run(browser) {
     await page.getByTestId("session-battle-screen").waitFor();
 
     const dock = page.getByRole("complementary", { name: "Presentation controls" });
-    const toolbar = dock.getByRole("group", { name: "Table display controls" });
-    assert.deepEqual(await toolbar.getByRole("button").allTextContents(), ["Open TV", "Blank"]);
+    const overview = dock.getByRole("region", { name: "Table display" });
+    assert.equal(await button(overview, "Open screen").count(), 1);
+    assert.equal(await button(overview, "Clear screen").count(), 0, "Nothing is shown, so there is nothing to clear");
     await button(page, "Collapse controls").click();
-    assert.equal(await page.getByRole("button", { name: /^(Open|Close|Blank|Focus|Blackout) TV$/ }).count(), 0);
+    assert.equal(await page.getByRole("button", { name: /^(Open|Clear) screen$/ }).count(), 0);
     await checkDeskBounds(page);
     await button(page, "Presentation controls").click();
     const opened = context.waitForEvent("page");
-    await button(page, "Open TV").click();
+    await button(page, "Open screen").click();
     const tv = await opened;
     await tv.locator("main").waitFor({ state: "attached" });
     const ready = tv.locator(".table-ready");
     await ready.waitFor();
     await dock.getByText("Hall · 2 Hunters", { exact: true }).waitFor();
-    assert.equal(await dock.locator(".monitor-hall i").count(), 2);
+    assert.equal(await dock.locator(".screen-hall i").count(), 2);
     await tv.evaluate(() => {
       document.documentElement.requestFullscreen = async () => { window.fullscreenRequested = true; };
     });
@@ -153,9 +154,8 @@ async function run(browser) {
     await testBattleShortcut(page, tv, browser);
     await button(page, "Display").click();
     const status = page.getByRole("region", { name: "Table display" }).getByRole("status");
-    await status.filter({ hasText: /^Ready$/ }).waitFor();
-    assert.deepEqual(await toolbar.getByRole("button").allTextContents(), ["Close TV", "Blank"]);
-    assert.equal(await button(page, "Close TV").count(), 1);
+    await status.filter({ hasText: /^LiveHall · 2 Hunters$/ }).waitFor();
+    assert.equal(await overview.getByRole("button").count(), 0, "An open, idle screen needs no buttons");
     await button(page, "Show battle on screen").click();
     await tv.locator(".table-battle").waitFor();
     // The join code and frame are local even if the decorative art is unavailable.
@@ -163,7 +163,7 @@ async function run(browser) {
     const paintings = /\/world\/(gathering|title|hall-mist)\.webp$/;
     await page.route(paintings, route => route.abort());
     const missingArt = page.waitForEvent("requestfailed", req => paintings.test(req.url()));
-    await button(page, "Blank TV").click();
+    await button(page, "Clear screen").click();
     await missingArt;
     await ready.waitFor();
     assert.equal((await tv.locator("body").innerText()).trim(), "3DE-393");
@@ -220,7 +220,7 @@ async function run(browser) {
     await button(page, "Show on screen").click();
     await tv.waitForFunction(() => document.images.length === 1 && document.images[0].naturalWidth === 1);
     assert.doesNotMatch(await tv.content(), /Secret-map|preview-game|behind the altar/);
-    await button(page, "Blank TV").click();
+    await button(page, "Clear screen").click();
     await tv.locator("body > img").waitFor({ state: "detached" });
     await ready.waitFor();
     await button(page.getByRole("region", { name: "Private preview" }), "Save to session").click();
@@ -228,7 +228,7 @@ async function run(browser) {
     assert.ok(await ready.isVisible(), "Saving a file must never present it");
     await button(page, "Display").click();
     await button(page, "Collapse controls").click();
-    assert.equal(await page.getByRole("button", { name: /^(Open|Close|Blank|Focus|Blackout) TV$/ }).count(), 0);
+    assert.equal(await page.getByRole("button", { name: /^(Open|Clear) screen$/ }).count(), 0);
     await hideDesk();
     assert.ok(await ready.isVisible());
     await button(page, "Presentation controls").click();
@@ -236,12 +236,10 @@ async function run(browser) {
     await button(page, "Private notes").click();
     assert.equal(await textBox(page, "Private notes").inputValue(), privateText);
 
-    const closed = tv.waitForEvent("close");
-    await button(dock, "Close TV").click();
-    await closed;
-    assert.ok(await button(dock, "Open TV").isVisible());
+    await tv.close();
+    assert.ok(await button(dock, "Open screen").isVisible());
     const reopened = context.waitForEvent("page");
-    await button(dock, "Open TV").click();
+    await button(dock, "Open screen").click();
     const next = await reopened;
     await next.locator(".table-ready").waitFor();
     assert.equal((await next.locator("body").innerText()).trim(), "3DE-393");
