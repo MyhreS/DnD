@@ -58,16 +58,39 @@
 .hunter-waiting-heading p { font-size: 1.12rem; margin: .3em 0 0; }
 .table-error .btn { width: auto; margin-top: 10px; }
 @media (min-width: 980px) {
-  .realm-body > .game-page.hunter-waiting:has(> .live-hunter) {
-    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
-    max-width: 560px;
-    margin: 0 auto;
-    row-gap: clamp(8px, 1.6dvh, 18px);
+  /* Like the editor, the waiting hunter spans the page; the screen docks beside it. */
+  .realm-body:has(> .game-page.hunter-waiting) {
+    width: min(100% - 2 * clamp(14px, 1.65vw, 32px), 1900px);
   }
-  .game-page.hunter-waiting:has(> .live-hunter) > .hunter-waiting-heading { grid-area: 1 / 1 / 2 / 2; }
-  .game-page.hunter-waiting:has(> .live-hunter) > .live-hunter { grid-area: 2 / 1 / 3 / 2; }
+  .realm-body > .game-page.hunter-waiting {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+    width: 100%;
+    max-width: none;
+    overflow: visible;
+    row-gap: clamp(4px, 1dvh, 12px);
+  }
+  .hunter-waiting > .screen-stage { height: 100%; }
+  .hunter-waiting .screen-stage-main > .live-hunter { height: 100%; }
   .hunter-lobby:has(.hunter-join) { overflow-y: auto; scrollbar-width: thin; }
   .hunter-lobby:has(.hunter-join) > .hunter-tables { min-height: min-content; }
+}
+/* A wide card opens its chapters as two facing leaves, as the editor does. */
+@media (min-width: 980px) {
+  @container (min-width: 720px) {
+    .hunter-waiting .live-hunter .sheet-spread {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: minmax(0, 1fr);
+    }
+    .hunter-waiting .live-hunter .sheet-sides { display: none; }
+    .hunter-waiting .live-hunter .sheet-side[data-current=false] { display: flex; }
+    .hunter-waiting .live-hunter .sheet-side + .sheet-side { border-left: 1px solid var(--app-line); }
+    .hunter-waiting .live-hunter .sheet-chapter:first-child .leaf-title { display: flex; }
+  }
+}
+@media (max-width: 979px) {
+  .hunter-waiting-heading { margin-bottom: 10px; }
+  .hunter-waiting .screen-stage-main > .live-hunter { width: min(570px, 100%); margin-inline: auto; }
 }
 @media (max-width: 410px) {
   .hunter-join .input { letter-spacing: .04em; padding-inline: 5px; }
