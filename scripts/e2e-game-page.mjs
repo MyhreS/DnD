@@ -425,27 +425,10 @@ try {
   await assertNoHorizontalOverflow(player, "Mobile Hunter lobby");
   await player.screenshot({ path: "screenshots/games-menu-current-only-mobile.png", fullPage: true });
 
-  // The DM's My sessions link is still a complete session browser.
-  await player.goto(`${BASE}/game?preview=user.player&game=history`, { waitUntil: "domcontentloaded" });
-  await player.getByRole("link", { name: /Play as DM/ }).waitFor();
-  const campaignSearch = player.getByRole("searchbox", { name: "Search campaigns" });
-  const activeSession = player.getByRole("button", { name: /The Sunless Vault/ });
-  await activeSession.waitFor();
-  await campaignSearch.fill("no match");
-  await activeSession.waitFor({ state: "hidden" });
-  await campaignSearch.clear();
-  await activeSession.waitFor();
-  await player.getByRole("button", { name: "Show previous campaigns", exact: true }).click();
-  await player.getByRole("navigation", { name: "Previous campaigns" }).getByRole("button", { name: /The Old Cathedral/ }).waitFor();
-  await assertNoHorizontalOverflow(player, "Mobile previous Games menu");
-  await player.screenshot({ path: "screenshots/games-menu-previous-mobile.png", fullPage: true });
-  await player.getByText("The Old Cathedral", { exact: true }).click();
-  await player.getByText("Session history", { exact: true }).waitFor();
-  if (await player.getByRole("button", { name: "Return to battle", exact: true }).count()) {
-    throw new Error("A previous game should not offer a return to its ended battle");
-  }
-  await assertNoHorizontalOverflow(player, "Mobile Game page");
-  await player.screenshot({ path: "screenshots/game-page-player-mobile.png", fullPage: true });
+  // The old My sessions page is gone. Its address falls back to the Hunter campaigns.
+  await player.goto(`${BASE}/game?preview=user.player`, { waitUntil: "domcontentloaded" });
+  await player.waitForURL(/\/play\/hunter\/games(?:\?|$)/);
+  await player.getByRole("heading", { name: "Campaigns", exact: true }).waitFor();
 
   await player.goto(`${BASE}/dm?preview=user.player`, { waitUntil: "domcontentloaded" });
   await player.waitForURL(/\/play\/dm(?:\?|$)/);

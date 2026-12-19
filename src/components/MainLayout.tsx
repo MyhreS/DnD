@@ -1,11 +1,11 @@
 import { useLayoutEffect } from "react";
-import { Link, Outlet, useLocation } from "react-router-dom";
-import { useAuthStore } from "@/features/auth/store/authStore";
+import { Outlet, useLocation } from "react-router-dom";
+import { RealmHeader } from "./RealmHeader";
 
 function parentPage(path: string, search: string, from?: string) {
   const params = new URLSearchParams(search);
   if (path === "/profile" && from?.startsWith("/") && !from.startsWith("//")) return from;
-  if (path === "/play/hunter/games" || path === "/game") {
+  if (path === "/play/hunter/games") {
     if (!params.has("session") && !params.has("campaign")) return "/play/hunter";
     params.delete("campaign");
     params.delete("panel");
@@ -21,24 +21,16 @@ function parentPage(path: string, search: string, from?: string) {
 
 export function MainLayout() {
   const { pathname, search, state } = useLocation();
-  const signedIn = useAuthStore((s) => s.status === "allowed");
-  const gameStep = pathname.startsWith("/play/") || pathname === "/game" ? search : "";
+  const gameStep = pathname.startsWith("/play/") ? search : "";
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname, gameStep]);
   const back = parentPage(pathname, search, state?.from);
   const params = new URLSearchParams(search);
-  const inSession = (pathname === "/play/hunter/games" || pathname === "/game") && (params.has("session") || params.has("campaign"));
-  const backLabel = inSession ? (pathname === "/game" ? "My sessions" : "Campaigns") : "Back";
+  const inSession = pathname === "/play/hunter/games" && (params.has("session") || params.has("campaign"));
   return (
     <div className="realm">
-      <header className="realm-header">
-        <Link to={back} replace aria-label={backLabel}>‹ {backLabel}</Link>
-        {signedIn && pathname !== "/profile" && (
-          <Link to="/profile" state={{ from: pathname + search }}>Settings</Link>
-        )}
-        {!signedIn && <Link to="/">Sign in</Link>}
-      </header>
+      <RealmHeader back={back} label={inSession ? "Campaigns" : "Back"} />
       <main className="realm-body" key={pathname}>
         <Outlet />
       </main>
