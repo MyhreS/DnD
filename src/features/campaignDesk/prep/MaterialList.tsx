@@ -1,3 +1,4 @@
+import type { MediaAudience } from "../display/lib/audience";
 import { startAction } from "../media/lib/mediaFiles";
 import { DeskChoice } from "../DeskChoice";
 import type { CampaignMedia, CueChannel } from "../types";
@@ -7,7 +8,7 @@ import { MaterialArt } from "./MaterialArt";
 interface Props {
   rows: Resource[];
   organizing: boolean;
-  audience: string;
+  audience: MediaAudience;
   busy: boolean;
   open: (row: Resource) => void;
   move: (index: number, delta: -1 | 1) => void;
@@ -36,10 +37,10 @@ export function MaterialList(props: Props) {
               </> : file && action ? (
                 <button type="button" onClick={() => cue(file, action.channel)}>
                   {action.label}
-                  <small>{audience}</small>
+                  <small>{file.kind === "audio" ? audience.audio : audience.screen}</small>
                 </button>
               ) : handout?.trim() ? (
-                <button type="button" onClick={() => show(handout)}>Show handout<small>{audience}</small></button>
+                <button type="button" onClick={() => show(handout)}>Show handout<small>{audience.screen}</small></button>
               ) : plan && review ? (
                 <button type="button" onClick={() => review(plan.id)}>Review battle</button>
               ) : null}

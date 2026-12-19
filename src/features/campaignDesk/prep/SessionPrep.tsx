@@ -1,3 +1,4 @@
+import type { MediaAudience } from "../display/lib/audience";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import type { Game } from "@/types";
@@ -23,7 +24,7 @@ interface Props {
   prep: ReturnType<typeof useSessionPrep>;
   book: ReturnType<typeof useJournal>;
   catalogue: ReturnType<typeof useEncounterPlans>;
-  audience: string;
+  audience: MediaAudience;
   error: string | null;
   back: () => void;
   browse: (source: Source) => void;
@@ -89,7 +90,8 @@ export function SessionPrep({ game, scope, actions, prep, book, catalogue, audie
   }
   if (dialog?.mode === "read" && selected?.file) return (
     <div className="media-library media-open media-session">
-      <MediaPreview key={selected.file.id} scope={scope} media={selected.file} audience={audience} onClose={close} onCue={cue} />
+      <MediaPreview key={selected.file.id} scope={scope} media={selected.file}
+        audience={selected.file.kind === "audio" ? audience.audio : audience.screen} onClose={close} onCue={cue} />
     </div>
   );
   const previous = editing?.original;
@@ -152,7 +154,7 @@ export function SessionPrep({ game, scope, actions, prep, book, catalogue, audie
               : [...items, next]);
           }} />}
         {dialog?.mode === "read" && selected && (
-          <MaterialDetails row={selected} audience={audience} close={close} onShow={show}
+          <MaterialDetails row={selected} audience={audience.screen} close={close} onShow={show}
             onEdit={canEdit && "title" in selected.item ? () => {
               if ("title" in selected.item) setDialog({ mode: "write", item: selected.item, original: selected.item });
             } : undefined}

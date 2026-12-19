@@ -39,6 +39,9 @@ export function normalizeEncounterState(value: unknown): EncounterState {
       : 0,
     round: typeof raw.round === "number" && Number.isInteger(raw.round) && raw.round >= 0 ? raw.round : 0,
     turnId: typeof raw.turnId === "string" ? raw.turnId : null,
+    ...(Array.isArray(raw.turnOrder) && {
+      turnOrder: [...new Set(raw.turnOrder.filter(id => typeof id === "string" && id.length > 0 && id.length <= 128))],
+    }),
     timerPhase: phase,
     timerEndsAt: typeof raw.timerEndsAt === "number" && Number.isFinite(raw.timerEndsAt) ? raw.timerEndsAt : null,
     pausedRemainingMs:

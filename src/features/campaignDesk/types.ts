@@ -6,7 +6,8 @@ export interface CampaignScope {
 }
 
 export type MediaKind = "image" | "video" | "audio" | "pdf";
-export type CueChannel = "screen" | "music" | "ambience" | "effect";
+// Keep the existing music key for the single shared audio track.
+export type CueChannel = "screen" | "music";
 
 export interface CampaignMedia {
   id: string;
@@ -15,13 +16,6 @@ export interface CampaignMedia {
   kind: MediaKind;
   contentType: string;
   size: number;
-  createdAt: number;
-}
-
-export interface TableMessage {
-  id: string;
-  author: string;
-  text: string;
   createdAt: number;
 }
 
@@ -34,7 +28,8 @@ export interface PublicBattle {
     name: string;
     initiative: number;
     conditions: string[];
-    hp?: string;
+    health?: { current: number | null; max: number | null; damage: number | null; temp: number };
+    madness?: { value: number; max: number | null; insane: boolean };
     ac?: number;
   }[];
 }

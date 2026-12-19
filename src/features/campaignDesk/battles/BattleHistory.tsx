@@ -70,7 +70,7 @@ function HistoryView({ game, preview, retry }: Props & { retry: () => void }) {
         </header>
         <nav className="desktop-list desk-choices" aria-label="Battles in this session">
           {records.map((record, i) => {
-            const enemies = initiativeOrder(record.combatants).filter(row => row.kind === "monster");
+            const enemies = initiativeOrder(record.combatants, record.combat).filter(row => row.kind === "monster");
             const state = game.status === "active" && record.combat.active ? "Live" : i === 0 && !record.archivedAt ? "Latest" : "Archived";
             const lead = enemies[0]?.name ?? (record.combatants.length ? "Hunters" : "No combatants");
             const title = "Battle " + (records.length - i);
@@ -97,7 +97,7 @@ function HistoryView({ game, preview, retry }: Props & { retry: () => void }) {
 function BattleReport({ record, number, latest }: { record: BattleRecord; number: number; latest: boolean }) {
   const { combat, combatants } = record;
   const turn = combatants.find(row => row.id === combat.turnId);
-  const order = initiativeOrder(combatants);
+  const order = initiativeOrder(combatants, combat);
   const archived = record.archivedAt > 0 && Number.isFinite(new Date(record.archivedAt).valueOf());
   return (
     <>

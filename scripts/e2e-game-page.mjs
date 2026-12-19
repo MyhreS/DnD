@@ -162,7 +162,7 @@ try {
   await prep.getByRole("heading", { name: "Session materials" }).waitFor();
   await prep.getByText("1 at the table", { exact: true }).waitFor();
   await prep.getByRole("button", { name: "Discard session", exact: true }).waitFor();
-  const managePlayersButton = owner.getByRole("button", { name: "Campaign players (1)", exact: true });
+  const managePlayersButton = owner.getByRole("button", { name: "Players", exact: true });
   if (await managePlayersButton.count() !== 1) throw new Error("DM should have one campaign roster");
   if (await prep.getByRole("region", { name: /Waiting room|Session notes/ }).count()) {
     throw new Error("The workshop duplicates roster or sheet content");
@@ -171,7 +171,7 @@ try {
   // should still carry that party member's name and matching portrait.
   await owner.emulateMedia({ reducedMotion: "no-preference" });
   await managePlayersButton.click();
-  const managePlayers = owner.getByRole("dialog", { name: "Players" });
+  const managePlayers = owner.getByRole("region", { name: "Players", exact: true });
   await managePlayers.getByRole("button", { name: "View Gascoigne character sheet", exact: true }).click();
   const waitingRoomSheet = owner.getByRole("dialog", { name: "Character sheet" });
   await waitingRoomSheet.waitFor();
@@ -201,16 +201,16 @@ try {
   await characterSheet.waitFor({ state: "hidden" });
 
   if (await managePlayers.locator("input, [aria-label^=Invite]").count()) throw new Error("Campaign roster allows manual changes");
-  await managePlayers.getByRole("button", { name: "Close", exact: true }).click();
+  await owner.getByRole("button", { name: "Display", exact: true }).click();
   await assertNoHorizontalOverflow(owner, "Desktop session preparation");
   await owner.screenshot({ path: "screenshots/game-session-prep-desktop.png", fullPage: true });
 
   await owner.setViewportSize({ width: 390, height: 844 });
   await managePlayersButton.click();
   await managePlayers.getByText("Preview Hunter · Bloodbound · Level 3", { exact: true }).waitFor();
-  await assertNoHorizontalOverflow(owner, "Mobile Manage players dialog");
+  await assertNoHorizontalOverflow(owner, "Mobile Players panel");
   await owner.screenshot({ path: "screenshots/manage-players-mobile.png" });
-  await managePlayers.getByRole("button", { name: "Close", exact: true }).click();
+  await owner.getByRole("button", { name: "Display", exact: true }).click();
   if (await owner.evaluate(() => document.body.style.overflow === "hidden")) {
     throw new Error("Closing the session roster left document scrolling locked");
   }
@@ -343,7 +343,7 @@ try {
   await owner.setViewportSize({ width: 320, height: 568 });
   await managePlayersButton.click();
   await assertNoHorizontalOverflow(owner, "Small campaign roster");
-  await managePlayers.getByRole("button", { name: "Close", exact: true }).click();
+  await owner.getByRole("button", { name: "Display", exact: true }).click();
   await deskCode.waitFor();
   await owner.setViewportSize({ width: 1440, height: 1000 });
   await owner.getByRole("button", { name: "Discard session" }).waitFor();

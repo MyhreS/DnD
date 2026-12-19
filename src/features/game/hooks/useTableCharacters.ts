@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { subscribeTableCharacters } from "@/api/players";
 import { isPreviewActive } from "@/dev/preview";
 import { usePlayerStore } from "@/features/hunter/store/playerStore";
+import { useCombatStore } from "@/features/play/store/combatStore";
 import type { HunterCard } from "@/types";
 
 /** An unopened campaign never downloads the global character gallery. */
@@ -19,10 +20,11 @@ export function useTableCharacters(ids: string[]) {
   // no Firestore subscription, so reuse just the matching local hunter.
   const preview = isPreviewActive();
   const local = usePlayerStore(state => preview ? state.card : null);
+  const edited = useCombatStore(state => preview ? state.previewHunters : null);
   return useMemo(() => {
     if (data?.key !== key) return { characters: key ? null : [], error: null };
-    if (!local) return data;
+    if (!edited) return data;
     return { ...data, characters: data.characters.map(card =>
-      card.id === local.id && card.ownerUid === local.ownerUid ? local : card) };
-  }, [data, key, local]);
+      edited[card.id] ?? (card.id === local?.id && card.ownerUid === local.ownerUid ? local : card)) };
+  }, [data, key, local, edited]);
 }

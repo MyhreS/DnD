@@ -1,4 +1,4 @@
-import { channels, sendToTable, type Cue } from "@/api/tablePresentation";
+import { sendToTable, type Cue } from "@/api/tablePresentation";
 import type { CampaignMedia, CueChannel } from "../../types";
 import type { Player } from "./player";
 
@@ -10,8 +10,8 @@ export class LiveTable {
 
   constructor(private gameId: string, private failed: () => void) {}
 
-  private send(channel: CueChannel, cue: Cue | null) {
-    void sendToTable(this.gameId, channel, cue).catch(() => {
+  private send(channel: CueChannel, cue: Cue | null, starting = false) {
+    void sendToTable(this.gameId, channel, cue, starting).catch(() => {
       if (!this.closed) this.failed();
     });
   }
@@ -20,10 +20,6 @@ export class LiveTable {
     this.slots.get(channel)?.();
     this.slots.delete(channel);
     this.send(channel, null);
-  }
-
-  stopAll() {
-    for (const channel of channels) this.stop(channel);
   }
 
   release(channel?: CueChannel) {
@@ -54,13 +50,13 @@ export class LiveTable {
       const state = player.snapshot();
       const { position, volume, loop, muted } = state;
       const playing = state.playing || state.blocked;
-      this.send(channel, { kind, fileId, size, contentType, nonce, position, playing, volume, loop, muted });
+      this.send(channel, { kind, fileId, size, contentType, nonce, position, playing, volume, loop, muted }, !signature);
     };
     const follow = () => {
-      const { playing, blocked, volume, loop, muted } = player.snapshot();
-      // Let short effects reach a listener even if the local sound has
-      // finished before the first download. Late listeners skip old effects.
-      if (channel === "effect" && player.ended) {
+      const { playing, blocked, volume, loop, muted, duration } = player.snapshot();
+      // Give very short, non-looping sounds time to reach a listener.
+      // Replacing or stopping the track cancels the pending end update.
+      if (channel === "music" && !loop && player.ended && duration <= 6) {
         if (signature !== "ended") {
           signature = "ended";
           clearTimeout(timer);

@@ -73,6 +73,12 @@ export function participantInitiative(card: HunterCard | undefined): number {
   return Math.floor((card.abilities.dex - 10) / 2);
 }
 
+export function hunterMadness(card: HunterCard) {
+  const value = Math.max(0, card.madness ?? 0);
+  const max = characterVitals(card).sanityMax;
+  return { value, max, insane: max !== null && max > 0 && value >= max };
+}
+
 /** A numbered or reopened battle stays saved even if its final row is
  * removed in round one. A legacy placeholder can have an untimed first
  * round with no assigned turn before anyone ever opened Battle View. */

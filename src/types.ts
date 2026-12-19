@@ -232,6 +232,8 @@ export interface EncounterState {
   round: number;
   /** The combatant whose turn it is, or null. */
   turnId: string | null;
+  /** A DM-arranged order of combatant IDs. An empty list uses the rolled initiative. */
+  turnOrder?: string[];
   timerPhase: TurnTimerPhase;
   /** Absolute client epoch so every subscribed screen renders the same clock. */
   timerEndsAt: number | null;
@@ -320,6 +322,8 @@ export interface Combatant {
   /** Temporary Hit Points on an enemy, lost before its HP. Hunters keep
    * theirs on their own sheet (`sheet.hpTemp`). */
   tempHp?: number | null;
+  /** Private reminder for the once-per-round Blood Tinge gain. */
+  bloodTingeRound?: number;
   /** Public defeat marker so players can see that a hidden-HP monster is dead. */
   defeated?: boolean;
   /** Condition ids (see src/data/conditions.ts). */

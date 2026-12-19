@@ -25,6 +25,7 @@ export function CampaignJournal(props: JournalProps) {
 function JournalBook({ book, scope, audience, onPresent, prepared, onPrepare }: JournalProps) {
   const { journal, state, retry } = book;
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<EntryKind>();
   const [action, setAction] = useState<JournalAction | null>(null);
   const entries = journalPages(state);
   const selected = entries.find(item => item.id === state.selected);
@@ -35,6 +36,7 @@ function JournalBook({ book, scope, audience, onPresent, prepared, onPrepare }: 
 
   function start(kind: EntryKind) {
     setQuery("");
+    if (!active) setFilter(undefined);
     journal.start(kind);
   }
 
@@ -61,6 +63,7 @@ function JournalBook({ book, scope, audience, onPresent, prepared, onPrepare }: 
       {!active ? <JournalWelcome {...startActions} /> : (
         <div className="cj-spread" ref={spread} data-reading={reading}>
           <JournalIndex {...startActions} entries={entries} drafts={state.drafts}
+            filter={filter} setFilter={setFilter}
             active={active} query={query} setQuery={setQuery} open={journal.open} importing={state.busy === "import"}
             canExport={!!state.saved.size || !!active.notes.trim()}
             onExport={() => setAction({
@@ -82,6 +85,7 @@ function JournalBook({ book, scope, audience, onPresent, prepared, onPrepare }: 
           onImport={items => {
             setAction(null);
             setQuery("");
+            setFilter(undefined);
             void journal.add(items);
           }} />
       )}

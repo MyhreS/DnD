@@ -378,7 +378,51 @@ async function run() {
   await denied(player.get(archive.path));
   await denied(updateDoc(archive, { combatants: [] }));
   await denied(deleteDoc(archive));
+  const activeTurn = { ...combat, active: true, encounterId: 1, round: 1, revision: 4, turnId: "pc", turnOrder: ["pc", "foe"] };
+  const hunterRow = { kind: "pc", characterId: "sample", encounterId: 1, name: "Hunter", initiative: 11 };
+  const hunterRef = fixtures.doc("characters/sample");
+  const turnRef = dm.at(game + "/combatants/pc");
+  const publicTurn = dm.at(game + "/battleView/pc");
+  const change = (user, patch = {}) => user.call("setGameHunterHp", {
+    gameId, combatantId: "pc", characterId: "sample", encounterId: 1, revision: 4,
+    action: "damage", points: 3, ...patch,
+  });
+  await updateDoc(dm.at(game), { combat: activeTurn });
+  await setDoc(turnRef, hunterRow);
+  await setDoc(publicTurn, hunterRow);
+  await hunterRef.update({ currentHp: 10, madness: 4, sheet: { hpTemp: "2", pageNotes: "Untouched" } });
+  await assert.rejects(change(guest), reject("unauthenticated"));
+  for (const actor of [player, other]) await assert.rejects(change(actor), reject("permission-denied"));
+  for (const patch of [{ revision: 3 }, { combatantId: "foe" }, { encounterId: 0 }]) {
+    await assert.rejects(change(dm, patch), reject("failed-precondition"));
+  }
+  for (const patch of [{ action: "replace" }, { points: -5 }, { points: 0.2 }, { points: 10_000 }]) {
+    await assert.rejects(change(dm, patch), reject("invalid-argument"));
+  }
+  await updateDoc(turnRef, { characterId: guestHunter });
+  await assert.rejects(change(dm, { characterId: guestHunter }), reject("permission-denied"));
+  await assert.rejects(change(dm), reject("permission-denied"));
+  await updateDoc(turnRef, { characterId: "sample" });
+  await change(dm);
+  const hit = (await hunterRef.get()).data();
+  assert.equal(hit.currentHp, 9);
+  assert.equal(hit.bloodTinge, true);
+  assert.equal(hit.sheet.hpTemp, "0");
+  assert.equal(hit.sheet.pageNotes, "Untouched");
+  assert.deepEqual(hit.inventory, card.inventory);
+  await Promise.all([change(dm, { action: "addMadness" }), change(dm, { action: "addMadness" })]);
+  assert.equal((await hunterRef.get()).get("madness"), 10, "Overlapping edits must not lose a point");
+  await change(dm, { points: 12 });
+  assert.equal((await player.get(publicTurn.path)).get("currentHp"), -3);
+  assert.equal((await hunterRef.get()).get("currentHp"), 0);
+  await change(dm, { action: "heal", points: 99, maxHp: 999 });
+  assert.equal((await hunterRef.get()).get("currentHp"), 10);
+  assert.equal((await player.get(publicTurn.path)).get("currentHp"), null);
+  await updateDoc(dm.at(game), { combat: { ...activeTurn, active: false } });
+  await assert.rejects(change(dm), reject("failed-precondition"));
+  console.log("Battle adjustments require the active DM, turn, seat and matching Hunter. Concurrent edits and overflow passed.");
   await dm.call("finishStandaloneGameSession", { gameId, endedPhase: "exploration", endedLocation: "wild" });
+  await assert.rejects(change(dm), reject("failed-precondition"));
   assert.deepEqual((await dm.get(prep.path)).get("items"), reordered);
   await denied(setDoc(prep, { ...storedPrep, revision: 3 }));
   await denied(other.get(game));

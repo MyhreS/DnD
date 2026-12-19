@@ -1,5 +1,6 @@
-import type { PublicBattle, TableMessage } from "../../types";
-import { useFollowTable, useHandoutPages } from "../hooks/useTableLayout";
+import type { CSSProperties } from "react";
+import type { PublicBattle } from "../../types";
+import { useHandoutPages } from "../hooks/useTableLayout";
 
 export function Battle({ battle }: { battle: PublicBattle }) {
   // Observe in the presentation window. An observer created by the workshop
@@ -21,7 +22,9 @@ export function Battle({ battle }: { battle: PublicBattle }) {
   const current = battle.rows[battle.activeIndex];
   const next = battle.rows.length > 1 ? battle.rows[(battle.activeIndex + 1) % battle.rows.length] : null;
   return (
-    <article className="table-scene table-battle">
+    <article className="table-scene table-battle" data-many={battle.rows.length > 8 || undefined}
+      data-dense={battle.rows.length > 18 || undefined}
+      style={{ "--turns": battle.rows.length, "--half": Math.ceil(battle.rows.length / 2) } as CSSProperties}>
       <header>
         <h1>{battle.title}</h1>
         <div className="table-acting" aria-live="polite" aria-atomic="true">
@@ -44,14 +47,11 @@ export function Battle({ battle }: { battle: PublicBattle }) {
             <div className="table-turn" key={index} ref={index === battle.activeIndex ? followCurrent : undefined}
               aria-current={index === battle.activeIndex ? "step" : undefined}>
               <span className="table-initiative" aria-label={`Initiative ${row.initiative}`}>{row.initiative}</span>
-              <div>
+              <div className="table-fighter">
                 <strong>{row.name}</strong>
                 {row.conditions.length > 0 && <small>{row.conditions.join(" · ")}</small>}
               </div>
-              {(row.hp != null || row.ac != null) && <div className="table-vitals">
-                {row.hp != null && <span>{row.hp}{row.hp.endsWith(" damage") ? "" : " HP"}</span>}
-                {row.ac != null && <span>{row.ac} AC</span>}
-              </div>}
+              {(row.health || row.madness || row.ac != null) && <Vitals row={row} />}
             </div>
           ))}
         </section>
@@ -60,21 +60,32 @@ export function Battle({ battle }: { battle: PublicBattle }) {
   );
 }
 
-export function Chat({ messages }: { messages: TableMessage[] }) {
-  const list = useFollowTable(messages, true);
+function Vitals({ row: { health, madness, ac } }: { row: PublicBattle["rows"][number] }) {
   return (
-    <article className="table-scene table-chat">
-      <h1>Table chat</h1>
-      <section ref={list} role="log" aria-live="polite">
-        {messages.slice(-8).map(({ id, author, text }) => (
-          <div key={id}>
-            <strong>{author}</strong>
-            <p>{text}</p>
-          </div>
-        ))}
-      </section>
-    </article>
+    <div className="table-vitals">
+      {health && <div className="table-health">
+        {health.current !== null && health.max !== null ? <>
+          <span>{health.current} / {health.max} HP</span>
+          <Gauge value={health.current} max={health.max} temp={health.temp} />
+        </> : health.damage !== null && <span>{health.damage} damage</span>}
+        {health.temp > 0 && <em>+{health.temp} temp</em>}
+      </div>}
+      {madness && <div className="table-madness">
+        <span>{madness.value} / {madness.max ?? "–"} Madness</span>
+        {madness.max !== null && <Gauge value={madness.value} max={madness.max} />}
+        {madness.insane && <em>Insane</em>}
+      </div>}
+      {ac != null && <span className="table-ac">{ac} AC</span>}
+    </div>
   );
+}
+
+function Gauge({ value, max, temp = 0 }: { value: number; max: number; temp?: number }) {
+  const scale = Math.max(1, max, temp ? Math.max(0, value) + temp : 0);
+  return <i aria-hidden="true">
+    <span style={{ width: Math.max(0, Math.min(100, 100 * value / scale)) + "%" }} />
+    {temp > 0 && <span style={{ width: 100 * temp / scale + "%" }} />}
+  </i>;
 }
 
 export function Handout({ text, page, countPages }: {

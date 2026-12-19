@@ -20,12 +20,13 @@ function reveal(button: HTMLButtonElement | null) {
   return () => observer.disconnect();
 }
 
-export function BattleTurnTrack({ order, currentId, characters, roster, dm }: {
+export function BattleTurnTrack({ order, currentId, characters, roster, onJump, disabled }: {
   order: Combatant[];
   currentId: string | null;
   characters: HunterCard[];
   roster: RefObject<HTMLDivElement | null>;
-  dm: boolean;
+  onJump?: (id: string) => void;
+  disabled: boolean;
 }) {
   const last = useRef<HTMLElement | null>(null);
   function find(id: string) {
@@ -50,11 +51,19 @@ export function BattleTurnTrack({ order, currentId, characters, roster, dm }: {
           const active = row.id === currentId;
           return (
             <li key={row.id}>
-              <button type="button" ref={active ? reveal : undefined} title={row.name}
+              <button type="button" ref={active ? reveal : undefined} aria-disabled={disabled || undefined}
+                data-order-id={onJump && row.id}
+                aria-keyshortcuts={onJump ? "Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight" : undefined}
+                title={onJump && !active ? "Jump to " + row.name + "’s turn" : row.name}
+                aria-description={onJump ? "Select to jump to this turn. Drag or use Alt and the arrow keys to reorder." : undefined}
                 data-monster={monster || undefined} data-dead={dead || undefined}
-                aria-current={active ? "step" : undefined} onClick={() => find(row.id)}>
-                <b>{index + 1}</b>
-                {dm && <BattlePortrait monster={monster} card={card} />}
+                aria-current={active ? "step" : undefined} onClick={() => {
+                  if (disabled) return;
+                  if (!active) onJump?.(row.id);
+                  find(row.id);
+                }}>
+                <b data-grip={onJump ? "" : undefined} title={onJump ? "Drag to reorder" : undefined}>{index + 1}</b>
+                {onJump && <BattlePortrait monster={monster} card={card} />}
                 <span>{row.name}</span>
                 <small aria-label={`Initiative ${row.initiative}`}>{row.initiative}</small>
               </button>

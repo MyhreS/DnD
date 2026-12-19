@@ -115,18 +115,14 @@ async function run(browser) {
     const tv = await popup;
     await click("Display");
     await fit("display");
-    await click("Show battle on TV");
+    await click("Show battle on screen");
     await tv.getByText("Ash Hound 2", { exact: true }).first().waitFor();
     assert.doesNotMatch(await tv.content(), /Omen at the lighthouse|tide changes|vs\.|Cinder bite|Circle the last|Stay under the bell/);
     const projection = tv.locator(".table-turn").filter({ hasText: "Lantern Shade" });
     await projection.getByText("Poisoned").waitFor();
     assert.equal(await projection.locator(".table-vitals").count(), 0);
-    // A panel that fits the window can still squeeze the actual turn out
-    // of the roster, particularly on a rotated phone.
     await tv.mouse.move(160, 240);
-    await click("Battle controls", tv);
-    const controls = tv.getByRole("region", { name: "Run battle" });
-    await controls.locator("summary").click();
+    assert.equal(await tv.locator("button, input, summary, [role=button]").count(), 0);
     for (const [width, height] of [[320, 568], [568, 320], [844, 390], [1280, 720]]) {
       await tv.setViewportSize({ width, height });
       await tv.waitForFunction(() => {
@@ -137,8 +133,6 @@ async function run(browser) {
         return row.height > 0 && visible >= Math.min(44, row.height - 1);
       });
     }
-    await tv.keyboard.press("Escape");
-    await controls.waitFor({ state: "detached" });
     await chapter("Journal");
     await fit("journal");
     assert(await tv.locator(".table-battle").isVisible());

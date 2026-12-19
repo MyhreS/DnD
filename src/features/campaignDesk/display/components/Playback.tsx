@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import type { Player } from "../lib/player";
 import "../playback.css";
 
@@ -34,27 +34,26 @@ function clock(seconds: number) {
 }
 
 interface Props {
-  name: string;
+  name: "Audio" | "Video";
+  heading?: ReactNode;
   track: Player;
   stop: () => void;
   hideIdle?: boolean;
 }
 
-export function Playback({ name, track, stop, hideIdle }: Props) {
+export function Playback({ name, heading, track, stop, hideIdle }: Props) {
   const { title, kind, playing, volume, loop, muted, position, duration, loading, blocked } =
     useSyncExternalStore(track.subscribe, track.snapshot);
   const active = kind === "video" || kind === "audio";
   if (!active && hideIdle) return null;
   const time = `${clock(position)} / ${clock(duration)}`;
-  const status = loading ? "Loading…" : blocked ? "Click TV for sound" : playing ? "Playing" : track.ended ? "Ended" : "Paused";
+  const status = loading ? "Loading…" : blocked ? "Press Play for sound" : playing ? "Playing" : track.ended ? "Ended" : "Paused";
   return (
-    <section className="desk-playback" data-active={active} aria-label={name}>
-      {kind !== "video" && <div className="desk-playback-head">
-        <h4>{name}</h4>
-        {active ? <>
-          <span dir="auto" title={title}>{title}</span>
-          <small data-playing={playing}>{status}</small>
-        </> : <small>Idle</small>}
+    <div className="desk-playback" data-active={active} role="group" aria-label={name + " controls"}>
+      {heading && <div className="desk-display-heading desk-playback-head">
+        {heading}
+        {active && <strong className="desk-audio-title" dir="auto" title={title}>{title}</strong>}
+        <small data-playing={playing} role="status">{active ? status : "No track selected"}</small>
       </div>}
       {active && <div className="desk-seek">
         <input type="range" min={0} max={duration || 1} step={0.1} value={position} disabled={!duration}
@@ -63,16 +62,14 @@ export function Playback({ name, track, stop, hideIdle }: Props) {
         <span>{time}</span>
       </div>}
       <div className="desk-transport">
-        {active && <>
-          <Button name={name} icon={playing ? "Pause" : "Play"} onClick={track.toggle} disabled={loading} />
-          <Button name={name} icon="Stop" onClick={stop} />
-        </>}
+        <Button name={name} icon={playing ? "Pause" : "Play"} onClick={track.toggle} disabled={!active || loading} />
+        <Button name={name} icon="Stop" onClick={stop} />
         <Button name={name} icon="Loop" onClick={track.repeat} pressed={loop} />
         <Button name={name} icon={muted ? "Unmute" : "Mute"} onClick={track.mute} />
         <input type="range" min={0} max={100} value={volume} aria-label={`${name} volume`}
           aria-valuetext={`${volume}%`} onChange={(event) => track.volume(event.currentTarget.valueAsNumber)} />
         <span>{volume}%</span>
       </div>
-    </section>
+    </div>
   );
 }

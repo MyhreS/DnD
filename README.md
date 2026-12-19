@@ -7,7 +7,7 @@
 1. Select a hunter to see your campaigns, or choose **Create hunter**. The guide takes you through class, background, ability scores, training and equipment. Review your choices before saving.
 2. Use **Edit** beside a hunter to open the full sheet. Drag the figure to turn it. Choose **Hit points** or **Madness** to update your condition. Select a stat to see how it was calculated.
 3. In **Campaigns**, type the six letters and numbers from your DM and choose **Join campaign**. The dash appears automatically. You can also paste the whole code. Next time, open the saved campaign. Your hunter stays editable while you wait and the session opens when your DM starts it.
-4. In a live session, tap any shared map to enlarge it. Choose **Enable sound** to hear the DM’s audio when you play remotely. Leave it off if you can already hear the TV.
+4. In a live session, tap any shared map to enlarge it. Choose **Enable sound** to hear the DM’s audio when you play remotely. Leave it off if you can already hear the music in the room.
 5. In battle, the turn order shows who is acting. **Your battle** lists your health, armor class and initiative and tells you when you’re next. Choose **Sheet** to open your character.
 6. **Back** returns one step. From the campaign list it returns to **Choose a hunter**.
 
@@ -35,7 +35,7 @@ Ordinary edits save automatically. Earned levels can wait. Select the level seal
 
 A campaign can contain many sessions. A session can include multiple battles. Choose **Play as DM** from the main menu to create or continue a campaign. Under **My sessions**, you can search by campaign, session or DM and choose **Previous** to revisit earlier sessions.
 
-The campaign code stays at the top right of the desk and the TV. Select the code on the desk to copy it. Open **Players** beside it to see everyone who has joined and read their character sheets. Create a session and choose **Start session** when the table is ready.
+The campaign code stays at the top right of the desk and the TV. Select the code on the desk to copy it. Open **Controls → Players** to see everyone who has joined, check who is in the current session and read their character sheets. Create a session and choose **Start session** when the table is ready.
 
 To try both roles online, use two browser profiles with different accounts. Sign in as DM in one. In the other, choose **Play as Hunter**, select a hunter and join with the DM’s code. Each account can play in one live session at a time.
 
@@ -45,17 +45,19 @@ In your campaign, open **Media** and select **PDFs** to find a book or sheet. Us
 
 In **Sessions**, create a session or choose one from the list. Add media, journal entries and prepared encounters, or make an artifact or a note. **Organize** lets you reorder or remove materials. Your prep is private, stays with that session after a reload and is available during play. **Start session** lets Hunters in. Saving an item never starts playback or shares anything.
 
-**Controls** stays open beside your work or below it on a phone. Choose **Collapse** to hide it and **Controls** to bring it back. **Display** shows images and video under **On screen** and sounds under **Playback**. **Chat** keeps the conversation alongside your work. Use **Handout** to write a message for the table.
+**Controls** stays open beside your work or below it on a phone. Choose **Collapse** to hide it and **Controls** to bring it back. **Display** has three sections, **On screen**, **Audio** and **Battle**. **Handout** gives you room to write a message for the table. You can switch to **Players** to check a sheet and come back to your draft.
 
-Open **Battles** to prepare an encounter or run combat. During a live session, use **Review** on an encounter to check the opponents before you choose **Start battle**. During a fight, **Battle** in Controls shows the current turn. Use the arrows to advance or correct a turn. **Show on TV** puts initiative on the TV and keeps the music playing.
+- **On screen** shows what the audience sees. Choose **Open TV** to put the hall and campaign code in a separate window. Move that window to the table display and use the window controls for full screen. **Blank** returns to the hall. **Close TV** closes the window. Both leave audio playing.
+- **Audio** plays one sound at a time through the DM’s device and any connected Hunters who have enabled sound. You can play, pause, loop, seek, mute and change the volume with the TV closed. Select the **Audio** heading to open Media.
+- **Battle** shows the current turn, even while the TV shows a map. Use the arrows to step through turns. Enter an amount to deal damage, heal, grant temporary HP or adjust a Hunter’s Madness. An empty amount means one. Choose **Conditions** to add or remove an effect. Changes to a Hunter’s health and Madness also update their sheet.
 
-Move the pointer over the TV window and open **Battle controls**. Select a name to switch targets, change conditions or manage an enemy’s health. **Next turn** and **Previous turn** update the desk and the hunters together. Press **Escape** to dismiss the controls. The pop-out runs on the DM’s computer, so keep its mouse and keyboard with the DM. Hidden stats and private notes stay on the desk.
+Select the **Battle** heading to open **Battles**. Choose **Review** on a prepared encounter and **Start battle** when ready. During a fight, select a name in the turn order to jump to that turn in the same round. Drag the numbered grip in either list to reorder, or focus a name in the turn order and use Alt with an arrow key. The current turn and initiative rolls stay the same. Choose **Battle options → Restore initiative order** to return to the rolled order.
 
-Choose **Open TV** and move the second window to the table display. The hall shows the campaign code and the Hunters who have joined. When a session is open, only that session’s Hunters appear. The same button changes to **Close TV** while the window is open. If your browser asks, choose **Click for sound** on the TV. Use the window’s own controls to enter or leave full screen. Keep the DM tab visible while sharing. **Blank** returns to the hall, stops video and keeps audio playing.
+Choose **Show on screen** to present the battle. The TV shows the current turn, the full lineup and public stats. Keep private notes on the desk and use the enemy’s menu to choose whether to show HP or armor class.
 
-In **Media**, open a file for a private preview. Choose **Save to session** to keep it handy. The action beside each file starts it immediately and brings its controls into view. Audio in the **Ambience** and **Effects** folders uses those channels. Other tracks default to music. Open an audio file to pick any of the three channels.
+Use the filters in **Journal** and **Media** to narrow the list or choose **By type** to group it. Open a file for a private preview. Choose **Save to session** to keep it handy. The action beside each file starts it immediately and brings its controls into view. Playing a new sound replaces the previous one. Images and video use the screen separately.
 
-Check the audience beside the action before sharing. Connected Hunters can follow along without a TV. Only the player handout text is shown when you present a journal entry, artifact or note. **Stop all** clears shared media and stops the sound.
+Check the audience beside the action before sharing. Connected Hunters can follow along without a TV. When you present a journal entry, artifact or note, the audience sees only the player handout.
 
 ## Install on a phone
 

@@ -11,6 +11,7 @@ import { sendMail, sendMany } from "./email";
 import { inviteEmail, characterReminder, rsvpReminder } from "./templates";
 
 export { prepareCampaign, joinCampaign, enterCampaign, startCampaignSession } from "./campaignAccess";
+export { setGameHunterHp } from "./battleHunter";
 export { tableMedia } from "./tableMedia";
 export { settleTrade } from "./trades";
 export {
@@ -28,7 +29,6 @@ export {
   resolveShopPurchase,
   markGameHunterDead,
   recoverGameHunter,
-  setGameHunterHp,
 } from "./gameSessions";
 export {
   claimWorkshopAccess,

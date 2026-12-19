@@ -1,0 +1,34 @@
+.battle-screen[data-view=dm] :is(.battle-turn-order button, .battle-identity) {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.battle-screen[data-view=dm] .battle-portrait img { -webkit-user-drag: none; pointer-events: none; }
+.battle-screen[data-view=dm] [data-grip] {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  min-width: 21px;
+  min-height: 40px;
+  touch-action: none;
+  cursor: grab;
+}
+.battle-screen[data-view=dm] [data-grip]::before {
+  content: "";
+  width: 15px;
+  height: 8px;
+  background: radial-gradient(circle at center, currentColor 1.2px, transparent 1.4px) 0 / 5px 4px;
+}
+.battle-screen[data-view=dm] .battle-identity { cursor: grab; }
+.battle-screen[data-view=dm] [data-order-id][data-dragging] { cursor: grabbing; opacity: .52; }
+.battle-screen[data-view=dm] [data-drop=before] { box-shadow: inset 0 3px var(--gold); }
+.battle-screen[data-view=dm] [data-drop=after] { box-shadow: inset 0 -3px var(--gold); }
+@container battle (width < 946px) {
+  .battle-screen[data-view=dm] .battle-turn-order [data-drop=before] { box-shadow: inset 3px 0 var(--gold); }
+  .battle-screen[data-view=dm] .battle-turn-order [data-drop=after] { box-shadow: inset -3px 0 var(--gold); }
+  .battle-screen[data-view=dm] .battle-turn-order button { padding-block: 2px; }
+}
+@media (pointer: coarse) {
+  .battle-screen[data-view=dm] [data-grip] { min-width: 32px; min-height: 44px; }
+}

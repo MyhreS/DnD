@@ -6,7 +6,7 @@ import { MediaMark } from "../../media/MediaMark";
 import type { DisplaySession } from "../lib/session";
 
 const names = {
-  ready: "Ready", battle: "Battle", chat: "Table chat",
+  ready: "Ready", battle: "Battle",
   handout: "Handout", image: "Image", video: "Video",
 };
 
@@ -30,30 +30,33 @@ export function OnScreen({ session, live, looks }: { session: DisplaySession; li
   const hall = looks.length ? "Hall · " + looks.length + (looks.length === 1 ? " Hunter" : " Hunters") : "Empty hall";
   const caption = loading ? "Loading " + title : scene === "handout" ? text
     : scene === "image" || scene === "video" ? title
-    : scene === "battle" ? "Initiative on TV" : scene === "chat" ? "Latest messages on TV"
+    : scene === "battle" ? "Initiative order"
     : host ? hall : live ? "No shared picture" : "Ready to present";
   return (
-    <div className="desk-monitor" data-scene={!host && scene === "ready" ? "empty" : scene}>
-      <div className="monitor-art" aria-hidden="true">
-        {artwork ? <img src={artwork} alt="" draggable={false} />
-          : host && scene === "ready" ? <HallPreview looks={looks} />
-          : scene === "handout" ? <Mark name="handout" />
-          : kind === "video" ? <MediaMark name="video" />
-          : <Mark name="screen" />}
-      </div>
-      <div className="monitor-copy">
-        <div><h3>On screen</h3><span role="status">{status}</span></div>
-        <p dir="auto" title={caption}>{caption}</p>
-      </div>
-      {pages > 1 && (
-        <div className="desk-page-actions">
-          <button className="game-text-button" type="button" disabled={page === 0} onClick={() => session.turn(-1)}
-            aria-label="Previous handout page">‹</button>
-          <span aria-live="polite">{page + 1} / {pages}</span>
-          <button className="game-text-button" type="button" disabled={page >= pages - 1} onClick={() => session.turn(1)}
-            aria-label="Next handout page">›</button>
+    <>
+      <div className="desk-display-heading"><h3>On screen</h3></div>
+      <div className="desk-monitor" data-scene={!host && scene === "ready" ? "empty" : scene}>
+        <div className="monitor-art" aria-hidden="true">
+          {artwork ? <img src={artwork} alt="" draggable={false} />
+            : host && scene === "ready" ? <HallPreview looks={looks} />
+            : scene === "handout" ? <Mark name="handout" />
+            : kind === "video" ? <MediaMark name="video" />
+            : <Mark name="screen" />}
         </div>
-      )}
-    </div>
+        <div className="monitor-copy">
+          <strong role="status">{status}</strong>
+          <p dir="auto" title={caption}>{caption}</p>
+        </div>
+        {pages > 1 && (
+          <div className="desk-page-actions">
+            <button className="game-text-button" type="button" disabled={page === 0} onClick={() => session.turn(-1)}
+              aria-label="Previous handout page">‹</button>
+            <span aria-live="polite">{page + 1} / {pages}</span>
+            <button className="game-text-button" type="button" disabled={page >= pages - 1} onClick={() => session.turn(1)}
+              aria-label="Next handout page">›</button>
+          </div>
+        )}
+      </div>
+    </>
   );
 }

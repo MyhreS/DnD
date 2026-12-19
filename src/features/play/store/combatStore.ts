@@ -1,7 +1,8 @@
 import { create } from "zustand";
-import type { Combatant, EncounterState, Game } from "@/types";
+import type { Combatant, EncounterState, Game, HunterCard } from "@/types";
+import { changeHunter, type BattleAction } from "../../../../functions/src/battleVitals";
 import {
-  subscribeCombatants, startBattle, moveBattle, addCombatant, patchCombatant, removeCombatant,
+  subscribeCombatants, startBattle, moveBattle, addCombatant, patchCombatant, removeCombatant, adjustHunter,
 } from "@/api/combat";
 import {
   BattleError, battleGroups, checkEditable, checkEncounter, initiativeOrder, monsterRow, planBattle, playerRow,
@@ -31,6 +32,7 @@ interface CombatState {
   error: string | null;
   preview: boolean;
   previewSessions: Record<string, PreviewBattle>;
+  previewHunters: Record<string, HunterCard>;
   _unsub: (() => void) | null;
   _gameId: string | null;
   _publicView: boolean;
@@ -40,11 +42,14 @@ interface CombatState {
   startSessionEncounter: (gameId: string, request: BattleRequest) => Promise<boolean>;
   addMonster: (gameId: string, m: MonsterInput, encounterId?: number) => Promise<boolean>;
   resetMonster: (gameId: string, id: string) => Promise<boolean>;
-  patch: (gameId: string, id: string, partial: Partial<Combatant>) => Promise<boolean>;
+  patch: (gameId: string, id: string, partial: Partial<Combatant>, turn?: EncounterState) => Promise<boolean>;
+  adjustHunter: (gameId: string, turn: EncounterState, row: Combatant, card: HunterCard, action: BattleAction, points: number) => Promise<boolean>;
   remove: (gameId: string, id: string, game: Game, combatants: Combatant[]) => Promise<boolean>;
-  toggleCondition: (gameId: string, c: Combatant, conditionId: string, round: number) => Promise<boolean>;
+  toggleCondition: (gameId: string, c: Combatant, conditionId: string, round: number, turn?: EncounterState) => Promise<boolean>;
   nextTurn: (gameId: string, game: Game, combatants: Combatant[]) => Promise<boolean>;
   previousTurn: (gameId: string, game: Game, combatants: Combatant[]) => Promise<boolean>;
+  jumpTurn: (game: Game, id: string) => Promise<boolean>;
+  reorder: (game: Game, ids: string[]) => Promise<boolean>;
   closeSessionEncounter: (gameId: string, encounter: EncounterState) => Promise<boolean>;
 }
 
@@ -132,23 +137,23 @@ export const useCombatStore = create<CombatState>((set, get) => {
     }, "Couldn't save this turn. Check your connection and try again.");
   }
 
+  function selectTurn(gameId: string, encounter: EncounterState, turnId: string, round: number) {
+    return move(gameId, encounter, {
+      ...encounter, round, turnId,
+      timerPhase: "idle", timerEndsAt: null, pausedRemainingMs: null,
+    });
+  }
+
   function stepTurn(gameId: string, game: Game, combatants: Combatant[], step: 1 | -1) {
     const encounter = game.combat;
     if (!encounter?.active || game.id !== gameId || !combatants.length) return Promise.resolve(false);
-    const order = initiativeOrder(combatants);
+    const order = initiativeOrder(combatants, encounter);
     // After an empty battle receives a reinforcement, the view is already
     // showing the first combatant even though there is no saved turn yet.
     const index = Math.max(0, order.findIndex(row => row.id === encounter.turnId)) + step;
     const round = Math.max(1, encounter.round) + (index < 0 ? -1 : index >= order.length ? 1 : 0);
     if (round < 1) return Promise.resolve(false);
-    return move(gameId, encounter, {
-      ...encounter,
-      round,
-      turnId: order[(index + order.length) % order.length].id,
-      timerPhase: "idle",
-      timerEndsAt: null,
-      pausedRemainingMs: null,
-    });
+    return selectTurn(gameId, encounter, order[(index + order.length) % order.length].id, round);
   }
 
   return {
@@ -158,6 +163,7 @@ export const useCombatStore = create<CombatState>((set, get) => {
     error: null,
     preview: false,
     previewSessions: {},
+    previewHunters: {},
     _unsub: null,
     _gameId: null,
     _publicView: false,
@@ -241,13 +247,32 @@ export const useCombatStore = create<CombatState>((set, get) => {
       return get().patch(gameId, id, resetEnemyPatch(current));
     },
 
-    patch: async (gameId, id, partial) => {
+    adjustHunter: (gameId, turn, row, card, action, points) => run(gameId, async () => {
+      if (row.kind !== "pc" || row.characterId !== card.id || row.id !== turn.turnId || row.defeated
+        || !turn.active || (row.encounterId ?? 0) !== turn.encounterId) throw new BattleError();
+      if (!get().preview) return adjustHunter(gameId, turn, row, action, points);
+      previewEncounter(gameId, turn);
+      const { previewHunters, combatants } = get();
+      const current = previewHunters[card.id] ?? card;
+      const change = changeHunter(current, action, points, turn.round, row.bloodTingeRound);
+      if (!change) throw new BattleError();
+      const next = { ...current, ...change.card, sheet: { ...current.sheet, ...change.sheet } };
+      set({ previewHunters: { ...previewHunters, [card.id]: next } });
+      if (change.overflow !== undefined || change.bloodTingeRound !== undefined) {
+        savePreview(gameId, combatants.map(c => c.id !== row.id ? c : {
+          ...c, currentHp: change.overflow, bloodTingeRound: change.bloodTingeRound ?? c.bloodTingeRound,
+        }));
+      }
+    }, "Couldn’t update this Hunter. Check the current turn and try again."),
+
+    patch: async (gameId, id, partial, turn) => {
       const current = get().combatants.find(row => row.id === id);
       if (!current || !canWrite(gameId)) return false;
       const combatants = get().combatants.map(row => row.id === id ? { ...row, ...partial } : row);
       if (get().preview) {
         const combat = get().previewSessions[gameId]?.combat;
         if (combat && ((current.encounterId ?? 0) !== combat.encounterId || !combat.active)) return false;
+        if (turn && combat && (combat.turnId !== turn.turnId || combat.revision !== turn.revision)) return false;
         savePreview(gameId, combatants);
         return true;
       }
@@ -260,7 +285,7 @@ export const useCombatStore = create<CombatState>((set, get) => {
       const done = prior.then(async ok => {
         if (!ok || scope !== generation) return false;
         try {
-          await patchCombatant(gameId, current, partial);
+          await patchCombatant(gameId, current, partial, turn);
           return true;
         } catch (err) {
           if (scope === generation) set({ error: err instanceof BattleError
@@ -286,11 +311,12 @@ export const useCombatStore = create<CombatState>((set, get) => {
 
     remove: (gameId, id, game, combatants) => run(gameId, async () => {
       const encounter = game.combat ?? emptyEncounter();
-      const order = initiativeOrder(combatants);
+      const order = initiativeOrder(combatants, encounter);
       const idx = order.findIndex(row => row.id === id);
       if (idx < 0 || game.id !== gameId) throw new BattleError();
       const rest = order.filter(row => row.id !== id);
       const next = { ...encounter };
+      if (encounter.turnOrder?.length) next.turnOrder = rest.map(c => c.id);
       if (next.active) next.revision = nextRevision(encounter);
       if (encounter.turnId === id) {
         next.turnId = rest[idx]?.id ?? rest[0]?.id ?? null;
@@ -305,7 +331,7 @@ export const useCombatStore = create<CombatState>((set, get) => {
       savePreview(gameId, get().combatants.filter(row => row.id !== id), next);
     }, "Couldn't remove the combatant. Check the roster and try again."),
 
-    toggleCondition: async (gameId, c, conditionId, round) => {
+    toggleCondition: async (gameId, c, conditionId, round, turn) => {
       const current = get().combatants.find(row => row.id === c.id) ?? c;
       const on = current.conditions.includes(conditionId);
       const conditions = on
@@ -314,11 +340,28 @@ export const useCombatStore = create<CombatState>((set, get) => {
       const conditionSince = { ...(current.conditionSince ?? {}) };
       if (on) delete conditionSince[conditionId];
       else conditionSince[conditionId] = Math.max(1, round);
-      return get().patch(gameId, c.id, { conditions, conditionSince });
+      return get().patch(gameId, c.id, { conditions, conditionSince }, turn);
     },
 
     nextTurn: (gameId, game, combatants) => stepTurn(gameId, game, combatants, 1),
     previousTurn: (gameId, game, combatants) => stepTurn(gameId, game, combatants, -1),
+    jumpTurn: async (game, id) => {
+      const encounter = game.combat;
+      if (game.status !== "active" || !encounter?.active || !canWrite(game.id)
+        || !get().combatants.some(row => row.id === id && (row.encounterId ?? 0) === encounter.encounterId)) return false;
+      if (encounter.turnId === id) return true;
+      return selectTurn(game.id, encounter, id, Math.max(1, encounter.round));
+    },
+
+    reorder: async (game, ids) => {
+      const encounter = game.combat;
+      if (game.status !== "active" || !encounter?.active || !canWrite(game.id)) return false;
+      const rows = get().combatants.filter(c => (c.encounterId ?? 0) === encounter.encounterId);
+      const members = new Set(rows.map(c => c.id));
+      if (ids.length && (ids.length !== members.size || new Set(ids).size !== ids.length || ids.some(id => !members.has(id)))) return false;
+      const actor = encounter.turnId ?? initiativeOrder(rows, encounter)[0]?.id ?? null;
+      return move(game.id, encounter, { ...encounter, turnId: actor, turnOrder: ids });
+    },
 
     closeSessionEncounter: (gameId, encounter) => move(gameId, encounter, {
       ...encounter,

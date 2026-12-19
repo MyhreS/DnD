@@ -9,7 +9,9 @@ import {
   type Timestamp,
   type Transaction,
 } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { httpsCallable } from "firebase/functions";
+import { db, functions } from "@/lib/firebase";
+import type { BattleAction } from "../../functions/src/battleVitals";
 import type { Combatant, EncounterState } from "@/types";
 import { normalizeEncounterState } from "@/features/play/lib/turnTimer";
 import {
@@ -63,6 +65,7 @@ function fromDoc(id: string, data: DocumentData): Combatant {
     } : null,
     damageTaken: typeof data.damageTaken === "number" ? data.damageTaken : null,
     tempHp: typeof data.tempHp === "number" ? data.tempHp : null,
+    ...(typeof data.bloodTingeRound === "number" && { bloodTingeRound: data.bloodTingeRound }),
     defeated: data.defeated === true,
     createdAt: ms(data.createdAt),
   };
@@ -158,9 +161,16 @@ export async function addCombatant(gameId: string, row: NewCombatant): Promise<v
   });
 }
 
-export async function patchCombatant(gameId: string, expected: Combatant, partial: Partial<Combatant>): Promise<void> {
+export async function adjustHunter(gameId: string, combat: EncounterState, row: Combatant, action: BattleAction, points: number) {
+  await httpsCallable(functions, "setGameHunterHp")({
+    gameId, characterId: row.characterId, combatantId: row.id, action, points,
+    encounterId: combat.encounterId, revision: combat.revision ?? 0,
+  });
+}
+
+export async function patchCombatant(gameId: string, expected: Combatant, partial: Partial<Combatant>, turn?: EncounterState): Promise<void> {
   await runTransaction(db, async tx => {
-    const { combat } = await readGame(tx, gameId);
+    const { combat } = await readGame(tx, gameId, turn);
     checkEditable(combat);
     const ref = doc(combatantsCol(gameId), expected.id);
     const snapshot = await tx.get(ref);

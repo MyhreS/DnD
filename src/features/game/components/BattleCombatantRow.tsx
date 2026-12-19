@@ -41,11 +41,13 @@ export function BattleCombatantRow({
 
   return (
     <article className="battle-row" ref={active && canManage ? followBattleTurn : undefined}
+      data-order-id={canManage ? combatant.id : undefined}
       data-monster={monster || undefined} data-dead={dead || undefined}
       data-testid={`battle-combatant-${combatant.id}`} aria-current={active ? "true" : undefined} tabIndex={-1}
       onBlur={event => event.currentTarget.removeAttribute("data-located")}>
       <header className="battle-identity">
-        <span className="battle-position" aria-label={`Turn position ${position}`}>{position}</span>
+        <span className="battle-position" aria-label={`Turn position ${position}`}
+          data-grip={canManage ? "" : undefined} title={canManage ? "Drag to reorder" : undefined}>{position}</span>
         <BattlePortrait monster={monster} card={card} />
         <div className="battle-name">
           <strong title={combatant.name}>{combatant.name}</strong>

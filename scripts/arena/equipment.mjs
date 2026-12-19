@@ -5,7 +5,7 @@ const button = (root, name) => root.getByRole("button", { name, exact: true });
 // The DM must see a change on the page they already have open. Reopening
 // the sheet would hide a stale copy of the Hunter's inventory.
 export async function checkSharedEquipment(dm, hunter, shot) {
-  await button(dm, "Campaign players (1)").click();
+  await button(dm, "Players").click();
   await button(dm, "View Silas Reed character sheet").click();
   const sheet = dm.getByRole("dialog", { name: "Character sheet" });
   await button(sheet.getByRole("navigation", { name: "Hunter sheet" }), "Pack").click();
@@ -27,7 +27,7 @@ export async function checkSharedEquipment(dm, hunter, shot) {
   await dm.keyboard.press("Escape");
   await pack.waitFor({ state: "detached" });
   await dm.keyboard.press("Escape");
-  await button(dm.getByRole("dialog", { name: "Players" }), "Close").click();
+  await button(dm, "Display").click();
   console.log("The DM’s open, read-only sheet followed the Hunter’s rope and gold changes.");
 }
 

@@ -8,8 +8,6 @@ import { useCampaignPlay } from "../hooks/useCampaignPlay";
 import { HunterWaiting } from "./HunterCampaigns";
 import { CampaignDesk } from "@/features/campaignDesk/CampaignDesk";
 import { useEncounterPlans } from "@/features/campaignDesk/battles/hooks/useEncounterPlans";
-import { TableChat } from "@/features/campaignDesk/chat/TableChat";
-import { useTableChat } from "@/features/campaignDesk/hooks/useTableChat";
 import { publicBattle } from "@/features/campaignDesk/lib/publicBattle";
 import { battleCommands } from "@/features/campaignDesk/lib/battleCommands";
 import { hasSavedBattle } from "@/features/game/lib/combatPresentation";
@@ -159,15 +157,13 @@ export function GamePage({ world }: { world?: SavedWorld }) {
     : playingHunter && !preview ? joinedGames.filter(game => game.dmUid !== user?.uid) : joinedGames;
   const requested = sessions.find((game) => game.id === selectedId);
   // The workshop can browse an older session while running a live table.
-  // Chat, combat and presentation always follow the table in this campaign.
+  // Combat and presentation always follow the table in this campaign.
   const deskGame = world && sessions.find(game => game.status !== "ended");
   const snapshot = deskGame ?? requested ?? null;
   const missing = !play.key && !loading && !preview && !requested ? selectedId : null;
   useSessionLinkCheck(missing, user?.uid, world?.id, setSelectedId);
   const turn = useCombatStore(state => currentTurn(state, snapshot, user?.uid));
   const selected = snapshot && turn && turn !== snapshot.combat ? { ...snapshot, combat: turn } : snapshot;
-  const waiting = selected?.worldId && selected.dmUid !== user?.uid && selected.status === "lobby";
-  const chat = useTableChat(waiting ? null : selected, user?.uid ?? "", preview);
   const canAdd = selected?.status === "active" && (selected.combat?.active || !hasSavedBattle(selected.combat ?? emptyEncounter()));
   const currentGames = joinedGames.filter((game) => game.status !== "ended");
   const activeGame = currentGames[0] ?? null;
@@ -567,8 +563,8 @@ export function GamePage({ world }: { world?: SavedWorld }) {
       onAdd={canAdd ? addEnemyToBattle : undefined}
       onOpen={(id) => { setError(null); setSelectedId(id); }}
       onCreate={() => { setError(null); setCreating(true); }}
-      chat={chat} battle={publicBattle(selected, combatants, characters ?? [])}
-      commands={battleCommands(selected, user.uid, combatants, combatBusy || busy)}
+      battle={publicBattle(selected, combatants, characters ?? [])}
+      commands={battleCommands(selected, user.uid, combatants, combatBusy || busy, characters ?? [])}
       actions={{
         busy: busy || combatBusy, onStart: beginSession, onDiscard: () => openDialog({ kind: "discard-session" }),
         onResume: activeGame ? undefined : resumeSession, onEnd: () => openDialog({ kind: "finish-session" }),
@@ -689,7 +685,6 @@ export function GamePage({ world }: { world?: SavedWorld }) {
                 <SessionShopSection game={selected} disabled={busy} live={!preview} />
               )}
               </>}
-              {!world && <TableChat key={selected.id} game={selected} feed={chat} />}
           </section>
         </div>
       )}
