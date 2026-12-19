@@ -1,12 +1,10 @@
 import { HunterInsignia } from "@/features/hunter/components/appsheet/HunterInsignia";
-import { characterVitals } from "@/features/hunter/lib/papersheet";
+import { hunterMadness } from "../lib/combatPresentation";
 import type { HunterCard } from "@/types";
 
 export function BattleHunterState({ card }: { card: HunterCard }) {
   const held = card.notTonight === true;
-  const madness = Math.max(0, card.madness ?? 0);
-  const max = characterVitals(card).sanityMax;
-  const insane = max !== null && max > 0 && madness >= max;
+  const { value: madness, max, insane } = hunterMadness(card);
   return (
     <div className="battle-hunter-state">
       <div className="battle-madness" aria-label={`Madness ${madness}${max ? " of " + max : ""}${insane ? ", Insane" : ""}`}>

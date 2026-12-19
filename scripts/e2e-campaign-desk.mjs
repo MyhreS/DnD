@@ -6,7 +6,6 @@ import { testBattleShortcut, testTableBattle } from "./table-battle.mjs";
 
 const privateText = "Keep the tunnel behind the altar secret";
 const handout = "A bell sounds in the east tower.";
-const message = "I light a torch.";
 const map = {
   name: "Secret-map.png", mimeType: "image/png",
   buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aZkAAAAASUVORK5CYII=", "base64"),
@@ -157,7 +156,7 @@ async function run(browser) {
     await status.filter({ hasText: /^Ready$/ }).waitFor();
     assert.deepEqual(await toolbar.getByRole("button").allTextContents(), ["Close TV", "Blank"]);
     assert.equal(await button(page, "Close TV").count(), 1);
-    await button(page, "Show battle on TV").click();
+    await button(page, "Show battle on screen").click();
     await tv.locator(".table-battle").waitFor();
     // The join code and frame are local even if the decorative art is unavailable.
     await tv.waitForFunction(() => !document.querySelector("main").style.getPropertyValue("--hall-mist"));
@@ -169,7 +168,7 @@ async function run(browser) {
     await ready.waitFor();
     assert.equal((await tv.locator("body").innerText()).trim(), "3DE-393");
     await page.unroute(paintings);
-    await button(page, "Show battle on TV").click();
+    await button(page, "Show battle on screen").click();
     await ready.waitFor({ state: "detached" });
     await tv.getByRole("heading", { name: "The Sunless Vault" }).waitFor();
     const monster = tv.locator(".table-turn").filter({ hasText: "Cleric Beast" });
@@ -197,18 +196,27 @@ async function run(browser) {
     assert.doesNotMatch(await tv.content(), /A bell sounds|Secret plans|behind the altar/);
     await button(page, "Present handout").click();
     await tv.getByText("This edit is still a draft.", { exact: true }).waitFor();
-    await button(page, "Chat").click();
-    await textBox(page, "Table message").fill(message);
-    await button(page, "Send").click();
-    await page.getByText(message, { exact: true }).waitFor();
+    assert.deepEqual(await dock.locator(".desk-control-sections button").allTextContents(), ["Display", "Handout", "Players"]);
+    assert.deepEqual(await dock.locator("h3").allTextContents(), ["On screen", "Audio", "Battle"]);
+    await button(dock, "Handout").click();
+    await textBox(dock, "Handout text").fill("A private draft");
+    assert.equal(await dock.locator(".desk-overview").count(), 0);
+    await button(dock, "Players").click();
+    assert.equal(await dock.locator(".desk-overview").count(), 0);
+    const party = dock.getByRole("region", { name: "Players" });
+    await party.getByText("2 joined · 2 in this session").waitFor();
+    await button(party, "View Eileen the Crow character sheet").click();
+    await page.getByRole("dialog").waitFor();
+    await page.keyboard.press("Escape");
+    await page.getByRole("dialog").waitFor({ state: "hidden" });
+    await button(dock, "Handout").click();
+    assert.equal(await textBox(dock, "Handout text").inputValue(), "A private draft");
     await tv.getByText("This edit is still a draft.", { exact: true }).waitFor();
-    await button(page, "Show chat on TV").click();
-    await tv.getByRole("log").getByText(message, { exact: true }).waitFor();
-    assert.equal(await button(tv, "Battle controls").count(), 0, "A TV cue must retire the battle controls");
-    await chapter("Media");
+    await button(dock, "Display").click();
+    await button(dock, "Audio").click();
     await page.getByLabel("Choose media files").setInputFiles(map);
     await page.getByRole("button", { name: /Secret-map/i }).click();
-    await tv.getByText(message, { exact: true }).waitFor();
+    await tv.getByText("This edit is still a draft.", { exact: true }).waitFor();
     await button(page, "Show on screen").click();
     await tv.waitForFunction(() => document.images.length === 1 && document.images[0].naturalWidth === 1);
     assert.doesNotMatch(await tv.content(), /Secret-map|preview-game|behind the altar/);

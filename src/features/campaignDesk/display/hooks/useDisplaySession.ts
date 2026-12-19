@@ -4,7 +4,7 @@ import { DisplaySession } from "../lib/session";
 import { paint } from "../lib/painting";
 import { LiveTable } from "../lib/liveTable";
 
-export function useDisplaySession({ uid, worldId, preview }: CampaignScope, battleSource: string, chatSource: string, liveId?: string) {
+export function useDisplaySession({ uid, worldId, preview }: CampaignScope, battleSource: string, liveId?: string) {
   const session = useMemo(() => new DisplaySession({ uid, worldId, preview }), [uid, worldId, preview]);
   const view = useSyncExternalStore(session.subscribe, session.snapshot);
   useLayoutEffect(() => {
@@ -13,20 +13,20 @@ export function useDisplaySession({ uid, worldId, preview }: CampaignScope, batt
     return session.share(live);
   }, [liveId, session, preview]);
   const painting = view.scene === "ready" ? "gathering" : view.scene === "handout" ? "archive"
-    : view.scene === "battle" || view.scene === "chat" ? "council" : null;
+    : view.scene === "battle" ? "council" : null;
   useTablePainting(view.host, painting, "--table-painting");
   useTablePainting(view.host, view.scene === "ready" ? "title" : null, "--table-title");
   useTablePainting(view.host, view.scene === "ready" ? "hall-mist" : null, "--hall-mist");
 
   useLayoutEffect(() => {
-    window.addEventListener("pagehide", session.close);
-    document.addEventListener("freeze", session.close);
+    window.addEventListener("pagehide", session.shutdown);
+    document.addEventListener("freeze", session.shutdown);
     document.addEventListener("visibilitychange", session.hide);
     return () => {
-      window.removeEventListener("pagehide", session.close);
-      document.removeEventListener("freeze", session.close);
+      window.removeEventListener("pagehide", session.shutdown);
+      document.removeEventListener("freeze", session.shutdown);
       document.removeEventListener("visibilitychange", session.hide);
-      session.close();
+      session.shutdown();
     };
   }, [session]);
 
@@ -38,8 +38,7 @@ export function useDisplaySession({ uid, worldId, preview }: CampaignScope, batt
 
   // Never swap in a different session or encounter without an explicit cue,
   // even when both snapshots arrive together and there is no loading frame.
-  const stale = (view.scene === "battle" && view.source !== battleSource) ||
-    (view.scene === "chat" && view.source !== chatSource);
+  const stale = view.scene === "battle" && view.source !== battleSource;
   useLayoutEffect(() => {
     if (stale) session.ready();
   }, [session, stale]);

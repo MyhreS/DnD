@@ -71,6 +71,7 @@ mock.module("firebase/auth", () => ({
   },
 }));
 mock.module("firebase/firestore", () => ({
+  writeBatch: () => assert.fail("Unexpected batch while managing the library"),
   getFirestore: (app: object) => ({ app }),
   collection: (firestore: object, ...parts: string[]) => ({
     firestore, path: parts.join("/"), parent: { path: parts.slice(0, -1).join("/") },
@@ -229,7 +230,7 @@ const display = new DisplaySession(live);
 display.ready();
 assert.equal(display.snapshot().scene, "ready");
 const beforeCue = downloads;
-for (const channel of ["screen", "ambience", "music", "effect"] as const) {
+for (const channel of ["screen", "music"] as const) {
   display.cue(pdf, channel);
   assert.equal(display.snapshot().host, null);
   assert.equal(display.snapshot().scene, "ready");
@@ -237,7 +238,7 @@ for (const channel of ["screen", "ambience", "music", "effect"] as const) {
 }
 const image = { ...first, id: "map", title: "Map", kind: "image" as const, contentType: "image/png" };
 display.cue(first, "screen");
-display.cue(image, "effect");
+display.cue(image, "music");
 assert.equal(display.snapshot().host, null);
 assert.equal(downloads, beforeCue);
 console.log("Campaign media validation, isolation, progress, rollback and deletion passed.");
@@ -250,9 +251,9 @@ const stamp = 12_000;
 const track = { stamp, playing: true, position: 2, loop: false };
 assert.deepEqual(playbackTarget(track, "music", 10, 15_000, true), { position: 5, finished: false });
 assert.deepEqual(playbackTarget({ ...track, playing: false }, "screen", 10, 20_000, true), { position: 2, finished: false });
-assert.deepEqual(playbackTarget({ ...track, loop: true }, "ambience", 4, 19_000, true), { position: 1, finished: false });
-assert.deepEqual(playbackTarget({ ...track, position: 0 }, "effect", 1, 15_000, true), { position: 0, finished: false });
-assert.deepEqual(playbackTarget(track, "effect", 5, 20_000, true), { position: 5, finished: true });
+assert.deepEqual(playbackTarget({ ...track, loop: true }, "music", 4, 19_000, true), { position: 1, finished: false });
+assert.deepEqual(playbackTarget({ ...track, position: 0 }, "music", 1, 15_000, true), { position: 0, finished: false });
+assert.deepEqual(playbackTarget(track, "music", 5, 20_000, true), { position: 5, finished: true });
 assert.deepEqual(playbackTarget(track, "screen", 12, 7_000, false), { position: 2, finished: false });
 
 assert.equal(finalFrame(.05), 0);
@@ -268,13 +269,60 @@ assert.deepEqual(playbackTarget({ ...track, position: 0 }, "screen", .05, stamp,
   { position: 0, finished: false });
 assert.equal(playbackTarget(track, "music", 10, 19_960, true).finished, false);
 
-const sent: { id: string; channel: string; cue: Record<string, unknown> | null }[] = [];
-mock.module("../src/api/tablePresentation", () => ({
-  channels: ["screen", "music", "ambience", "effect"],
-  sendToTable: async (id: string, channel: string, cue: Record<string, unknown> | null) => {
-    sent.push({ id, channel, cue });
+// Use the real presentation writer and listener over a synthetic store. A
+// legacy desk may have left two extra audio cues when this player connects.
+type Output = { id: string; channel: string };
+type Outbound = Record<string, unknown>;
+const sent: (Output & { cue: Outbound | null })[] = [];
+const commits: string[][] = [];
+const removed: string[] = [];
+function record({ id, channel }: Output, cue: Outbound | null) {
+  if (channel === "effect" || channel === "ambience") {
+    assert.equal(cue, null);
+    removed.push(channel);
+    return;
+  }
+  const clean = cue && { ...cue };
+  if (clean) {
+    assert.equal(clean.stamp, timestamp);
+    delete clean.stamp;
+  }
+  sent.push({ id, channel, cue: clean });
+}
+mock.module("../src/lib/firebase", () => ({ db: {}, app: {}, auth: {} }));
+mock.module("firebase/firestore", () => ({
+  serverTimestamp: () => timestamp,
+  doc(parent: { id?: string }, ...parts: string[]) {
+    const id = parent.id ?? parts[1];
+    return { parent: { id }, id, channel: parts.at(-1) };
+  },
+  setDoc: async (ref: Output, cue: Outbound) => record(ref, cue),
+  deleteDoc: async (ref: Output) => record(ref, null),
+  writeBatch() {
+    const actions: [Output, Outbound | null][] = [];
+    return {
+      delete: (ref: Output) => actions.push([ref, null]),
+      set: (ref: Output, cue: Outbound) => actions.push([ref, cue]),
+      async commit() {
+        commits.push(actions.map(([ref]) => ref.channel));
+        actions.forEach(([ref, cue]) => record(ref, cue));
+      },
+    };
+  },
+  collection: () => ({}),
+  onSnapshot(_ref: object, _options: object, receive: (value: object) => void) {
+    const docs = ["screen", "music", "ambience", "effect"].map(id => ({
+      id, data: () => ({ kind: id === "screen" ? "image" : "audio", stamp: { toMillis: () => 10 } }),
+    }));
+    receive({ docs, metadata: {} });
+    return () => {};
   },
 }));
+const { watchTable } = await import("../src/api/tablePresentation");
+let heard: string[] = [];
+const detachFeed = watchTable("opening", feed => { heard = Object.keys(feed); }, assert.fail);
+assert.deepEqual(heard, ["screen", "music"], "A returning Hunter ignores stale tracks");
+detachFeed();
 const { LiveTable } = await import("../src/features/campaignDesk/display/lib/liveTable");
 const liveTable = new LiveTable("opening", () => assert.fail("Unexpected publish error"));
 const unshare = display.share(liveTable);
@@ -285,6 +333,8 @@ assert.deepEqual(Object.keys(sent[0].cue!).sort(), ["kind", "nonce", "text"]);
 const musicTrack = display.players.music;
 liveTable.present("music", first, musicTrack);
 assert.equal(sent[1].channel, "music");
+assert.deepEqual(commits, [["ambience", "effect", "music"]]);
+assert.deepEqual(removed, ["ambience", "effect"]);
 const original = sent[1].cue!;
 assert.equal(original.fileId, first.id);
 for (const key of ["title", "folder", "createdAt", "url", "path"]) assert.equal(key in original, false);
@@ -296,13 +346,25 @@ assert.equal(sent.length, 3);
 assert.equal(sent[2].cue?.nonce, original.nonce);
 assert.equal(sent[2].cue?.volume, 65);
 assert.equal(sent[2].cue?.muted, true);
+assert.equal(commits.length, 1, "A volume change only updates the current track");
+musicTrack.volume(15);
+liveTable.present("music", { ...first, id: "replacement" }, musicTrack);
+await new Promise(resolve => setTimeout(resolve, 120));
+assert.equal(sent.length, 4, "A replaced sound cannot send its delayed volume change");
+assert.equal(sent.at(-1)?.cue?.fileId, "replacement");
+assert.notEqual(sent.at(-1)?.cue?.nonce, original.nonce);
+display.stopAudio();
+assert.deepEqual(sent.at(-1), { id: "opening", channel: "music", cue: null });
+assert.deepEqual(commits.at(-1), ["ambience", "effect", "music"]);
+liveTable.present("music", first, musicTrack);
 display.ready();
 assert.deepEqual(sent.at(-1), { id: "opening", channel: "screen", cue: null });
+const countBeforeDetach = sent.length;
 musicTrack.volume(40);
 unshare();
 musicTrack.volume(45);
 await new Promise(resolve => setTimeout(resolve, 120));
-assert.equal(sent.length, 4, "A delayed adjustment cannot cross into another game");
+assert.equal(sent.length, countBeforeDetach, "A delayed adjustment cannot cross into another game");
 console.log("Remote playback, channel controls and session isolation passed.");
 
 const { audienceFor } = await import("../src/features/campaignDesk/display/lib/audience");
@@ -337,7 +399,7 @@ console.log("Handout limits, audience labels, remote-only sharing and failed pop
 assert.equal(startAction({ kind: "pdf" }), null);
 assert.equal(startAction({ kind: "video" })?.channel, "screen");
 assert.equal(startAction({ kind: "image" })?.channel, "screen");
-for (const [folder, expected] of [
-  ["Ambience", "ambience"], [" Effects ", "effect"], ["SFX", "effect"],
-  ["Music", "music"], ["A storm", "music"], [undefined, "music"],
-] as const) assert.equal(startAction({ kind: "audio", folder })?.channel, expected);
+for (const folder of ["Ambience", " Effects ", "SFX", "Music", "A storm", undefined]) {
+  const audio = { ...first, folder };
+  assert.deepEqual(startAction(audio), { label: "Play", channel: "music" });
+}

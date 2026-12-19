@@ -4,8 +4,8 @@ export const journal = [
     `A flooded town, six missing men and one crossing before dawn. Allow ten minutes for a practice fight or about an hour for the whole mystery.
 
 1. Read the campaign code at the top of the desk. On the other account, choose a hunter and join with that code. Create Night Crossing in Sessions, check who is at the table and start the session.
-2. Open TV. In Media, preview Lantern Quay and show it. Play Water beneath the quay as ambience. Save the Lowmere map to this session. Use Single toll as a sound effect.
-3. Open the Player handout tab and read it aloud. Ask the hunter to answer in Chat under Controls. The mooring rope jerks. Choose the first plan in Battles to try one enemy. End the battle to keep exploring.
+2. Open TV. In Media, preview Lantern Quay and show it. Play Water beneath the quay. Save the Lowmere map to this session. Play Single toll when you hear the bell. It replaces the water.
+3. Open the Player handout tab and read it aloud. Ask the hunter what they do next. The mooring rope jerks. Choose the first plan in Battles to try one enemy. End the battle to keep exploring.
 4. Show the map and offer the Toll House or the Broken Span. Both point to the Drowned Bell. For a short game, skip to Reed Gate.
 5. At the end, return to Sessions. End the session to release both seats. You can resume from its history.
 
@@ -28,7 +28,7 @@ Show progress through the bell. First toll, the ferry returns. Second, the lower
     "The burial ledger lies open. Tomorrow's date. Six signatures in the same fine hand. A drying fan still turns beside the ink."],
 
   ["scene", "03 · Knocks under the bridge",
-    "Play Six replies as a sound effect. Each pause is long enough to answer. Knock twice and the survivors respond from the direction of Reed Gate. On a quiet crossing, a wet sleeve floats beneath the broken arch. Its cuff holds a brass winding key for the bell brake.",
+    "Play Six replies. Each pause is long enough to answer. Knock twice and the survivors respond from the direction of Reed Gate. On a quiet crossing, a wet sleeve floats beneath the broken arch. Its cuff holds a brass winding key for the bell brake.",
     "Tap. Tap. A pause. Six quick knocks travel through the belly of the boat. No one on board has moved."],
 
   ["scene", "04 · The ferryman's choice",

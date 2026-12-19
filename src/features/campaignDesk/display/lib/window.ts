@@ -1,6 +1,6 @@
 import hallStyles from "../hall.css?inline";
 import styles from "../table.css?inline";
-import battleStyles from "../table-battle-controls.css?inline";
+import battleStyles from "../table-battle.css?inline";
 
 export interface TableWindow {
   host: HTMLElement;

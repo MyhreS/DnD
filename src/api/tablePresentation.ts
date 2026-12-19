@@ -1,11 +1,13 @@
 import {
-  collection, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc,
+  collection, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc, writeBatch,
 } from "firebase/firestore";
 import { app, auth, db } from "@/lib/firebase";
 import type { CueChannel } from "@/features/campaignDesk/types";
 import { checkMediaHeader, mediaKind } from "@/features/campaignDesk/media/lib/mediaFiles";
 
-export const channels = ["screen", "music", "ambience", "effect"] as const;
+// Ignore leftover channels from older desks. Even a returning listener can
+// have only one audio source, alongside the independently controlled screen.
+export const channels = ["screen", "music"] as const;
 export interface MediaCue {
   kind: "audio" | "video" | "image";
   nonce: string;
@@ -23,9 +25,19 @@ export type Cue = MediaCue | { kind: "handout"; nonce: string; text: string };
 export type ReceivedCue = Cue & { stamp: number };
 export type PresentationFeed = Partial<Record<CueChannel, ReceivedCue>>;
 
-export function sendToTable(gameId: string, channel: CueChannel, cue: Cue | null) {
+export function sendToTable(gameId: string, channel: CueChannel, cue: Cue | null, starting = false) {
   const output = doc(db, "games", gameId, "presentation", channel);
-  return cue ? setDoc(output, { ...cue, stamp: serverTimestamp() }) : deleteDoc(output);
+  const data = cue && { ...cue, stamp: serverTimestamp() };
+  if (channel === "music" && (starting || !data)) {
+    // Retire old sounds in the same update for Hunters still using an older
+    // client. Volume, seek and pause only touch the current track.
+    const batch = writeBatch(db);
+    for (const old of ["ambience", "effect"]) batch.delete(doc(output.parent, old));
+    if (data) batch.set(output, data);
+    else batch.delete(output);
+    return batch.commit();
+  }
+  return data ? setDoc(output, data) : deleteDoc(output);
 }
 
 export function watchTable(gameId: string, receive: (feed: PresentationFeed) => void, fail: () => void) {

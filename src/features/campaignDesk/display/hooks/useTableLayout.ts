@@ -1,25 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
 
-export function useFollowTable(change: unknown, latest = false) {
-  const ref = useRef<HTMLElement>(null);
-  useLayoutEffect(() => {
-    const list = ref.current;
-    if (!list) return;
-    const follow = () => {
-      if (latest) list.scrollTop = list.scrollHeight;
-      else {
-        const turn = list.querySelector<HTMLElement>("[aria-current]");
-        if (turn) list.scrollTop = turn.offsetTop - Math.max(0, (list.clientHeight - turn.offsetHeight) / 2);
-      }
-    };
-    follow();
-    const observer = new ResizeObserver(follow);
-    observer.observe(list);
-    return () => observer.disconnect();
-  }, [change, latest]);
-  return ref;
-}
-
 /** The browser flows the handout into full-width columns using the actual
  * TV font and viewport. Only the DM gets a page control. */
 export function useHandoutPages(text: string, page: number, countPages: (pages: number) => void) {

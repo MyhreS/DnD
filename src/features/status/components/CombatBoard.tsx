@@ -17,7 +17,7 @@ function vitals(c: Combatant, party: HunterCard[]): { hp: number | null; max: nu
 /** Read-only initiative board for the big screen — order, whose turn, HP and
  * conditions for every combatant (PCs + the DM's monsters). Never writes. */
 export function CombatBoard({ game, combatants, party }: { game: Game; combatants: Combatant[]; party: HunterCard[] }) {
-  const order = initiativeOrder(combatants);
+  const order = initiativeOrder(combatants, game.combat);
   if (order.length === 0) return null;
   const activeId = game.combat?.turnId ?? order[0]?.id ?? null;
   const round = game.combat?.round ?? 1;

@@ -13,8 +13,7 @@ const idle = {
   duration: 0,
 };
 
-/** One replaceable source per channel. Its lifetime is independent of the
- * current desk chapter, but never longer than the receiving window's. */
+/** One source per channel. Audio stays in the workshop across scenes. */
 export class Player extends Store<typeof idle & { volume: number; loop: boolean; muted: boolean }> {
   private revision = 0;
   private node: HTMLMediaElement | HTMLImageElement | null = null;
@@ -34,7 +33,7 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
     private failed: (channel: CueChannel) => void,
     private permission: () => void,
   ) {
-    const background = channel === "music" || channel === "ambience";
+    const background = channel === "music";
     super({ ...idle, volume: background ? 45 : 80, loop: background, muted: false });
   }
 
@@ -45,9 +44,9 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
 
   get ended() { return !!this.transport?.ended; }
 
-  // An unopened TV uses a silent transport in the desk. Only the TV and
-  // hunters who have enabled sound should ever be audible.
-  private get silent() { return this.outlet?.ownerDocument === document; }
+  // A remote-only film has a hidden transport. Audio always plays at
+  // the desk, whether or not the DM has opened a second window.
+  private get silent() { return this.channel === "screen" && this.outlet?.ownerDocument === document; }
 
   move(target: HTMLElement) {
     this.outlet = target;
@@ -55,7 +54,7 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
     const player = this.transport;
     const playing = player && !player.paused;
     const time = player?.currentTime ?? 0;
-    (this.silent ? target : target.ownerDocument.body).append(this.node);
+    (target.ownerDocument === document ? target : target.ownerDocument.body).append(this.node);
     if (player) {
       // Adopting a playing element into the popup can reload its source.
       const restore = () => { if (this.transport === player) player.currentTime = time; };

@@ -1,5 +1,5 @@
 import { useMemo, useRef, type ReactNode } from "react";
-import { initiativeOrder, useSessionCombatants } from "@/features/play/store/combatStore";
+import { initiativeOrder, useCombatStore, useSessionCombatants } from "@/features/play/store/combatStore";
 import { useWakeLock } from "@/hooks/common/useWakeLock";
 import { useCharactersSync } from "@/features/play/hooks/useCharactersSync";
 import { useCharactersStore } from "@/features/play/store/charactersStore";
@@ -11,7 +11,9 @@ import { BattleTurnTrack } from "./BattleTurnTrack";
 import { HunterTurn } from "./HunterTurn";
 import { encounterCombatants } from "../lib/combatPresentation";
 import { useStickyTopbarOffset } from "../hooks/useStickyTopbarOffset";
+import { useTurnReorder } from "../hooks/useTurnReorder";
 import "./battle-screen.css";
+import "./turn-reorder.css";
 
 export function SessionBattleView({
   game, characters, isDm, hunter, onOpenSheet, dmControls, disabled, onBack,
@@ -33,7 +35,7 @@ export function SessionBattleView({
   const loaded = allCombatants !== null;
   const encounter = game.combat!;
   const combatants = useMemo(() => encounterCombatants(allCombatants ?? [], encounter), [allCombatants, encounter]);
-  const order = useMemo(() => initiativeOrder(combatants), [combatants]);
+  const order = useMemo(() => initiativeOrder(combatants, encounter), [combatants, encounter]);
   const index = Math.max(0, order.findIndex(row => row.id === encounter.turnId));
   const current = order[index];
   const next = order.length > 1 ? order[(index + 1) % order.length] : null;
@@ -44,6 +46,8 @@ export function SessionBattleView({
   const hunterError = useCharactersStore(state => state.error);
   const pending = useCharactersStore(state => state.busy);
   const controlsLocked = disabled || pending;
+  const jumpTurn = useCombatStore(state => state.jumpTurn);
+  const sort = useTurnReorder(game, order, isDm && !controlsLocked);
 
   return (
     <section className="battle-screen" data-view={isDm ? "dm" : "player"}
@@ -67,10 +71,11 @@ export function SessionBattleView({
       </section>
 
       {isDm && hunterError && <p role="alert">{hunterError}</p>}
-      <div className="battle-field">
+      <div className="battle-field" {...sort}>
         {!isDm && hunter && loaded && <HunterTurn key={hunter.id} card={hunter} open={onOpenSheet}
           row={own} round={round} current={current?.id} next={next?.id} />}
-        {order.length > 0 && <BattleTurnTrack dm={isDm} roster={roster} order={order}
+        {order.length > 0 && <BattleTurnTrack roster={roster} order={order}
+          onJump={isDm ? id => void jumpTurn(game, id) : undefined} disabled={isDm && controlsLocked}
           currentId={current?.id ?? null} characters={characters} />}
         <div ref={roster} className="battle-roster desktop-list">
           {order.length ? (

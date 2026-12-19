@@ -51,8 +51,12 @@ export function checkEditable(combat: EncounterState) {
   }
 }
 
-export function initiativeOrder(rows: Combatant[]): Combatant[] {
-  return [...rows].sort((a, b) => b.initiative - a.initiative
+/** Retain the DM's arrangement and append new arrivals by initiative.
+ * Missing rows never create placeholders or resurrect removed enemies. */
+export function initiativeOrder(rows: Combatant[], combat?: EncounterState | null): Combatant[] {
+  const rank = new Map(combat?.turnOrder?.map((id, index) => [id, index]));
+  return [...rows].sort((a, b) => (rank.get(a.id) ?? rank.size) - (rank.get(b.id) ?? rank.size)
+    || b.initiative - a.initiative
     || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
 }
 
@@ -156,9 +160,9 @@ export function planBattle(
   }
 
   const combatants = [...retained, ...created];
-  const order = initiativeOrder(combatants);
-  if (!order.length) throw new BattleError("Choose an enemy or add a Hunter before starting a battle.");
   const saved = mode === "resume" ? encounter : null;
+  const order = initiativeOrder(combatants, saved);
+  if (!order.length) throw new BattleError("Choose an enemy or add a Hunter before starting a battle.");
   const first = order.find(row => row.id === saved?.turnId) ?? order[0];
   const revision = (saved?.revision ?? 0) + 1;
   if (!Number.isSafeInteger(revision)) throw new BattleError();
@@ -168,6 +172,7 @@ export function planBattle(
     revision,
     round: Math.max(1, saved?.round ?? 1),
     turnId: first.id,
+    ...(saved?.turnOrder?.length && { turnOrder: order.map(row => row.id) }),
     encounterId,
   };
   return { combat, combatants, retained, created };

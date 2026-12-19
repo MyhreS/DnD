@@ -109,20 +109,23 @@ async function presentation(dm, context) {
   await click(file("Lowmere · Ferry chart"), "Show image now");
   await checkMap(dm, tv);
   await select("Water beneath");
-  await click(dm, "Play as ambience");
-  await tv.waitForFunction(() => (document.querySelector("audio")?.currentTime ?? 0) > .05);
+  await click(dm.getByRole("region", { name: "Private preview" }), "Play");
+  await dm.waitForFunction(() => (document.querySelector(".desk-output audio")?.currentTime ?? 0) > .05);
+  assert.equal(await tv.locator("audio").count(), 0);
   assert.equal(await tv.locator("img").count(), 1);
   await click(file("Rain at Lantern Quay"), "Play video now");
   await tv.waitForFunction(() => (document.querySelector("video")?.currentTime ?? 0) > .05);
   assert.equal(await tv.locator("video").evaluate(el => el.videoWidth), 1280);
   await click(dm, "Blank TV");
   await tv.locator("video").waitFor({ state: "detached" });
-  assert.equal(await tv.locator("audio").evaluate(el => el.paused), false);
+  assert.equal(await dm.locator(".desk-output audio").evaluate(el => el.paused), false);
   await ready.waitFor();
   const closed = tv.waitForEvent("close");
   await click(dm, "Close TV");
   await closed;
   await button(dm, "Open TV").waitFor();
+  assert.equal(await dm.locator(".desk-output audio").evaluate(el => el.paused || el.muted), false);
+  await click(dm, "Stop audio");
   await chapter(dm, "Sessions");
   console.log("DM notes stayed private. PDF search, handout, private previews, audio, video, welcome and TV toggle passed.");
 }
@@ -162,8 +165,8 @@ async function join(dm, hunter) {
   await button(dm, "Open TV").waitFor();
   assert.equal(await hunter.getByLabel("Table message").count(), 0);
   await hunter.getByRole("region", { name: "Selected hunter" }).waitFor();
-  await click(dm, "Campaign players (1)");
-  const party = dm.getByRole("dialog", { name: "Players" });
+  await click(dm, "Players");
+  const party = dm.getByRole("region", { name: "Players", exact: true });
   await button(party, "View Silas Reed character sheet").waitFor();
   await shot(dm, "roster-dm");
   await resize(dm, 320, 568);
@@ -173,7 +176,7 @@ async function join(dm, hunter) {
   await dm.getByRole("dialog", { name: "Character sheet" }).waitFor();
   await shot(dm, "sheet-dm");
   await dm.keyboard.press("Escape");
-  await click(party, "Close");
+  await click(dm, "Display");
   await resize(dm, 1280, 720);
   const key = new URL(hunter.url()).searchParams.get("campaign");
   assert.ok(key && !key.includes(code.replace("-", "")));
@@ -232,32 +235,20 @@ async function join(dm, hunter) {
   await click(dm, "Start session");
   await hunter.getByText("Live session", { exact: true }).waitFor();
   await hunter.locator(".hunter-session-info").filter({ hasText: /The Last Ferry.*Martin.*1 Hunter/ }).waitFor();
-  const input = hunter.getByLabel("Table message");
-  await input.waitFor();
-  await inView(input);
+  assert.equal(await hunter.getByLabel("Table message").count(), 0);
   await shot(hunter, "live-hunter");
-  await input.fill("The lantern is still burning.");
-  await click(hunter, "Send");
-  await dm.getByTitle("New table message").waitFor();
-  await click(dm, "Chat");
-  await dm.getByText("The lantern is still burning.").waitFor();
-  const reply = dm.getByLabel("Table message");
-  await reply.fill("Look beneath the rope.");
+  await click(dm, "Players");
+  await dm.getByText("1 joined · 1 in this session").waitFor();
   await chapter(dm, "Journal");
   await click(dm, "Collapse controls");
-  assert.equal(await dm.getByTitle("New table message").count(), 0);
-  await input.fill("I can see the knot.");
-  await click(hunter, "Send");
-  await dm.getByTitle("New table message").waitFor();
   await click(dm, "Presentation controls");
-  await dm.getByText("I can see the knot.").waitFor();
-  assert.equal(await reply.inputValue(), "Look beneath the rope.");
-  await click(dm, "Send");
-  await hunter.getByText("Look beneath the rope.").waitFor();
-  await shot(dm, "chat");
+  await button(dm, "View Silas Reed character sheet").waitFor();
+  assert.equal(await button(dm, "Chat").count(), 0);
+  assert.equal(await dm.locator(".desk-overview").count(), 0);
+  await shot(dm, "players");
   await click(dm, "Display");
   await chapter(dm, "Sessions");
-  console.log("Code entry, waiting, roster, saved membership, chat and automatic start passed.");
+  console.log("Code entry, waiting, roster, saved membership, Players and automatic start passed.");
 }
 
 async function shop(dm, hunter) {
@@ -314,8 +305,8 @@ async function shop(dm, hunter) {
 async function battle(dm, hunter) {
   await resize(dm, 1280, 720);
   await chapter(dm, "Media");
-  await click(dm.getByRole("group", { name: "Night crossing", exact: true }), "Play music now");
-  await dm.getByRole("region", { name: "Playback" }).getByText("Night crossing", { exact: true }).waitFor();
+  await click(dm.getByRole("group", { name: "Night crossing", exact: true }), "Play now");
+  await dm.getByRole("region", { name: "Audio", exact: true }).getByText("Night crossing", { exact: true }).waitFor();
   const music = hunter.locator(".hunter-display audio");
   await hunter.waitForFunction(() => {
     const el = document.querySelector(".hunter-display audio");
@@ -376,7 +367,8 @@ async function battle(dm, hunter) {
   await dm.getByLabel("Battle options").click();
   await click(dm, "End battle");
   await click(dm.getByRole("alertdialog"), "End battle");
-  await hunter.getByLabel("Table message").waitFor();
+  await hunter.getByText("Live session", { exact: true }).waitFor();
+  await dm.getByText("No ongoing battle", { exact: true }).waitFor();
   await checkMusic();
   assert.equal(await hunter.getByText("A threat appears").count(), 0);
   assert.equal(await hunter.evaluate(() => window.scrollY), 0);
@@ -417,29 +409,74 @@ async function battle(dm, hunter) {
   const tv = await opened;
   await tv.locator(".hall-hunter").waitFor();
   await click(dm, "Display");
-  await click(dm, "Show battle on TV");
+  await click(dm, "Show battle on screen");
   await tv.locator(".table-battle").waitFor();
   await chapter(dm, "Sessions");
   await shot(dm, "in-session");
   await tv.mouse.move(210, 240);
-  await click(tv, "Battle controls");
-  await shot(tv, "battle-controls");
+  assert.equal(await tv.locator("button, input, summary, [role=button]").count(), 0);
+  await shot(tv, "battle-overview");
   assert.doesNotMatch(await tv.content(), secrets);
   const second = await acting(hunter);
-  await click(tv, "Next turn");
+  await click(dm, "Next battle turn");
   await hunter.getByRole("region", { name: "Current turn" }).getByText(/Turn 1 of 2/i).waitFor();
   await dm.locator(".desk-quick-turn").getByText(/Turn 1\/2/i).waitFor();
   await chapter(dm, "Battles");
   await dm.getByRole("region", { name: "Current turn" }).getByText(/Turn 1 of 2/i).waitFor();
   assert.equal(await acting(dm), await acting(hunter), "Both seats must keep receiving live turns after a reload");
-  await click(tv, "Previous turn");
+  await click(dm, "Previous battle turn");
   for (const seat of [dm, hunter]) {
     await seat.getByRole("region", { name: "Current turn" }).getByText(/Turn 2 of 2/i).waitFor();
     assert.equal(await acting(seat), second, "Correcting the turn must bring both seats back to the previous round");
   }
   assert.equal(await button(hunter, "Previous turn").count(), 0);
+  await checkBattleControls(dm, hunter, tv);
   await tv.close();
   console.log("Prepared battle, shared damage and conditions, end, reload of both roles and resume passed.");
+}
+
+async function checkBattleControls(dm, hunter, tv) {
+  const panel = dm.locator(".desk-quick-battle");
+  const order = dm.getByRole("navigation", { name: "Turn order overview" });
+  const silas = order.getByRole("button", { name: /Silas Reed/ });
+  await silas.click();
+  await hunter.locator(".battle-live-status strong").getByText("Silas Reed").waitFor();
+  await tv.locator(".table-turn[aria-current] .table-fighter strong").getByText("Silas Reed").waitFor();
+  const points = panel.getByLabel("Battle amount for Silas Reed");
+  const change = async (action, amount) => {
+    await points.fill(String(amount));
+    await click(panel, action);
+    await panel.locator('[aria-busy=false]').waitFor();
+    assert.equal(await panel.getByRole("alert").count(), 0);
+  };
+  const pc = hunter.locator(".battle-row").filter({ hasText: "Silas Reed" });
+  await change("Temp HP", 5);
+  await tv.getByText("+5 temp").waitFor();
+  await change("Damage", 8);
+  await tv.getByText("19 / 31 HP").waitFor();
+  await pc.getByLabel("Silas Reed hit points 19 of 31").waitFor();
+  await change("Heal", 1);
+  await pc.getByLabel("Silas Reed hit points 20 of 31").waitFor();
+  await change("Add Madness", 3);
+  await pc.getByLabel("Madness 7 of 13").waitFor();
+  await change("Remove Madness", 1);
+  await pc.getByLabel("Madness 6 of 13").waitFor();
+  await tv.getByText("6 / 13 Madness").waitFor();
+  await shot(dm, "battle-controls");
+  await shot(tv, "battle-hunter-turn");
+  const names = (await order.locator("button > span:last-of-type").allTextContents()).reverse();
+  await order.locator("button").first().press("Alt+ArrowDown");
+  for (const page of [dm, hunter, tv]) {
+    await page.waitForFunction(expected => [...document.querySelectorAll(".battle-name > strong, .table-fighter strong")]
+      .map(el => el.textContent).join("|") === expected.join("|"), names);
+  }
+  await refresh(hunter);
+  await pc.getByLabel("Silas Reed hit points 20 of 31").waitFor();
+  await pc.getByLabel("Madness 6 of 13").waitFor();
+  assert.deepEqual(await hunter.locator(".battle-name > strong").allTextContents(), names);
+  assert.equal(await hunter.locator(".battle-live-status strong").textContent(), "Silas Reed");
+  assert.equal(await hunter.locator("[data-grip]").count(), 0);
+  console.log("DM changes to HP, temp HP, Madness and turn order reached the Hunter and TV and survived a reload.");
 }
 
 export async function play({ DM, Hunter }) {
@@ -489,12 +526,12 @@ export async function play({ DM, Hunter }) {
     console.time("Present to the table");
     await presentation(dm, context);
     console.timeEnd("Present to the table");
-    console.time("Join, chat, play and resume");
+    console.time("Join, play and resume");
     await join(dm, hunter);
     await remote(dm, hunter, context, shot);
     await shop(dm, hunter);
     await battle(dm, hunter);
-    console.timeEnd("Join, chat, play and resume");
+    console.timeEnd("Join, play and resume");
     assert.deepEqual(errors, []);
     console.log(engine.name(), "passed The Last Ferry in two isolated tabs without a Google login.");
   } catch (error) {

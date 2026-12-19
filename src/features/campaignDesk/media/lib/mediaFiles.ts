@@ -12,16 +12,11 @@ export const mediaAccept = Array.from(formats.keys()).join(",");
 const mediaLimit = 250 * 1024 * 1024;
 export const titleLimit = 120;
 
-// Only the dedicated sound folders change the one-click action. The private
-// preview always offers all three audio channels, regardless of folder.
-export function startAction(file: Pick<CampaignMedia, "kind" | "folder">): { label: string; channel: CueChannel } | null {
-  if (file.kind === "pdf") return null;
-  if (file.kind === "image") return { label: "Show image", channel: "screen" };
-  if (file.kind === "video") return { label: "Play video", channel: "screen" };
-  const folder = file.folder?.trim().toLowerCase();
-  if (folder === "ambience" || folder === "ambiance") return { label: "Play ambience", channel: "ambience" };
-  if (folder === "effects" || folder === "sound effects" || folder === "sfx") return { label: "Play effect", channel: "effect" };
-  return { label: "Play music", channel: "music" };
+export function startAction({ kind }: Pick<CampaignMedia, "kind">): { label: string; channel: CueChannel } | null {
+  if (kind === "pdf") return null;
+  if (kind === "image") return { label: "Show image", channel: "screen" };
+  if (kind === "video") return { label: "Play video", channel: "screen" };
+  return { label: "Play", channel: "music" };
 }
 
 export class MediaError extends Error {}

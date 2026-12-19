@@ -127,7 +127,8 @@ export function SessionCombatControls({
   const allCombatants = useSessionCombatants(game.id);
   const nextTurn = useCombatStore((state) => state.nextTurn);
   const combatants = useMemo(() => encounterCombatants(allCombatants ?? [], game.combat ?? emptyEncounter()), [allCombatants, game.combat]);
-  const order = useMemo(() => initiativeOrder(combatants), [combatants]);
+  const order = useMemo(() => initiativeOrder(combatants, game.combat), [combatants, game.combat]);
+  const reorder = useCombatStore(state => state.reorder);
   const previousTurn = useCombatStore(state => state.previousTurn);
   const pending = useCharactersStore(state => state.busy);
   const blocked = disabled || pending || allCombatants === null;
@@ -152,6 +153,8 @@ export function SessionCombatControls({
       </>}>
         {close => <>
           <button type="button" disabled={blocked} onClick={() => { close(); onAddEnemy(); }}>Add enemy</button>
+          {!!game.combat?.turnOrder?.length && <button type="button" disabled={blocked}
+            onClick={() => { close(); void reorder(game, []); }}>Restore initiative order</button>}
           {canCreateItem && <button type="button" disabled={blocked} onClick={() => { close(); onCreateItem(); }}>Create item</button>}
           <button className="battle-danger" type="button" disabled={disabled || pending}
             onClick={() => { close(); onEndBattle(); }}>End battle</button>

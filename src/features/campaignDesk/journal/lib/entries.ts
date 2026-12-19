@@ -3,31 +3,37 @@ export const limits = { title: 120, notes: 160_000, handout: 2_000 };
 export const kinds = {
   plan: {
     name: "Plan",
+    group: "Plans",
     hint: "Prepare a session",
     prompt: "Where does the session open? List the turning points, loose ends and possible endings…",
   },
   scene: {
     name: "Scene",
+    group: "Scenes",
     hint: "Set the stage for an encounter",
     prompt: "What do the hunters notice first? Who is here, what’s at stake, and what could go wrong?",
   },
   npc: {
     name: "NPC",
+    group: "NPCs",
     hint: "Remember a face and a motive",
     prompt: "Voice, mannerisms, allies and enemies. What do they want? What won’t they tell the hunters?",
   },
   location: {
     name: "Location",
+    group: "Locations",
     hint: "Map a place and its secrets",
     prompt: "Landmarks, sounds, ways in and out. What’s hidden here, and who might find it?",
   },
   lore: {
     name: "Lore",
+    group: "Lore",
     hint: "Record a rumour or a legend",
     prompt: "What’s the story? Who believes it? Leave a clue to what really happened…",
   },
   note: {
     name: "Note",
+    group: "Notes",
     hint: "Jot down a clue or a reminder",
     prompt: "Keep your own notes here. Use the handout for anything you want the players to see.",
   },

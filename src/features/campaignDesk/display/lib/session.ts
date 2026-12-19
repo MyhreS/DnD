@@ -4,7 +4,7 @@ import type { LiveTable } from "./liveTable";
 import { Store } from "./store";
 import { openWindow, type TableWindow } from "./window";
 
-type Scene = "ready" | "battle" | "chat" | "handout" | "image" | "video";
+type Scene = "ready" | "battle" | "handout" | "image" | "video";
 export interface Presentation {
   host: HTMLElement | null;
   scene: Scene;
@@ -52,7 +52,7 @@ export class DisplaySession extends Store<Presentation> {
   }
 
   private permission = () => {
-    if (Object.values(this.players).some((player) => player.snapshot().blocked)) {
+    if (this.players.screen.snapshot().blocked) {
       this.update({ notice: autoplay });
     } else if (this.state.notice === autoplay) {
       this.update({ notice: null });
@@ -67,8 +67,6 @@ export class DisplaySession extends Store<Presentation> {
   readonly players = {
     screen: new Player("screen", this.failed, this.permission),
     music: new Player("music", this.failed, this.permission),
-    ambience: new Player("ambience", this.failed, this.permission),
-    effect: new Player("effect", this.failed, this.permission),
   };
 
   private ensureWindow() {
@@ -82,9 +80,7 @@ export class DisplaySession extends Store<Presentation> {
       this.source,
       () => { if (this.tv === next) this.close(); },
       () => {
-        for (const player of Object.values(this.players)) {
-          if (player.snapshot().blocked) player.play();
-        }
+        if (this.players.screen.snapshot().blocked) this.players.screen.play();
       },
     );
     if (!next) {
@@ -92,7 +88,7 @@ export class DisplaySession extends Store<Presentation> {
       return null;
     }
     this.tv = next;
-    for (const player of Object.values(this.players)) player.move(next.host);
+    this.players.screen.move(next.host);
     this.update({ host: next.host, notice: null });
     return next;
   }
@@ -107,26 +103,33 @@ export class DisplaySession extends Store<Presentation> {
   close = () => {
     const tv = this.tv;
     this.tv = null;
-    this.clear();
+    this.live?.release("screen");
+    this.players.screen.stop();
     tv?.close();
     this.update({ ...waiting, host: null, notice: null });
   };
 
+  shutdown = () => {
+    this.close();
+    this.clear();
+  };
+
   hide = () => {
     if (!this.tv || !document.hidden) return;
-    // Operating the visible battle pop-out can hide the desk itself. Its
-    // projection is public, and pagehide, freeze and sign-out still close it.
+    // The audience can keep following the public roster while the DM tab
+    // is in the background. Pagehide, freeze and sign-out still close it.
     if (this.state.scene === "battle" && this.tv.available() && !this.tv.host.ownerDocument.hidden) return;
     // Focusing the popup may hide its opener. Public Hunter appearances
     // and the join code can stay up even if the workshop tab is suspended.
     const presented = this.tv.host.firstElementChild;
     if (this.state.scene === "ready" && (!presented || presented.classList.contains("table-ready"))) {
-      this.clear();
+      this.players.screen.stop();
       return;
     }
     // Clear synchronously even if the browser immediately freezes React.
     this.tv.host.hidden = true;
-    this.clear();
+    this.live?.release("screen");
+    this.players.screen.stop();
     this.update({ ...waiting, notice: hidden });
   };
 
@@ -139,13 +142,9 @@ export class DisplaySession extends Store<Presentation> {
 
   ready = () => this.stop("screen");
 
-  stopAll = () => {
-    this.live?.stopAll();
-    this.clear();
-    this.update({ ...waiting, notice: null });
-  };
+  stopAudio = () => this.stop("music");
 
-  show = (scene: "chat" | "battle" | "handout", text = "", source = "") => {
+  show = (scene: "battle" | "handout", text = "", source = "") => {
     const content = text.trim();
     if (scene === "handout" && (!content || content.length > handoutLimit)) {
       this.update({ notice: "Use between 1 and 50,000 characters for a handout." });
@@ -164,10 +163,10 @@ export class DisplaySession extends Store<Presentation> {
 
   cue = (media: CampaignMedia, channel: CueChannel) => {
     if (channel === "screen" ? media.kind !== "image" && media.kind !== "video" : media.kind !== "audio") {
-      this.update({ notice: "Choose an image or video for the screen, or audio for music and effects." });
+      this.update({ notice: "Choose an image or video for the screen, or a sound file for Audio." });
       return;
     }
-    const host = this.target();
+    const host = channel === "screen" ? this.target() : this.receiver;
     if (!host) return;
     const live = this.live;
     live?.release(channel);

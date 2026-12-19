@@ -52,7 +52,7 @@ export async function checkHunterSheetAccess(owner, newContext, base) {
     const errors = [];
     dm.on("pageerror", (error) => errors.push(error.message));
     await dm.goto(base + "/play/dm?preview=admin.dm&world=preview-world&session=preview-game");
-    await dm.getByRole("button", { name: /^Campaign players/ }).click();
+    await dm.getByRole("button", { name: "Players", exact: true }).click();
     await button(dm, "View Eileen the Crow character sheet").click();
     const sheet = dm.getByRole("dialog", { name: "Character sheet" });
     const chapters = sheet.getByRole("navigation", { name: "Hunter sheet" });
@@ -81,7 +81,7 @@ export async function checkHunterSheetAccess(owner, newContext, base) {
     }
     await verifyReadOnlyHunter(dm);
     await dm.keyboard.press("Escape");
-    await dm.getByRole("dialog", { name: "Players" }).waitFor();
+    await dm.getByRole("region", { name: "Players", exact: true }).waitFor();
     assert.deepEqual(errors, []);
   } finally {
     await context.close();

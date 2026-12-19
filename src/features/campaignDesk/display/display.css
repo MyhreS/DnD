@@ -4,6 +4,7 @@
 .desk-display-heading > span { color: var(--ink-dim); }
 .desk-display-heading, .desk-page-actions { display: flex; gap: 8px; align-items: center; min-width: 0; }
 .desk-display-heading { justify-content: space-between; }
+.desk-overview .desk-display-heading { min-height: 40px; }
 .desk-monitor {
   display: flex;
   gap: 12px;
@@ -43,9 +44,8 @@
   background: center / contain no-repeat;
 }
 .desk-monitor[data-scene="handout"] .monitor-art { background: #0a0d11 url("/world/archive.webp") center / cover; }
-.desk-monitor:is([data-scene="chat"], [data-scene="battle"]) .monitor-art { background: #0a0d11 url("/world/council.webp") center / cover; }
+.desk-monitor[data-scene="battle"] .monitor-art { background: #0a0d11 url("/world/council.webp") center / cover; }
 .monitor-copy { flex: 1; min-width: 0; }
-.monitor-copy > div { display: flex; align-items: baseline; gap: 3px 12px; flex-wrap: wrap; }
 .monitor-copy [role="status"] { font-size: 1rem; color: var(--ink); }
 .monitor-copy p {
   margin-top: 3px;

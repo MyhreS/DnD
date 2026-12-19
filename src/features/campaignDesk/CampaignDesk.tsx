@@ -8,18 +8,17 @@ import { useJournal } from "./journal/hooks/useJournal";
 import { useSessionPrep } from "./prep/hooks/useSessionPrep";
 import type { SessionActions } from "./prep/SessionHeading";
 import { SessionPrep } from "./prep/SessionPrep";
-import { CampaignParty } from "./CampaignParty";
+import { CampaignCode, CampaignParty } from "./CampaignParty";
 import type { CampaignRoster } from "./hooks/useCampaignRoster";
 import { BattlesChapter } from "./battles/BattlesChapter";
 import type { useEncounterPlans } from "./battles/hooks/useEncounterPlans";
 import { Bestiary } from "./bestiary/Bestiary";
 import type { EnemyLibrary } from "./bestiary/lib/enemies";
 import type { BattleCommands } from "./lib/battleCommands";
-import type { useTableChat } from "./hooks/useTableChat";
 import { RestoreControls } from "./display/components/DisplayToolbar";
 import { PresentationPanel } from "./display/components/PresentationPanel";
 import { useControlPanel } from "./display/hooks/useControlPanel";
-import { audienceFor } from "./display/lib/audience";
+import { mediaAudience } from "./display/lib/audience";
 import { lobbyLooks } from "./display/lib/hall";
 import { useTableDisplay } from "./display/useTableDisplay";
 import { CampaignJournal } from "./journal/CampaignJournal";
@@ -51,14 +50,13 @@ interface Props {
   onAdd?: (template: EnemyTemplate) => Promise<boolean>;
   onOpen: (id: string | null) => void;
   onCreate: () => void;
-  chat: ReturnType<typeof useTableChat>;
   battle: PublicBattle | null;
   commands: BattleCommands | null;
   children: ReactNode;
 }
 
 export function CampaignDesk(props: Props) {
-  const { scope, selected, openSession, chat, battle, library } = props;
+  const { scope, selected, openSession, battle, library } = props;
   const [chapter, setChapter] = useState<Chapter>("Sessions");
   const [visited, setVisited] = useState<Set<Chapter>>(() => new Set());
   const main = useRef<HTMLElement>(null);
@@ -70,9 +68,8 @@ export function CampaignDesk(props: Props) {
   const liveId = !scope.preview && active?.status === "active" ? active.id : undefined;
   const display = useTableDisplay({
     ...scope, liveId, joinCode: props.world.joinCode, sessionId: selected?.id, encounterId: selected?.combat?.encounterId,
-  }, battle, chat.messages, props.commands, lobbyLooks(active, props.roster.members, props.cards));
+  }, battle, lobbyLooks(active, props.roster.members, props.cards));
   const panel = useControlPanel(
-    selected && selected.status !== "ended" ? chat.incoming : undefined,
     display.hasBattle ? selected?.id + ":" + selected?.combat?.encounterId : undefined,
   );
   function cue(file: CampaignMedia, channel: CueChannel) {
@@ -83,7 +80,7 @@ export function CampaignDesk(props: Props) {
     display.showText(text);
     panel.reveal("screen");
   }
-  const audience = audienceFor(display.isOpen, !!liveId);
+  const audience = mediaAudience(display.isOpen, !!liveId);
   function pausePreview() {
     main.current?.querySelectorAll("video, audio").forEach((node) => (node as HTMLMediaElement).pause());
   }
@@ -111,7 +108,7 @@ export function CampaignDesk(props: Props) {
           ))}
         </nav>
         {panel.collapsed && <RestoreControls panel={panel} />}
-        <CampaignParty code={props.world.joinCode} roster={props.roster} cards={props.cards} active={active} />
+        <CampaignCode code={props.world.joinCode} roster={props.roster} />
       </header>
       <main ref={main} aria-label={props.world.name} className="campaign-chapter">
         {props.creator ? (
@@ -128,7 +125,7 @@ export function CampaignDesk(props: Props) {
         ) : chapter === "Sessions" && <Sessions {...props} />}
         {/* Keep drafts and active uploads in this campaign across chapter changes. */}
         {visited.has("Journal") && <div className="desk-leaf" hidden={chapter !== "Journal"}>
-          <CampaignJournal scope={scope} book={book} audience={audience} onPresent={show}
+          <CampaignJournal scope={scope} book={book} audience={audience.screen} onPresent={show}
             prepared={new Set(prep.items?.filter(item => item.kind === "entry").map(item => item.id))}
             onPrepare={materials ? id => void prep.save([...materials, { kind: "entry", id }]) : undefined} />
         </div>}
@@ -147,7 +144,8 @@ export function CampaignDesk(props: Props) {
         </div>}
       </main>
       <PresentationPanel display={display} panel={panel} live={!!liveId} pausePreview={pausePreview}
-        onSessions={() => turn("Sessions")} game={selected} chat={chat} battle={battle} commands={props.commands} />
+        onChapter={turn} battle={battle} commands={props.commands}
+        players={<CampaignParty roster={props.roster} cards={props.cards} active={active} />} />
       {display.notice && panel.collapsed && <p className="desk-notice" role="status">{display.notice}</p>}
       {prep.error && chapter !== "Sessions" && <p className="desk-notice" role="alert">{prep.error}</p>}
       {props.children}

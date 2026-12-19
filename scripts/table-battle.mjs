@@ -17,25 +17,19 @@ export async function testTableBattle(page, tv, chapter, browser) {
   await tv.getByRole("heading", { name: "The Sunless Vault" }).waitFor();
   await button(page, "Previous battle turn").click();
   await turn.filter({ hasText: "Cleric Beast" }).waitFor();
-  await button(page, "Chat").click();
-  await page.getByLabel("Table message").fill("Still speaking to the live table");
   await button(page, "‹ Sessions").click();
   await page.getByRole("button", { name: /The Sunless Vault/ }).click();
   await button(page, "Add media").waitFor();
-  assert.equal(await page.getByLabel("Table message").inputValue(), "Still speaking to the live table");
-  await button(page, "Display").click();
-  const toggle = button(tv, "Battle controls");
   await tv.mouse.move(260, 400);
-  await toggle.click();
-  const panel = tv.getByRole("region", { name: "Run battle" });
-  await panel.waitFor();
-  const amount = panel.getByRole("spinbutton", { name: "Amount for Cleric Beast" });
+  assert.equal(await tv.locator("button, [role=button], input, summary, select").count(), 0, "The TV is display-only");
+  const panel = page.locator(".desk-quick-battle");
+  const amount = panel.getByLabel("Battle amount for Cleric Beast");
+  assert.equal(await button(panel, "Add Madness").count(), 0);
   await amount.fill("0");
   assert.ok(await button(panel, "Damage").isDisabled());
   await amount.fill("13");
   await button(panel, "Damage").click();
-  // The first 10 points come off the enemy's temporary HP.
-  await chapter("Battles");
+  await button(panel, "Battle").click();
   await page.getByLabel("Cleric Beast hit points 49 of 80").waitFor();
   await amount.fill("2");
   await button(panel, "Heal").click();
@@ -44,53 +38,134 @@ export async function testTableBattle(page, tv, chapter, browser) {
   await button(panel, "Temp HP").click();
   await page.getByLabel("Cleric Beast temporary hit points 4").waitFor();
   const enemy = tv.locator(".table-turn").filter({ hasText: "Cleric Beast" });
-  assert.doesNotMatch(await enemy.innerText(), /49|51|80|14 AC/i);
-  if (browser.name() === "chromium") await tv.screenshot({ path: "screenshots/table-controls-enemy.png" });
-  await button(panel, "Choose combatant, Cleric Beast").click();
-  await panel.getByRole("group", { name: "Choose combatant" }).getByRole("button", { name: /Eileen the Crow/ }).click();
-  await button(panel, "Choose combatant, Eileen the Crow").waitFor();
-  assert.equal(await panel.getByRole("spinbutton").count(), 0, "Hunters keep control of their own HP");
+  assert.equal(await enemy.locator(".table-vitals").count(), 0);
+  await button(page, "More options for Cleric Beast").click();
+  await button(page, "Show HP").click();
+  await enemy.getByText("51 / 80 HP").waitFor();
+  await enemy.getByText("+4 temp").waitFor();
+  assert.equal(await enemy.locator(".table-ac, .table-madness").count(), 0);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const rail = page.getByRole("navigation", { name: "Turn order overview" });
+  await rail.getByRole("button", { name: /Eileen the Crow/ }).click();
+  await turn.filter({ hasText: "Eileen the Crow" }).waitFor();
+  const hunter = tv.locator(".table-turn").filter({ hasText: "Eileen the Crow" });
+  const points = panel.getByLabel("Battle amount for Eileen the Crow");
+  await panel.getByText(/Round 2 · Turn 2/).waitFor();
+  await hunter.getByText("4 / 13 Madness").waitFor();
+  await points.fill("9");
+  await button(panel, "Temp HP").click();
+  await hunter.getByText("+9 temp").waitFor();
+  await points.fill("12");
+  await button(panel, "Damage").click();
+  await hunter.getByText("19 / 31 HP").waitFor();
+  await button(panel, "Heal").click();
+  await hunter.getByText("20 / 31 HP").waitFor();
+  await points.fill("2");
+  await button(panel, "Add Madness").click();
+  await hunter.getByText("6 / 13 Madness").waitFor();
+  await button(panel, "Remove Madness").click();
+  await hunter.getByText("5 / 13 Madness").waitFor();
   await panel.locator("summary").click();
   await button(panel, "Blinded").click();
-  await page.getByRole("button", { name: "Remove Blinded from Eileen the Crow" }).waitFor();
-  await tv.locator(".table-turn").filter({ hasText: "Eileen the Crow" }).getByText(/Blinded/).waitFor();
+  await hunter.getByText(/Blinded/).waitFor();
   await button(panel, "Blinded").click();
   await panel.locator("summary").click();
-  await button(panel, "Next combatant").click();
-  await button(panel, "Choose combatant, Gascoigne").waitFor();
-  const actor = page.locator(".battle-live-status strong");
-  await button(panel, "Previous turn").click();
-  await actor.filter({ hasText: "Gascoigne" }).waitFor();
-  await panel.getByText("Round 1", { exact: true }).waitFor();
-  await button(panel, "Next turn").click();
-  await actor.filter({ hasText: "Cleric Beast" }).waitFor();
-  await panel.getByText("Round 2", { exact: true }).waitFor();
-  await button(panel, "Next turn").click();
-  await actor.filter({ hasText: "Eileen the Crow" }).waitFor();
-  await button(page, "Next turn").click();
-  await button(panel, "Choose combatant, Gascoigne").waitFor();
+  await enemy.getByText("51 / 80 HP").waitFor();
+  if (browser.name() === "chromium") await page.screenshot({ path: "screenshots/desk-hunter-turn.png" });
+  await button(page, "More options for Cleric Beast").click();
+  await button(page, "Hide HP").click();
+  await enemy.locator(".table-vitals").waitFor({ state: "detached" });
+  await testReorder(page, tv, rail);
+  await button(panel, "Next battle turn").click();
+  await turn.filter({ hasText: "Gascoigne" }).waitFor();
+  await panel.getByText(/Round 2 · Turn 3/).waitFor();
   assert.doesNotMatch(await tv.content(), /Claws|howl|prev-monster-1|preview-game|preview-uid-char/);
 
-  for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [844, 390], [1280, 720]]) {
+  for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [844, 390], [1440, 900]]) {
     await tv.setViewportSize({ width, height });
-    const fit = await panel.evaluate(el => {
+    await tv.waitForFunction(() => [...document.querySelectorAll(".table-turn")].every(el => {
       const rect = el.getBoundingClientRect();
-      const roster = document.querySelector(".table-battle").getBoundingClientRect();
-      return (rect.right <= roster.left + 1 || rect.top >= roster.bottom - 1)
-        && rect.left >= 0 && rect.right <= innerWidth && rect.top >= 0 && rect.bottom <= innerHeight
+      return rect.top >= 0 && rect.bottom <= innerHeight + 1 && rect.right <= innerWidth + 1
         && el.scrollWidth <= el.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth;
-    });
-    assert.ok(fit, "Battle controls fit the table window at " + width + "px");
-    if (browser.name() === "chromium") await tv.screenshot({ path: "screenshots/table-controls-" + width + ".png" });
+    }));
+    if (browser.name() === "chromium") await tv.screenshot({ path: "screenshots/table-overview-" + width + ".png" });
   }
-  await tv.keyboard.press("Escape");
-  await panel.waitFor({ state: "detached" });
-  await button(page, "Display").click();
+  await checkLargeRoster(page, tv);
+  await page.setViewportSize({ width: 1280, height: 720 });
+}
+
+// Fill the isolated preview without creating real participants. A grid can
+// fit its viewport and still paint one combatant's temporary HP over the next.
+async function checkLargeRoster(page, tv) {
+  const panel = page.locator(".desk-quick-battle");
+  await panel.getByLabel("Battle amount for Gascoigne").fill("6");
+  await button(panel, "Temp HP").click();
+  await tv.getByText("+6 temp").waitFor();
+  const original = await page.evaluate(async () => {
+    const { useCombatStore } = await import(new URL("/src/features/play/store/combatStore.ts", location.origin).href);
+    const state = useCombatStore.getState();
+    if (!state.preview) throw new Error("Expected a synthetic battle");
+    const actor = state.combatants.find(c => c.name === "Gascoigne");
+    const combatants = Array.from({ length: 40 }, (_, i) => ({
+      ...actor, id: i === 39 ? actor.id : "extra-" + i, name: "Hunter " + i,
+      initiative: 40 - i, conditions: ["blinded", "poisoned"],
+    }));
+    useCombatStore.setState({ combatants });
+    return { combatants: state.combatants };
+  });
+  await tv.setViewportSize({ width: 1280, height: 720 });
+  await tv.locator(".table-turn[aria-current]").getByText("Hunter 39", { exact: true }).waitFor();
+  await tv.waitForFunction(() => {
+    const list = document.querySelector(".table-order section");
+    const rows = list.querySelectorAll(".table-turn");
+    return rows.length === 40 && list.querySelectorAll(".table-health em").length === 40 &&
+      list.scrollHeight <= list.clientHeight + 1 &&
+      [...rows].every(row => row.scrollHeight <= row.clientHeight + 1 && row.scrollWidth <= row.clientWidth + 1);
+  });
+  await page.evaluate(async state => {
+    const { useCombatStore } = await import(new URL("/src/features/play/store/combatStore.ts", location.origin).href);
+    useCombatStore.setState(state);
+  }, original);
+  await tv.locator(".table-turn[aria-current]").getByText("Gascoigne", { exact: true }).waitFor();
+  await button(panel, "Clear temporary HP for Gascoigne").click();
+  await tv.getByText("+6 temp").waitFor({ state: "detached" });
+}
+
+async function testReorder(page, tv, rail) {
+  const original = ["Cleric Beast", "Eileen the Crow", "Gascoigne"];
+  const changed = ["Gascoigne", "Cleric Beast", "Eileen the Crow"];
+  const check = async order => {
+    await tv.waitForFunction(names => [...document.querySelectorAll(".table-fighter strong")]
+      .map(el => el.textContent).join("|") === names.join("|"), order);
+    assert.deepEqual(await rail.locator("button > span:last-of-type").allTextContents(), order);
+    assert.equal(await tv.locator(".table-turn[aria-current] .table-fighter strong").innerText(), "Eileen the Crow");
+    assert.equal(await tv.locator(".table-round").textContent(), "Round 2");
+  };
+  const drag = async (from, to) => {
+    const a = await from.boundingBox();
+    const b = await to.boundingBox();
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 12 });
+    await page.mouse.up();
+  };
+  const turns = rail.locator("button");
+  const grips = page.locator(".battle-order .battle-position");
+  await drag(turns.last(), turns.first());
+  await check(changed);
+  await drag(grips.first(), grips.last());
+  await check(original);
+  await turns.last().press("Alt+ArrowUp");
+  await check(["Cleric Beast", "Gascoigne", "Eileen the Crow"]);
+  await button(page, "Battle options").click();
+  await button(page, "Restore initiative order").click();
+  await check(original);
 }
 
 export async function testBattleShortcut(page, tv, browser) {
   const controls = page.locator(".desk-console");
-  const battle = button(controls, "Show battle on TV");
+  const battle = button(controls, "Show battle on screen");
   for (const width of [1301, 320]) {
     await page.setViewportSize({ width, height: width === 320 ? 568 : 768 });
     assert.ok(await controls.isVisible(), "The panel remains open through a resize");

@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from "react";
+import { Fragment, useState, type KeyboardEvent } from "react";
 import { kindChoices, kinds, matchingEntries, type EntryKind, type JournalEntry } from "../lib/entries";
 import { Inkwell, Mark } from "./JournalArt";
 
@@ -44,6 +44,8 @@ interface IndexProps extends StartProps {
   drafts: ReadonlyMap<string, unknown>;
   query: string;
   setQuery: (value: string) => void;
+  filter: EntryKind | undefined;
+  setFilter: (kind: EntryKind | undefined) => void;
   open: (id: string) => void;
   onExport: () => void;
   canExport: boolean;
@@ -65,42 +67,65 @@ function navigate(event: KeyboardEvent<HTMLDivElement>) {
 const date = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
 
 export function JournalIndex({
-  entries, active, drafts, query, setQuery, open, start, busy, onImport, onExport, canExport, importing,
+  entries, active, drafts, query, setQuery, filter, setFilter, open, start, busy, onImport, onExport, canExport, importing,
 }: IndexProps) {
-  const results = matchingEntries(entries, query);
+  const [grouped, setGrouped] = useState(false);
+  const results = matchingEntries(filter ? entries.filter(entry => entry.kind === filter) : entries, query);
+  // Keep pins first, then most recently edited, within each type.
+  const groups = grouped
+    ? kindChoices.map(kind => ({ kind, items: results.filter(entry => entry.kind === kind) }))
+    : [{ kind: null, items: results }];
   return (
     <aside className="cj-index" aria-label="Journal index">
       <header>
         <h1>Journal</h1>
-        <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => start("note")}>
+        <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => start(filter ?? "note")}>
           <Mark name="plus" /> New entry
         </button>
       </header>
-      <label className="cj-search">
-        <Mark name="search" />
-        <input type="search" aria-label="Search journal" placeholder="Search all entries"
-          value={query} autoComplete="off" maxLength={120}
-          onChange={event => setQuery(event.currentTarget.value)} />
-      </label>
-      <div className="cj-list desktop-list" role="group" aria-label="Journal entries" onKeyDown={navigate}>
+      <div className="cj-find">
+        <label className="cj-search">
+          <Mark name="search" />
+          <input type="search" aria-label="Search journal" placeholder="Search entries"
+            value={query} autoComplete="off" maxLength={120}
+            onChange={event => setQuery(event.currentTarget.value)} />
+        </label>
+        <select className="input" aria-label="Filter by entry type" value={filter ?? ""}
+          onChange={event => setFilter(kindChoices.find(kind => kind === event.currentTarget.value))}>
+          <option value="">All types</option>
+          {kindChoices.map(kind => <option key={kind} value={kind}>{kinds[kind].group}</option>)}
+        </select>
+        <div className="cj-order" role="group" aria-label="Sort journal entries">
+          <button type="button" aria-pressed={!grouped} onClick={() => setGrouped(false)}>Recent</button>
+          <button type="button" aria-pressed={grouped} onClick={() => setGrouped(true)}>By type</button>
+        </div>
+      </div>
+      <div key={filter ?? "all"} className="cj-list desktop-list" role="group" aria-label="Journal entries" onKeyDown={navigate}>
         {!results.length && (
           <div className="cj-no-match">
             <p>No matching entries.</p>
-            <button type="button" className="cj-link" onClick={() => setQuery("")}>Clear search</button>
+            <button type="button" className="cj-link" onClick={() => { setQuery(""); setFilter(undefined); }}>
+              {filter ? "Clear filters" : "Clear search"}
+            </button>
           </div>
         )}
-        {results.map(entry => (
-          <button key={entry.id} type="button" className="cj-row" onClick={() => open(entry.id)}
-            disabled={busy} aria-current={entry.id === active.id ? "page" : undefined}>
-            <Mark name={entry.kind} />
-            <span>
-              <strong>{entry.title.trim() || "Untitled entry"}</strong>
-              <small>
-                {kinds[entry.kind].name} · {drafts.has(entry.id) ? "Unsaved" : date.format(entry.updatedAt)}
-              </small>
-            </span>
-            {entry.pinned && <span className="cj-pinned" aria-label="Pinned" role="img"><Mark name="pin" /></span>}
-          </button>
+        {groups.map(({ kind, items }) => !!items.length && (
+          <Fragment key={kind ?? "all"}>
+            {kind && <h2>{kinds[kind].group} <span>{items.length}</span></h2>}
+            {items.map(entry => (
+              <button key={entry.id} type="button" className="cj-row" onClick={() => open(entry.id)}
+                disabled={busy} aria-current={entry.id === active.id ? "page" : undefined}>
+                <Mark name={entry.kind} />
+                <span>
+                  <strong>{entry.title.trim() || "Untitled entry"}</strong>
+                  <small>
+                    {kinds[entry.kind].name} · {drafts.has(entry.id) ? "Unsaved" : date.format(entry.updatedAt)}
+                  </small>
+                </span>
+                {entry.pinned && <span className="cj-pinned" aria-label="Pinned" role="img"><Mark name="pin" /></span>}
+              </button>
+            ))}
+          </Fragment>
         ))}
       </div>
       <footer className="cj-files">

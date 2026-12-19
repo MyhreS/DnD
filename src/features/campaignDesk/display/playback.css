@@ -6,7 +6,6 @@
   min-height: 0;
   line-height: 1.2;
 }
-.desk-mixer .desk-display-heading .game-text-button { min-height: var(--button); color: #ffc4aa; }
 .desk-playback {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -15,17 +14,17 @@
   min-width: 0;
   font-variant-numeric: tabular-nums;
   padding-block: 8px 5px;
-  border-top: 1px solid var(--border);
 }
-.desk-playback-head, .desk-seek { display: flex; align-items: center; min-width: 0; gap: 5px 10px; }
-.desk-playback-head { flex-wrap: wrap; justify-content: space-between; }
-.desk-playback-head h4 { font-size: .99rem; }
-.desk-playback-head span {
-  flex: 1;
+.desk-seek { display: flex; align-items: center; min-width: 0; gap: 10px; }
+.desk-mixer .desk-playback-head { flex-wrap: wrap; row-gap: 0; }
+.desk-audio-title {
+  order: 1;
+  flex: 0 0 100%;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font: 600 1.07rem/1.2 var(--font-body);
   color: var(--ink);
 }
 .desk-playback-head small, .desk-seek span, .desk-transport span {
@@ -40,7 +39,6 @@
   grid-template-columns: repeat(4, var(--button)) minmax(0, 1fr) 2.5em;
   align-items: center;
 }
-.desk-playback[data-active=false] .desk-transport { grid-template-columns: repeat(2, var(--button)) minmax(0, 1fr) 2.5em; }
 .desk-transport span { text-align: right; }
 .desk-transport button {
   display: grid;
@@ -86,6 +84,8 @@
 @media (min-width: 980px) {
   .desk-console { --button: clamp(32px, 4.7dvh, 42px); }
 }
-@media (max-width: 399px) {
-  .desk-playback-head span { flex-basis: 100%; order: 1; }
+@media (width < 980px) and (height <= 640px) {
+  .desk-mixer .desk-playback { padding-block: 0; }
+  .desk-mixer .desk-playback-head { flex-wrap: nowrap; }
+  .desk-audio-title { order: 0; flex: 1; font-size: 1rem; }
 }

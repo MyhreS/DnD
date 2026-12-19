@@ -36,7 +36,6 @@ body > audio { display: none; }
   border-block: 1px solid var(--rule);
   pointer-events: none;
 }
-.table-chat { grid-template-rows: auto minmax(0, 1fr); }
 .table-scene h1 {
   display: -webkit-box;
   overflow: hidden;
@@ -44,193 +43,12 @@ body > audio { display: none; }
   -webkit-box-orient: vertical;
   font: 600 1.4rem/1.13 var(--display);
 }
-.table-chat h1 {
-  border-bottom: 1px solid var(--rule);
-  padding-bottom: 2.8dvh;
-}
 .table-scene section {
   position: relative;
   overflow: auto;
   scrollbar-width: none;
   pointer-events: auto;
 }
-/* The left side keeps the council chamber visible. The order follows play
-   independently, including at long tables and on a rotated display. */
-.table-battle {
-  container: table-battle / size;
-  grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
-  grid-template-rows: auto minmax(0, 1fr);
-  column-gap: 5vw;
-  padding-inline: 5vw;
-  background-image:
-    linear-gradient(90deg, #07070718, #09090b44 35%, #080a0ee0 51%, #080a0ef5),
-    linear-gradient(0deg, #06070af7, #09090c99 46%, #09090c17 74%, #06070cc9),
-    var(--table-painting, none);
-  background-size: cover;
-  background-position: center;
-}
-.table-battle::before { border-color: #dbac6554; }
-.table-battle header {
-  grid-area: 1 / 1 / 3 / 2;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  text-align: center;
-}
-.table-battle h1 {
-  font-size: 1.04rem;
-  color: #ffeaca;
-  text-wrap: balance;
-}
-.table-acting {
-  place-self: center stretch;
-  margin-top: 5cqh;
-  text-shadow: 0 .06rem .2rem #000, 0 0 .8rem #000;
-}
-.table-acting span, .table-order-heading {
-  display: block;
-  color: var(--gold);
-  font: 600 .65rem/1.25 var(--display);
-  letter-spacing: .12em;
-  text-transform: uppercase;
-}
-.table-acting .table-round {
-  display: flex;
-  align-items: center;
-  gap: .48rem;
-  margin-bottom: 5cqh;
-  color: #ffe5b0;
-  font-size: .93rem;
-}
-.table-round::before, .table-round::after {
-  content: "";
-  flex: 1;
-  height: .28rem;
-  background:
-    linear-gradient(45deg, transparent 24%, var(--gold) 25% 75%, transparent 76%) right / .28rem 100% no-repeat,
-    linear-gradient(90deg, transparent, var(--gold)) center / 100% 1px no-repeat;
-}
-.table-round::after { transform: rotate(180deg); }
-.table-acting strong {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  margin-top: .2rem;
-  font: 600 1.87rem/1.07 var(--display);
-  color: #fff4dc;
-  text-wrap: balance;
-}
-.table-acting strong[data-long] { font-size: 1.4rem; }
-.table-next { margin-top: 7cqh; }
-.table-next strong { font-size: 1.08rem; -webkit-line-clamp: 2; }
-.table-order {
-  grid-area: 1 / 2 / 3 / 3;
-  font-size: clamp(18px, 3.04cqw, 1rem);
-  position: relative;
-  align-self: center;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  max-height: 100%;
-  min-height: 0;
-}
-.table-order section { overflow-anchor: none; }
-.table-order-heading {
-  display: flex;
-  justify-content: space-between;
-  gap: .55em;
-  padding: 0 .45em .72em;
-  font-size: .65em;
-  letter-spacing: .08em;
-  border-bottom: 1px solid var(--rule);
-}
-.table-order-heading span + span { color: #e2d2ba; letter-spacing: .06em; }
-.table-turn {
-  display: grid;
-  grid-template-columns: 2.15em minmax(0, 1fr) auto;
-  align-items: center;
-  gap: .46em;
-  padding: .6em .44em .6em 0;
-  border-bottom: 1px solid #d9ad673f;
-  border-inline-start: .12rem solid transparent;
-}
-.table-turn[aria-current] {
-  color: #ffe1a3;
-  background: linear-gradient(95deg, #b6793370, #bc84331f);
-  border-inline-start-color: var(--gold);
-}
-.table-initiative {
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-  color: var(--gold);
-  border-inline-end: 1px solid var(--rule);
-}
-.table-turn small {
-  display: block;
-  font-size: .78em;
-  margin-top: .14rem;
-  color: #ffb995;
-}
-.table-vitals {
-  display: grid;
-  justify-items: end;
-  gap: .1rem;
-  max-width: 9em;
-  font-size: .76em;
-  font-variant-numeric: tabular-nums;
-}
-@media (orientation: portrait) {
-  .table-battle {
-    background-image: linear-gradient(0deg, #08090bfa 0%, #08090be6 48%, #090a0c55 90%, #08090b99), var(--table-painting, none);
-  }
-}
-/* The local controls can leave the display with a narrow column or a short
-   strip above them. Size the turn and its roster to that actual space. */
-@container table-battle (width < 620px) or (aspect-ratio < 5/4) {
-  .table-battle header { grid-area: 1 / 1 / 2 / -1; margin-bottom: 4cqh; }
-  .table-acting, .table-next { margin-top: 2cqh; }
-  .table-acting .table-round { margin-bottom: 2cqh; }
-  .table-acting > strong { font-size: clamp(24px, 5.8cqh, 1.87rem); }
-  .table-order { grid-area: 2 / 1 / 3 / -1; align-self: start; }
-  .table-turn { grid-template-columns: 1.84em minmax(0, 1fr) auto; }
-}
-@container table-battle (height < 420px) {
-  .table-acting { margin-top: 0; }
-  .table-acting .table-round, .table-next { margin-block: 2cqh; }
-  .table-acting > strong { font-size: min(1.8rem, 9cqh); }
-  .table-acting strong[data-long] { font-size: 1.2rem; }
-}
-@container table-battle (height < 420px) and (width < 620px) {
-  .table-battle header { display: block; }
-  .table-battle h1, .table-next { display: none; }
-  .table-acting {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    column-gap: .7rem;
-  }
-  .table-acting .table-round { grid-row: span 2; margin: 0; }
-  .table-acting .table-round::before, .table-acting .table-round::after { display: none; }
-  .table-acting > strong { -webkit-line-clamp: 1; font-size: clamp(21px, 7cqh, 1.45rem); }
-  .table-turn { padding-block: .36em; }
-}
-/* In a short landscape window the open controls already show round and turn.
-   Give the remaining strip to the current combatant and their conditions. */
-@container table-battle (height < 135px) {
-  .table-battle header, .table-order-heading { display: none; }
-  .table-order { grid-area: 1 / 1 / -1 / -1; grid-template-rows: minmax(0, 1fr); align-self: stretch; }
-  .table-turn { min-height: 100%; padding-block: .16em; }
-  .table-turn :is(strong, small) { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-}
-.table-chat h1 { color: var(--gold); text-align: center; }
-.table-chat section > div {
-  display: grid;
-  grid-template-columns: minmax(0, 24%) minmax(0, 1fr);
-  gap: 2vw;
-  padding: 0.6rem 0;
-  border-bottom: 1px solid #d9ad674f;
-}
-.table-chat strong { color: var(--gold); font: 600 0.87rem/1.4 var(--display); }
-.table-chat p { white-space: pre-wrap; }
 .table-handout {
   place-items: center;
   background-image: radial-gradient(ellipse, #080b10d9, #070a0f99), var(--table-painting, none);
@@ -263,10 +81,9 @@ body > audio { display: none; }
 }
 @media (orientation: portrait) {
   .table-scene { padding-inline: 5vw; font-size: 1.1rem; }
-  .table-chat section > div { display: block; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .table-scene, .table-turn[aria-current], .table-chat section > div:last-child {
+  .table-scene, .table-turn[aria-current] {
     animation: light 280ms ease-out;
   }
   @keyframes light { from { opacity: 0.25; } }
@@ -287,7 +104,7 @@ body > audio { display: none; }
   border: 1px solid var(--rule);
   background: #070a0fe0;
 }
-.table-battle, .table-chat { padding-top: max(48px, 8.6dvh); }
+.table-battle { padding-top: max(48px, 8.6dvh); }
 .table-unlock {
   position: fixed;
   z-index: 5;

@@ -262,6 +262,11 @@
 [data-view=player] .battle-stepper-value { margin-top: 0; }
 [data-view=player] .battle-attribute { flex: auto; }
 [data-view=player] .battle-stats { gap: 14px; }
+@container roster (790px <= width < 900px) {
+  [data-view=dm] .battle-identity { gap: 5px; }
+  [data-view=dm] .battle-identity .battle-portrait { width: 43px; }
+  [data-view=dm] .battle-name strong { font-size: 1.18rem; }
+}
 @container roster (max-width: 789px) {
   [data-view=dm] .battle-row {
     grid-template-columns: minmax(0, 1fr) 240px 44px;

@@ -39,7 +39,7 @@ export async function remote(dm, hunter, context, shot) {
   });
   await button(player, "Enable sound").waitFor();
   await click(dm, "Display");
-  await click(dm, "Stop all");
+  await click(dm, "Stop audio");
   const message = "A second lamp appears over the water.";
   await click(dm, "Handout");
   await dm.getByLabel("Handout text").fill(message);
@@ -66,25 +66,25 @@ export async function remote(dm, hunter, context, shot) {
   await refresh(hunter);
   await map.waitFor();
   await dm.getByRole("listitem").filter({ hasText: "Water beneath the quay" })
-    .getByRole("button", { name: /^Play ambience/ }).click();
-  await player.getByText("Ambience", { exact: true }).waitFor();
+    .getByRole("button", { name: /^Play/ }).click();
+  await player.getByText("Audio", { exact: true }).waitFor();
   assert.equal(await player.locator("audio").count(), 0, "A player at the table should not download a soundtrack by default");
   await click(player, "Enable sound");
   await alive();
-  assert.ok(await dm.locator(".campaign-desk > [hidden] audio").evaluate(el => el.muted));
+  assert.equal(await dm.locator(".desk-output audio").evaluate(el => el.muted || el.paused), false);
   assert.equal(await map.count(), 1);
   assert.doesNotMatch(await player.innerHTML(), /Six men breathing|Night crossing|DM guide|Lantern Quay|Ferry chart|Water beneath|users\/|firebasestorage/i);
   console.log("Remote handout, clear, private session prep, expanded artwork, late connection and optional sound passed.");
   await click(dm, "Display");
-  await click(dm, "Pause ambience");
+  await click(dm, "Pause audio");
   await hunter.waitForFunction(() => document.querySelector(".hunter-display audio")?.paused);
-  await dm.getByLabel("Seek ambience").fill("2");
+  await dm.getByLabel("Seek audio").fill("2");
   await hunter.waitForFunction(() => Math.abs(document.querySelector(".hunter-display audio")?.currentTime - 2) < .3);
-  await click(dm, "Play ambience");
+  await click(dm, "Play audio");
   await alive();
-  await click(dm, "Mute ambience");
+  await click(dm, "Mute audio");
   await hunter.waitForFunction(() => document.querySelector(".hunter-display audio")?.muted);
-  await click(dm, "Unmute ambience");
+  await click(dm, "Unmute audio");
   await alive();
   await shot(hunter, "remote-sound");
   const popup = context.waitForEvent("page");
@@ -92,19 +92,18 @@ export async function remote(dm, hunter, context, shot) {
   const tv = await popup;
   await tv.locator(".table-code").waitFor();
   await tv.locator("img").waitFor();
-  await tv.waitForFunction(() => {
-    const audio = document.querySelector("audio");
-    return !!document.querySelector(".table-unlock") || (audio && !audio.paused && !audio.muted);
-  });
-  if (await button(tv, "Click for sound").isVisible()) {
-    await shot(tv, "tv-sound");
-    await click(tv, "Click for sound");
-  }
-  await tv.waitForFunction(() => {
-    const el = document.querySelector("audio");
-    return el && !el.paused && !el.muted && el.currentTime > .05;
-  });
+  assert.equal(await tv.locator("audio").count(), 0);
+  assert.equal(await dm.locator(".desk-output audio").evaluate(el => el.muted || el.paused), false);
+  await alive();
   await chapter(dm, "Media");
+  const previous = await player.locator("audio").elementHandle();
+  await click(dm.getByRole("group", { name: "Night crossing", exact: true }), "Play now");
+  await hunter.waitForFunction(old => !old.isConnected && old.paused, previous);
+  await alive();
+  assert.equal(await player.locator("audio").count(), 1);
+  assert.equal(await dm.locator(".desk-output audio").count(), 1);
+  assert.equal(await map.count(), 1);
+  assert.doesNotMatch(await player.innerHTML(), /Night crossing|Water beneath/);
   await select("Rain at Lantern");
   // TV playback and the hunter's Firestore feed update independently. Hold
   // the download until this hunter has seen both the live and ended cues.
@@ -118,9 +117,9 @@ export async function remote(dm, hunter, context, shot) {
   await hunter.route(endpoint, holdFilm);
   try {
     await click(dm, "Show on screen");
-    await player.getByText("Film · Ambience", { exact: true }).waitFor();
+    await player.getByText("Film · Audio", { exact: true }).waitFor();
     await tv.waitForFunction(() => document.querySelector("video")?.ended);
-    await player.getByText("Ambience", { exact: true }).waitFor();
+    await player.getByText("Audio", { exact: true }).waitFor();
     await player.getByText("Loading film…").waitFor();
     gate.resolve();
     await player.getByText("Loading film…").waitFor({ state: "hidden" });
@@ -141,8 +140,8 @@ export async function remote(dm, hunter, context, shot) {
   await still();
   await checkPicture(hunter, shot, ".hunter-display video", "remote-still");
   await click(dm, "Display");
-  await click(dm, "Pause ambience");
-  await dm.getByLabel("Seek ambience").fill("2");
+  await click(dm, "Pause audio");
+  await dm.getByLabel("Seek audio").fill("2");
   await hunter.getByRole("link", { name: "Campaigns", exact: true }).click();
   await hunter.getByRole("button", { name: /The Last Ferry/ }).click();
   await still();
@@ -152,7 +151,7 @@ export async function remote(dm, hunter, context, shot) {
     return track && track.paused && Math.abs(track.currentTime - 2) < .3;
   });
   await checkPicture(hunter, shot, ".hunter-display video", "remote-return");
-  await click(dm, "Play ambience");
+  await click(dm, "Play audio");
   await alive();
   console.log("Slow film playback, visible last frame and rejoining a paused soundtrack passed.");
   await click(dm, "Blank TV");
@@ -160,7 +159,7 @@ export async function remote(dm, hunter, context, shot) {
   await alive();
   await tv.locator(".table-ready").waitFor();
   await click(dm, "Display");
-  await click(dm, "Stop all");
+  await click(dm, "Stop audio");
   await player.locator("audio").waitFor({ state: "detached" });
   await tv.close();
   await chapter(dm, "Sessions");

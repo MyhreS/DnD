@@ -147,20 +147,20 @@ try {
   await click(hunter, "Join campaign");
   await hunter.getByText("The session hasn’t started yet.").waitFor();
   await dm.getByText("1 at the table").waitFor();
-  await choose("Campaign players (1)");
+  await choose("Players");
   await wait("View Aster character sheet");
   assert.equal(await dm.getByText("Marlowe").count(), 0);
-  await choose("Close");
+  await choose("Display");
   assert.deepEqual((await older.get()).data(), original);
   assert.equal(await hunter.getByRole("searchbox", { name: "Search campaigns" }).count(), 0);
   assert.equal(await hunter.getByRole("button", { name: "Show previous campaigns" }).count(), 0);
   assert.equal(await hunter.getByRole("link", { name: /Play as DM/ }).count(), 0);
   assert.equal(await hunter.getByLabel("Table message").count(), 0);
   await choose("Start session");
-  await hunter.getByLabel("Table message").fill("We have arrived.");
-  await click(hunter, "Send");
-  await choose("Chat");
-  await dm.getByText("We have arrived.", { exact: true }).waitFor();
+  await hunter.getByText("Live session", { exact: true }).waitFor();
+  assert.equal(await hunter.getByLabel("Table message").count(), 0);
+  await choose("Players");
+  await dm.getByText("1 joined · 1 in this session").waitFor();
   await choose("Display");
   await chapter("Battles");
   await wait("Start battle");
@@ -221,7 +221,7 @@ try {
     assert.doesNotMatch(JSON.stringify(row.data()), /targetId|baseStats|enemyTemplateId|canary|Private shoreline/);
   }
   assert.deepEqual(errors, []);
-  console.log("Campaign persisted after reload. Two DM windows and a Hunter passed stale-dialog dismissal, hunter selection, joining by code, chat, private matchups, two battles and resume.");
+  console.log("Campaign persisted after reload. Two DM windows and a Hunter passed stale-dialog dismissal, hunter selection, joining by code, the live roster, private matchups, two battles and resume.");
 } catch (error) {
   for (const page of [dm, hunter]) if (page) console.error((await page.locator("body").innerText().catch(() => "")).slice(0, 750));
   console.error(errors);

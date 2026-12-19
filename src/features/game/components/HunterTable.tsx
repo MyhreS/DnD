@@ -5,7 +5,7 @@ import { useSharedScene, useTableFeed, useTableFile, useTablePlayback } from "..
 import "./hunter-table.css";
 
 type Track = MediaCue & { stamp: number };
-const labels = { music: "Music", ambience: "Ambience", effect: "Effect", screen: "Film" };
+const labels = { music: "Audio", screen: "Film" };
 
 export function HunterTable({ gameId }: { gameId: string }) {
   const { feed, lost, reconnect } = useTableFeed(gameId);

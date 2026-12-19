@@ -1,16 +1,18 @@
+import type { MediaAudience } from "../display/lib/audience";
 import { useRef, useState } from "react";
 import { Sigil } from "@/components/icons";
-import type { CampaignMedia, CampaignScope, CueChannel, MediaKind } from "../types";
+import type { CampaignMedia, CampaignScope, CueChannel } from "../types";
 import { useMediaLibrary } from "./hooks/useMediaLibrary";
 import { useMediaUpload } from "./hooks/useMediaUpload";
 import { mediaAccept } from "./lib/mediaFiles";
 import { MediaChoice } from "./MediaChoice";
+import { MediaIndex, type MediaView } from "./MediaIndex";
 import { MediaMark } from "./MediaMark";
 import { MediaPreview } from "./MediaPreview";
 import "./media.css";
 
 interface Props {
-  audience: string;
+  audience: MediaAudience;
   onPrepare?: (file: CampaignMedia) => void;
   prepared?: ReadonlySet<string>;
   preparing?: boolean;
@@ -18,7 +20,7 @@ interface Props {
   onCue: (media: CampaignMedia, channel: CueChannel) => void;
 }
 
-const filters = [["all", "All"], ["image", "Images"], ["audio", "Audio"], ["video", "Videos"], ["pdf", "PDFs"]] as const;
+const allFiles = { query: "", folder: "", kind: "all" } as const;
 
 export function MediaLibrary(props: Props) {
   const { scope } = props;
@@ -30,9 +32,7 @@ function ScopedLibrary({ scope, audience, onCue, onPrepare, prepared, preparing 
   const { files, error, retry } = useMediaLibrary(scope);
   const { upload, transfer, cancel, notice, dismiss } = useMediaUpload(scope);
   const [dragging, setDragging] = useState(false);
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<MediaKind | "all">("all");
-  const [folder, setFolder] = useState("");
+  const [view, setView] = useState<MediaView>({ ...allFiles, byType: false });
   const [current, setCurrent] = useState<string | null>(null);
   const [saving, setSaving] = useState<CampaignMedia | null>(null);
   const library = useRef<HTMLDivElement>(null);
@@ -41,16 +41,14 @@ function ScopedLibrary({ scope, audience, onCue, onPrepare, prepared, preparing 
   const list = useRef<HTMLDivElement>(null);
   const previous = useRef<HTMLButtonElement>(null);
 
-  function reset() {
-    setQuery("");
-    setFolder("");
-    setFilter("all");
+  function changeView(patch: Partial<MediaView>) {
+    setView(current => ({ ...current, ...patch }));
     if (list.current) list.current.scrollTop = 0;
   }
 
   function add(selected: FileList | null) {
     if (transfer || !selected?.length) return;
-    reset();
+    changeView(allFiles);
     void upload(Array.from(selected));
   }
 
@@ -83,12 +81,7 @@ function ScopedLibrary({ scope, audience, onCue, onPrepare, prepared, preparing 
   // Keep a pending deletion on screen until the server confirms it, even if
   // Firestore's optimistic snapshot has already removed the last file.
   const selected = saving ?? files.find(file => file.id === current);
-  const search = query.trim().toLocaleLowerCase();
   const folders = Array.from(new Set(files.flatMap(file => file.folder ? [file.folder] : []))).sort((a, b) => a.localeCompare(b));
-  const selectedFolder = folders.includes(folder) ? folder : "";
-  const results = files.filter(file =>
-    (!selectedFolder || file.folder === selectedFolder) && (filter === "all" || file.kind === filter)
-    && [file.title, file.folder].join(" ").toLocaleLowerCase().includes(search));
   const uploadButton = (
     <button type="button" className="btn btn-primary media-upload" ref={uploadControl}
       disabled={!!transfer} onClick={() => picker.current?.click()}>
@@ -157,39 +150,19 @@ function ScopedLibrary({ scope, audience, onCue, onPrepare, prepared, preparing 
               {uploadButton}
             </div>
             {status}
-            <div className="media-find">
-              <label className="media-search">
-                <MediaMark name="search" />
-                <input type="search" className="input" aria-label="Search media" placeholder="Search media"
-                  value={query} autoComplete="off" onChange={event => setQuery(event.target.value)} />
-              </label>
-              {!!folders.length && <select className="input" aria-label="Media folder" value={selectedFolder}
-                onChange={event => setFolder(event.target.value)}>
-                <option value="">All folders</option>
-                {folders.map(name => <option key={name} value={name}>{name}</option>)}
-              </select>}
-              <div className="media-filters" role="group" aria-label="Filter media">
-                {filters.map(([value, label]) => (
-                  <button key={value} type="button" aria-pressed={filter === value}
-                    onClick={() => setFilter(value)}>{label}</button>
-                ))}
-              </div>
-            </div>
-            <div ref={list} className="media-results desktop-list desk-choices" role="group" aria-label="Media files">
-              {results.map(file => (
+            <MediaIndex files={files} folders={folders} view={view} list={list}
+              onChange={changeView} onReset={() => changeView(allFiles)}>
+              {file => (
                 <MediaChoice key={file.id} file={file} current={file.id === current}
                   openRef={file.id === current ? previous : undefined} disabled={!!saving}
-                  audience={audience} onStart={start} onOpen={() => { setCurrent(file.id); dismiss(); }}
+                  audience={file.kind === "audio" ? audience.audio : audience.screen} onStart={start} onOpen={() => { setCurrent(file.id); dismiss(); }}
                   onPrepare={onPrepare} preparing={preparing} saved={prepared?.has(file.id)} />
-              ))}
-              {!results.length && <div className="media-none">
-                <p role="status">No matching files.</p>
-                <button type="button" className="game-text-button" onClick={reset}>Clear filters</button>
-              </div>}
-            </div>
+              )}
+            </MediaIndex>
           </section>
           {selected && (
-            <MediaPreview key={selected.id} scope={scope} audience={audience} media={selected} folders={folders}
+            <MediaPreview key={selected.id} scope={scope} media={selected}
+              audience={selected.kind === "audio" ? audience.audio : audience.screen} folders={folders}
               onClose={close} onCue={onCue} pending={!!saving} onPending={setSaving}
               onPrepare={onPrepare} preparing={preparing} saved={prepared?.has(selected.id)} />
           )}
