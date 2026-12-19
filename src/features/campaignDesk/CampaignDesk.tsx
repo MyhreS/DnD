@@ -18,6 +18,7 @@ import { Bestiary } from "./bestiary/Bestiary";
 import type { EnemyLibrary } from "./bestiary/lib/enemies";
 import type { BattleCommands } from "./lib/battleCommands";
 import { RestoreControls } from "./display/components/DisplayToolbar";
+import { ControlRail } from "./display/components/ControlRail";
 import { PresentationPanel } from "./display/components/PresentationPanel";
 import { useControlPanel } from "./display/hooks/useControlPanel";
 import { mediaAudience } from "./display/lib/audience";
@@ -153,6 +154,7 @@ export function CampaignDesk(props: Props) {
       <PresentationPanel display={display} panel={panel} live={!!liveId} pausePreview={pausePreview}
         onChapter={turn} battle={battle} commands={props.commands}
         players={<CampaignParty roster={props.roster} cards={props.cards} active={active} />} />
+      {panel.collapsed && <ControlRail panel={panel} />}
       {display.notice && panel.collapsed && <p className="desk-notice" role="status">{display.notice}</p>}
       {prep.error && chapter !== "Sessions" && <p className="desk-notice" role="alert">{prep.error}</p>}
       {props.children}

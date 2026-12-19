@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { BattleCommands } from "../../lib/battleCommands";
 import type { PublicBattle } from "../../types";
 import { sections, type useControlPanel } from "../hooks/useControlPanel";
+import { Chevron } from "./ControlRail";
 import { audienceFor } from "../lib/audience";
 import type { useTableDisplay } from "../useTableDisplay";
 import { DisplayToolbar } from "./DisplayToolbar";
@@ -28,7 +29,8 @@ export function PresentationPanel({ display, panel, live, players, battle, comma
   const { session, isOpen } = display;
   const { section, collapsed, fold, toggle, body } = panel;
   return (
-    <aside id="desk-controls" className="desk-panel desk-console" aria-label="Presentation controls" hidden={collapsed}>
+    <aside id="desk-controls" className="desk-panel desk-console" aria-label="Presentation controls"
+      data-collapsed={collapsed || undefined} inert={collapsed}>
       <header>
         <h2>Controls</h2>
         <div className="desk-control-sections" role="group" aria-label="Control sections">
@@ -37,7 +39,7 @@ export function PresentationPanel({ display, panel, live, players, battle, comma
           ))}
         </div>
         <button type="button" className="desk-fold" aria-label="Collapse controls" aria-controls="desk-controls"
-          aria-expanded ref={fold} onClick={toggle}><span>Collapse</span> <b aria-hidden="true">›</b></button>
+          aria-expanded ref={fold} onClick={toggle} title="Collapse controls"><span>Collapse</span> <b aria-hidden="true"><Chevron /></b></button>
       </header>
       {display.notice && <p className="desk-console-notice" role="status">{display.notice}</p>}
       <div className="desk-console-body" ref={body} data-section={section}>
