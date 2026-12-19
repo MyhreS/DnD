@@ -117,13 +117,14 @@
   .campaign-desk:has(> .desk-console) {
     --console-w: clamp(282px, 26vw, 424px);
     --rail-w: 52px;
-    padding-inline: max(16px, (100vw - 1640px) / 2);
+    --desk-pad-left: max(16px, (100vw - 1640px) / 2);
+    --desk-pad-right: var(--desk-pad-left);
     grid-template-columns: minmax(0, 1fr) var(--console-w);
     column-gap: clamp(12px, 1.4vw, 24px);
     overflow-x: clip;
   }
   .campaign-desk:has(> .desk-console[data-collapsed]) { grid-template-columns: minmax(0, 1fr) var(--rail-w); }
-  .campaign-desk:has(> .desk-console) > .desk-bar { grid-column: 1/-1; width: 100%; }
+  .campaign-desk:has(> .desk-console) > .desk-bar { grid-column: 1/-1; }
   .campaign-desk > .desk-console { grid-column: 2; grid-row: 2; justify-self: start; width: var(--console-w); }
   .campaign-desk > .desk-console[data-collapsed] { visibility: hidden; opacity: 0; }
   .campaign-desk:has(> .desk-console) > .campaign-chapter { grid-column: 1; grid-row: 2; }
@@ -232,7 +233,8 @@
     grid-template-columns: minmax(0, 1fr) clamp(282px, 33vw, 320px);
     grid-template-rows: auto minmax(0, 1fr);
     gap: 6px 12px;
-    padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right));
+    --desk-pad-left: max(10px, env(safe-area-inset-left));
+    --desk-pad-right: max(10px, env(safe-area-inset-right));
   }
   .campaign-desk:has(> .desk-console:not([data-collapsed])) > .desk-bar { grid-column: 1/-1; margin-bottom: 0; }
   .campaign-desk:has(> .desk-console:not([data-collapsed])) > .desk-bar nav { order: 0; flex: 1 1 auto; }

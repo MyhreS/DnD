@@ -15,10 +15,10 @@ export function MainMenu() {
   return (
     <main className="title-screen">
       {status === "allowed" && (
-        <Link className="title-profile" aria-label="Settings" to="/profile">
-          <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.7">
-            <circle cx="16" cy="10" r="5" />
-            <path d="M6 27v-3q0-6 10-6t10 6v3z" />
+        <Link className="title-profile" aria-label="Settings" title="Settings" to="/profile">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
+            <path d="M10.3 2.5h3.4l.5 2.6 1.7.9 2.4-1.1 2.4 2.4-1.1 2.4.9 1.7 2.6.5v3.4l-2.6.5-.9 1.7 1.1 2.4-2.4 2.4-2.4-1.1-1.7.9-.5 2.6h-3.4l-.5-2.6-1.7-.9-2.4 1.1-2.4-2.4 1.1-2.4-.9-1.7-2.6-.5v-3.4l2.6-.5.9-1.7-1.1-2.4 2.4-2.4 2.4 1.1 1.7-.9z" />
+            <circle cx="12" cy="12" r="3.2" />
           </svg>
         </Link>
       )}

@@ -24,18 +24,28 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: max(14px, env(safe-area-inset-top)) 4vw 14px;
+  padding: max(14px, env(safe-area-inset-top)) max(4vw, env(safe-area-inset-right)) 14px max(4vw, env(safe-area-inset-left));
   background: linear-gradient(var(--veil-strong), #080b10a6 48%, transparent);
   text-shadow: 0 1px 4px #000;
 }
-.realm-header a {
+/* The back link's box is fixed here (and wins over any bar's link styles) so
+   it lands on the same pixel on every page. */
+.realm-header .realm-back, .realm-header .realm-sign-in {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  align-self: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--gold);
   text-decoration: none;
-  font: 600 15px var(--font-display);
-  padding: 12px 0;
-  display: inline-block;
+  white-space: nowrap;
+  font: 600 15px/1.2 var(--font-display);
 }
-.realm-header a:hover {
+.realm-header :is(.realm-back, .realm-sign-in):hover {
   color: var(--ink);
 }
 .realm-body {

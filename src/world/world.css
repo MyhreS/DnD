@@ -199,12 +199,13 @@ body:has(> .view-app.character-editor-modal) #root > :not(.hunt-world) {
   border: 1px solid #ca9859;
   border-radius: 50%;
   background: #0a080acc;
-  width: 42px;
-  min-height: 42px;
+  width: 44px;
+  min-height: 44px;
   justify-content: center;
   padding: 0;
   font: 24px serif;
 }
+.title-screen .title-profile svg { width: 24px; color: var(--gold, #ebc686); }
 .title-screen nav button:disabled {
   cursor: not-allowed;
   color: #c2bbaf;
