@@ -1,3 +1,5 @@
+import { RestContext, type RestRolls } from "./battles/lib/restOrder";
+import { RestInitiative } from "./battles/RestInitiative";
 import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { SavedWorld } from "@/api/savedCampaigns";
@@ -57,12 +59,14 @@ interface Props {
 
 export function CampaignDesk(props: Props) {
   const { scope, selected, openSession, battle, library } = props;
+  const [rolls, setRolls] = useState<RestRolls | null>(null);
+  const hunters = props.cards.filter(card => props.roster.members?.some(p => p.uid === card.ownerUid && p.characterId === card.id));
   const [chapter, setChapter] = useState<Chapter>("Sessions");
   const [visited, setVisited] = useState<Set<Chapter>>(() => new Set());
   const main = useRef<HTMLElement>(null);
   const session = openSession ?? selected;
   const prep = useSessionPrep(scope, session?.id);
-  const book = useJournal(scope, !!openSession || visited.has("Journal"));
+  const book = useJournal(scope, !!openSession || visited.has("Journal") || visited.has("Battles"));
   const materials = session && session.status !== "ended" ? prep.items : null;
   const active = props.sessions.find(session => session.status !== "ended");
   const liveId = !scope.preview && active?.status === "active" ? active.id : undefined;
@@ -97,6 +101,7 @@ export function CampaignDesk(props: Props) {
     turn("Battles");
   }
   return (
+    <RestContext.Provider value={rolls && hunters.length && hunters.every(h => rolls[h.id]) ? rolls : null}>
     <div className="campaign-desk">
       <header className="desk-bar">
         <Link to="/play/dm" title={props.world.name}>‹ Campaigns</Link>
@@ -140,6 +145,7 @@ export function CampaignDesk(props: Props) {
         {visited.has("Battles") && <div className="desk-leaf" hidden={chapter !== "Battles"}>
           <BattlesChapter game={selected} history={session} preview={scope.preview} catalogue={props.catalogue} enemies={library.templates}
             onSessions={() => { if (selected) props.onOpen(selected.id); turn("Sessions"); }} onBestiary={() => turn("Bestiary")}
+            rest={<RestInitiative game={selected} cards={hunters} rolls={rolls} set={setRolls} scope={scope} saved={book.state.saved} show={show} audience={audience.screen} />}
             setup={props.setup} renderBattle={props.renderBattle} onPrepare={review} />
         </div>}
       </main>
@@ -151,6 +157,7 @@ export function CampaignDesk(props: Props) {
       {props.children}
       {display.output}
     </div>
+    </RestContext.Provider>
   );
 }
 

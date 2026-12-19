@@ -463,3 +463,11 @@ assert.equal(state().previewSessions["preview-empty"].history[0].combatants.leng
 assert.equal(turn.encounterId, 1);
 state().stop();
 console.log(`Session battles passed (${transactions} synthetic transaction attempts, isolated preview).`);
+
+{
+  const { groupOrder } = await import("../src/features/campaignDesk/battles/lib/restOrder");
+  const order = groupOrder([["a", 17, "P1"], ["b", 2, "P1"], ["c", 17, "E1"],
+    ["d", 18, "E2"], ["e", 1, "E2"], ["f", 12, "P2"]].map(([id,total,key]) =>
+      ({ id: String(id), total: +total, key: String(key), hunter: String(key).startsWith("P") })));
+  if (order.flatMap(g => g.members.map(m => m.id)).join("") !== "deabcf") throw new Error("Split party or tie order");
+}

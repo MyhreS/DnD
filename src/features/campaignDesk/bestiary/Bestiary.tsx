@@ -32,7 +32,20 @@ function CampaignBestiary({ scope, library, onAdd }: BestiaryProps) {
   const [issue, setIssue] = useState("");
   const chapter = useRef<HTMLElement>(null);
   const search = useMemo(() => indexEnemies(library.templates, library.tactics), [library.templates, library.tactics]);
-  const matches = search(query);
+  const [family, setFamily] = useState("");
+  const [branch, setBranch] = useState("");
+  const tags = useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (const [key, note] of library.tactics) {
+      const parts = /^Group · (.{1,48}?) \/ (.{1,48})$/mu.exec(note);
+      if (parts) map.set(key, [parts[1], parts[2]]);
+    }
+    return map;
+  }, [library.tactics]);
+  const families = [...new Set([...tags.values()].map(t => t[0]))].sort();
+  const branches = [...new Set([...tags.values()].filter(t => t[0] === family).map(t => t[1]))].sort();
+  const matches = search(query).filter(item => (!family || tags.get(item.id)?.[0] === family) &&
+    (!branch || tags.get(item.id)?.[1] === branch));
   const active = matches.filter((entry) => !entry.archived);
   const archived = matches.filter((entry) => entry.archived);
   const entries = showArchived ? archived : active;
@@ -100,7 +113,7 @@ function CampaignBestiary({ scope, library, onAdd }: BestiaryProps) {
     }
   }
 
-  const onNew = () => open({ kind: "new" });
+  const onNew = () => { setFamily(""); setBranch(""); open({ kind: "new" }); };
   const onCopy = scope.worldId === "legacy" ? undefined : () => open("copy");
 
   if (mode === "copy") {
@@ -139,7 +152,20 @@ function CampaignBestiary({ scope, library, onAdd }: BestiaryProps) {
   return (
     <section ref={chapter} className="desk-panel bestiary-book" aria-label="Bestiary"
       data-reading={reading && !!enemy ? "" : undefined}>
-      <EnemyIndex matches={entries} active={active.length} archived={archived.length} selected={enemy}
+      <EnemyIndex filters={families.length > 0 && <div className="guide-groups">
+          <select className="input" aria-label="Bestiary group" value={family} onChange={e => {
+            setFamily(e.target.value); setBranch(""); setId(null); setReading(false);
+          }}>
+            <option value="">All groups</option>
+            {families.map(name => <option key={name}>{name}</option>)}
+          </select>
+          {family && <select className="input" aria-label="Bestiary subgroup" value={branch} onChange={e => {
+            setBranch(e.target.value); setId(null); setReading(false);
+          }}>
+            <option value="">All types</option>
+            {branches.map(name => <option key={name}>{name}</option>)}
+          </select>}
+        </div>} matches={entries} active={active.length} archived={archived.length} selected={enemy}
         showArchived={showArchived} query={query} onNew={onNew} onCopy={onCopy} onSelect={select}
         onQuery={(value) => { clearMessages(); setQuery(value); setId(null); setReading(false); }}
         onFilter={(value) => { clearMessages(); setShowArchived(value); setId(null); setReading(false); }} />

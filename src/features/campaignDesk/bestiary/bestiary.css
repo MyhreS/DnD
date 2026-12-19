@@ -286,3 +286,5 @@
   .bestiary-list button:hover::after { transform: translateX(4px); }
   @keyframes bestiary-arrive { from { opacity: .25; transform: translateY(3px); } }
 }
+.guide-groups { display: flex; gap: 6px; }
+.guide-groups .input { flex: 1; min-height: 44px; padding: 6px; background: var(--bg); }

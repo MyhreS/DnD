@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent } from "react";
+import { useRef, type ReactNode, type KeyboardEvent } from "react";
 import type { EnemyTemplate } from "@/types";
 
 export function EnemySearch({ query, onQuery, onEnter }: {
@@ -27,7 +27,8 @@ export function EnemySummary({ enemy }: { enemy: EnemyTemplate }) {
   );
 }
 
-export function EnemyIndex({ matches, active, archived, showArchived, selected, query, onSelect, onFilter, onQuery, onNew, onCopy }: {
+export function EnemyIndex({ filters, matches, active, archived, showArchived, selected, query, onSelect, onFilter, onQuery, onNew, onCopy }: {
+  filters?: ReactNode;
   matches: EnemyTemplate[];
   active: number;
   archived: number;
@@ -67,6 +68,7 @@ export function EnemyIndex({ matches, active, archived, showArchived, selected, 
         <button type="button" className="btn btn-primary" onClick={onNew}>New enemy</button>
       </header>
       <EnemySearch query={query} onQuery={onQuery} onEnter={() => choose(0)} />
+      {filters}
       <div className="bestiary-filters" role="group" aria-label="Enemy status">
         <button type="button" aria-pressed={!showArchived} onClick={() => onFilter(false)}>Active <span>{active}</span></button>
         <button type="button" aria-pressed={showArchived} onClick={() => onFilter(true)}>Archived <span>{archived}</span></button>

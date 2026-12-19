@@ -119,3 +119,12 @@ body > audio { display: none; }
   color: var(--gold);
   cursor: pointer;
 }
+.table-handout::before {
+  content: "";
+  position: absolute;
+  inset: 11dvh 6vw;
+  background: radial-gradient(ellipse at 47% 38%, #f4e7c7, #ddc49e 77%, #b59061);
+  box-shadow: inset 0 0 0 5px #c9ae85, inset 0 0 0 6px #886636, inset 0 0 55px #5932086b, 0 15px 60px #0009;
+  pointer-events: none;
+}
+.table-handout > div { position: relative; color: #291e16; text-shadow: none; }
