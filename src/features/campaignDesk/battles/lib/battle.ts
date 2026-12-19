@@ -1,3 +1,4 @@
+import { d20, groupOrder, type RestRolls } from "./restOrder";
 import { encounterCombatants, hasSavedBattle } from "@/features/game/lib/combatPresentation";
 import { templateStats } from "@/features/game/lib/enemies";
 import { emptyEncounter } from "@/features/play/lib/turnTimer";
@@ -18,6 +19,7 @@ export interface BattleRequest {
   encounter: EncounterState;
   combatantIds: string[];
   pcs: PcSeed[];
+  rest?: RestRolls;
   enemies: EnemyTemplate[];
   opponents?: Opponent[];
   /** Unsaved foes entered at the table, never copied into the bestiary. */
@@ -110,6 +112,7 @@ export function planBattle(
     : encounter.encounterId;
   if (!Number.isSafeInteger(encounterId)) throw new BattleError();
   const retained = mode === "new" ? [] : current;
+  const rest = mode === "resume" ? undefined : request.rest;
   const hunters = new Set(retained.filter(row => row.kind === "pc").map(row => row.characterId));
   const templates = new Set(retained.map(row => row.enemyTemplateId));
   const created: Combatant[] = [];
@@ -121,7 +124,7 @@ export function planBattle(
       encounterId,
       name: pc.name,
       characterId: pc.characterId,
-      initiative: Math.floor(Math.random() * 20) + 1 + pc.dexMod,
+      initiative: rest?.[pc.characterId]?.total ?? d20() + pc.dexMod,
       ac: null,
       maxHp: null,
       currentHp: null,
@@ -159,9 +162,18 @@ export function planBattle(
     }
   }
 
+  if (rest) {
+    const quick = request.quickEnemies?.length ?? 0;
+    for (const row of created.slice(0, created.length - quick)) {
+      if (row.kind === "monster") row.initiative += d20();
+    }
+  }
   const combatants = [...retained, ...created];
   const saved = mode === "resume" ? encounter : null;
-  const order = initiativeOrder(combatants, saved);
+  const order = rest ? groupOrder(combatants.map(row => ({
+    row, id: row.id, hunter: row.kind === "pc", total: row.initiative,
+    key: row.kind === "pc" ? "P" + (rest[row.characterId ?? ""]?.group ?? 1) : "E",
+  }))).flatMap(group => group.members.map(member => member.row)) : initiativeOrder(combatants, saved);
   if (!order.length) throw new BattleError("Choose an enemy or add a Hunter before starting a battle.");
   const first = order.find(row => row.id === saved?.turnId) ?? order[0];
   const revision = (saved?.revision ?? 0) + 1;
@@ -172,7 +184,7 @@ export function planBattle(
     revision,
     round: Math.max(1, saved?.round ?? 1),
     turnId: first.id,
-    ...(saved?.turnOrder?.length && { turnOrder: order.map(row => row.id) }),
+    ...((rest || saved?.turnOrder?.length) && { turnOrder: order.map(row => row.id) }),
     encounterId,
   };
   return { combat, combatants, retained, created };

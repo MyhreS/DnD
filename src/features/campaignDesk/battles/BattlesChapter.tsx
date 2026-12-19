@@ -16,12 +16,13 @@ interface Props {
   onSessions: () => void;
   onBestiary: () => void;
   setup: ReactNode;
+  rest: ReactNode;
   renderBattle: ((back: () => void) => ReactNode) | null;
 }
 
-type View = "Encounters" | "Battle history" | "Live battle";
+type View = "Initiative" | "Encounters" | "Battle history" | "Live battle";
 
-export function BattlesChapter({ game, history, preview, onSessions, setup, renderBattle, ...props }: Props) {
+export function BattlesChapter({ game, history, preview, onSessions, setup, rest, renderBattle, ...props }: Props) {
   const current = renderBattle ? game?.id + ":" + game?.combat?.encounterId : null;
   const [last, setLast] = useState(current);
   const [view, setView] = useState<View>(current ? "Live battle" : "Encounters");
@@ -34,6 +35,7 @@ export function BattlesChapter({ game, history, preview, onSessions, setup, rend
     <div className="cs-battles">
       <nav className="cs-battle-tabs" aria-label="Battle chapters">
         <BattleEmblem />
+        <button type="button" aria-pressed={view === "Initiative"} onClick={() => setView("Initiative")}>Initiative</button>
         <button type="button" aria-pressed={view === "Encounters"} onClick={() => setView("Encounters")}>Encounters</button>
         <button type="button" aria-pressed={view === "Battle history"} onClick={() => setView("Battle history")}>Battle history</button>
         {renderBattle ? (
@@ -42,6 +44,7 @@ export function BattlesChapter({ game, history, preview, onSessions, setup, rend
           </button>
         ) : setup}
       </nav>
+      <div className="cs-planner rest-view" hidden={view !== "Initiative"}>{rest}</div>
       <div className="cs-planner" hidden={view !== "Encounters"}>
         <EncounterPlanner game={game} {...props} />
       </div>

@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { RestContext } from "@/features/campaignDesk/battles/lib/restOrder";
+import { useContext, useMemo, useState } from "react";
 import { emptyEncounter } from "@/features/play/lib/turnTimer";
 import { initiativeOrder, useCombatStore, useSessionCombatants } from "@/features/play/store/combatStore";
 import type { EnemyTemplate, Game, GameParticipant, HunterCard } from "@/types";
@@ -33,6 +34,7 @@ export function SessionCombatSection({
   dismissReview: () => void;
   onReturnToBattle: () => void;
 }) {
+  const rest = useContext(RestContext);
   const allCombatants = useSessionCombatants(game.id);
   const startSessionEncounter = useCombatStore((state) => state.startSessionEncounter);
   const loaded = allCombatants !== null;
@@ -67,7 +69,7 @@ export function SessionCombatSection({
   async function startBattle(mode: "start" | "resume" | "new", opponents: Opponent[] = [], quickEnemies: MonsterInput[] = []) {
     if (blocked) return false;
     const started = await startSessionEncounter(game.id, {
-      mode, encounter, combatantIds: combatants.map(row => row.id), pcs, enemies: [], opponents, quickEnemies,
+      mode, encounter, rest: rest && pcs.every(p => rest[p.characterId]) ? rest : undefined, combatantIds: combatants.map(row => row.id), pcs, enemies: [], opponents, quickEnemies,
     });
     if (started) closePicker();
     return started;

@@ -142,3 +142,13 @@
   .cs-battle-tabs .battle-entrance { margin-inline: auto; }
   .cs-battle-tabs .battle-entrance-actions { flex-direction: row; }
 }
+.cs-battle-tabs { flex-wrap: wrap; }
+.rest-order { overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: clamp(12px,3cqw,32px); }
+.rest-order > * { flex: none; margin: 0; }
+.rest-order .btn { width: auto; min-height: 44px; }
+.rest-actions, .rest-block { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.rest-line { display: grid; grid-template-columns: 1fr minmax(63px, 14%) minmax(86px, 22%); gap: 6px; align-items: center; overflow-wrap: anywhere; }
+.rest-line .input { padding: 6px; width: 100%; min-width: 0; min-height: 44px; color: var(--ink); background: var(--bg); }
+.rest-block { padding: 12px; border-left: 3px solid var(--gold); background: #c18f4012; }
+.rest-block strong, .rest-order h2 { color: var(--gold); }
+.rest-view .rest-order { height: 100%; overflow-y: auto; }
