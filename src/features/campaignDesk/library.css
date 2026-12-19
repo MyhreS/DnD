@@ -3,7 +3,7 @@
 .desk-library-page > .desk-library { width: min(1190px, 93vw); }
 .desk-library {
   display: grid;
-  align-items: center;
+  place-items: center;
   grid-template-rows: minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
 }
