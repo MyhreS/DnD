@@ -44,7 +44,7 @@ export function CharacterDeleteDialog({
         aria-describedby="character-delete-description"
       >
         <form onSubmit={onConfirm}>
-          <h2 id="character-delete-title">Delete character?</h2>
+          <h2 id="character-delete-title">Delete {characterName || "this hunter"}?</h2>
           <p id="character-delete-description">
             <strong>{displayName}</strong> will disappear from your hunter list. The DM can recover the character from the archive until it is cleared.
           </p>
@@ -67,7 +67,7 @@ export function CharacterDeleteDialog({
               Cancel
             </button>
             <button data-haptic="error" type="submit" className="character-delete-confirm" disabled={!matches || deleting}>
-              {deleting ? "Deleting…" : "Delete character"}
+              {deleting ? "Deleting…" : "Delete hunter"}
             </button>
           </div>
         </form>

@@ -1,14 +1,12 @@
-import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { usePlayerStore } from "../store/playerStore";
 import { HunterListCard } from "./HunterListCard";
 import { RosterAppearance } from "./appsheet/HunterAppearance";
 import { SheetCharacterView } from "./SheetCharacterView";
-import { CharacterDeleteDialog } from "./papersheet/CharacterDeleteDialog";
 import type { HunterCard } from "@/types";
 
 /** The /character "Hunters" screen. It ALWAYS lands on the LIST of your hunters
- * (it never auto-opens one); click a card to view or edit that hunter. */
+ * (it never auto-opens one); click a card to play, or Edit to open the sheet (deleting lives there). */
 export function CharacterView({
   characters,
   openId,
@@ -28,36 +26,6 @@ export function CharacterView({
   const navigate = useNavigate();
   const select = usePlayerStore((state) => state.select);
   const openCard = openId ? characters.find((c) => c.id === openId) ?? null : null;
-  const [deleteCard, setDeleteCard] = useState<HunterCard | null>(null);
-  const [confirmation, setConfirmation] = useState("");
-  const [deleting, setDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState("");
-  const deletePhrase = deleteCard?.name.trim() || "DELETE";
-
-  function openDelete(card: HunterCard) {
-    setDeleteCard(card);
-    setConfirmation("");
-    setDeleteError("");
-  }
-  function closeDelete() {
-    if (deleting) return;
-    setDeleteCard(null);
-    setConfirmation("");
-    setDeleteError("");
-  }
-  async function confirmDelete(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!deleteCard || deleting || confirmation.trim() !== deletePhrase) return;
-    setDeleting(true);
-    setDeleteError("");
-    const ok = await onDelete(deleteCard);
-    if (ok) {
-      setDeleteCard(null);
-      return;
-    }
-    setDeleting(false);
-    setDeleteError("The character could not be deleted. Nothing was removed; try again.");
-  }
 
   // Detail: selecting one Hunter opens the canonical character sheet.
   if (openCard) {
@@ -75,6 +43,7 @@ export function CharacterView({
           card={openCard}
           autoOpen
           onDismiss={onBack}
+          onDelete={onDelete}
         />
       </div>
     );
@@ -98,7 +67,6 @@ export function CharacterView({
             <div className="hunter-choices">
               <button type="button" aria-label={"Edit " + (c.name || "unnamed hunter")} onClick={() => onOpen(c.id)}>Edit</button>
               <RosterAppearance card={c} />
-              <button type="button" aria-label={"Delete character " + c.name} onClick={() => openDelete(c)}>Delete</button>
             </div>
           </div>
         ))}
@@ -108,18 +76,6 @@ export function CharacterView({
       <button className="btn btn-primary" onClick={onNew}>
         Create hunter
       </button>
-      {deleteCard && (
-        <CharacterDeleteDialog
-          characterName={deleteCard.name.trim()}
-          deletePhrase={deletePhrase}
-          confirmation={confirmation}
-          deleting={deleting}
-          error={deleteError}
-          onConfirmationChange={setConfirmation}
-          onCancel={closeDelete}
-          onConfirm={(event) => void confirmDelete(event)}
-        />
-      )}
     </div>
   );
 }
