@@ -71,7 +71,7 @@ try {
   // Direct edits to a saved portrait must never recalculate a legacy sheet.
   await openNotes();
   const before = await savedNotes();
-  await page.getByRole("button", { name: "Change appearance", exact: true }).click();
+  await page.getByRole("button", { name: "Change figure", exact: true }).click();
   const appearance = page.getByRole("dialog", { name: "Hunter appearance" });
   await appearance.getByRole("button", { name: "Greyfang Bloodbound" }).click();
   await appearance.getByRole("button", { name: "Use appearance" }).click();
@@ -117,23 +117,15 @@ try {
   const legacy = { ...before, id: legacyRef.id, name: "Pilgrim of Dawn", classId: "bloodbound" };
   delete legacy.sheet;
   await legacyRef.set(legacy);
-  // Change the second hunter from the roster without opening its editor.
-  // The first hunter and the unconverted sheet-less record stay intact.
-  const first = await savedNotes();
+  // The roster has no figure shortcut; looks are changed inside the editor.
   await page.goto(BASE + "/character");
-  await page.getByRole("button", { name: "Change figure for Pilgrim of Dawn" }).click();
-  await appearance.getByRole("button", { name: "Tide Reader Deepcaller" }).click();
-  await appearance.getByRole("button", { name: "Use appearance" }).click();
-  await appearance.waitFor({ state: "hidden" });
-  const fromRoster = (await legacyRef.get()).data();
-  assert.deepEqual(fromRoster, { ...legacy, appearanceId: "tidereader", updatedAt: fromRoster.updatedAt });
-  assert.deepEqual(await savedNotes(), first);
+  assert.equal(await page.getByRole("button", { name: /Change figure/ }).count(), 0);
   const openLegacy = async () => {
     await page.goto(BASE + "/character");
     await page.getByRole("button", { name: /Edit Pilgrim of Dawn/ }).click();
-    await page.getByRole("button", { name: "Change appearance", exact: true }).click();
+    await page.getByRole("button", { name: "Change figure", exact: true }).click();
   };
-  let checked = "Tide Reader Deepcaller";
+  let checked = "Class default";
   for (const [label, id] of [
     ["Red Tusk Bloodbound", "redtusk"],
     ["Gravehand Bloodbound", "gravehand"],

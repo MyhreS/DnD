@@ -38,7 +38,7 @@ async function completeBruteCreation(viewport, suffix) {
   await page.getByRole("heading", { name: "Name your hunter", exact: true }).waitFor();
   if (!await next.isDisabled()) throw new Error("A new hunter could skip their name");
   await page.screenshot({ path: `screenshots/creation-name-${suffix}.png`, fullPage: true });
-  await page.getByRole("button", { name: "Change appearance" }).click();
+  await page.getByRole("button", { name: "Change figure" }).click();
   const picker = page.getByRole("dialog", { name: "Hunter appearance" });
   await picker.getByRole("button", { name: "Ironwright Brute" }).click();
   await picker.getByRole("button", { name: "Use appearance" }).click();

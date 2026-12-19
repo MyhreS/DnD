@@ -73,42 +73,23 @@ async function checkLayouts(page, label, capture) {
   await page.setViewportSize({ width: 1280, height: 720 });
 }
 
-async function rosterFigure(page, capture) {
-  const change = button(page, "Change figure for Eileen the Crow");
-  const dialog = chooser(page);
-  await change.waitFor();
+async function rosterEdit(page, capture) {
+  const edit = button(page, "Edit Eileen the Crow");
+  await edit.waitFor();
+  // The figure is changed inside the editor; Edit is the card's only action.
+  assert.equal(await page.getByRole("button", { name: /Change figure/ }).count(), 0);
   for (const width of [320, 390, 600, 980, 1440]) {
     await page.setViewportSize({ width, height: width === 320 ? 568 : width === 980 ? 540 : 844 });
-    await change.scrollIntoViewIfNeeded();
-    assert(await change.evaluate(el => {
+    await edit.scrollIntoViewIfNeeded();
+    assert(await edit.evaluate(el => {
       const rect = el.getBoundingClientRect();
+      const card = el.closest(".hunter-choice").getBoundingClientRect();
       return rect.height >= 44 && rect.left >= 0 && rect.right <= innerWidth &&
-        el.scrollWidth <= el.clientWidth + 1 && el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
-    }), "Roster figure control doesn't fit at " + width);
-    if (capture) await shot(page, "roster-figure-" + width);
+        Math.abs(rect.height - card.height) <= 2 &&
+        el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+    }), "Roster Edit control doesn't fit at " + width);
+    if (capture) await shot(page, "roster-edit-" + width);
   }
-  await page.setViewportSize({ width: 390, height: 844 });
-  const stats = await page.locator(".hunter-slot").innerText();
-  await change.click();
-  await button(dialog, "Tide Reader Deepcaller").click();
-  await button(dialog, "Cancel").click();
-  await dialog.waitFor({ state: "hidden" });
-  await page.locator('.hunter-slot img[src="/world/wayfinder.webp"]').waitFor();
-  await change.click();
-  await button(dialog, "Tide Reader Deepcaller").click();
-  await button(dialog, "Use appearance").click();
-  await dialog.waitFor({ state: "hidden" });
-  await page.locator('.hunter-slot img[src="/world/tidereader.webp"]').waitFor();
-  assert.equal(await page.locator(".hunter-slot").innerText(), stats);
-  await button(page, "Edit Eileen the Crow").click();
-  await model(page, "tidereader").waitFor({ state: "attached" });
-  await button(page.getByTestId("character-sheet"), "Back").click();
-  await change.click();
-  assert.equal(await button(dialog, "Tide Reader Deepcaller").getAttribute("aria-pressed"), "true");
-  await button(dialog, "Class default").click();
-  await button(dialog, "Use appearance").click();
-  await dialog.waitFor({ state: "hidden" });
-  await page.locator('.hunter-slot img[src="/world/wayfinder.webp"]').waitFor();
   await page.setViewportSize({ width: 1280, height: 720 });
 }
 
@@ -125,7 +106,7 @@ async function existingHunter(page, capture, fallback) {
     await turn.press("ArrowRight");
     assert.equal(await turn.getAttribute("aria-valuenow"), "15");
   }
-  const change = button(sheet, "Change appearance");
+  const change = button(sheet, "Change figure");
   await change.click();
   await dialog.waitFor();
   const options = dialog.locator(".look-choices button");
@@ -231,13 +212,13 @@ async function existingHunter(page, capture, fallback) {
   await model(page, "palesaint").waitFor({ state: "attached" });
   await sheet.getByRole("button", { name: /Hunter & build/ }).click();
   const panel = page.locator(".character-sheet-page-stack");
-  await button(panel, "Change appearance").click();
+  await button(panel, "Change figure").click();
   assert.equal(await button(dialog, "Pale Saint Bloodbound").getAttribute("aria-pressed"), "true");
   assert.equal(await button(dialog, "Pale Saint Bloodbound").evaluate(el => el === document.activeElement), true);
   await button(dialog, "Class default").click();
   await button(dialog, "Cancel").click();
   await model(page, "palesaint").waitFor({ state: "attached" });
-  await button(panel, "Change appearance").click();
+  await button(panel, "Change figure").click();
   await button(dialog, "Class default").click();
   await button(dialog, "Use appearance").click();
   await model(page, "wayfinder").waitFor({ state: "attached" });
@@ -260,7 +241,7 @@ async function newHunter(page, capture) {
   // Short portrait layouts hide the full figure while choosing a class.
   // The gallery should still be reachable without leaving that step.
   await page.setViewportSize({ width: 402, height: 714 });
-  await button(page, "Change appearance").click();
+  await button(page, "Change figure").click();
   const choices = chooser(page).locator(".look-choices button");
   assert.deepEqual(await choices.evaluateAll(items => items.slice(0, 3).map(item => item.getAttribute("aria-label"))),
     ["Crimson Duke Bloodbound", "Gravehand Bloodbound", "Pale Saint Bloodbound"]);
@@ -269,13 +250,13 @@ async function newHunter(page, capture) {
   await button(page, "Hunter Bloodbound").locator('img[src="/world/palesaint.webp"]').waitFor();
   assert.equal(await button(page, "Hunter Bloodbound").getAttribute("aria-pressed"), "true");
   if (capture) await shot(page, "creation-chosen-402");
-  await button(page, "Change appearance").click();
+  await button(page, "Change figure").click();
   await button(chooser(page), "Class default").click();
   await button(chooser(page), "Use appearance").click();
   await page.setViewportSize({ width: 1280, height: 720 });
   await button(page, "Hunter Scout").click();
   await model(page, "wayfinder").waitFor({ state: "attached" });
-  await button(page, "Change appearance").click();
+  await button(page, "Change figure").click();
   await button(chooser(page), "Gravehand Bloodbound").click();
   await button(chooser(page), "Use appearance").click();
   await button(page, "Hunter Stalker").click();
@@ -309,7 +290,7 @@ for (const engine of [chromium, webkit]) {
       page.on("pageerror", error => errors.push(String(error)));
       await page.goto(BASE + "/play/hunter?preview=user.player");
       await page.evaluate(() => document.fonts.ready);
-      await rosterFigure(page, capture && !fallback);
+      await rosterEdit(page, capture && !fallback);
       await existingHunter(page, capture, fallback);
       if (!fallback) await newHunter(page, capture);
       assert.deepEqual(errors, []);
