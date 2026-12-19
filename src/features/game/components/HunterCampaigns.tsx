@@ -4,6 +4,7 @@ import { SelectedHunterSheet } from "@/features/hunter/components/LiveHunterShee
 import { usePlayerStore } from "@/features/hunter/store/playerStore";
 import type { CampaignPlay } from "../hooks/useCampaignPlay";
 import { editCampaignCode } from "../lib/campaignCode";
+import { JoinFound } from "./JoinFound";
 import "./hunter-campaigns.css";
 
 export function HunterCampaigns({ play, hasSessions }: { play: CampaignPlay; hasSessions: boolean }) {
@@ -16,8 +17,14 @@ export function HunterCampaigns({ play, hasSessions }: { play: CampaignPlay; has
     play.clearError();
     queueMicrotask(() => input.current?.setSelectionRange(edit.cursor, edit.cursor));
   }
+  const found = play.found;
+  // The campaign being joined is shown in the form's place; adding it to the
+  // list too would make everything below jump just before the page turns.
+  const list = play.rows;
   return <>
-    <form className="hunter-join" onSubmit={event => { event.preventDefault(); void play.join(code); }}>
+    <div className="hunter-join-slot">
+    {found && <JoinFound found={found} />}
+    <form className="hunter-join" inert={!!found} aria-hidden={!!found || undefined} onSubmit={event => { event.preventDefault(); void play.join(code); }}>
       <label htmlFor="join-campaign">Campaign code</label>
       <div>
         <input ref={input} className="input" id="join-campaign" value={code} placeholder="3DE-393" autoCorrect="off"
@@ -29,11 +36,12 @@ export function HunterCampaigns({ play, hasSessions }: { play: CampaignPlay; has
       </div>
       {play.error && <p role="alert">{play.error}</p>}
     </form>
+    </div>
     {play.failure && <ConnectionError play={play} />}
     <nav aria-label="Joined campaigns" className="hunter-tables desktop-list">
-      {!play.list ? <p role="status">Loading campaigns…</p> : play.list.length === 0
+      {!list ? <p role="status">Loading campaigns…</p> : list.length === 0
         ? !hasSessions && <p>Ask your DM for the code. After you join, your campaign will stay here.</p>
-        : play.list.map(({ tableId, name, hunterName, table }) => (
+        : list.map(({ tableId, name, hunterName, table }) => (
           <button type="button" className="hunter-table" onClick={() => play.choose(tableId)} key={tableId}>
             <span>
               <small className={table?.status === "active" ? "is-live" : ""}>
@@ -64,7 +72,7 @@ export function HunterWaiting({ play }: { play: CampaignPlay }) {
   const missing = !!campaign && loaded && !card;
   const pending = !campaign?.table || campaign.table.status === "active";
   return (
-    <div className="game-page hunter-waiting">
+    <div className={"game-page hunter-waiting" + (play.arriving ? " is-arriving" : "")}>
       <header className="hunter-waiting-heading" aria-live="polite">
         {campaign && <h1>{campaign.name}</h1>}
         {play.failure ? <ConnectionError play={play} />
