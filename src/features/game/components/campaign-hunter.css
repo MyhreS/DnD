@@ -125,12 +125,13 @@
   /* The docked column is its own dark leaf, so the screen reads against it. */
   .hunter-waiting .screen-stage-panel {
     grid-area: 1 / 2;
-    padding: calc(var(--safe-top) + 10px) var(--campaign-inset) 0 0;
+    /* Equal room either side of the screen, and the same inset above it. */
+    padding: calc(var(--safe-top) + var(--campaign-inset)) var(--campaign-inset) 0;
     background: linear-gradient(90deg, #05070bc4, #05070beb 40%);
     border-left: 1px solid;
     border-image: linear-gradient(#aa794700, #d6ad6f99 18%, #aa794766 80%, #aa794700) 1;
   }
-  .hunter-waiting .screen-stage-inner { width: calc(30cqw - var(--campaign-inset)); }
+  .hunter-waiting .screen-stage-inner { width: calc(30cqw - 2 * var(--campaign-inset) - 1px); }
 
   .hunter-waiting .campaign-sheet.view-app {
     --leaf-wing: clamp(280px, 31.3%, 572px);
@@ -209,6 +210,8 @@
     filter: drop-shadow(0 14px 22px #000c);
   }
   .hunter-waiting .hunter-screen-frame { margin: 8px; }
+  /* The open screen covers the heading's fourth line; it returns on close. */
+  .hunter-waiting .screen-stage[data-open] .previous-sessions { visibility: hidden; }
   .hunter-waiting .screen-stage-inner {
     padding: 0 max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
   }
