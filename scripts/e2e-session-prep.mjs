@@ -173,7 +173,7 @@ async function sessionPrep(engine) {
     await page.setViewportSize({ width: 320, height: 568 });
     await click("Handout", panel);
     await items.getByRole("listitem").filter({ hasText: "Private-cue" }).getByRole("button", { name: /^Play/ }).click();
-    await page.waitForFunction(() => document.querySelector(".desk-output audio")?.readyState > 0);
+    await page.waitForFunction(() => [...window.__loopTracks][0]?.readyState > 0);
     assert.equal(await tv.locator("audio").count(), 0);
     assert.equal(await tv.locator("img").count(), 1);
     const volume = panel.getByLabel("Audio volume");
@@ -192,7 +192,7 @@ async function sessionPrep(engine) {
     assert.equal(await text.inputValue(), "Secret draft");
     assert.equal(await audio.count(), 0);
     await click("Display", panel);
-    assert.equal(await page.locator(".desk-output audio").count(), 1);
+    assert.equal(await page.evaluate(() => window.__loopTracks.size), 1);
     assert.doesNotMatch(await tv.content(), /hidden passage|Silver bell|Private-cue|Hidden-storm|draft|preview-world/);
     await tv.close();
     await button("Open screen").waitFor();

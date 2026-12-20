@@ -30,7 +30,7 @@ const bundle = (await built.outputs[0].text()).replace(/export\s*\{\s*LoopTrack\
 // AudioWorklet needs a secure context: serve the page from localhost.
 const server = Bun.serve({
   port: 0,
-  fetch: () => new Response(`<button id="go">go</button><script>${bundle}</script>`, { headers: { "content-type": "text/html" } }),
+  fetch: () => new Response(`<button id="go">go</button><script type="module">${bundle}</script>`, { headers: { "content-type": "text/html" } }),
 });
 
 const LENGTH = 3.25;

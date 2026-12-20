@@ -6,7 +6,7 @@ export function DeskNotice({ notice, className, open }: { notice: string; classN
   return (
     <p className={className} role="status">
       {notice}
-      {notice === autoplay && <> <button type="button" className="btn btn-ghost" onClick={open}>Show screen</button></>}
+      {notice === autoplay && <> <button type="button" className="game-text-button" onClick={open}>Show screen</button></>}
     </p>
   );
 }
