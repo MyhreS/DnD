@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent } from "react";
+import { useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { SelectedHunterSheet } from "@/features/hunter/components/LiveHunterSheet";
 import { usePlayerStore } from "@/features/hunter/store/playerStore";
@@ -65,6 +65,11 @@ function ConnectionError({ play }: { play: CampaignPlay }) {
   </div>;
 }
 
+/** One short line under the campaign name: what went wrong and a small inline action. */
+function Notice({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  return <p role="alert" className="hunter-waiting-notice">{children}{action && <> {action}</>}</p>;
+}
+
 export function HunterWaiting({ play }: { play: CampaignPlay }) {
   const { campaign, issue } = play;
   const cards = usePlayerStore(state => state.characters);
@@ -72,29 +77,28 @@ export function HunterWaiting({ play }: { play: CampaignPlay }) {
   const card = cards.find(item => item.id === campaign?.characterId && item.ownerUid === campaign?.uid);
   const missing = !!campaign && loaded && !card;
   const pending = !campaign?.table || campaign.table.status === "active";
-  const notice = play.failure ? <ConnectionError play={play} />
-    : issue?.change ? <div className="table-error">
-      <p>You’re playing {issue.change.title}. Leave that session to join this one?</p>
-      <button className="btn btn-primary" disabled={play.joining} onClick={play.switchTable}>Switch session</button>
-    </div>
-      : missing ? <div className="table-error">
-        <p>{issue?.error || "This Hunter is unavailable."} <Link to="/play/hunter">Choose a Hunter</Link></p>
-        {play.card && play.card.id !== campaign.characterId &&
-          <button className="btn btn-primary" disabled={play.joining} onClick={play.replaceMissingHunter}>
-            Play as {play.card.name}
-          </button>}
-      </div>
-        : issue?.error ? <ConnectionError play={play} /> : null;
+  const retry = <button type="button" onClick={play.retry}>Try again</button>;
+  const notice = play.failure ? <Notice action={retry}>{play.failure}</Notice>
+    : issue?.change ? <Notice action={<button type="button" disabled={play.joining} onClick={play.switchTable}>Switch session</button>}>
+      You’re playing {issue.change.title}.
+    </Notice>
+      : missing ? <Notice action={<>
+        <Link to="/play/hunter">Choose a Hunter</Link>
+        {play.card && play.card.id !== campaign.characterId && <> · <button type="button" disabled={play.joining}
+          onClick={play.replaceMissingHunter}>Play as {play.card.name}</button></>}
+      </>}>
+        {issue?.error || "This Hunter is unavailable."}
+      </Notice>
+        : issue?.error ? <Notice action={retry}>{issue.error}</Notice> : null;
   const status = play.list && !campaign && !play.joining ? "This campaign is unavailable."
     : pending ? "Joining the table…" : "The session hasn’t started yet.";
-  // Like the editor, the campaign and its state sit in one slim row above the hunter.
+  // Every state shares one slim row: the campaign, then its status or a short notice.
   const heading = <header className="hunter-waiting-heading" aria-live="polite">
     {campaign && <h1>{campaign.name}</h1>}
-    {!notice && <p role="status">{status}</p>}
+    {notice ?? <p role="status">{status}</p>}
   </header>;
   return (
     <div className={"game-page hunter-waiting" + (play.arriving ? " is-arriving" : "")}>
-      {notice && <div className="hunter-waiting-notice">{notice}</div>}
       {/* Players only read the screen during a live session, so it stays dark here. */}
       <ScreenStage gameId={null} heading={heading}>
         {card && <SelectedHunterSheet characterId={card.id} />}

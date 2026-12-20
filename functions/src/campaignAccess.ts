@@ -245,7 +245,13 @@ export const enterCampaign = onCall(options, async request => {
       const seat = db.collection("activeGameSeats").doc(uid);
       const occupied = (await tx.get(seat)).data();
       if (occupied && occupied.gameId !== gameId) {
-        if (occupied.role !== "player") throw new HttpsError("failed-precondition", "Finish the session you’re running first.");
+        if (occupied.role !== "player") {
+          // Name the session so a DM who also plays knows which table to end.
+          const running = (await tx.get(db.collection("games").doc(occupied.gameId))).data();
+          throw new HttpsError("failed-precondition", running?.title
+            ? `End “${running.title}”${running.worldName ? ` in ${running.worldName}` : ""}, the session you’re running, first.`
+            : "Finish the session you’re running first.");
+        }
         const otherRef = db.collection("games").doc(occupied.gameId);
         const other = (await tx.get(otherRef)).data();
         if (other && other.status !== "ended") {

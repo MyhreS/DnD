@@ -23,6 +23,13 @@ function sampleCampaign(uid: string, card: HunterCard): JoinedCampaign {
   };
 }
 
+/** Preview only: `?previewIssue=error|switch` shows the entry notices without a server. */
+function previewIssue(): { error?: string; change?: SwitchRequest; characterId?: string } | undefined {
+  const kind = new URLSearchParams(location.search).get("previewIssue");
+  return kind === "error" ? { error: "Finish the session you’re running first." }
+    : kind === "switch" ? { change: { ok: false, switchFrom: "preview", title: "The Hollow Feast" } } : undefined;
+}
+
 export function useCampaignPlay(uid: string | undefined, preview: boolean, games: Game[], sessionLink: string | null) {
   const [requested, open] = useUrlState("campaign");
   // An explicit link to a completed session must never follow the campaign
@@ -35,7 +42,9 @@ export function useCampaignPlay(uid: string | undefined, preview: boolean, games
   const [attempt, setAttempt] = useState(0);
   const [sample, setSample] = useState<JoinedCampaign | null>(null);
   const card = usePlayerStore(state => state.card);
-  const list = preview ? (sample ? [sample] : []) : records?.filter(member => member.uid === uid);
+  // Preview: a `?campaign=sample` link reopens the sample campaign after a reload.
+  const seeded = sample ?? (requested === "sample" && uid && card ? sampleCampaign(uid, card) : null);
+  const list = preview ? (seeded ? [seeded] : []) : records?.filter(member => member.uid === uid);
   const campaign = key && uid ? list?.find(row => row.tableId === key) : undefined;
   const gameId = campaign?.table?.gameId;
   const seated = !!gameId && !!uid && games.some(game => game.id === gameId && game.participantUids.includes(uid));
@@ -140,7 +149,7 @@ export function useCampaignPlay(uid: string | undefined, preview: boolean, games
     }
   }
 
-  const issue = result?.id === id && !seated ? result : undefined;
+  const issue = preview ? previewIssue() : result?.id === id && !seated ? result : undefined;
   return {
     card: card?.ownerUid === uid ? card : null,
     key: uid ? key : null, list, campaign,
