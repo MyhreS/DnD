@@ -14,6 +14,7 @@ export function StatePanel({
   alert = false,
   className = "",
   titleId,
+  emblem,
 }: {
   eyebrow?: string;
   title: string;
@@ -25,7 +26,13 @@ export function StatePanel({
   alert?: boolean;
   className?: string;
   titleId?: string;
+  /** Replaces the default sigil, e.g. a chapter's own mark (the Bestiary's
+   * beast). Pass `null` for no emblem. Ignored while `busy`. */
+  emblem?: ReactNode;
 }) {
+  const mark = emblem === undefined
+    ? <Sigil className="state-emblem" width={64} height={64} aria-hidden="true" />
+    : emblem && <span className="state-emblem" aria-hidden="true">{emblem}</span>;
   return (
     <section
       className={("state-panel " + className).trim()}
@@ -33,7 +40,7 @@ export function StatePanel({
       aria-busy={busy || undefined}
       aria-labelledby={titleId}
     >
-      {busy ? <span className="state-kindle" aria-hidden="true" /> : <Sigil className="state-emblem" width={64} height={64} aria-hidden="true" />}
+      {busy ? <span className="state-kindle" aria-hidden="true" /> : mark}
       {eyebrow && <p className="state-eyebrow">{eyebrow}</p>}
       <h1 className="state-title" id={titleId}>{title}</h1>
       {children}

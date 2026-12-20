@@ -34,6 +34,10 @@ const CampaignRoute = lazy(() =>
 const StatusPage = lazy(() =>
   import("@/features/status/components/StatusPage").then((m) => ({ default: m.StatusPage })),
 );
+// Dev-only reference sheet for the shared realm primitives (stripped from prod).
+const PrimitivesGallery = import.meta.env.DEV
+  ? lazy(() => import("@/dev/PrimitivesGallery").then((m) => ({ default: m.PrimitivesGallery })))
+  : null;
 /** Preserve useful text from old bookmarks without reviving removed source
  * identifiers. Only current player documents are exposed as Codex sources. */
 function LegacyCodexRedirect() {
@@ -86,6 +90,7 @@ function AuthedApp() {
           <Route path="reference" element={<LegacyCodexRedirect />} />
           <Route path="dm" element={<Navigate to="/play/dm" replace />} />
           <Route path="profile" element={<ProfilePage />} />
+          {PrimitivesGallery && <Route path="dev/primitives" element={<PrimitivesGallery />} />}
         </Route>
         <Route path="play/dm" element={<CampaignRoute />} />
         {/* Chrome-less big-screen status board (its own full-bleed layout). */}
