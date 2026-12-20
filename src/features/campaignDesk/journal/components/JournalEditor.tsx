@@ -1,3 +1,6 @@
+import { formatted } from "../lib/format";
+import { JournalReader } from "./JournalReader";
+import "../reader.css";
 import { BoardButton } from "../../board/Board";
 import { useId, useRef, useState, type ClipboardEvent } from "react";
 import { kindChoices, kinds, limits, validEntry, type JournalEntry } from "../lib/entries";
@@ -23,6 +26,7 @@ export function JournalEditor({
   notesOnly, entry, journal, draft, conflict, preview, busy, onRemove, audience, onPresent, saved, onPrepare,
 }: EditorProps) {
   const group = useId();
+  const [read, setRead] = useState(() => !draft && formatted(entry.notes));
   const [publicPage, setPublicPage] = useState(false);
   const notes = useRef<HTMLTextAreaElement>(null);
   const [pasteLimit, setPasteLimit] = useState<"notes" | "handout" | null>(null);
@@ -93,7 +97,7 @@ export function JournalEditor({
         <input className="cj-title" autoComplete="off" aria-label="Entry title" placeholder="Entry title"
           autoFocus={draft && !entry.title} maxLength={limits.title} required value={entry.title}
           readOnly={!!busy} onChange={e => journal.edit(entry, { title: e.currentTarget.value })} />
-        <BoardButton tile={{id:"journal:"+entry.id,title:entry.title || "Journal",
+        <BoardButton tile={{journal:true,id:"journal:"+entry.id,title:entry.title || "Journal",
           text:[entry.notes,entry.handout && "Handout\n"+entry.handout].filter(Boolean).join("\n\n") || "No notes yet."}}/>
         <button type="button" className="cj-link cj-pin" disabled={!!busy}
           onClick={() => journal.pin(entry)} aria-pressed={entry.pinned}>
@@ -111,15 +115,18 @@ export function JournalEditor({
       </div>
       <div className="cj-sheet">
         <div className="cj-tabs" role="group" aria-label="Entry pages">
-          <button type="button" aria-pressed={!publicPage} onClick={() => setPublicPage(false)}>
-            <Mark name="lock" /> Private notes
+          <button type="button" aria-pressed={!publicPage && !read} onClick={() => {setPublicPage(false);setRead(false);}}>
+            <Mark name="lock" /> {read ? "Edit notes" : "Private notes"}
           </button>
+          <button type="button" aria-pressed={!publicPage && read}
+            onClick={()=>{setPublicPage(false);setRead(true);}}>Read</button>
           {!notesOnly && <button type="button" aria-pressed={publicPage} onClick={() => setPublicPage(true)}>
             <Mark name="handout" /> Player handout
             {entry.handout.trim() && <span className="cj-dot" aria-label="Has text" role="img" />}
           </button>}
         </div>
-        <div className="cj-writing" hidden={publicPage}>
+        {read && !publicPage && <JournalReader notes={entry.notes}/>}
+        <div className="cj-writing" hidden={publicPage || read}>
           <textarea ref={notes} aria-label="Private notes" placeholder={kinds[entry.kind].prompt}
             maxLength={limits.notes} value={entry.notes} readOnly={!!busy} autoComplete="off"
             onPaste={e => pasteText(e, "notes")}
