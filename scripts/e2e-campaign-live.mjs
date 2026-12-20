@@ -56,7 +56,7 @@ try {
   await dm.getByRole("link", { name: /as DM/i }).click();
   await hunter.getByRole("link", { name: /as hunter/i }).click();
   await click(hunter, "Open Aster");
-  await hunter.getByRole("region", { name: "Selected hunter" }).waitFor();
+  await hunter.getByRole("region", { name: "Live campaigns" }).waitFor();
   await dm.getByLabel("New campaign").fill("The Sunken City");
   await choose("Create campaign");
   await wait("New session");

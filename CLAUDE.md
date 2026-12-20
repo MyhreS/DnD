@@ -272,14 +272,19 @@ identities with `?testToken=` in separate browser contexts (Playwright
 `browser.newContext()` per identity): `dm` starts a game, `player` + `player2`
 join and trade. This is also how the admin **test-run simulation** is exercised.
 
-Two real-auth verifiers exercise the live DB + **security rules** + Cloud
-Function (they sign in with custom tokens, run the flow, and clean up after):
+Real-auth verifiers exercise the DB + **security rules** + Cloud Functions
+(they sign in with custom tokens, run the flow, and clean up after):
 
 ```bash
-bun run smoke       # exercises every core rule path (campaign/character/game/
-                    # join/lobby) + a negative test — fast, authoritative for rules
-bun run e2e:game    # Playwright: DM + player drive a live game through the real UI
+bun run smoke              # live project (Doppler): every core rule path
+                           # (campaign/character/game/join/lobby) + a negative
+                           # test — fast, authoritative for rules
+bun run e2e:campaign-live  # emulators: DM + hunter drive a live campaign through
+                           # the real UI (join by code, session, two battles, resume)
+bun run e2e:battle         # emulators: DM + hunter run a battle, loot and the shop
 ```
+The emulator suites need Java and `npm --prefix functions ci` once. `e2e:game`
+is a preview-mode UI check (mock data), not a live game.
 Run `bun run smoke` after **any firestore.rules change** — it caught two scoping
 bugs that preview/check can't (rules only deploy on merge, so preview channels
 still run the old rules).

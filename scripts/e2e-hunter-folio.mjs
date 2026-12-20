@@ -21,7 +21,7 @@ async function fits(page, label) {
     const doc = document.documentElement;
     if (doc.scrollWidth > innerWidth + 1 || (desktop && doc.scrollHeight > innerHeight + 1)) result.push("document");
     for (const el of document.querySelectorAll(
-      ".character-sheet-modal, .sheet-side, .live-hunter, .sheet-spread, .game-page, .ledger-vital, .ledger-number, .ledger-progress, .hunter-lobby, .character-sheet-page-content"
+      ".character-sheet-modal, .sheet-side, .sheet-spread, .game-page, .ledger-vital, .ledger-number, .ledger-progress, .hunter-lobby, .character-sheet-page-content"
     )) {
       if (el.clientWidth === 0) continue;
       const dx = el.scrollWidth - el.clientWidth;
@@ -43,9 +43,6 @@ async function fits(page, label) {
         }
       }
     }
-    const left = document.querySelector(".live-hunter")?.getBoundingClientRect();
-    const right = document.querySelector(".hunter-lobby")?.getBoundingClientRect();
-    if (left && right && (desktop ? left.right > right.left : left.top < right.bottom - 1)) result.push("overlapping columns");
     return result;
   });
   assert.deepEqual(issues, [], label + " — " + JSON.stringify(issues));
@@ -57,31 +54,21 @@ async function resize(page, width, height) {
   await page.waitForFunction(() => parseFloat(document.documentElement.style.getPropertyValue("--app-height")) === innerHeight);
 }
 
-async function checkChapters(page, compact) {
+async function checkChapters(page) {
   const book = page.getByTestId("character-sheet");
   const menu = book.getByRole("navigation", { name: "Hunter sheet" });
-  const sides = book.getByRole("group", { name: "Page sections" });
   for (const [width, height] of sizes) {
     await resize(page, width, height);
     for (const name of chapters) {
       const tab = button(menu, name);
       await tab.click();
       assert.equal(await tab.getAttribute("aria-pressed"), "true");
-      if (compact) {
-        for (const side of await sides.getByRole("button").all()) {
-          await side.click();
-          assert.equal(await book.locator(".sheet-side:visible").count(), 1);
-          await fits(page, `${width} × ${height}, compact ${name} / ${await side.innerText()}`);
-        }
-      } else {
-        assert.equal(await book.locator(".sheet-side:visible").count(), 2);
-        await fits(page, `${width} × ${height}, ${name}`);
-      }
+      assert.equal(await book.locator(".sheet-side:visible").count(), 2);
+      await fits(page, `${width} × ${height}, ${name}`);
     }
   }
   await resize(page, 1280, 720);
   await button(menu, "Hunter").click();
-  if (compact) await button(sides, "Vitals").click();
 }
 
 try {
@@ -91,14 +78,14 @@ try {
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(BASE + "/play/hunter?preview=user.player");
   const book = page.getByTestId("character-sheet");
-  await verifyDeleteCancel(page);
   await button(page, "Edit Eileen the Crow").click();
   await book.waitFor();
+  await verifyDeleteCancel(page);
   await page.evaluate(() => document.fonts.ready);
   assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
   assert.equal(await book.locator(".ledger-vital").first().evaluate((el) => getComputedStyle(el).backgroundColor),
     "rgba(0, 0, 0, 0)", "A general button fill covered the vitals");
-  await checkChapters(page, false);
+  await checkChapters(page);
   const detail = page.locator(".character-sheet-page-stack");
   const back = async () => {
     await button(detail, "Back").first().click();
@@ -111,29 +98,32 @@ try {
   await verifyPack(page, sizes, resize);
   await fits(page, "Inventory");
   await back();
-  await button(book, "Back").click();
-  await button(page, "Open Eileen the Crow").click();
-  await page.getByRole("region", { name: "Selected hunter" }).waitFor();
-  await page.getByRole("region", { name: "Live campaigns" }).waitFor();
-  await checkChapters(page, true);
+  // A vital edit saves in place without moving the sheet.
   const meter = book.locator('[data-vital="health"]');
   const location = await meter.boundingBox();
   await meter.click();
   await button(detail, "Decrease Hit points").click();
   await back();
-  await page.locator(".hunter-save").getByText("Saved", { exact: true }).waitFor();
-  await page.locator(".hunter-save:empty").waitFor({ state: "attached" });
+  const status = book.locator(".hunter-controls [role=status]");
+  await status.getByText("Saved", { exact: true }).waitFor();
+  await book.locator(".hunter-controls [role=status]:empty").waitFor({ state: "attached" });
   assert.deepEqual(await meter.boundingBox(), location, "Save status shifted the entire hunter");
   assert.match(await meter.innerText(), /21\s*\/\s*31/);
+  await button(book, "Back").click();
+  // The campaign lobby only picks a campaign: the sheet must not cover it.
+  await button(page, "Open Eileen the Crow").click();
+  await page.getByRole("region", { name: "Live campaigns" }).waitFor();
+  assert.equal(await page.getByRole("region", { name: "Selected hunter" }).count(), 0, "The hunter sheet covered the lobby");
+  await page.getByLabel("Campaign code").click();
   await page.getByRole("link", { name: "Back" }).click();
   await button(page, "Edit Eileen the Crow").click();
   await meter.waitFor();
-  assert.match(await meter.innerText(), /21\s*\/\s*31/, "The full sheet lost the compact edit");
+  assert.match(await meter.innerText(), /21\s*\/\s*31/, "The sheet lost the edit");
   await verifyHunterDetails(page);
   await checkHunterSheetAccess(page, newContext, BASE);
   await context.close();
   assert.deepEqual(errors, []);
-  console.log(`${engine.name()}: ${sizes.length} sizes, seven chapters, both layouts, editing, keyboard navigation and read-only inspection passed.`);
+  console.log(`${engine.name()}: ${sizes.length} sizes, seven chapters, editing, the lobby, keyboard navigation and read-only inspection passed.`);
 } finally {
   await close();
 }

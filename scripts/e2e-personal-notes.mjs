@@ -59,7 +59,10 @@ const errors = [];
 try {
   const page = await (await newContext({ viewport: { width: 1280, height: 900 } })).newPage();
   page.on("pageerror", (error) => errors.push(String(error)));
-  page.on("console", (message) => { if (message.type() === "error" && !message.text().includes("Failed to load resource")) errors.push(message.text()); });
+  // The test navigates mid-stream on purpose (full reloads). Firestore logs the
+  // interrupted channel once and reconnects; the saves are checked directly below.
+  const transient = ["Failed to load resource", "Could not reach Cloud Firestore backend"];
+  page.on("console", (message) => { if (message.type() === "error" && !transient.some(text => message.text().includes(text))) errors.push(message.text()); });
   const token = unsignedCustomToken(playerUid);
   await page.goto(`${BASE}/?testToken=${encodeURIComponent(token)}`, { waitUntil: "domcontentloaded" });
   // The title screen also appears before sign-in, with disabled play buttons.

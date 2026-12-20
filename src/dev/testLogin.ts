@@ -34,6 +34,10 @@ export async function maybeTestLogin(): Promise<void> {
   if (!token || auth.currentUser || signingIn) return;
   signingIn = true;
   try {
+    // A reload restores the saved session asynchronously. Exchanging the token
+    // again meanwhile races that restore, and a navigation aborts the request.
+    await auth.authStateReady();
+    if (auth.currentUser) return;
     await signInWithCustomToken(auth, token);
   } catch (err) {
     console.error("[test-login] failed — token may have expired; re-mint it", err);

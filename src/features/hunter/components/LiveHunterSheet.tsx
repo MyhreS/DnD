@@ -9,11 +9,11 @@ import { AppCharacterSheet } from "./appsheet/AppCharacterSheet";
 import { EmbeddedSheet } from "./appsheet/embeddedSheet";
 import "./character-editor.css";
 
-/** The lobby is also used on routes where no hunter has been selected. */
-export function SelectedHunterSheet({ characterId }: { characterId?: string }) {
+/** The campaign's own hunter, shown once they are at its table. */
+export function SelectedHunterSheet({ characterId }: { characterId: string }) {
   const playingHunter = useMatch("/play/hunter/games");
   const uid = useAuthStore((s) => s.user?.uid);
-  const card = usePlayerStore((s) => characterId ? s.characters.find(c => c.id === characterId) : s.card);
+  const card = usePlayerStore((s) => s.characters.find(c => c.id === characterId));
   if (!playingHunter || !uid || !card || card.ownerUid !== uid || card.sheetAutomation?.setupComplete === false) return null;
   return <LiveHunterSheet key={card.id} card={card} />;
 }

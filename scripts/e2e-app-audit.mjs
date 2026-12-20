@@ -119,7 +119,7 @@ async function auditCharacterPanels(page, viewport) {
     ["Hunter & build", /Hunter & build/], ["Abilities", /^Abilities/],
     ["Skills", /Skill details/], ["Class abilities", /Class abilities/],
     ["Armor Class", /Armor class/], ["Speed", /Speed/], ["Passive Perception", /Passive/],
-    ["Initiative", /Initiative/], ["Inventory", /Inventory/], ["Notes", /^Notes/],
+    ["Initiative", /Initiative/], ["Inventory", /Inventory/],
     ["Equipment", /Open equipment slots/], ["Health", /Hit points/], ["Madness", /Madness/],
     ["Insight & level", /Insight & level/], ["Resources", /Resources/],
   ];
@@ -137,6 +137,13 @@ async function auditCharacterPanels(page, viewport) {
     await dialog.getByRole("button", { name: "Back", exact: true }).first().click();
     await dialog.waitFor({ state: "detached" });
   }
+
+  // Personal and session notes are inline on the Journal chapter, not a panel.
+  await root.getByRole("navigation", { name: "Hunter sheet" }).getByRole("button", { name: "Journal", exact: true }).click();
+  await root.getByRole("textbox", { name: "Personal journal", exact: true }).waitFor();
+  await auditPage(page, `${viewport.name} character/Journal`, viewport.width <= 390);
+  await capture(page, `${viewport.name}-character-Journal`);
+  await root.getByRole("navigation", { name: "Hunter sheet" }).getByRole("button", { name: "Hunter", exact: true }).click();
 
   await root.locator(".ledger-progress").click();
   const progress = page.locator('.character-sheet-page-stack[data-panel="progress"]');

@@ -12,7 +12,8 @@ const auth = getAdminAuth(admin);
 const db = getAdminFirestore(admin);
 const dmUid = "battle-e2e-dm";
 const playerUid = "battle-e2e-player";
-const gameId = "battle-e2e-game";
+// The DM runs the session inside a campaign, created through the UI below.
+let gameId;
 const characterId = "battle-e2e-warden";
 const enemyId = "moon-beast";
 
@@ -62,83 +63,49 @@ await db.doc(`characters/${characterId}`).set({
   createdAt: Date.now(),
   updatedAt: Date.now(),
 });
-const participant = {
-  uid: playerUid,
-  characterId,
-  playerName: "Battle Player",
-  name: "Lady Maria",
-  classId: "warden",
-  subclassId: null,
-  className: "Hunter Warden",
-  level: 3,
-  role: "player",
-  joinedAt: Date.now(),
-  lastSeen: Date.now(),
-};
-await db.doc(`games/${gameId}`).set({
-  campaignId: null,
-  sessionId: null,
-  title: "The Ashen Hunt",
-  dmUid,
-  dmName: "Battle DM",
-  participantUids: [playerUid],
-  participantRoster: [participant],
-  attendeeRoster: [participant],
-  seatUids: [dmUid, playerUid],
-  status: "active",
-  phase: "combat",
-  location: "wild",
-  combat: { active: false, round: 0, turnId: null, timerPhase: "idle", timerEndsAt: null, pausedRemainingMs: null },
-  sandbox: false,
-  clockRunning: true,
-  clockStartedAt: Date.now(),
-  clockElapsedMs: 0,
-  createdAt: Date.now(),
-  startedAt: Date.now(),
-  endedAt: null,
-  endedPhase: null,
-  endedLocation: null,
-});
-await db.doc(`games/${gameId}/combatants/${enemyId}`).set({
-  kind: "monster",
-  name: "Moon Beast",
-  characterId: null,
-  initiative: -99,
-  ac: 14,
-  maxHp: 30,
-  currentHp: 30,
-  conditions: [],
-  conditionSince: {},
-  note: "Howls when bloodied.",
-  revealHp: false,
-  revealStats: false,
-  enemyTemplateId: "moon-beast-template",
-  baseStats: { name: "Moon Beast", initiative: -99, ac: 14, maxHp: 30, note: "Howls when bloodied.", revealHp: false, revealStats: false },
-  createdAt: Date.now(),
-});
-await Promise.all([
-  db.doc(`users/${dmUid}/enemies/moon-beast-template`).set({ name: "Moon Beast", initiative: -99, ac: 14, maxHp: 30, note: "Howls when bloodied.", revealHp: false, revealStats: false, archived: false, createdAt: Date.now(), updatedAt: Date.now() }),
-  db.doc(`users/${dmUid}/enemies/grave-hound-template`).set({ name: "Grave Hound", initiative: -99, ac: 12, maxHp: 18, note: "Fast and territorial.", revealHp: false, revealStats: false, archived: false, createdAt: Date.now(), updatedAt: Date.now() }),
+const enemyTemplates = (path) => Promise.all([
+  db.doc(`${path}/moon-beast-template`).set({ name: "Moon Beast", initiative: -99, ac: 14, maxHp: 30, note: "Howls when bloodied.", revealHp: false, revealStats: false, archived: false, createdAt: Date.now(), updatedAt: Date.now() }),
+  db.doc(`${path}/grave-hound-template`).set({ name: "Grave Hound", initiative: -99, ac: 12, maxHp: 18, note: "Fast and territorial.", revealHp: false, revealStats: false, archived: false, createdAt: Date.now(), updatedAt: Date.now() }),
 ]);
-await db.doc(`games/${gameId}/battleView/${enemyId}`).set({
-  kind: "monster",
-  name: "Moon Beast",
-  characterId: null,
-  initiative: -99,
-  ac: null,
-  maxHp: null,
-  currentHp: null,
-  conditions: [],
-  conditionSince: {},
-  note: null,
-  revealHp: false,
-  revealStats: false,
-  createdAt: Date.now(),
-});
-await Promise.all([
-  db.doc(`activeGameSeats/${dmUid}`).set({ uid: dmUid, gameId, role: "dm", reservedAt: Date.now() }),
-  db.doc(`activeGameSeats/${playerUid}`).set({ uid: playerUid, gameId, role: "player", reservedAt: Date.now() }),
-]);
+// The legacy library is still read for the rules check below.
+await enemyTemplates(`users/${dmUid}/enemies`);
+
+/** An enemy already in the session, with saved base stats, as a finished prep would leave it. */
+async function seedSessionEnemy(worldId) {
+  await enemyTemplates(`users/${dmUid}/worlds/${worldId}/enemies`);
+  await db.doc(`games/${gameId}/combatants/${enemyId}`).set({
+    kind: "monster",
+    name: "Moon Beast",
+    characterId: null,
+    initiative: -99,
+    ac: 14,
+    maxHp: 30,
+    currentHp: 30,
+    conditions: [],
+    conditionSince: {},
+    note: "Howls when bloodied.",
+    revealHp: false,
+    revealStats: false,
+    enemyTemplateId: "moon-beast-template",
+    baseStats: { name: "Moon Beast", initiative: -99, ac: 14, maxHp: 30, note: "Howls when bloodied.", revealHp: false, revealStats: false },
+    createdAt: Date.now(),
+  });
+  await db.doc(`games/${gameId}/battleView/${enemyId}`).set({
+    kind: "monster",
+    name: "Moon Beast",
+    characterId: null,
+    initiative: -99,
+    ac: null,
+    maxHp: null,
+    currentHp: null,
+    conditions: [],
+    conditionSince: {},
+    note: null,
+    revealHp: false,
+    revealStats: false,
+    createdAt: Date.now(),
+  });
+}
 const [dmToken, playerToken] = [unsignedCustomToken(dmUid), unsignedCustomToken(playerUid)];
 
 async function idTokenFor(customToken) {
@@ -195,17 +162,34 @@ try {
   const dmPage = await dmContext.newPage();
   watch(dmPage, errors);
   await signIn(dmPage, dmToken);
-  await dmPage.goto(`${BASE}/play/hunter/games?session=${gameId}`, { waitUntil: "domcontentloaded" });
+  // Sessions live in a campaign: the DM creates one, then a session in it.
+  await dmPage.getByRole("link", { name: /as DM/i }).click();
+  await dmPage.getByLabel("New campaign").fill("The Ashen Marches");
+  await dmPage.getByRole("button", { name: "Create campaign", exact: true }).click();
+  await dmPage.getByRole("button", { name: "New session", exact: true }).click();
+  await dmPage.getByLabel("Session name").fill("The Ashen Hunt");
+  await dmPage.getByRole("button", { name: "Create session", exact: true }).click();
   await dmPage.getByRole("heading", { name: "The Ashen Hunt" }).waitFor();
+  const code = await dmPage.locator(".desk-code strong").innerText();
 
   const playerContext = await newContext({ viewport: { width: 1440, height: 900 } });
   const playerPage = await playerContext.newPage();
   watch(playerPage, errors);
   await signIn(playerPage, playerToken);
-  await playerPage.goto(`${BASE}/play/hunter/games`, { waitUntil: "domcontentloaded" });
-  await playerPage.getByRole("button", { name: /The Ashen Hunt/ }).click();
-  await playerPage.getByRole("heading", { name: "The Ashen Hunt" }).waitFor();
+  await playerPage.getByRole("link", { name: /as hunter/i }).click();
+  await playerPage.getByRole("button", { name: "Open Lady Maria", exact: true }).click();
+  await playerPage.getByLabel("Campaign code").fill(code);
+  await playerPage.getByRole("button", { name: "Join campaign", exact: true }).click();
+  await playerPage.getByText("The session hasn’t started yet.").waitFor();
+  await dmPage.getByText("1 at the table").waitFor();
+  await dmPage.getByRole("button", { name: "Start session", exact: true }).click();
+  await playerPage.getByText("Live session", { exact: true }).waitFor();
+  gameId = new URL(dmPage.url()).searchParams.get("session");
+  const worldId = (await db.collection(`users/${dmUid}/worlds`).get()).docs[0].id;
+  await seedSessionEnemy(worldId);
+  const dmChapter = (name) => dmPage.getByRole("navigation", { name: "Campaign chapters" }).getByRole("button", { name, exact: true }).click();
 
+  await dmChapter("Battles");
   await dmPage.getByRole("button", { name: "Start battle" }).click();
   const battlePicker = dmPage.getByRole("dialog", { name: "Choose enemies" });
   await battlePicker.getByLabel(/Grave Hound/).check();
@@ -502,6 +486,9 @@ try {
   const playerShop = playerPage.locator(".player-shop");
   await playerShop.getByText("The Grey Market", { exact: true }).waitFor();
   await playerShop.getByText("20 GP", { exact: true }).waitFor();
+  // The DM manages the shop from the live session's "Shop" dialog.
+  await dmChapter("Sessions");
+  await dmPage.getByRole("button", { name: /^Shop/ }).click();
   await playerShop.getByRole("button", { name: "Ask to buy" }).click();
   await playerShop.getByRole("button", { name: /Waiting for/ }).waitFor();
   const dmRequests = dmPage.locator(".shop-requests");
@@ -532,7 +519,9 @@ try {
   await db.doc(`games/${gameId}`).update({ "shop.open": false });
   await playerShop.waitFor({ state: "detached" });
 
+  await dmPage.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
   await dmPage.setViewportSize({ width: 1280, height: 900 });
+  await dmChapter("Battles");
   await dmPage.getByRole("button", { name: "New battle", exact: true }).click();
   const newBattlePicker = dmPage.getByRole("dialog", { name: "Start a new battle" });
   await newBattlePicker.getByLabel(/Grave Hound/).check();
