@@ -32,6 +32,7 @@ import { useReferences } from "./hooks/useReferences";
 import { Library } from "./reference/Library";
 import { MediaChapters } from "./reference/MediaChapters";
 import type { CampaignMedia, CampaignScope, CueChannel, PublicBattle } from "./types";
+import { DeskNotice } from "./display/components/DeskNotice";
 import "./sessions.css";
 
 const chapters = ["Sessions", "Journal", "Battles", "Bestiary", "Items", "Maps", "Media"] as const;
@@ -164,7 +165,7 @@ export function CampaignDesk(props: Props) {
         onChapter={turn} battle={battle} commands={props.commands}
         players={<CampaignParty roster={props.roster} cards={props.cards} active={active} />} />
       {panel.collapsed && <ControlRail panel={panel} onEndBattle={props.commands?.end} />}
-      {display.notice && panel.collapsed && <p className="desk-notice" role="status">{display.notice}</p>}
+      {display.notice && panel.collapsed && <DeskNotice className="desk-notice" notice={display.notice} open={display.open} />}
       {prep.error && chapter !== "Sessions" && <p className="desk-notice" role="alert">{prep.error}</p>}
       {props.children}
       {display.output}

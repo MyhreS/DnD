@@ -17,7 +17,7 @@ export interface Presentation {
 
 export const handoutLimit = 50_000;
 const waiting = { scene: "ready" as const, source: "", text: "", page: 0, pages: 1 };
-export const autoplay = "Click the screen window to allow playback.";
+export const autoplay = "The screen needs one click to turn on sound.";
 const hidden = "Display cleared. Keep the DM tab visible, or use two windows on a computer.";
 
 export class DisplaySession extends Store<Presentation> {
@@ -107,7 +107,7 @@ export class DisplaySession extends Store<Presentation> {
       },
       lost: () => { if (opened && this.tv === opened) this.close(); },
       retryPlayback: () => {
-        if (this.players.screen.snapshot().blocked) this.players.screen.play();
+        this.players.screen.unlock();
       },
     }, reuse);
     if (!opening) {

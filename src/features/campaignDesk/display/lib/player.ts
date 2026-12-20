@@ -52,9 +52,13 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
   // the desk, whether or not the DM has opened a second window.
   private get silent() { return this.channel === "screen" && this.outlet?.ownerDocument === document; }
 
+  // A video whose sound the TV window has not allowed yet plays muted, so
+  // the picture never waits for a click. The first click there unmutes it.
+  private get hush() { return this.silent || this.state.muted || (this.state.blocked && !this.track); }
+
   move(target: HTMLElement) {
     this.outlet = target;
-    if (this.track) this.track.muted = this.silent || this.state.muted;
+    if (this.track) this.track.muted = this.hush;
     if (!this.node) return;
     const player = this.transport;
     const playing = player && !player.paused;
@@ -65,7 +69,7 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
       const restore = () => { if (this.transport === player) player.currentTime = time; };
       if (time && !player.readyState) player.addEventListener("loadedmetadata", restore, { once: true });
       else if (time) restore();
-      player.muted = this.silent || this.state.muted;
+      player.muted = this.hush;
       if (playing && player.paused) this.play();
     }
   }
@@ -140,7 +144,7 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
         player.src = this.url;
       }
       player.loop = this.state.loop;
-      player.muted = this.silent || this.state.muted;
+      player.muted = this.hush;
       player.volume = this.state.volume / 100;
       const sync = () => {
         if (!current()) return;
@@ -177,7 +181,19 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
       if (name !== "NotAllowedError") return this.failed(this.channel);
       this.update({ blocked: true, playing: false, loading: false });
       this.permission();
+      // Muted playback is always allowed: start the picture without sound.
+      if (player instanceof LoopTrack || player.muted) return;
+      player.muted = true;
+      void player.play().catch(() => undefined);
     });
+  };
+
+  /** A click or key press in the TV window: turn its sound on. */
+  unlock = () => {
+    const player = this.transport;
+    if (!player || !this.state.blocked) return;
+    player.muted = this.silent || this.state.muted;
+    this.play();
   };
 
   toggle = () => {
@@ -202,7 +218,7 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
 
   mute = () => {
     this.update({ muted: !this.state.muted });
-    if (this.transport) this.transport.muted = this.silent || this.state.muted;
+    if (this.transport) this.transport.muted = this.hush;
   };
 
   repeat = () => {

@@ -11,6 +11,7 @@ import { OnScreen } from "./OnScreen";
 import { Playback } from "./Playback";
 import { QuickBattle } from "./QuickBattle";
 import "../display.css";
+import { DeskNotice } from "./DeskNotice";
 import "../panel.css";
 
 interface Props {
@@ -40,7 +41,7 @@ export function PresentationPanel({ display, panel, live, players, battle, comma
         <button type="button" className="desk-fold" aria-label="Collapse controls" aria-controls="desk-controls"
           aria-expanded ref={fold} onClick={toggle} title="Collapse controls"><span>Collapse</span> <b aria-hidden="true"><Chevron /></b></button>
       </header>
-      {display.notice && <p className="desk-console-notice" role="status">{display.notice}</p>}
+      {display.notice && <DeskNotice className="desk-console-notice" notice={display.notice} open={display.open} />}
       <div className="desk-console-body" ref={body} data-section={section}>
         {section === "Display" && <>
           <section className="desk-overview" aria-label="Table display">
