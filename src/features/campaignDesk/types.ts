@@ -7,7 +7,8 @@ export interface CampaignScope {
 
 export type MediaKind = "image" | "video" | "audio" | "pdf";
 // Keep the existing music key for the single shared audio track.
-export type CueChannel = "screen" | "music";
+// "effect" is the voice layer: a one-shot line or sound over the music.
+export type CueChannel = "screen" | "music" | "effect";
 
 export interface CampaignMedia {
   id: string;

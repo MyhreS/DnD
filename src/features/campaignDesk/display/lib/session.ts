@@ -1,4 +1,5 @@
 import type { CampaignMedia, CampaignScope, CueChannel } from "../../types";
+import { DUCK_LEVEL } from "@/lib/audio/mix";
 import { Player } from "./player";
 import type { LiveTable } from "./liveTable";
 import { Store } from "./store";
@@ -56,6 +57,10 @@ export class DisplaySession extends Store<Presentation> {
 
   constructor(private scope: CampaignScope) {
     super({ ...waiting, host: null, notice: null });
+    // Music dips under a film or voice line with sound, then comes back.
+    const { screen, music, effect } = this.players;
+    const mix = () => music.ducked(music.snapshot().duck && (screen.audible || effect.audible) ? DUCK_LEVEL : 1);
+    for (const player of [screen, music, effect]) player.subscribe(mix);
   }
 
   private permission = () => {
@@ -74,6 +79,7 @@ export class DisplaySession extends Store<Presentation> {
   readonly players = {
     screen: new Player("screen", this.failed, this.permission),
     music: new Player("music", this.failed, this.permission),
+    effect: new Player("effect", this.failed, this.permission),
   };
 
   /** The open table window, or null while it is opening. A cue made while
@@ -197,6 +203,8 @@ export class DisplaySession extends Store<Presentation> {
 
   stopAudio = () => this.stop("music");
 
+  stopVoice = () => this.stop("effect");
+
   show = (scene: "battle" | "handout", text = "", source = "") => {
     const content = text.trim();
     if (scene === "handout" && (!content || content.length > handoutLimit)) {
@@ -217,7 +225,7 @@ export class DisplaySession extends Store<Presentation> {
 
   cue = (media: CampaignMedia, channel: CueChannel) => {
     if (channel === "screen" ? media.kind !== "image" && media.kind !== "video" : media.kind !== "audio") {
-      this.update({ notice: "Choose an image or video for the screen, or a sound file for Audio." });
+      this.update({ notice: "Choose an image or video for the screen, or a sound file for Music or Voice." });
       return;
     }
     const host = channel === "screen" ? this.target(() => this.cue(media, channel)) : this.receiver;

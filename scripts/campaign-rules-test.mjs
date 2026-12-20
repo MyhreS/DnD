@@ -300,6 +300,18 @@ async function run() {
   await denied(setDoc(dm.at(game + "/presentation/music"), cue));
   await setDoc(dm.at(screen), cue);
   assert.equal((await player.get(screen)).get("nonce"), "exhibit");
+  // Music may carry its "duck under film and voice" flag; no other layer may.
+  const bell = doc(collection(dm.db, path + "/media"));
+  await setDoc(bell, { title: "Bell", contentType: "audio/wav", kind: "audio", size: 44, createdAt: serverTimestamp() });
+  const sound = { ...cue, kind: "audio", fileId: bell.id, contentType: "audio/wav", size: 44, nonce: "bell" };
+  await denied(setDoc(dm.at(screen), { ...cue, duck: true }));
+  await denied(setDoc(dm.at(game + "/presentation/music"), { ...sound, duck: "yes" }));
+  await denied(setDoc(dm.at(game + "/presentation/effect"), { ...sound, duck: true }));
+  await setDoc(dm.at(game + "/presentation/music"), { ...sound, loop: true, duck: true });
+  await setDoc(dm.at(game + "/presentation/effect"), sound);
+  assert.equal((await player.get(game + "/presentation/music")).get("duck"), true);
+  await deleteDoc(dm.at(game + "/presentation/music"));
+  await deleteDoc(dm.at(game + "/presentation/effect"));
   await denied(other.get(screen));
   const fetchCue = async (actor, nonce = cue.nonce, channel = "screen", offset = 0) => {
     const token = await actor.auth.currentUser?.getIdToken();

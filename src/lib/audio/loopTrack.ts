@@ -31,6 +31,10 @@ export class LoopTrack extends EventTarget {
   ended = false;
   private context: AudioContext;
   private master: GainNode;
+  // Lowers this track while another layer speaks (music under a voice line).
+  private ducker: GainNode;
+  /** The level the ducker is heading to (1 = not lowered). */
+  lowered = 1;
   private buffer: AudioBuffer | null = null;
   private stream: string | null = null;
   private bounds = { start: 0, end: 0 };
@@ -49,7 +53,8 @@ export class LoopTrack extends EventTarget {
     super();
     this.context = (output?.context as AudioContext | undefined) ?? audioContext();
     this.master = this.context.createGain();
-    this.master.connect(output ?? this.context.destination);
+    this.ducker = this.context.createGain();
+    this.master.connect(this.ducker).connect(output ?? this.context.destination);
     live.add(this);
     void this.prepare(source);
   }
@@ -124,6 +129,7 @@ export class LoopTrack extends EventTarget {
     holdAudio(this, false);
     setTimeout(() => {
       this.master.disconnect();
+      this.ducker.disconnect();
       if (this.stream) URL.revokeObjectURL(this.stream);
     }, (fade + .2) * 1000);
   }
@@ -168,6 +174,14 @@ export class LoopTrack extends EventTarget {
     for (const { voice } of run.voices) voice.setLoop(value);
     // A crossfade already under way cannot be taken back. Restart quietly.
     if (!value && run.voices.length > 1) this.seek(this.currentTime);
+  }
+
+  /** Smoothly scale this track (1 = full) without touching its volume. */
+  duck(level: number) {
+    this.lowered = level;
+    const gain = this.ducker.gain;
+    gain.cancelScheduledValues(this.context.currentTime);
+    gain.setTargetAtTime(Math.max(0, Math.min(1, level)), this.context.currentTime, .13);
   }
 
   private gain() {

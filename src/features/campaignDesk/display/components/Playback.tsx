@@ -34,7 +34,7 @@ function clock(seconds: number) {
 }
 
 interface Props {
-  name: "Audio" | "Video";
+  name: "Music" | "Video" | "Voice";
   heading?: ReactNode;
   track: Player;
   stop: () => void;

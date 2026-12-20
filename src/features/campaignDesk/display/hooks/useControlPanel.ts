@@ -5,6 +5,7 @@ type Target = CueChannel | "battle";
 const controls = {
   battle: ".desk-quick-battle",
   music: ".desk-mixer",
+  effect: ".desk-voice",
 };
 
 export const sections = ["Display", "Handout", "Players"] as const;

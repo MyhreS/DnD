@@ -48,15 +48,16 @@ export class LiveTable {
     let signature = "";
     const publish = () => {
       const state = player.snapshot();
-      const { position, volume, loop, muted } = state;
+      const { position, volume, loop, muted, duck } = state;
       const playing = state.playing || state.blocked;
-      this.send(channel, { kind, fileId, size, contentType, nonce, position, playing, volume, loop, muted }, !signature);
+      const cue = { kind, fileId, size, contentType, nonce, position, playing, volume, loop, muted };
+      this.send(channel, channel === "music" ? { ...cue, duck } : cue, !signature);
     };
     const follow = () => {
-      const { playing, blocked, volume, loop, muted, duration } = player.snapshot();
+      const { playing, blocked, volume, loop, muted, duration, duck } = player.snapshot();
       // Give very short, non-looping sounds time to reach a listener.
       // Replacing or stopping the track cancels the pending end update.
-      if (channel === "music" && !loop && player.ended && duration <= 6) {
+      if (channel !== "screen" && !loop && player.ended && duration <= 6) {
         if (signature !== "ended") {
           signature = "ended";
           clearTimeout(timer);
@@ -64,7 +65,7 @@ export class LiveTable {
         }
         return;
       }
-      const next = JSON.stringify([playing || blocked, volume, loop, muted, player.seekCount]);
+      const next = JSON.stringify([playing || blocked, volume, loop, muted, duck, player.seekCount]);
       if (signature === next) return;
       clearTimeout(timer);
       if (!signature) publish();

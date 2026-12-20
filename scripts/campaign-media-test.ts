@@ -277,7 +277,7 @@ const sent: (Output & { cue: Outbound | null })[] = [];
 const commits: string[][] = [];
 const removed: string[] = [];
 function record({ id, channel }: Output, cue: Outbound | null) {
-  if (channel === "effect" || channel === "ambience") {
+  if (channel === "ambience") {
     assert.equal(cue, null);
     removed.push(channel);
     return;
@@ -321,7 +321,7 @@ mock.module("firebase/firestore", () => ({
 const { watchTable } = await import("../src/api/tablePresentation");
 let heard: string[] = [];
 const detachFeed = watchTable("opening", feed => { heard = Object.keys(feed); }, assert.fail);
-assert.deepEqual(heard, ["screen", "music"], "A returning Hunter ignores stale tracks");
+assert.deepEqual(heard, ["screen", "music", "effect"], "A returning Hunter hears the three layers and ignores old ambience");
 detachFeed();
 const { LiveTable } = await import("../src/features/campaignDesk/display/lib/liveTable");
 const liveTable = new LiveTable("opening", () => assert.fail("Unexpected publish error"));
@@ -333,8 +333,8 @@ assert.deepEqual(Object.keys(sent[0].cue!).sort(), ["kind", "nonce", "text"]);
 const musicTrack = display.players.music;
 liveTable.present("music", first, musicTrack);
 assert.equal(sent[1].channel, "music");
-assert.deepEqual(commits, [["ambience", "effect", "music"]]);
-assert.deepEqual(removed, ["ambience", "effect"]);
+assert.deepEqual(commits, [["ambience", "music"]], "Starting music keeps a voice line playing");
+assert.deepEqual(removed, ["ambience"]);
 const original = sent[1].cue!;
 assert.equal(original.fileId, first.id);
 for (const key of ["title", "folder", "createdAt", "url", "path"]) assert.equal(key in original, false);
@@ -355,7 +355,7 @@ assert.equal(sent.at(-1)?.cue?.fileId, "replacement");
 assert.notEqual(sent.at(-1)?.cue?.nonce, original.nonce);
 display.stopAudio();
 assert.deepEqual(sent.at(-1), { id: "opening", channel: "music", cue: null });
-assert.deepEqual(commits.at(-1), ["ambience", "effect", "music"]);
+assert.deepEqual(commits.at(-1), ["ambience", "music"]);
 liveTable.present("music", first, musicTrack);
 display.ready();
 assert.deepEqual(sent.at(-1), { id: "opening", channel: "screen", cue: null });

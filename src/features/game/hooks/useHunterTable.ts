@@ -62,7 +62,7 @@ export function useTableFile(gameId: string, channel: CueChannel, cue: Track) {
 
 // A track is mounted once per nonce. Volume, a seek and the switch from
 // session to combat must not throw away the already decoded file.
-export function useTablePlayback(url: string, cue: Track, channel: CueChannel, hearing: boolean, level = 1) {
+export function useTablePlayback(url: string, cue: Track, channel: CueChannel, hearing: boolean, level = 1, duck = 1) {
   const video = useRef<HTMLVideoElement | null>(null);
   // Sound goes through Web Audio: gapless, crossfaded loops and soft fades.
   const audio = useRef<LoopTrack | null>(null);
@@ -83,6 +83,7 @@ export function useTablePlayback(url: string, cue: Track, channel: CueChannel, h
       track.dispose();
     };
   }, [url, sound]);
+  useLayoutEffect(() => { audio.current?.duck(duck); }, [url, sound, duck]);
   useLayoutEffect(() => {
     const player = video.current;
     if (!url || !player) return;
