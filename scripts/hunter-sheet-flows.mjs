@@ -7,19 +7,25 @@ async function focused(locator) {
   await locator.and(locator.page().locator(":focus")).waitFor();
 }
 
+/** Delete lives at the foot of the editor's "Hunter & build" page and asks for the name. */
 export async function verifyDeleteCancel(page) {
-  const trigger = button(page, "Delete character Eileen the Crow");
+  const book = page.getByTestId("character-sheet");
+  await button(book, "Hunter & build").click();
+  const detail = page.locator(".character-sheet-page-stack");
+  const trigger = button(detail.locator(".character-sheet-delete-hunter"), "Delete hunter");
   await trigger.press("Enter");
-  const dialog = page.getByRole("dialog", { name: "Delete character?" });
+  const dialog = page.getByRole("dialog", { name: "Delete Eileen the Crow?" });
   const confirmation = dialog.getByRole("textbox");
   await confirmation.waitFor();
   await focused(confirmation);
-  assert.ok(await button(dialog, "Delete character").isDisabled());
+  assert.ok(await button(dialog, "Delete hunter").isDisabled());
   const overlay = await page.locator(".character-delete-backdrop").boundingBox();
   assert.equal(overlay.width, page.viewportSize().width);
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "detached" });
   await focused(trigger);
+  await button(detail, "Back").first().click();
+  await detail.waitFor({ state: "hidden" });
 }
 
 async function verifyTraining(page, book) {

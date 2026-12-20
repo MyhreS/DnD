@@ -504,7 +504,7 @@ export async function play({ DM, Hunter }) {
     await dm.getByRole("link", { name: title }).waitFor(firstVisit);
     await hunter.getByRole("link", { name: /as hunter/i }).click();
     await button(hunter, "Open Silas Reed").click(firstVisit);
-    await hunter.getByRole("region", { name: "Selected hunter" }).waitFor();
+    await hunter.getByRole("region", { name: "Live campaigns" }).waitFor();
     assert.equal(await hunter.getByRole("searchbox", { name: "Search campaigns" }).count(), 0);
     await dm.getByRole("link", { name: title }).click();
     await dm.getByText("No sessions yet.", { exact: true }).waitFor();

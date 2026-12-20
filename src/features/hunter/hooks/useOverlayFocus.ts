@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, type RefObject } from "react";
 const controls = 'a[href],button:enabled,input:enabled,textarea:enabled,[tabindex]';
 
 export function hasSheetDialog() {
-  return document.querySelector(".confirm-dialog, .sheet-explain, .upgrade-celebration, .look-dialog[open]") !== null;
+  return document.querySelector(".confirm-dialog, .character-delete-dialog, .sheet-explain, .upgrade-celebration, .look-dialog[open]") !== null;
 }
 
 export function containSheetTab(root: HTMLElement, event: KeyboardEvent) {

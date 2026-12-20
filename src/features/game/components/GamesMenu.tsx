@@ -1,5 +1,4 @@
 import type { Game } from "@/types";
-import { SelectedHunterSheet } from "@/features/hunter/components/LiveHunterSheet";
 import type { CampaignPlay } from "../hooks/useCampaignPlay";
 import { HunterCampaigns } from "./HunterCampaigns";
 import { GameCard } from "./GameCard";
@@ -32,7 +31,9 @@ export function GamesMenu({
     else campaigns.set(key, [game]);
   }
 
-  const lobby = (
+  // The lobby only picks a campaign. The hunter's full sheet opens once they
+  // are in one (HunterWaiting); here it would cover the code field and invites.
+  return (
     <section className="games-menu hunter-lobby" aria-label="Live campaigns">
       <header className="games-menu-heading">
         <div>
@@ -56,5 +57,4 @@ export function GamesMenu({
       </nav>
     </section>
   );
-  return <><SelectedHunterSheet />{lobby}</>;
 }
