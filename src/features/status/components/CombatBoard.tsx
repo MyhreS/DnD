@@ -3,6 +3,8 @@ import type { Combatant, Game, HunterCard } from "@/types";
 import { characterVitals } from "@/features/hunter/lib/papersheet";
 import { initiativeOrder } from "@/features/play/store/combatStore";
 import { conditionName } from "@/data/conditions";
+import { StatusPanel } from "./StatusPanel";
+import { VitalMeter } from "./VitalMeter";
 
 /** Resolve a combatant's HP/AC: monsters carry their own; Hunters use the same
  * current sheet projection as the game controls, with encounter overrides. */
@@ -22,15 +24,12 @@ export function CombatBoard({ game, combatants, party }: { game: Game; combatant
   const activeId = game.combat?.turnId ?? order[0]?.id ?? null;
   const round = game.combat?.round ?? 1;
   return (
-    <section className="party-combat" aria-label="Combat initiative">
-      <h2 className="eyebrow">Combat · Round {round}</h2>
-      <div className="party-order desktop-list" tabIndex={0}>
-        {order.map((c) => {
-          const v = vitals(c, party);
-          return <CombatRow key={c.id} c={c} hp={v.hp} max={v.max} ac={v.ac} active={c.id === activeId} round={round} />;
-        })}
-      </div>
-    </section>
+    <StatusPanel className="status-combat" label="Combat initiative" title="Combat" meta={`Round ${round}`}>
+      {order.map((c) => {
+        const v = vitals(c, party);
+        return <CombatRow key={c.id} c={c} hp={v.hp} max={v.max} ac={v.ac} active={c.id === activeId} round={round} />;
+      })}
+    </StatusPanel>
   );
 }
 
@@ -39,50 +38,36 @@ function CombatRow({ c, hp, max, ac, active, round }: { c: Combatant; hp: number
   // the DM's secret. Hunters show theirs as before.
   const monster = c.kind === "monster";
   const dead = hp != null && hp <= 0;
-  const pct = max && max > 0 && hp != null ? Math.round((hp / max) * 100) : 0;
+  const facts = [`Init ${c.initiative}`, !monster && ac != null ? `AC ${ac}` : null].filter(Boolean).join(" · ");
   return (
-    <div
-      className="card"
+    <article
+      className="status-row status-combatant"
+      data-dead={dead || undefined}
       ref={active ? revealTurn : undefined}
       aria-current={active ? "step" : undefined}
-      style={{
-        marginTop: 0,
-        borderColor: active ? "var(--gold)" : undefined,
-        background: active ? "rgba(201,150,47,0.10)" : undefined,
-        opacity: dead ? 0.55 : 1,
-      }}
     >
-      <div className="party-combatant-name">
-        {active && <span className="gold">▸ </span>}
-        {c.name}
-        <span className="faint" style={{ fontSize: "0.8rem", marginLeft: 8 }}>
-          {monster ? "monster" : "hunter"}
+      <header className="status-row-head">
+        <h3>{c.name}</h3>
+        <span className="status-kind">
+          {monster ? "Monster" : "Hunter"}
           {dead ? (monster ? " · slain" : " · down") : ""}
         </span>
-      </div>
-      <div className="faint" style={{ fontSize: "0.95rem", marginTop: 2 }}>
-        Init {c.initiative}
-        {!monster && ac != null ? ` · AC ${ac}` : ""}
-        {!monster && (hp != null || max != null) ? ` · HP ${hp ?? "?"}/${max ?? "?"}` : ""}
-      </div>
-      {!monster && hp != null && max != null && (
-        <div style={{ height: 10, borderRadius: 6, background: "var(--bg)", overflow: "hidden", marginTop: 8 }}>
-          <div style={{ width: `${Math.max(0, Math.min(100, pct))}%`, height: "100%", background: "var(--blood-bright)" }} />
-        </div>
-      )}
+      </header>
+      <p className="status-facts">{facts}{!monster && hp != null && max == null ? ` · HP ${hp}` : ""}</p>
+      {!monster && hp != null && max != null && <VitalMeter name="health" label="HP" value={hp} max={max} />}
       {c.conditions.length > 0 && (
-        <div className="chip-row" style={{ marginTop: 8 }}>
+        <ul className="status-tags" aria-label="Conditions">
           {c.conditions.map((id) => {
             const since = c.conditionSince?.[id];
-            const label = since
-              ? `${conditionName(id)} · ${Math.max(1, round - since + 1)}r`
-              : conditionName(id);
             return (
-              <span key={id} className="chip" style={{ fontSize: "0.8rem" }}>{label}</span>
+              <li key={id}>
+                {conditionName(id)}
+                {since ? <span>{Math.max(1, round - since + 1)}r</span> : null}
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
-    </div>
+    </article>
   );
 }
