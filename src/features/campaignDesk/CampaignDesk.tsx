@@ -116,7 +116,7 @@ export function CampaignDesk(props: Props) {
       <RealmHeader className="desk-bar" back="/play/dm" label="Campaigns">
         <nav aria-label="Campaign chapters">
           {chapters.map((item) => (
-            <button key={item} type="button" onClick={() => turn(item)} aria-current={chapter === item ? "page" : undefined}>
+            <button key={item} type="button" onClick={(event) => { turn(item); event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" }); }} aria-current={chapter === item ? "page" : undefined}>
               {item}
             </button>
           ))}

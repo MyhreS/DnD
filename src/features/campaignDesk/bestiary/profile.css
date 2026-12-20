@@ -2,11 +2,11 @@
 .beast-top {display:flex;align-items:stretch;gap:14px;min-width:0}
 .beast-head {flex:1;min-width:0}
 .beast-head header {display:flex;align-items:center;gap:10px;padding-right:70px}
-.beast-head small {color:var(--ink-dim);font:12px system-ui}
+.beast-head small {color:var(--ink-dim);font:600 11px/1.3 var(--font-display);letter-spacing:.1em;text-transform:uppercase}
 .beast-head .bestiary-mark {width:50px}
 .bestiary-book .beast-head h2 {color:var(--beast-highlight);font:600 clamp(20px,3.2cqw,32px)/1.15 var(--font-display)}
-.beast-wide {position:absolute;z-index:1;top:16px;right:16px;color:var(--gold);background:#171717;
-  border:1px solid var(--border-strong);padding:6px 9px;font:13px system-ui;cursor:pointer}
+.beast-wide {position:absolute;z-index:1;top:16px;right:16px;color:var(--gold);background:var(--veil-strong);border-radius:var(--radius-sm);
+  border:1px solid var(--border-strong);padding:6px 10px;font:600 13px var(--font-display);cursor:pointer}
 .bestiary-record .small-art {width:clamp(142px,23%,225px);gap:3px}
 .small-art .art-open {flex:1;position:relative;height:auto;min-height:104px}
 .small-art .art-open img {position:absolute;inset:0}
@@ -18,16 +18,16 @@
 .beast-head .bestiary-vitals dd {font-size:clamp(17px,2.8cqw,26px);color:var(--ink)}
 .beast-head .bestiary-vitals dd span {font-size:.85em}
 .beast-measures {display:flex;flex-wrap:wrap;justify-content:space-evenly;gap:3px 10px;
-  color:var(--ink);font:13px/1.3 system-ui}
+  color:var(--ink);font:15px/1.3 var(--font-body);font-variant-numeric:lining-nums}
 .beast-measures b,.beast-facts b {color:var(--gold);font-weight:600}
 .bestiary-book dl.beast-scores {margin-top:8px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
  background:#c6915010;padding:5px 0}
-.beast-scores div {text-align:center;font:600 14px/1.3 system-ui;border-left:1px solid var(--border)}
+.beast-scores div {text-align:center;font:600 16px/1.3 var(--font-body);font-variant-numeric:lining-nums tabular-nums;border-left:1px solid var(--border)}
 .beast-scores div:first-child {border-left:0}
 .beast-scores dt {font:600 12px/1.45 var(--font-display);color:var(--gold)}
 .beast-facts {display:flex;flex-wrap:wrap;gap:3px 14px;padding:5px 0;border-block:1px solid var(--border)}
 .beast-facts button,.beast-line,.beast-supplement button {background:none;color:inherit;border:0;
- padding:0;text-align:left;cursor:pointer;font:13px/1.38 system-ui}
+ padding:0;text-align:left;cursor:pointer;font:15px/1.36 var(--font-body)}
 .beast-line:hover,.beast-supplement button:hover,.beast-facts button:hover {background:#ebc68616;color:#fff8e5}
 .beast-rules {min-height:0;flex:1;column-count:2;column-gap:22px;column-rule:1px solid var(--border);
   overflow-wrap:anywhere;scrollbar-width:thin}
@@ -60,7 +60,7 @@
  .beast-rules[data-fit] .beast-line {font-size:15px;line-height:1.25;margin-bottom:4px}
  .beast-rules:is([data-fit=short],[data-fit=brief],[data-fit=dense]) .move-body {display:none}
  .beast-rules:is([data-fit=short],[data-fit=brief],[data-fit=dense]) .move-summary {display:inline}
- .beast-rules:is([data-fit=brief],[data-fit=dense]) .beast-line {font:13px/1.32 system-ui}
+ .beast-rules:is([data-fit=brief],[data-fit=dense]) .beast-line {font:14px/1.3 var(--font-body)}
  .beast-rules[data-fit=dense] {columns:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 14px;align-content:start}
  .beast-rules[data-fit=dense] section {padding:0}
  .beast-rules[data-fit=dense] .beast-line {display:inline-block;width:auto;padding-right:6px;font-size:13px;line-height:1.2}
@@ -95,17 +95,11 @@
   background:linear-gradient(126deg,#0e151efa,#090d14f5); backdrop-filter:none;
 }
 .bestiary-book .bestiary-record {color:#fff2de;position:relative;isolation:isolate}
-.beast-rules .beast-line {font-family:system-ui;font-size:14px;line-height:1.42}
-.beast-rules[data-fit] .beast-line {font-size:13px;line-height:1.36}
+.beast-rules .beast-line {font-family:var(--font-body);font-size:16px;line-height:1.38}
+.beast-rules[data-fit] .beast-line {font-size:15px;line-height:1.3}
 .beast-line b {font-weight:650}
 .beast-head .bestiary-vitals dd {font-weight:600}
 .beast-line .move-summary {color:#f5e8d4}
 @media(width<980px) {
  .beast-rules .beast-line {font-size:16px}
- .campaign-desk .desk-bar nav {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));width:100%}
- .campaign-desk .desk-bar nav button {padding:0;font-size:clamp(10px,2.85vw,14px);min-height:40px}
-}
-@media(width<430px) {
- .campaign-desk .desk-bar nav {display:flex;flex-wrap:wrap;justify-content:center}
- .campaign-desk .desk-bar nav button {font-size:14px;flex:1 0 24%}
 }

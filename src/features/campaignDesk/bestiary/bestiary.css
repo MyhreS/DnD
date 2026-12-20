@@ -31,13 +31,6 @@
 }
 :is(.bestiary-form, .bestiary-book, .bestiary-copy) .input:focus { border-color: var(--gold); }
 :is(.bestiary-form, .bestiary-book, .bestiary-copy) .input::placeholder { color: var(--ink-dim); opacity: 1; }
-:is(.bestiary-form, .bestiary-copy) input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  flex: none;
-  accent-color: var(--gold);
-}
 .bestiary-mark { display: block; width: 100%; color: var(--beast-highlight); filter: drop-shadow(0 1px 3px var(--bg)); }
 .desk-panel.bestiary-welcome,
 .bestiary-absent {
@@ -175,6 +168,14 @@
 .bestiary-examples span { color: var(--ink-dim); font-style: italic; }
 .bestiary-examples button[aria-pressed=true] { text-decoration: underline; text-underline-offset: 5px; }
 .bestiary-fields label, .bestiary-note { display: flex; flex-direction: column; gap: 5px; color: var(--gold); }
+/* Field captions match the wizard and encounter forms: small gold caps. */
+:is(.bestiary-fields > label, .bestiary-numbers label, .bestiary-note > label, .bestiary-tactics > label) {
+  font: 600 12px/1.2 var(--font-display);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+:is(.bestiary-fields > label, .bestiary-numbers label) .input { font-family: var(--font-body); letter-spacing: normal; text-transform: none; }
 .bestiary-numbers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .bestiary-note, .bestiary-note textarea, .bestiary-tactics textarea { flex: 1; min-height: 0; }
 .bestiary-reveal label { flex-direction: row; align-items: center; gap: 10px; color: var(--ink); min-height: 44px; cursor: pointer; }

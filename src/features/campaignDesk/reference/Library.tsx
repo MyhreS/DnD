@@ -1,6 +1,7 @@
 import { BoardButton } from "../board/Board";
 import { useState } from "react";
 import { Artwork } from "./Artwork";
+import { ItemsMark } from "./ItemsMark";
 import { type Item, type Album, useShelf } from "./model";
 import "./reference.css";
 
@@ -56,8 +57,14 @@ export function Library({ album }: { album?: string }) {
       a.name.localeCompare(b.name));
   const row = matches.find(r => r.id === id) ?? matches[0];
   function reset() { setId(""); setReading(false); }
-  if (loading || error) return <div className="desk-panel">{error
-    ? <button type="button" className="game-text-button" onClick={retry}>Retry library</button> : "Opening library…"}</div>;
+  if (loading || error || (!album && !rows.length)) return <section className="desk-panel ref-empty" aria-label={album || "Items"}>
+    <ItemsMark />
+    <h1>{album || "Items"}</h1>
+    {loading ? <p role="status">Opening library…</p> : error ? <>
+      <p role="alert">Couldn’t open this campaign’s library.</p>
+      <button type="button" className="btn btn-primary" onClick={retry}>Try again</button>
+    </> : <p>No items in this campaign yet. Items imported from your campaign notes appear here, ready to read or add to your GM screen.</p>}
+  </section>;
   return <section className={"desk-panel ref-library" + (album ? " albums" : "")} data-reading={reading && !!row}>
     <aside>
       <div className="ref-heading"><h1>{album || "Items"}</h1><span>{matches.length} / {subset.length}</span></div>
@@ -78,7 +85,7 @@ export function Library({ album }: { album?: string }) {
           onClick={() => { setId(r.id); setReading(true); }}>
           <span>{r.name}</span><small>{part(r)}{r.images.length ? " · " + r.images.length + (r.images.length === 1 ? " image" : " images") : ""}</small>
         </button>)}
-        {!row && <p>{rows.length ? "No matching entries." : "No items in this campaign yet."}</p>}
+        {!row && <p>No matching entries.</p>}
       </div>
     </aside>
     {row && <article key={row.id}>

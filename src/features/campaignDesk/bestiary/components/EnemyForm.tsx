@@ -112,7 +112,7 @@ export function EnemyForm({ choice, library, onSaved, onCancel }: {
           {numbers.map(({ key, label, min, max }) => (
             <label key={key}>{label}
               <input className="input" type="number" min={min} max={max} required={key === "initiative"}
-                value={fields[key]} placeholder={key === "maxHp" ? "?" : key === "ac" ? "—" : undefined}
+                value={fields[key]} placeholder={key === "maxHp" ? "e.g. 45, or blank" : key === "ac" ? "e.g. 14" : "e.g. 10"}
                 title={key === "maxHp" ? "Leave blank to tally damage instead" : undefined} disabled={busy}
                 onChange={(event) => change({ [key]: event.target.value })} />
             </label>
