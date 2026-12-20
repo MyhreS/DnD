@@ -163,7 +163,10 @@ function attach(popup: Window, host: HTMLElement, title: string, { lost, retryPl
   };
 
   // A gesture can unlock blocked audio. The browser owns window sizing.
+  // The browser remembers it for the window's lifetime, so later cues play
+  // with sound. Fullscreen (button, F or double-click) is such a gesture.
   doc.addEventListener("click", retryPlayback);
+  doc.addEventListener("keydown", retryPlayback);
   let dismissed = false;
   const dismiss = () => {
     dismissed = true;
@@ -175,6 +178,7 @@ function attach(popup: Window, host: HTMLElement, title: string, { lost, retryPl
   const release = () => {
     window.clearInterval(poll);
     doc.removeEventListener("click", retryPlayback);
+    doc.removeEventListener("keydown", retryPlayback);
     host.hidden = true;
   };
   return {

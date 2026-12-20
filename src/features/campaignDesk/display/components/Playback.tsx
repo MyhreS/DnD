@@ -47,7 +47,7 @@ export function Playback({ name, heading, track, stop, hideIdle }: Props) {
   const active = kind === "video" || kind === "audio";
   if (!active && hideIdle) return null;
   const time = `${clock(position)} / ${clock(duration)}`;
-  const status = loading ? "Loading…" : blocked ? "Press Play for sound" : playing ? "Playing" : track.ended ? "Ended" : "Paused";
+  const status = loading ? "Loading…" : blocked ? (playing ? "Muted until the screen is clicked" : "Press Play for sound") : playing ? "Playing" : track.ended ? "Ended" : "Paused";
   return (
     <div className="desk-playback" data-active={active} role="group" aria-label={name + " controls"}>
       {heading && <div className="desk-display-heading desk-playback-head">
