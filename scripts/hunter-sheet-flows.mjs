@@ -46,9 +46,9 @@ async function verifyTraining(page, book) {
   assert.equal(await score.innerText(), "15");
   await page.keyboard.press("Escape");
   await button(book.getByRole("navigation"), "Journal").click();
-  await button(book, "Open session notes").click();
-  assert.equal(await panel.getByRole("tab", { selected: true }).innerText(), "Sessions");
-  await button(panel, "Back").click();
+  const sessionTab = button(book, "Session notes");
+  if (await sessionTab.isVisible()) await sessionTab.click();
+  await book.getByTestId("appsheet-session-notes").waitFor();
 }
 
 async function verifyInventory(page, book) {

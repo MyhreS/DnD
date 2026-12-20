@@ -24,11 +24,10 @@ import { CharacterSheetPageStack } from "./CharacterSheetPageStack";
 import { CharacterSheetProgress } from "./CharacterSheetProgress";
 import { CharacterSheetResources } from "./CharacterSheetResources";
 import { CharacterSheetRites } from "./CharacterSheetRites";
-import { CharacterSheetNotes } from "./CharacterSheetNotes";
 import { CharacterSheetSanity } from "./CharacterSheetSanity";
 import { CharacterSheetUpgrade } from "./CharacterSheetUpgrade";
 
-export type CharacterSheetPanel = "profile" | "abilities" | "skills" | "classAbilities" | "ac" | "speed" | "passive" | "initiative" | "inventory" | "notes" | "equipment" | "health" | "sanity" | "progress" | "resources" | "rites" | "upgrade";
+export type CharacterSheetPanel = "profile" | "abilities" | "skills" | "classAbilities" | "ac" | "speed" | "passive" | "initiative" | "inventory" | "equipment" | "health" | "sanity" | "progress" | "resources" | "rites" | "upgrade";
 const PANELS: Record<CharacterSheetPanel, { title: string }> = {
   profile: { title: "Hunter & build" },
   abilities: { title: "Abilities" },
@@ -39,7 +38,6 @@ const PANELS: Record<CharacterSheetPanel, { title: string }> = {
   passive: { title: "Passive Perception" },
   initiative: { title: "Initiative" },
   inventory: { title: "Inventory" },
-  notes: { title: "Notes" },
   equipment: { title: "Equipment" },
   health: { title: "Health" },
   sanity: { title: "Madness" },
@@ -114,7 +112,6 @@ export function CharacterSheetHome({ model, directModel, panel, onPanelChange, o
             {panel === "passive" && <CharacterSheetDerivedStat model={model} kind="passive" />}
             {panel === "initiative" && <CharacterSheetDerivedStat model={model} kind="initiative" />}
             {panel === "inventory" && <AppGearSection model={model} />}
-            {panel === "notes" && <CharacterSheetNotes entry={entry} model={directModel} saveMsg={saveMsg} />}
             {panel === "equipment" && <CharacterSheetEquipment entry={entry} />}
             {panel === "health" && <CharacterSheetHealth model={model} />}
             {panel === "sanity" && <CharacterSheetSanity model={model} />}
