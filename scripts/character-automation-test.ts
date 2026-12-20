@@ -338,8 +338,8 @@ const sourceNames = (path: string) => readFileSync(new URL(path, import.meta.url
   .map((line) => line.slice(3).trim().toLowerCase());
 const whisperSourceNames = sourceNames("../docs/rules/whispers-sheet.txt");
 const riteSourceNames = sourceNames("../docs/rules/book-of-the-deepcaller.txt");
-assert.equal(whisperSourceNames.length, 6, "the Whispers Sheet lists six Whispers");
-assert.equal(riteSourceNames.length, 21, "the Book of the Deepcaller lists twenty-one Rites");
+assert.equal(whisperSourceNames.length, 7, "the Whispers Sheet lists seven Whispers");
+assert.equal(riteSourceNames.length, 23, "the Book of the Deepcaller lists twenty-three Rites");
 assert.deepEqual(WHISPERS.map((whisper) => whisper.name.toLowerCase()), whisperSourceNames, "Whisper dropdown matches the Whispers Sheet");
 assert.deepEqual(DEEPCALLER_WHISPERS.map((whisper) => whisper.name.toLowerCase()), whisperSourceNames, "Whisper reference matches the Whispers Sheet");
 assert.deepEqual(DEEPCALLER_RITES.map((rite) => rite.name.toLowerCase()), riteSourceNames, "Rite reference matches the Book of the Deepcaller");
