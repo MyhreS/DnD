@@ -150,7 +150,7 @@ async function run(browser) {
     await projection.getByText("Poisoned").waitFor();
     await click("Next turn");
     await page.getByLabel("Battle options").click();
-    await click("End battle");
+    await click("End battle", page.locator(".battle-popover:popover-open"));
     await click("End battle", page.getByRole("alertdialog"));
     await button("New battle").waitFor();
     await tv.locator(".table-battle").waitFor({ state: "detached" });

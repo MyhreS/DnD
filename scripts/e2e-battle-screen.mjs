@@ -461,13 +461,32 @@ try {
   const preservedHunter = await db.doc(`characters/${characterId}`).get();
   if (!removedHunterCombatants.empty || !preservedHunter.exists) throw new Error("Removing a Hunter should only remove them from the battle.");
 
-  await dmPage.getByLabel("Battle options").click();
-  await dmPage.getByRole("button", { name: "End battle", exact: true }).click();
+  // Controls: the current turn's conditions say what they act on and what happened.
+  const controls = dmPage.locator(".desk-console");
+  const houndOnPlayer = playerPage.locator(".battle-row").filter({ hasText: "Grave Hound" });
+  await controls.getByLabel("Add condition to Grave Hound").selectOption("prone");
+  await controls.getByText("Prone added to Grave Hound.", { exact: true }).waitFor();
+  await controls.getByText(/You can move only by crawling/).waitFor();
+  await houndOnPlayer.getByText(/Prone/).waitFor();
+  await controls.getByRole("button", { name: "Remove Prone from Grave Hound" }).click();
+  await controls.getByText("Prone removed from Grave Hound.", { exact: true }).waitFor();
+  await houndOnPlayer.getByText(/Prone/).waitFor({ state: "detached" });
+
+  // End the battle from Controls, through the collapsed desktop rail.
+  await controls.getByRole("button", { name: "End battle", exact: true }).waitFor();
+  await dmPage.setViewportSize({ width: 1280, height: 900 });
+  await dmPage.getByRole("button", { name: "Collapse controls" }).click();
+  const rail = dmPage.getByRole("navigation", { name: "Controls rail" });
+  await rail.getByRole("button", { name: "End battle", exact: true }).click();
   await dmPage.getByRole("alertdialog", { name: "End battle?" }).getByRole("button", { name: "End battle", exact: true }).click();
   await Promise.all([
     dmPage.getByTestId("session-battle-screen").waitFor({ state: "detached" }),
     playerPage.getByTestId("session-battle-screen").waitFor({ state: "detached" }),
+    rail.getByRole("button", { name: "End battle", exact: true }).waitFor({ state: "detached" }),
   ]);
+  if (await db.doc(`games/${gameId}`).get().then(doc => doc.data()?.combat?.active)) throw new Error("Ending from Controls left the battle active.");
+  await rail.getByRole("button", { name: "Presentation controls" }).click();
+  await controls.getByText("No ongoing battle", { exact: true }).waitFor();
   await playerPage.getByText("Your Hunter", { exact: true }).waitFor();
   await playerPage.getByRole("heading", { name: "Something was found" }).waitFor();
   await playerPage.getByText("Ashen Spear", { exact: true }).waitFor();

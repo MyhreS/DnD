@@ -1,4 +1,4 @@
-import { CURRENT_CONDITIONS } from "./codex";
+import { CODEX_ENTRIES, CURRENT_CONDITIONS } from "./codex";
 
 export interface ConditionOption { id: string; name: string }
 
@@ -52,3 +52,12 @@ export function conditionName(id: string): string {
 export const CONDITION_NAME: Record<string, string> = Object.fromEntries(
   [...GENERATED, ...EXHAUSTION_LEVELS, ...EXTRA_MARKERS].map((condition) => [condition.id, condition.name]),
 );
+
+/** The handbook's rules text for a condition, so the table can see what it
+ * does. Exhaustion levels share the Exhaustion entry; markers and GM-made
+ * conditions have none. */
+export function conditionRules(id: string): string | null {
+  const term = /^exhaustion-\d$/.test(id) ? "exhaustion" : CONDITION_NAME[id]?.toLowerCase();
+  const entry = term && CODEX_ENTRIES.find(item => item.group === "Conditions" && item.term.toLowerCase() === term);
+  return entry ? entry.paragraphs.join(" ").replace(/\s+/g, " ").trim() : null;
+}
