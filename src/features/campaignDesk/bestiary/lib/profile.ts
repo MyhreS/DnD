@@ -1,5 +1,5 @@
 const headings = /^(ACTIONS|BONUS ACTIONS|TRIGGER ACTIONS|TRAITS|REACTIONS|LEGENDARY ACTIONS|LAIR ACTIONS|SAVE DC|LOOT|RUN AT THE TABLE|TACTICS|DM USE|GM USE|STORY|ENCOUNTERS|MEDIA|CONVERSION NOTES|REFERENCE|SOURCES)$/;
-const extra = new Set(["LOOT", "RUN AT THE TABLE", "TACTICS", "GM USE", "STORY", "ENCOUNTERS", "MEDIA", "CONVERSION NOTES", "REFERENCE", "SOURCES"]);
+const extra = new Set(["LOOT", "RUN AT THE TABLE", "TACTICS", "DM USE", "STORY", "ENCOUNTERS", "MEDIA", "CONVERSION NOTES", "REFERENCE", "SOURCES"]);
 const facts = /^(Saving throws|Skills|Senses|Communication|Resistances|Immunities|Vulnerabilities|Passive Perception|Proficiency)\s{2,}(.+)$/i;
 const order = ["ACTIONS", "BONUS ACTIONS", "REACTIONS", "TRIGGER ACTIONS", "LEGENDARY ACTIONS", "LAIR ACTIONS", "SAVE DC", "TRAITS", "OTHER"];
 
@@ -17,7 +17,7 @@ export function profile(tactics = "", note: string | null = null) {
   }
   if (!imported && note) give("BATTLE NOTE", note);
   for (const line of lines) {
-    if (headings.test(line)) { mode = line === "RUN AT THE TABLE" ? "TACTICS" : line === "DM USE" ? "GM USE" : line; continue; }
+    if (headings.test(line)) { mode = line === "RUN AT THE TABLE" ? "TACTICS" : line === "GM USE" ? "DM USE" : line; continue; }
     if (mode) { give(mode, line); continue; }
     if (line.startsWith("Group · ")) { group = line.slice(8); continue; }
     if (line.startsWith("Size  ")) { metrics.unshift(["Size",line.slice(6)]); continue; }

@@ -46,7 +46,7 @@ function Portrait({ file, options, select, compact }: { compact:boolean;
         {url ? <img src={url} alt={file.title} onError={unsupported} /> : "Loading…"}
       </button>}
     {switcher}
-    {!compact && <BoardButton label="Image to GM screen" tile={{id:"image:"+file.id,title:file.title,pictures:[file.id]}}/>}
+    {!compact && <BoardButton label="Image to DM screen" tile={{id:"image:"+file.id,title:file.title,pictures:[file.id]}}/>}
     {reveal}
     <dialog className="ref-modal art-modal" ref={modal}>
       <header><span>Private preview · {file.title}</span>

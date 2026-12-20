@@ -20,7 +20,7 @@ interface ShopStoreState {
 
 async function writeShop(gameId: string, shop: ShopState): Promise<boolean> {
   // Preview mode has no Firestore; mirror the write into the local game so the
-  // GM controls and the big-screen board still demonstrate the flow. The game
+  // DM controls and the big-screen board still demonstrate the flow. The game
   // page keeps its own preview copy, so it is notified the way combat is.
   if (isPreviewActive()) {
     useGameStore.setState((state) => ({

@@ -48,7 +48,7 @@ export const INSANE_QUIRKS: InsaneQuirk[] = [
   },
   {
     id: "compulsiveObedience", low: 65, high: 69, name: "Compulsive Obedience",
-    text: "You must attempt the first clear instruction you hear from another creature. You continue attempting it until it is completed, becomes impossible, or another instruction replaces it. You are not compelled to follow an instruction that is obviously and immediately self-destructive, as determined by the GM.",
+    text: "You must attempt the first clear instruction you hear from another creature. You continue attempting it until it is completed, becomes impossible, or another instruction replaces it. You are not compelled to follow an instruction that is obviously and immediately self-destructive, as determined by the DM.",
   },
   {
     id: "predatoryUrge", low: 70, high: 81, name: "Predatory Urge",

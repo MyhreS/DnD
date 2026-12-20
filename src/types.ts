@@ -212,7 +212,7 @@ export type GameStatus = "lobby" | "active" | "ended";
 /** The DM-set phase while a game is active. */
 export type GamePhase = "exploration" | "combat" | "short_rest" | "long_rest";
 /** Where the party is — orthogonal to phase and used by the established
- * session-rest workflow. A Safe Zone is a location the GM designates; the
+ * session-rest workflow. A Safe Zone is a location the DM designates; the
  * Hunters Lodge is always one, so both grant the same rest benefits (spend Hit
  * Point Dice on a Short Rest; a Long Rest restores all HP and all Hit Point
  * Dice). The Wild is outside a Safe Zone: no Hit Point Dice, and a Long Rest
@@ -657,7 +657,7 @@ export interface HunterCard {
   notTonight?: boolean;
   /** Favors held, 0–2. core-rulebook.txt [page 44]: "A Hunter can have no more
    * than two Favors. If you would gain a Favor while you already have two, you
-   * gain nothing." Awarded only by the GM; one may be expended on death. */
+   * gain nothing." Awarded only by the DM; one may be expended on death. */
   favors?: number;
   /** Sleepless Counters. core-rulebook.txt [page 21]: one is gained at the end
    * of every hour spent outside a Short or Long Rest; at 24 you gain the

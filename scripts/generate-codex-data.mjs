@@ -5,7 +5,7 @@ import { basename, join } from "node:path";
 /**
  * The current player-facing sources are addressed by an explicit, hard-coded
  * allowlist. The directory is NEVER globbed: `docs/rules/hidden-condition-sheet.txt`
- * is GM-only and must never be opened, copied, or parsed by this generator.
+ * is DM-only and must never be opened, copied, or parsed by this generator.
  */
 const SOURCES = [
   {
@@ -57,7 +57,7 @@ const SOURCES = [
 const HIDDEN_SOURCE_NAMES = ["hidden-condition-sheet"];
 for (const source of SOURCES) {
   for (const hidden of HIDDEN_SOURCE_NAMES) {
-    if (source.file.includes(hidden)) throw new Error(`GM-only source in the public allowlist: ${source.file}`);
+    if (source.file.includes(hidden)) throw new Error(`DM-only source in the public allowlist: ${source.file}`);
   }
 }
 if (new Set(SOURCES.map((source) => source.id)).size !== SOURCES.length) throw new Error("Duplicate source id.");
@@ -314,9 +314,9 @@ const CONDITION_TABLES = [
   { page: 22, headings: ["Conditions: BATTLEFIELD STATES"] },
 ];
 
-/** GM-only pointers printed in the public book. Their names may appear, their
+/** DM-only pointers printed in the public book. Their names may appear, their
  * triggers and effects never do — and neither belongs in a player picker. */
-const GM_ONLY_CONDITION_NAMES = ["Lost", "Lost Condition", "Second Threshold"];
+const DM_ONLY_CONDITION_NAMES = ["Lost", "Lost Condition", "Second Threshold"];
 
 function parseConditionTables() {
   const lines = readSource("core-rulebook");
@@ -349,7 +349,7 @@ function parseConditionTables() {
     }
   }
 
-  // The Special subcategory is two-column prose that also carries GM-only
+  // The Special subcategory is two-column prose that also carries DM-only
   // pointers; only its public condition NAMES are read, never their text.
   const specialLines = rulebookPage(lines, 23);
   const special = [];
@@ -357,7 +357,7 @@ function parseConditionTables() {
     const match = line.trim().match(/^([A-Z][A-Za-z ]{2,20}?) Condition\.\s*(.*)$/);
     if (!match) continue;
     if (/hidden condition/i.test(match[2])) continue;
-    if (GM_ONLY_CONDITION_NAMES.includes(match[1])) continue;
+    if (DM_ONLY_CONDITION_NAMES.includes(match[1])) continue;
     special.push(match[1]);
   }
   groups.push({
@@ -591,7 +591,7 @@ if (rites.length !== 21) throw new Error(`Expected 21 Rites, parsed ${rites.leng
 if (whispers.length !== 6) throw new Error(`Expected 6 Whispers, parsed ${whispers.length}.`);
 if (characterSheet.sections.length !== 6) throw new Error(`Expected 6 character-sheet pages, parsed ${characterSheet.sections.length}.`);
 for (const name of conditionsNamedByCurrentSources) {
-  if (GM_ONLY_CONDITION_NAMES.includes(name)) throw new Error(`GM-only condition reached the public catalog: ${name}`);
+  if (DM_ONLY_CONDITION_NAMES.includes(name)) throw new Error(`DM-only condition reached the public catalog: ${name}`);
 }
 
 for (const rite of rites) {

@@ -34,7 +34,7 @@ export function ScreenStage({ gameId, className, heading, actions, children }: {
         </button>
         </div>
       </div>
-      <aside className="screen-stage-panel" id={id} aria-label="DM screen" inert={!open}>
+      <aside className="screen-stage-panel" id={id} aria-label="Table screen" inert={!open}>
         <div className="screen-stage-clip">
           <div className="screen-stage-inner">
             {mounted && <HunterTable gameId={gameId} table={table} active={open} onClose={toggle} />}

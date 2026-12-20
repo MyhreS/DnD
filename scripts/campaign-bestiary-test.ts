@@ -207,7 +207,7 @@ assert.equal(isMap({ folder: "Maple" }), false);
 import { layout } from "../src/features/campaignDesk/board/layout";
 const refSheet = profile("Group · NPCs / People\nSize  Small\nRUN AT THE TABLE\nWait.\nLOOT\nNone.\nSTORY\nA witness.\nDM USE\nAsk.");
 assert.deepEqual(refSheet.metrics[0], ["Size","Small"]);
-assert.deepEqual(refSheet.references.map(([k]) => k), ["TACTICS","LOOT","STORY","GM USE"]);
+assert.deepEqual(refSheet.references.map(([k]) => k), ["TACTICS","LOOT","STORY","DM USE"]);
 for (const [w,h] of [[1200,760],[390,780]]) {
   const tiles=Array.from({length:32},(_,i)=>String(i));
   for (const choice of [[],["0"],["0","1"],tiles]) {

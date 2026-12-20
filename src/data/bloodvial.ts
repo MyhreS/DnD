@@ -7,7 +7,7 @@
  * purity is Tainted ("the most common form").
  *
  * The Grit check, the Transformation Levels and the Madness on a failure are
- * resolved at the table by the GM. The app DISPLAYS the DC and the
+ * resolved at the table by the DM. The app DISPLAYS the DC and the
  * consequences; it does not roll them. */
 
 import type { BloodvialPurity, HunterCard, InventoryEntry } from "@/types";
@@ -98,7 +98,7 @@ export const BLOODVIAL_PURITY_BY_ID: Record<BloodvialPurity, BloodvialPurityFact
 /** Where a Bloodvial comes from, core-rulebook.txt lines 5156-5162: humans
  * normally yield Tainted Blood; Beasts Tainted Blood or nothing usable;
  * Dreadbloods usually Stirred Blood, and greater sources Concentrated or Pure
- * Old Blood; the Old Ones yield Pure Old Blood. GM-facing only — the app never
+ * Old Blood; the Old Ones yield Pure Old Blood. DM-facing only — the app never
  * picks a purity for you, so this stays a comment rather than UI text. */
 
 function isPurity(value: unknown): value is BloodvialPurity {

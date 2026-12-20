@@ -20,15 +20,15 @@ export function BoardButton({tile,label}: {tile?:Tile;label?:string}) {
   const board=useContext(BoardContext);
   if (!board) return null;
   if (!tile) {
-    const name="GM screen"+(board.count ? " · "+board.count : "");
-    return <button type="button" className="desk-gm-screen" aria-label={name}
-      title="Open your private GM screen" onClick={()=>board.open()}>
-      {screenIcon}<span>GM screen</span>{!!board.count && <b>{board.count}</b>}
+    const name="DM screen"+(board.count ? " · "+board.count : "");
+    return <button type="button" className="desk-dm-screen" aria-label={name}
+      title="Open your private DM screen" onClick={()=>board.open()}>
+      {screenIcon}<span>DM screen</span>{!!board.count && <b>{board.count}</b>}
     </button>;
   }
-  return <button type="button" className="gm-add"
-    title="Open on your private GM screen" onClick={()=>board.open(tile)}>
-    {screenIcon}{label || "Add to GM screen"}
+  return <button type="button" className="dm-add"
+    title="Open on your private DM screen" onClick={()=>board.open(tile)}>
+    {screenIcon}{label || "Add to DM screen"}
   </button>;
 }
 
@@ -73,7 +73,7 @@ export function BoardProvider({ children }:{ children:ReactNode }) {
   }
   return <BoardContext.Provider value={{open,count:tiles.length}}>
     {children}
-    {blocked && <div role="alert" className="desk-notice">Allow pop-ups to open the private GM screen.
+    {blocked && <div role="alert" className="desk-notice">Allow pop-ups to open the private DM screen.
       <button onClick={()=>open()}>Try again</button> <button onClick={()=>setBlocked(false)}>Dismiss</button></div>}
     {host && createPortal(<Board {...{tiles,large,select,solo,soloId,remove,open}}/>,host)}
   </BoardContext.Provider>;
@@ -104,7 +104,7 @@ function Board({tiles,large,select,solo,soloId,remove,open}:{
     select(large.includes(id)?large.filter(i=>i!==id):[...large,id]);
   }
   return <main>
-    <header><strong>GM screen</strong><small>Private · {tiles.length}</small>
+    <header><strong>DM screen</strong><small>Private · {tiles.length}</small>
       <button onClick={reset}>Tile all</button>
       {!!tiles.length && <RealmSelect aria-label="Find tile" value="" onChange={e=>{soloId("");select([e.target.value]);}}>
         <option value="" disabled>Find tile…</option>
@@ -113,8 +113,8 @@ function Board({tiles,large,select,solo,soloId,remove,open}:{
       <span>Click to enlarge · Shift-click to compare · Scroll to zoom · Drag to pan</span>
     </header>
     <div className="workspace" ref={area}>
-      {!tiles.length && <div className="empty"><h1>Private GM screen</h1>
-        <p>Choose Add to GM screen in your campaign to place a map, statblock, note or item here.</p>
+      {!tiles.length && <div className="empty"><h1>Private DM screen</h1>
+        <p>Choose Add to DM screen in your campaign to place a map, statblock, note or item here.</p>
         <p>Move this window to your own display. Players see only what you send from the campaign.</p></div>}
       {tiles.map(tile=>{
         const {id,title,sheet}=tile;

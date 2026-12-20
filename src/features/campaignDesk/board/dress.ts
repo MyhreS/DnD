@@ -4,7 +4,7 @@ import primitives from "@/styles/primitives.css?inline";
 
 /** The pop-up is a blank document: give it the app's fonts, base URL and realm palette. */
 export function dress(doc:Document) {
-  doc.title="GM screen · Private";
+  doc.title="DM screen · Private";
   doc.documentElement.lang="en";
   const base=doc.createElement("base");
   base.href=window.location.origin+"/";
