@@ -13,7 +13,8 @@
   min-height:0;flex:1;line-height:1.4;overflow-wrap:anywhere}
 .ref-heading {display:flex;justify-content:space-between;align-items:center;gap:6px;color:var(--gold)}
 .ref-heading h1,.entry-text h2 {margin:0;font:600 clamp(21px,2vw,32px)/1.18 var(--font-display);color:var(--gold)}
-.ref-heading span,.ref-library small,.ref-library summary {color:var(--ink-dim);font:14px/1.3 system-ui}
+.ref-heading span,.ref-library small,.ref-library summary {color:var(--ink-dim);font:15px/1.3 var(--font-body)}
+.ref-heading span {font-variant-numeric:tabular-nums lining-nums}
 .ref-library aside {min-height:0;display:flex;flex-direction:column;gap:9px}
 .ref-library aside .input {padding:8px 10px;width:100%;min-height:39px}
 .ref-library aside button {text-align:left;line-height:1.2;padding:10px 9px;width:100%;border:0;border-bottom:1px solid var(--border)}
@@ -21,13 +22,13 @@
 .ref-library article {border-left:1px solid var(--border-strong);padding:0 12px 0 24px;overflow:auto;scrollbar-width:thin}
 .ref-library p {margin:12px 0;white-space:pre-line}
 .entry-text {font-size:clamp(16px,1.3vw,19px)}
-.entry-text .ref-kicker {font:600 12px/1.5 system-ui;letter-spacing:1.3px;text-transform:uppercase;color:var(--ink-dim);margin:0 0 6px}
+.entry-text .ref-kicker {font:600 12px/1.5 var(--font-display);letter-spacing:.12em;text-transform:uppercase;color:var(--gold-dim);margin:0 0 6px}
 .ref-library .ref-alias {font-style:italic;color:var(--ink-dim);margin-top:4px}
-.item-price {border-block:1px solid var(--border-strong);display:flex;flex-wrap:wrap;gap:5px 24px;margin:17px 0;padding:10px 0;font:14px/1.4 system-ui}
+.item-price {border-block:1px solid var(--border-strong);display:flex;flex-wrap:wrap;gap:5px 24px;margin:17px 0;padding:10px 0;font:15px/1.4 var(--font-body);font-variant-numeric:lining-nums}
 .item-price strong,.ref-library summary,.ref-library dt {color:var(--gold)}
 .ref-library summary {cursor:pointer;padding-block:12px}
 .ref-library details {border-block:1px solid var(--border);margin:18px 0;font-size:16px}
-.ref-library dl {font:15px/1.35 system-ui}.ref-library dl div {display:flex;gap:7px;padding-bottom:5px}
+.ref-library dl {font:16px/1.35 var(--font-body)}.ref-library dl div {display:flex;gap:7px;padding-bottom:5px}
 .ref-library dt {min-width:104px}.ref-library dd {margin:0}
 .art-choice {display:flex;flex-direction:column;align-items:stretch;max-width:100%;min-width:0;gap:5px}
 .art-choice .art-open {display:block;height:clamp(160px,36dvh,420px);border:1px solid var(--border);background:#040609;padding:0;cursor:zoom-in}
@@ -36,20 +37,18 @@
 .albums .art-choice {margin:0 auto 12px}.albums .art-open {height:clamp(200px,46dvh,640px)}
 .art-switcher {display:flex;gap:2px}
 .art-switcher button {padding:0 9px;font-size:20px;min-width:32px}
-.art-switcher select {min-width:0;flex:1;font:13px system-ui;padding-inline:3px;background:#121922}
+.art-switcher select {min-width:0;flex:1;font:14px var(--font-body)}
 .art-choice .art-send,.art-modal .art-send {font:600 14px var(--font-display);color:var(--gold);border-color:var(--gold-dim);min-height:34px}
 .art-choice .art-send:disabled {opacity:.5}
-.ref-modal {width:min(700px,92vw);color:var(--ink);background:#10151c;border:1px solid var(--gold-dim);
+.ref-modal {width:min(700px,92vw);color:var(--ink);background:linear-gradient(126deg,#0e151efa,#090d14f5);border:1px solid var(--border-strong);border-radius:var(--radius-sm);
   padding:18px;box-shadow:0 14px 40px #000c;max-height:92dvh;overflow:auto}
 .ref-modal::backdrop {background:#030509db}
 .ref-modal :is(header,footer){display:flex;justify-content:space-between;align-items:center;gap:14px;color:var(--gold);font:600 15px var(--font-display)}
-.ref-modal button {font:15px system-ui}
+.ref-modal button {font:600 14px var(--font-display);color:var(--gold)}
 .art-modal {width:min(1240px,95vw);padding:12px}
 .art-modal img {height:calc(88dvh - 126px);margin-block:10px}
 .ref-library .ref-back {display:none}
 @media(width < 980px) {
- .campaign-desk .desk-bar nav {flex-wrap:wrap}
- .desk-bar nav button {min-height:35px;font-size:14px;padding-inline:7px}
  .ref-library {display:block}
  .ref-library article {border:0;padding:0;overflow:visible}
  .ref-library[data-reading=true] aside,.ref-library[data-reading=false] article {display:none}
@@ -60,6 +59,15 @@
  .art-switcher button,.art-choice .art-send {min-height:42px}
 }
 @media(min-width:980px) and (max-width:1200px) {
- .desk-bar nav button {font-size:12px;padding:0 1px}
  .ref-library:not(.albums) .art-choice {float:none;width:100%;margin:0 0 12px}
 }
+
+/* Empty or unavailable library: the same centred emblem card as Bestiary and Media. */
+.desk-panel.ref-empty {display:grid;align-content:center;justify-items:center;gap:clamp(10px,2dvh,18px);
+  width:min(490px,100%);height:auto;margin:auto;padding-block:clamp(24px,5dvh,54px);text-align:center;text-wrap:balance;line-height:1.35}
+.ref-empty :is(h1,p) {margin:0}
+.ref-empty h1 {font-size:clamp(2rem,3vw,2.8rem);color:color-mix(in srgb,var(--gold) 71%,var(--ink))}
+.ref-empty p {max-width:34ch;font-size:1.16rem;color:var(--ink-dim)}
+.ref-empty .btn {width:min(240px,100%)}
+.ref-mark {display:block;width:clamp(104px,22dvh,190px);color:color-mix(in srgb,var(--gold) 71%,var(--ink));filter:drop-shadow(0 1px 3px var(--bg))}
+@media(min-width:980px) {.campaign-chapter > .desk-leaf:not([hidden]):has(> .ref-empty) {display:grid;align-items:center}}

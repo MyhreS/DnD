@@ -27,7 +27,7 @@
 .desk-session .game-creator > p { color: var(--ink-dim); margin: 12px 0 22px; }
 .desk-session .game-creator .game-text-button { min-height: 44px; }
 .desk-session .game-page :is(.game-combat-stage, .game-shop-stage) {
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   background: linear-gradient(108deg, #42332648, #13141980);
 }
 .campaign-desk .desk-session .game-page { padding: 0; }

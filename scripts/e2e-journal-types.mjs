@@ -102,7 +102,8 @@ for (const engine of [chromium, webkit]) {
         const ctx = document.createElement("canvas").getContext("2d");
         ctx.font = style.font;
         return select.clientWidth >= ctx.measureText(select.selectedOptions[0].label).width +
-          parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + 16;
+          // A themed select reserves its chevron in its padding; a native one draws its arrow outside it.
+          parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + (style.appearance === "none" ? 0 : 16);
       }), "The longest filter label must fit at " + width);
       assert.ok(await page.getByRole("group", { name: "Sort journal entries" })
         .evaluate(el => el.scrollWidth <= el.clientWidth + 1), "Both sort buttons fit at " + width);

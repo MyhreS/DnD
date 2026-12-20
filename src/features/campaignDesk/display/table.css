@@ -97,7 +97,8 @@ body > audio { display: none; }
   right: max(2vw, env(safe-area-inset-right));
   pointer-events: none;
   padding: .29em .54em;
-  font: 600 clamp(17px, min(2.3vw, 3.65dvh), 110px)/1.1 ui-monospace, monospace;
+  font: 700 clamp(17px, min(2.3vw, 3.65dvh), 110px)/1.1 var(--display);
+  font-variant-numeric: tabular-nums lining-nums;
   color: var(--gold);
   letter-spacing: .08em;
   text-shadow: 0 1px 3px #000;
@@ -115,7 +116,7 @@ body > audio { display: none; }
   background: #090a0ef5;
   padding: .7em 1.25em;
   line-height: 1.2;
-  font: 600 clamp(18px, 3.3dvh, 40px) Georgia, serif;
+  font: 600 clamp(18px, 3.3dvh, 40px) var(--display);
   color: var(--gold);
   cursor: pointer;
 }

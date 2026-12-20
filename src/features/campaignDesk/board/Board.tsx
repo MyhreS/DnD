@@ -5,22 +5,32 @@ import type { profile } from "../bestiary/lib/profile";
 import { layout } from "./layout";
 import { Zoom } from "./Zoom";
 import { JournalReader } from "../journal/components/JournalReader";
-import reader from "../journal/reader.css?inline";
-import css from "./board.css?inline";
+import { dress } from "./dress";
 
 type Sheet = ReturnType<typeof profile>;
 type Tile = { journal?:boolean; id:string; title:string; text?:string; sheet?:Sheet; pictures?:string[] };
 type Manager = { open:(tile?:Tile)=>void; count:number };
 const BoardContext = createContext<Manager | null>(null);
 
+const screenIcon = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"
+  strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 4.5h18v12H3zM9 20h6M12 16.5V20M7 8.5h5m-5 3h8" /></svg>;
+
 export function BoardButton({tile,label}: {tile?:Tile;label?:string}) {
   const board=useContext(BoardContext);
   if (!board) return null;
-  return <button type="button" className="game-text-button gm-add"
+  if (!tile) {
+    const name="GM screen"+(board.count ? " · "+board.count : "");
+    return <button type="button" className="desk-gm-screen" aria-label={name}
+      title="Open your private GM screen" onClick={()=>board.open()}>
+      {screenIcon}<span>GM screen</span>{!!board.count && <b>{board.count}</b>}
+    </button>;
+  }
+  return <button type="button" className="gm-add"
     title="Open on your private GM screen" onClick={()=>board.open(tile)}>
-    {label || (tile ? "Add to GM screen" : "GM screen"+(board.count ? " · "+board.count : ""))}
+    {screenIcon}{label || "Add to GM screen"}
   </button>;
 }
+
 
 // The window is a private view of this desk. No broadcast, persisted data or player channel.
 export function BoardProvider({ children }:{ children:ReactNode }) {
@@ -49,11 +59,7 @@ export function BoardProvider({ children }:{ children:ReactNode }) {
     if (!w) {setBlocked(true);return;}
     setBlocked(false);
     w.opener=null;
-    w.document.title="GM screen · Private";
-    const style=w.document.createElement("style");
-    style.textContent=css+"\n"+reader;
-    w.document.head.append(style);
-    w.document.documentElement.lang="en";
+    dress(w.document);
     popup.current=w;
     w.addEventListener("pagehide",()=>{
       if (popup.current===w){popup.current=null;setHost(null);}

@@ -25,14 +25,20 @@ async function checkDeskBounds(page) {
     const fits = await page.locator(".desk-bar").evaluate(bar => {
       const bounds = bar.getBoundingClientRect();
       const root = document.documentElement;
-      if (bounds.top < 53) return false;
+      if ([...bar.querySelectorAll("a, button")].some(control => control.checkVisibility() && control.getBoundingClientRect().top < 53)) return false;
       if (innerWidth >= 980 && [...document.querySelectorAll(".campaign-chapter, .desk-console")].some(
         el => el.getBoundingClientRect().bottom > innerHeight - 34 + 1,
       )) return false;
-      return root.scrollWidth <= root.clientWidth && [...bar.querySelectorAll("a, button")].filter(control => control.checkVisibility()).every(control => {
-        const { left, right } = control.getBoundingClientRect();
+      const inside = el => {
+        const { left, right } = el.getBoundingClientRect();
         return left >= bounds.left - 1 && right <= bounds.right + 1;
-      });
+      };
+      // On narrow screens the chapter tabs are one horizontally scrolling row.
+      const nav = bar.querySelector("nav");
+      const tabs = !nav || nav.scrollWidth <= nav.clientWidth + 1 || getComputedStyle(nav).overflowX === "auto";
+      return root.scrollWidth <= root.clientWidth && tabs && (!nav || inside(nav)) &&
+        [...bar.querySelectorAll("a, button")].filter(control => control.checkVisibility() && !nav?.contains(control)).every(inside) &&
+        (!nav || nav.scrollWidth > nav.clientWidth + 1 || [...nav.querySelectorAll("button")].every(inside));
     });
     assert.ok(fits, "The DM controls and join code must fit inside the safe area at " + width + "px");
   }
