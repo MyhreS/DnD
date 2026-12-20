@@ -42,10 +42,13 @@ async function run(engine) {
     assert.equal(await page.getByRole("button", { name: /Hidden-storm/ }).count(), 0);
     await page.getByLabel("Media folder").selectOption({ label: "All folders" });
     await shot("audio");
-    const sound = page.locator(".desk-output audio");
-    assert.equal(await sound.count(), 0);
+    // Desk sound plays through Web Audio (LoopTrack), not an <audio> element.
+    const tracks = () => page.evaluate(() => window.__loopTracks.size);
+    const sound = { evaluate: fn => page.evaluateHandle(() => [...window.__loopTracks][0]).then(track => track.evaluate(fn)) };
+    assert.equal(await tracks(), 0);
+    assert.equal(await page.locator(".desk-output audio").count(), 0);
     const playing = () => page.waitForFunction(() => {
-      const rows = document.querySelectorAll(".desk-output audio");
+      const rows = [...window.__loopTracks];
       return rows.length === 1 && rows[0].readyState > 0 && !rows[0].paused && !rows[0].muted && rows[0].currentTime > 0;
     });
     await preview.getByText("Desk only").waitFor();
@@ -56,20 +59,20 @@ async function run(engine) {
     await audio.getByText("Private-cue", { exact: true }).waitFor();
     await shot("playing");
     assert.equal(context.pages().length, 1, "Sound must not create a TV");
-    const original = await sound.elementHandle();
+    const original = await page.evaluateHandle(() => [...window.__loopTracks][0]);
     const first = await openTV();
     assert.equal(await first.locator("audio").count(), 0);
     await first.close();
     await button("Open screen").waitFor();
-    assert.ok(await original.evaluate(el => el.isConnected && !el.paused && !el.muted), "Closing the TV must not disturb music");
+    assert.ok(await original.evaluate(el => !el.released && !el.paused && !el.muted), "Closing the TV must not disturb music");
     const tv = await openTV();
     assert.equal(await tv.locator("audio").count(), 0);
     await click("Journal");
     assert.ok(await panel.isVisible());
     await panel.getByLabel("Audio volume").fill("26");
-    await page.waitForFunction(() => Math.abs(document.querySelector(".desk-output audio").volume - .26) < .01);
+    await page.waitForFunction(() => Math.abs([...window.__loopTracks][0].volume - .26) < .01);
     await click("Mute audio");
-    await page.waitForFunction(() => document.querySelector(".desk-output audio").muted);
+    await page.waitForFunction(() => [...window.__loopTracks][0].muted);
     await click("Unmute audio");
     await click("Collapse controls");
     await panel.waitFor({ state: "hidden" });
@@ -77,7 +80,7 @@ async function run(engine) {
     await click("Pause audio");
     await button("Play audio").waitFor();
     await audio.getByLabel("Seek audio").fill("3");
-    await page.waitForFunction(() => Math.abs(document.querySelector(".desk-output audio").currentTime - 3) < .1);
+    await page.waitForFunction(() => Math.abs([...window.__loopTracks][0].currentTime - 3) < .1);
     await click("Loop audio");
     assert.equal(await sound.evaluate(el => el.loop), false);
     await click("Play audio");
@@ -87,7 +90,7 @@ async function run(engine) {
     await other.getByRole("button", { name: "Play now" }).click();
     await audio.getByText("Second cue", { exact: true }).waitFor();
     await playing();
-    assert.ok(await original.evaluate(el => !el.isConnected && el.paused), "A new file replaces the previous one");
+    assert.ok(await original.evaluate(el => el.released && el.paused), "A new file replaces the previous one");
     assert.deepEqual(await sound.evaluate(el => [el.loop, Math.round(el.volume * 100)]), [false, 26]);
     await click("Loop audio");
     await page.getByRole("button", { name: /Hidden-storm/ }).click();
@@ -103,6 +106,7 @@ async function run(engine) {
     await audio.getByText("Private-cue", { exact: true }).waitFor();
     await playing();
     assert.equal(await tv.locator("audio,video").count(), 1);
+    assert.equal(await tracks(), 1);
     await shot("video-and-audio");
     assert.ok(await page.locator(".desk-console-body").evaluate(el =>
       el.querySelectorAll(".desk-playback[data-active=true]").length === 2 &&
@@ -115,7 +119,7 @@ async function run(engine) {
     await tv.locator(".table-ready").waitFor();
     await click("Display");
     await click("Stop audio");
-    assert.equal(await sound.count(), 0);
+    assert.equal(await tracks(), 0);
     await tv.locator(".table-ready").waitFor();
     assert.equal(await tv.locator("audio,video,img").count(), 0);
     assert.equal(await panel.locator(".desk-playback[data-active=true]").count(), 0);
@@ -128,7 +132,7 @@ async function run(engine) {
     await playing();
     await shot("phone");
     await click("Stop audio");
-    assert.equal(await sound.count(), 0);
+    assert.equal(await tracks(), 0);
     assert.deepEqual(errors, []);
     console.log(engine.name() + " passed media folders, silent preview, one desk audio player, replacement, TV independence and transport controls.");
   } catch (error) {

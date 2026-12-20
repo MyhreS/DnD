@@ -9,6 +9,10 @@ const FADE_OUT = .7;
 const SEEK_FADE = .08;
 const LOOKAHEAD = 3;
 
+// Development builds list live tracks for the browser tests.
+const live = new Set<unknown>();
+if (import.meta.env?.DEV) Object.assign(window, { __loopTracks: live });
+
 type Run = { fader: GainNode; voices: { voice: Voice; start: number; offset: number }[] };
 const abort = () => new DOMException("The track was stopped", "AbortError");
 
@@ -46,6 +50,7 @@ export class LoopTrack extends EventTarget {
     this.context = (output?.context as AudioContext | undefined) ?? audioContext();
     this.master = this.context.createGain();
     this.master.connect(output ?? this.context.destination);
+    live.add(this);
     void this.prepare(source);
   }
 
@@ -113,6 +118,7 @@ export class LoopTrack extends EventTarget {
   dispose(fade = FADE_OUT) {
     if (this.disposed) return;
     this.disposed = true;
+    live.delete(this);
     this.settle(abort());
     this.halt(fade);
     holdAudio(this, false);
@@ -145,6 +151,8 @@ export class LoopTrack extends EventTarget {
     }
     this.emit("timeupdate");
   }
+
+  get released() { return this.disposed; }
 
   get volume() { return this.level; }
   set volume(value: number) { this.level = value; this.gain(); }

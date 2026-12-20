@@ -48,7 +48,7 @@ async function measure(browser: Browser, native: boolean) {
   });
   await page.click("#go");
   const result = await page.evaluate(async ({ LENGTH, RECORD, native }) => {
-    const w = window as unknown as Record<string, any>;
+    const w = window as unknown as { context: AudioContext; LoopTrack: new (file: Blob, output: AudioNode) => { loop: boolean; play(): Promise<void>; dispose(): void; addEventListener: EventTarget["addEventListener"] } };
     const context = w.context as AudioContext;
     const rate = context.sampleRate;
     // 16-bit WAV: two tones, 40 ms of silence either side.
