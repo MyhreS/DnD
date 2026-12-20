@@ -73,7 +73,7 @@ dialog.battle-modal .game-dialog > header {
   gap: 6px 12px;
 }
 .battle-modal .game-dialog .btn { min-height: 44px; padding: 8px 15px; }
-.battle-modal .game-dialog :is(.input, textarea, select) {
+.battle-modal .game-dialog :is(.input, textarea):not(select) {
   min-height: 44px;
   padding: 8px 10px;
   min-width: 0;
@@ -83,8 +83,8 @@ dialog.battle-modal .game-dialog > header {
   background: var(--veil-strong);
   border: 1px solid var(--border-strong);
 }
+.battle-modal .game-dialog select.realm-select { min-height: 44px; min-width: 0; } /* match the dialog's 44px inputs */
 .battle-modal .game-check { color: var(--ink-dim); font-size: 1rem; margin: 0; min-height: 44px; cursor: pointer; }
-.battle-modal input[type=checkbox] { width: 19px; height: 19px; flex: none; accent-color: var(--gold); }
 .battle-modal .game-dialog-note { background: transparent; margin-top: 14px; padding-block: 4px; }
 .battle-death-choices { display: grid; }
 .battle-death-choices button {
@@ -187,14 +187,4 @@ body:has(.game-page-battle:not([hidden] *) .game-battle-toolbar) > .confirm-dial
   border-color: var(--gold-dim);
   padding-inline: 6px;
   font-size: 1rem;
-}
-.battle-modal .game-dialog select.input, .battle-conditions select.battle-condition-add {
-  appearance: none;
-  padding-right: 24px;
-  background-image:
-    linear-gradient(45deg, transparent 48%, var(--gold) 50% 66%, transparent 68%),
-    linear-gradient(-45deg, transparent 48%, var(--gold) 50% 66%, transparent 68%);
-  background-size: 6px 7px;
-  background-position: right 13px center, right 8px center;
-  background-repeat: no-repeat;
 }

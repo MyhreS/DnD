@@ -5,6 +5,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import type { EnemyTemplate, Game } from "@/types";
 import type { useEncounterPlans } from "./hooks/useEncounterPlans";
 import { maxOpponents, resolveMatchups, validEncounter, type EncounterDraft, type EncounterPlan } from "./lib/encounters";
+import { RealmSelect } from "@/components/RealmSelect";
 
 interface Props {
   game: Game | null;
@@ -128,14 +129,14 @@ export function EncounterPlanner({ game, catalogue, enemies, onPrepare, onBestia
               <li key={index}>
                 <strong>{index + 1}. {enemy?.name ?? "Unavailable enemy"}</strong>
                 {editing ? <>
-                  <select className="input" aria-label={"Opponent for enemy " + (index + 1)} value={targetId ?? ""}
+                  <RealmSelect className="input" aria-label={"Opponent for enemy " + (index + 1)} value={targetId ?? ""}
                     disabled={busy || (!party.length && !targetId)} onChange={event => change({
                       slots: active.slots.map((slot, i) => i === index ? { ...slot, targetId: event.target.value || null } : slot),
                     })}>
                     <option value="">Whole party</option>
                     {targetId && !target && <option disabled value={targetId}>Absent Hunter</option>}
                     {party.map(pc => <option key={pc.uid} value={pc.characterId!}>{pc.name}</option>)}
-                  </select>
+                  </RealmSelect>
                   <button className="game-text-button" type="button" disabled={busy} aria-label={"Remove enemy " + (index + 1)}
                     onClick={() => change({ slots: active.slots.filter((_, i) => i !== index) })}>×</button>
                 </> : <span>vs. {target ?? (targetId ? "Absent Hunter" : "Whole party")}</span>}

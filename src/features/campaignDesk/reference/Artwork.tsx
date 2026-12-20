@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import type { CampaignMedia } from "../types";
 import { useMediaPreview } from "../media/hooks/useMediaPreview";
 import { isMap, useShelf } from "./model";
+import { RealmSelect } from "@/components/RealmSelect";
 
 export function Artwork({ ids, compact = false, onChoice }: { ids: string[]; compact?: boolean; onChoice?:(id:string)=>void }) {
   const { files } = useShelf();
@@ -27,9 +28,9 @@ function Portrait({ file, options, select, compact }: { compact:boolean;
   const index = options.findIndex(option => option.id === file.id);
   const switcher = options.length > 1 && <div className="art-switcher">
     <button type="button" aria-label="Previous artwork" onClick={() => select((index + options.length - 1) % options.length)}>‹</button>
-    <select value={index} aria-label="Choose artwork" onChange={event => select(Number(event.target.value))}>
+    <RealmSelect value={index} aria-label="Choose artwork" onChange={event => select(Number(event.target.value))}>
       {options.map((f, i) => <option key={f.id} value={i}>{i + 1} / {options.length} · {f.title}</option>)}
-    </select>
+    </RealmSelect>
     <button type="button" aria-label="Next artwork" onClick={() => select((index + 1) % options.length)}>›</button>
   </div>;
   function present() {

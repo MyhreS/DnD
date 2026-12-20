@@ -6,6 +6,7 @@ import type { MonsterInput } from "@/features/campaignDesk/battles/lib/battle";
 import { BattleQuickEnemy } from "./BattleQuickEnemy";
 import { SessionDialog } from "./SessionDialog";
 import "@/features/campaignDesk/battles/battle-picker.css";
+import { RealmSelect } from "@/components/RealmSelect";
 
 interface Props {
   templates: EnemyTemplate[];
@@ -69,12 +70,12 @@ export function StartBattleDialog({
               : "The party joins automatically. Add enemies now or during the battle."}
           </p>
           {(!!plans.length || planId) && <label className="cs-encounter-choice">Prepared encounter
-            <select className="input" value={planId} disabled={busy}
+            <RealmSelect className="input" value={planId} disabled={busy}
               onChange={event => { setPlanId(event.target.value); setError(null); }}>
               <option value="">Choose enemies individually</option>
               {planId && !plan && <option disabled value={planId}>Unavailable encounter</option>}
               {plans.map(plan => <option key={plan.id} value={plan.id}>{plan.title}</option>)}
-            </select>
+            </RealmSelect>
           </label>}
           <div className="cs-battle-choices">
             <section>
@@ -87,7 +88,7 @@ export function StartBattleDialog({
                   {matches.map(enemy => {
                     const chosen = extras.some(extra => extra.enemyId === enemy.id);
                     const fixed = included.has(enemy.id);
-                    return <label key={enemy.id}>
+                    return <label key={enemy.id} className="realm-check">
                       <input data-haptic type="checkbox" checked={fixed || chosen} disabled={busy || fixed}
                         onChange={() => chosen ? setExtras(extras.filter(extra => extra.enemyId !== enemy.id)) : add(enemy.id)} />
                       <span><strong>{enemy.name}</strong>

@@ -8,6 +8,7 @@ import { EnemyIndex } from "./components/EnemyIndex";
 import { EnemyRecord } from "./components/EnemyRecord";
 import { indexEnemies, type EnemyLibrary } from "./lib/enemies";
 import "./bestiary.css";
+import { RealmSelect } from "@/components/RealmSelect";
 
 type BestiaryProps = {
   scope: CampaignScope;
@@ -156,18 +157,18 @@ function CampaignBestiary({ scope, library, onAdd }: BestiaryProps) {
       {enemy && <button type="button" className="beast-wide" aria-pressed={wide}
         onClick={() => setWide(!wide)}>{wide ? "‹ Index" : "Expand"}</button>}
       <EnemyIndex filters={families.length > 0 && <div className="guide-groups">
-          <select className="input" aria-label="Bestiary group" value={family} onChange={e => {
+          <RealmSelect className="input" aria-label="Bestiary group" value={family} onChange={e => {
             setFamily(e.target.value); setBranch(""); setId(null); setReading(false);
           }}>
             <option value="">All groups</option>
             {families.map(name => <option key={name}>{name}</option>)}
-          </select>
-          {family && <select className="input" aria-label="Bestiary subgroup" value={branch} onChange={e => {
+          </RealmSelect>
+          {family && <RealmSelect className="input" aria-label="Bestiary subgroup" value={branch} onChange={e => {
             setBranch(e.target.value); setId(null); setReading(false);
           }}>
             <option value="">All types</option>
             {branches.map(name => <option key={name}>{name}</option>)}
-          </select>}
+          </RealmSelect>}
         </div>} matches={entries} active={active.length} archived={archived.length} selected={enemy}
         showArchived={showArchived} query={query} onNew={onNew} onCopy={onCopy} onSelect={select}
         onQuery={(value) => { clearMessages(); setQuery(value); setId(null); setReading(false); }}

@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode, type Ref } from "react";
 import type { CampaignMedia, MediaKind } from "../types";
 import { MediaMark } from "./MediaMark";
+import { RealmSelect } from "@/components/RealmSelect";
 
 const types = [["image", "Images"], ["audio", "Audio"], ["video", "Videos"], ["pdf", "PDFs"]] as const;
 const filters = [["all", "All"], ...types] as const;
@@ -42,11 +43,11 @@ export function MediaIndex({ files, folders, view, onChange, onReset, list, chil
           <input type="search" className="input" aria-label="Search media" placeholder="Search media"
             value={view.query} autoComplete="off" onChange={event => onChange({ query: event.target.value })} />
         </label>
-        {!!folders.length && <select className="input" aria-label="Media folder" value={folder}
+        {!!folders.length && <RealmSelect className="input" aria-label="Media folder" value={folder}
           onChange={event => onChange({ folder: event.target.value })}>
           <option value="">All folders</option>
           {folders.map(name => <option key={name} value={name}>{name}</option>)}
-        </select>}
+        </RealmSelect>}
         <div className="media-sort" role="group" aria-label="Sort media">
           <button type="button" aria-pressed={!view.byType} onClick={() => onChange({ byType: false })}>Recent</button>
           <button type="button" aria-pressed={view.byType} onClick={() => onChange({ byType: true })}>By type</button>

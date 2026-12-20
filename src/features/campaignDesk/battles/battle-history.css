@@ -169,3 +169,4 @@
   .cs-history .cs-history-order { animation: cs-history-reveal 160ms ease-out; }
   @keyframes cs-history-reveal { from { opacity: .5; } }
 }
+.cs-history-note { color: var(--ink-dim); }

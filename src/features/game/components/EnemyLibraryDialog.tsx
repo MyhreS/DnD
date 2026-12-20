@@ -3,6 +3,7 @@ import { BeastMark } from "@/features/campaignDesk/bestiary/components/BeastMark
 import { useCombatStore } from "@/features/play/store/combatStore";
 import type { EnemyTemplate } from "@/types";
 import { SessionDialog } from "./SessionDialog";
+import { RealmCheckbox } from "@/components/RealmCheckbox";
 
 export function EnemyLibraryDialog({ templates, busy, canAddToBattle, onAdd, onEdit, onArchive, onNew, onClose }: {
   templates: EnemyTemplate[];
@@ -38,10 +39,9 @@ export function EnemyLibraryDialog({ templates, busy, canAddToBattle, onAdd, onE
           <input type="search" className="input" aria-label="Find an enemy" placeholder="Find an enemy…"
             value={query} onChange={event => setQuery(event.target.value)} />
           <button className="btn btn-primary" type="button" disabled={busy} onClick={onNew}>New enemy</button>
-          <label className="game-check">
-            <input type="checkbox" checked={showArchived} onChange={event => setShowArchived(event.target.checked)} />
+          <RealmCheckbox className="game-check" checked={showArchived} onChange={event => setShowArchived(event.target.checked)}>
             Show archived
-          </label>
+          </RealmCheckbox>
         </div>
         <div className="battle-dialog-body">
           {!visible.length && <div className="battle-library-empty">

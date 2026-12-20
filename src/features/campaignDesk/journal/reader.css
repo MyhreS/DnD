@@ -2,10 +2,9 @@
 .jr{container-type:inline-size;display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;background:#080b10d9;color:var(--ink);white-space:normal;font:17px/1.45 var(--font-body);overflow-wrap:anywhere}
 .reading>.jr{height:100%}
 .jr nav{display:flex;gap:5px;padding:7px;flex-wrap:wrap;align-items:center;border-block:1px solid var(--border-strong);background:#b78c4014;max-height:28%;overflow:auto}
-.jr nav button,.jr nav select{min-height:32px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--veil-strong);color:var(--gold);cursor:pointer;padding:5px 10px;font:600 12px/1.2 var(--font-display);letter-spacing:.03em;text-transform:none}
+.jr nav button{min-height:32px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--veil-strong);color:var(--gold);cursor:pointer;padding:5px 10px;font:600 12px/1.2 var(--font-display);letter-spacing:.03em;text-transform:none}
 .jr nav button:hover,.jr nav button[aria-pressed=true]{border-color:var(--gold);background:#b78c4038;color:var(--ink)}
-.jr nav select{min-width:0;flex:1;color-scheme:dark;appearance:none;padding-right:30px;color:var(--ink);font:16px/1.1 var(--font-body);
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%23ebc686' stroke-width='1.4'/%3E%3C/svg%3E") right 10px center/12px 8px no-repeat,var(--veil-strong)}
+.jr nav select{min-width:0;flex:1}
 .jr-body{position:relative;min-height:0;overflow:auto;overscroll-behavior:contain;flex:1;padding:10px clamp(9px,3cqw,26px) 35px;scrollbar-width:thin;scrollbar-color:var(--gold-dim) transparent}
 .jr-body h3{font:600 21px/1.22 var(--font-display);color:var(--gold);margin:23px 0 9px;padding:0 0 6px;border-bottom:1px solid var(--border-strong);text-transform:none;letter-spacing:.01em}
 .jr-body h3:first-child{margin-top:0}

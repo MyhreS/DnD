@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useCombatStore } from "@/features/play/store/combatStore";
 import type { Combatant } from "@/types";
 import { SessionDialog } from "./SessionDialog";
+import { RealmSelect } from "@/components/RealmSelect";
 
 /** A private adjustment to this opponent only. The saved encounter and
  * bestiary stay intact if the fight develops differently than planned. */
@@ -45,11 +46,11 @@ export function BattleEnemyPlan({ gameId, enemy, combatants, disabled, onClose }
         <div className="battle-dialog-body">
           <div className="game-field">
             <label htmlFor="battle-opponent">Opponent</label>
-            <select id="battle-opponent" className="input" value={absent ? "" : targetId} disabled={blocked}
+            <RealmSelect id="battle-opponent" className="input" value={absent ? "" : targetId} disabled={blocked}
               onChange={event => setTargetId(event.target.value)}>
               <option value="">Whole party</option>
               {hunters.map(row => <option key={row.id} value={row.characterId!}>{row.name}</option>)}
-            </select>
+            </RealmSelect>
           </div>
           {absent && <p>This Hunter has left the battle. Choose another or face the whole party.</p>}
           <div className="game-field">

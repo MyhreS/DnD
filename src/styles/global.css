@@ -146,19 +146,6 @@ button {
   outline-offset: 2px;
 }
 
-.muted {
-  color: var(--ink-dim);
-}
-.faint {
-  color: var(--ink-faint);
-}
-.blood {
-  color: var(--blood-bright);
-}
-.gold {
-  color: var(--gold);
-}
-
 /* small caps eyebrow label */
 .eyebrow {
   font-family: var(--font-display);
@@ -265,20 +252,6 @@ button {
    * (.app-topbar prefix keeps these winning over the later base rules.) */
 }
 
-/* ---------- Cards & panels ---------- */
-
-.card {
-  background: linear-gradient(180deg, var(--bg-elev), var(--bg-elev-2));
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 18px;
-  box-shadow: var(--shadow);
-}
-
-.card + .card {
-  margin-top: 14px;
-}
-
 /* ---------- Buttons ---------- */
 
 .btn {
@@ -366,90 +339,9 @@ button {
   resize: vertical;
 }
 
-/* ---------- Tags / chips ---------- */
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
-  border-radius: 999px;
-  border: 1px solid var(--border-strong);
-  background: var(--bg-elev-2);
-  color: var(--ink-dim);
-  font-size: 0.82rem;
-  letter-spacing: 0.02em;
-}
-.chip.selected {
-  background: var(--blood-deep);
-  border-color: var(--blood-bright);
-  color: #fff;
-}
-.chip.disabled {
-  opacity: 0.4;
-}
-
-.chip-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-/* ---------- Stat blocks ---------- */
-
-.stat {
-  text-align: center;
-  background: var(--bg-elev-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 12px 6px;
-}
-
 /* ---------- Misc helpers ---------- */
 
-.stack {
-  display: flex;
-  flex-direction: column;
-}
-.row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.between {
-  justify-content: space-between;
-}
-.center {
-  text-align: center;
-}
-.full {
-  width: 100%;
-}
-
-.banner {
-  border-radius: var(--radius-sm);
-  padding: 12px 14px;
-  font-size: 0.92rem;
-  border: 1px solid;
-}
-.banner-error {
-  background: color-mix(in srgb, var(--blood) 14%, transparent);
-  border-color: var(--blood-bright);
-  color: #f4d2d4;
-}
-
-/* ---------- Loading / splash ---------- */
-
-.splash {
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  padding: 24px;
-  text-align: center;
-}
+/* ---------- Loading ---------- */
 
 /* small spinner that sits inside a button, matching the text colour */
 .btn-spinner {

@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { claimSessionLoot, createSessionLoot, subscribeSessionLoot, type SessionItemDraft } from "@/api/sessionLoot";
 import type { Combatant, Game, SessionLoot } from "@/types";
+import { RealmSelect } from "@/components/RealmSelect";
 
 export function SessionSwitchRequests({
   invitations,
@@ -74,10 +75,10 @@ export function CreateItemDialog({ gameId, onClose }: { gameId: string; onClose:
     {error && <div className="game-alert" role="alert">{error}</div>}
     <div className="game-dialog-grid">
       <label className="game-field game-dialog-wide"><span>Name</span><input className="input" value={name} maxLength={100} onChange={(event) => setName(event.target.value)} autoFocus /></label>
-      <label className="game-field"><span>Type</span><select className="input" value={category} onChange={(event) => setCategory(event.target.value as SessionItemDraft["category"])}><option>Weapon</option><option>Armor</option><option>Gear</option></select></label>
-      <label className="game-field"><span>Carrying</span><select className="input" value={carry} onChange={(event) => setCarry(event.target.value as SessionItemDraft["carry"])}><option>Insignificant</option><option>Significant</option><option>Oversized</option></select></label>
+      <label className="game-field"><span>Type</span><RealmSelect className="input" value={category} onChange={(event) => setCategory(event.target.value as SessionItemDraft["category"])}><option>Weapon</option><option>Armor</option><option>Gear</option></RealmSelect></label>
+      <label className="game-field"><span>Carrying</span><RealmSelect className="input" value={carry} onChange={(event) => setCarry(event.target.value as SessionItemDraft["carry"])}><option>Insignificant</option><option>Significant</option><option>Oversized</option></RealmSelect></label>
       <label className="game-field"><span>Weight (lb)</span><input className="input" type="number" min="0" max="999" step="0.1" value={weight} onChange={(event) => setWeight(event.target.value)} /></label>
-      {category === "Armor" && <><label className="game-field"><span>Armor type</span><select className="input" value={armorCategory} onChange={(event) => setArmorCategory(event.target.value as typeof armorCategory)}><option>Main Armor</option><option>Add-on Armor</option></select></label><label className="game-field"><span>{armorCategory === "Main Armor" ? "Base AC" : "AC bonus"}</span><input className="input" type="number" min="0" max="30" value={acValue} onChange={(event) => setAcValue(event.target.value)} /></label></>}
+      {category === "Armor" && <><label className="game-field"><span>Armor type</span><RealmSelect className="input" value={armorCategory} onChange={(event) => setArmorCategory(event.target.value as typeof armorCategory)}><option>Main Armor</option><option>Add-on Armor</option></RealmSelect></label><label className="game-field"><span>{armorCategory === "Main Armor" ? "Base AC" : "AC bonus"}</span><input className="input" type="number" min="0" max="30" value={acValue} onChange={(event) => setAcValue(event.target.value)} /></label></>}
       {category === "Weapon" && <><label className="game-field"><span>Attack bonus</span><input className="input" value={attackBonus} maxLength={80} onChange={(event) => setAttackBonus(event.target.value)} placeholder="e.g. +1" /></label><label className="game-field"><span>Damage</span><input className="input" value={damage} maxLength={120} onChange={(event) => setDamage(event.target.value)} placeholder="e.g. 1d8 piercing" /></label></>}
       <label className="game-field game-dialog-wide"><span>Notes</span><textarea className="input" value={note} maxLength={1000} onChange={(event) => setNote(event.target.value)} /></label>
     </div>

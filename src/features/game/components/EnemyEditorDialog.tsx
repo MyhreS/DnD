@@ -1,6 +1,7 @@
 import { SessionDialog } from "./SessionDialog";
 import { useState, type FormEvent } from "react";
 import type { EnemyStats, EnemyTemplate } from "@/types";
+import { RealmCheckbox } from "@/components/RealmCheckbox";
 
 export function EnemyEditorDialog({
   template,
@@ -68,10 +69,10 @@ export function EnemyEditorDialog({
           </div>
           <fieldset>
             <legend>Player visibility</legend>
-            <label className="game-check"><input type="checkbox" checked={hideHp} onChange={(event) => setHideHp(event.target.checked)} /><span>Hide exact HP from players</span></label>
-            <label className="game-check"><input type="checkbox" checked={revealStats} onChange={(event) => setRevealStats(event.target.checked)} /><span>Show AC to players</span></label>
+            <RealmCheckbox className="game-check" checked={hideHp} onChange={(event) => setHideHp(event.target.checked)}>Hide exact HP from players</RealmCheckbox>
+            <RealmCheckbox className="game-check" checked={revealStats} onChange={(event) => setRevealStats(event.target.checked)}>Show AC to players</RealmCheckbox>
           </fieldset>
-          {canAddToBattle && <label className="game-check"><input type="checkbox" checked={addToBattle} onChange={(event) => setAddToBattle(event.target.checked)} /><span>Add to the current battle after saving</span></label>}
+          {canAddToBattle && <RealmCheckbox className="game-check" checked={addToBattle} onChange={(event) => setAddToBattle(event.target.checked)}>Add to the current battle after saving</RealmCheckbox>}
         </div>
         <footer>
           <button className="btn btn-ghost" type="button" disabled={busy} onClick={onClose}>Cancel</button>

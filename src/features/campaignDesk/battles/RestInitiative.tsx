@@ -5,6 +5,7 @@ import type { Game, HunterCard } from "@/types";
 import type { CampaignScope } from "../types";
 import type { JournalEntry } from "../journal/lib/entries";
 import { d20, groupOrder, type RestRolls } from "./lib/restOrder";
+import { RealmSelect } from "@/components/RealmSelect";
 
 const title = "Initiative after rest";
 const valid = (n: number) => Number.isInteger(n) && Math.abs(n) <= 99;
@@ -87,10 +88,10 @@ export function RestInitiative({ cards, game, rolls, set, show, scope, saved, au
           set(Object.keys(next).length ? next : null);
           draft({ ...pending, [p.id]: v }); report("");
         }} />
-      <select className="input" aria-label={p.name + " party"} disabled={!rolls?.[p.id]} value={rolls?.[p.id]?.group ?? 1}
+      <RealmSelect className="input" aria-label={p.name + " party"} disabled={!rolls?.[p.id]} value={rolls?.[p.id]?.group ?? 1}
         onChange={e => { set({ ...rolls, [p.id]: { total: manual(p.id) || rolls![p.id].total, group: +e.target.value } }); report(""); }}>
         {seq(players.length).map(i => <option key={i} value={i}>Party {i}</option>)}
-      </select>
+      </RealmSelect>
     </div>)}
     {rolls && present.length !== players.length && <p role="alert">Enter all Hunter totals to carry the order into battle.</p>}
     {rolls && present.length === players.length && <div className="rest-actions">
@@ -108,9 +109,9 @@ export function RestInitiative({ cards, game, rolls, set, show, scope, saved, au
         return <div className="rest-line" key={e.id}>
           <span>{e.name} · {value}</span>
           <button type="button" className="btn" aria-label={"Roll for " + e.name} onClick={() => assign({ ...foes, [e.id]: { group: n, total: d20() + (e.baseStats?.initiative ?? 0) } })}>Roll</button>
-          <select className="input" aria-label={e.name + " group"} value={n} onChange={ev => assign({ ...foes, [e.id]: { group: +ev.target.value, total: value } })}>
+          <RealmSelect className="input" aria-label={e.name + " group"} value={n} onChange={ev => assign({ ...foes, [e.id]: { group: +ev.target.value, total: value } })}>
             {seq(enemies.length).map(i => <option key={i} value={i}>Foes {i}</option>)}
-          </select></div>;
+          </RealmSelect></div>;
       })}
       <button className="btn" type="button" onClick={() => void arrange()}>Apply to live turn order</button>
     </>}
