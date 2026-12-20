@@ -1,3 +1,5 @@
+import { BoardButton } from "../../board/Board";
+import { useState } from "react";
 import type { EnemyTemplate } from "@/types";
 import { visibleStats } from "../lib/enemies";
 import { useShelf } from "../../reference/model";
@@ -59,11 +61,19 @@ export function EnemyRecord({ enemy, tactics, busy, adding, onBack, onEdit, onDu
   const shelf = useShelf();
   const link = shelf.data.links[enemy.id];
   const sheet = profile(tactics, enemy.note);
+  const [portrait,choose]=useState("");
+  const pics=link?.images || [];
+  const pictures=pics.includes(portrait)?[portrait,...pics.filter(id=>id!==portrait)]:pics;
+  const full={...sheet,hp:sheet.hp||String(enemy.maxHp??"—"),ac:sheet.ac||String(enemy.ac??"—"),
+    initiative:sheet.initiative||String(enemy.initiative)};
+  if (link?.bio && !sheet.references.some(([key])=>key==="STORY")) {
+    full.references=[...sheet.references,["STORY",[link.bio]]];
+  }
   return (
     <article className="bestiary-record" aria-labelledby="bestiary-name">
       <button className="game-text-button bestiary-back" type="button" onClick={onBack}>‹ Back to enemies</button>
       <div className="beast-top">
-        {link?.images.length ? <Artwork ids={link.images} compact /> : null}
+        {link?.images.length ? <Artwork key={enemy.id} ids={link.images} onChoice={choose} compact /> : null}
         <div className="beast-head">
           <header>
             {!link?.images.length && <BeastMark />}
@@ -79,9 +89,10 @@ export function EnemyRecord({ enemy, tactics, busy, adding, onBack, onEdit, onDu
         </div>
       </div>
       {shelf.error && <button type="button" className="game-text-button" onClick={shelf.retry}>Retry artwork</button>}
-      <StatBody sheet={sheet} bio={link?.bio} />
+      <StatBody sheet={full} name={enemy.name} enemyId={enemy.id} />
       <p className="bestiary-visibility">{enemy.archived ? "Archived. Restore to use in new battles." : visibleStats(enemy)}</p>
       <footer className="bestiary-actions">
+        <BoardButton tile={{id:"enemy:"+enemy.id,title:enemy.name,pictures,sheet:full}}/>
         <button className="game-text-button" type="button" onClick={onArchive} disabled={busy}>{enemy.archived ? "Restore" : "Archive"}</button>
         <button className="game-text-button" type="button" onClick={onDuplicate} disabled={busy}>Duplicate</button>
         <button className={onAdd ? "btn btn-ghost" : "btn btn-primary"} type="button" onClick={onEdit} disabled={busy}>Edit enemy</button>

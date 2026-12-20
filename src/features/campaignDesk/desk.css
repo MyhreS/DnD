@@ -155,3 +155,8 @@
     scrollbar-width: thin;
   }
 }
+
+.campaign-desk button.gm-add{border:1px solid #827052;border-radius:5px;padding:5px 9px;color:var(--gold);font:600 13px system-ui;cursor:pointer;background:#211d16}
+.campaign-desk button.gm-add:hover{background:#493b23;color:#fff}
+.bestiary-actions,.beast-supplement{flex-wrap:wrap}
+@media(max-width:760px){.campaign-desk button.gm-add{font-size:12px;padding:5px}.cj-heading{flex-wrap:wrap}}

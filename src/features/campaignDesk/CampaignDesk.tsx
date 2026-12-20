@@ -1,3 +1,4 @@
+import { BoardButton, BoardProvider } from "./board/Board";
 import { RestContext, type RestRolls } from "./battles/lib/restOrder";
 import { RestInitiative } from "./battles/RestInitiative";
 import { useRef, useState, type ReactNode } from "react";
@@ -109,6 +110,8 @@ export function CampaignDesk(props: Props) {
   }
   return (
     <RestContext.Provider value={rolls && hunters.length && hunters.every(h => rolls[h.id]) ? rolls : null}>
+      <ReferenceContext.Provider value={{ ...shelf, audience: audience.screen, show: file => cue(file, "screen") }}>
+    <BoardProvider key={scope.uid+":"+scope.worldId}>
     <div className="campaign-desk">
       <RealmHeader className="desk-bar" back="/play/dm" label="Campaigns">
         <nav aria-label="Campaign chapters">
@@ -119,9 +122,10 @@ export function CampaignDesk(props: Props) {
           ))}
         </nav>
         {panel.collapsed && <RestoreControls panel={panel} />}
+        <BoardButton />
         <CampaignCode code={props.world.joinCode} roster={props.roster} />
       </RealmHeader>
-      <ReferenceContext.Provider value={{ ...shelf, audience: audience.screen, show: file => cue(file, "screen") }}>
+
       <main ref={main} aria-label={props.world.name} className="campaign-chapter">
         {props.creator ? (
           <div className="desk-session desk-panel" hidden={chapter !== "Sessions"}>
@@ -155,7 +159,7 @@ export function CampaignDesk(props: Props) {
             setup={props.setup} renderBattle={props.renderBattle} onPrepare={review} />
         </div>}
       </main>
-      </ReferenceContext.Provider>
+
       <PresentationPanel display={display} panel={panel} live={!!liveId} pausePreview={pausePreview}
         onChapter={turn} battle={battle} commands={props.commands}
         players={<CampaignParty roster={props.roster} cards={props.cards} active={active} />} />
@@ -165,6 +169,7 @@ export function CampaignDesk(props: Props) {
       {props.children}
       {display.output}
     </div>
+    </BoardProvider></ReferenceContext.Provider>
     </RestContext.Provider>
   );
 }

@@ -23,6 +23,7 @@ export type SwitchRequest = { ok: false; switchFrom: string; title: string };
 export const prepareCampaign = httpsCallable<
   { worldId: string; name?: string } | { previousGameId: string }, { tableId: string }
 >(functions, "prepareCampaign");
+export const deleteEmptyCampaign = httpsCallable<{ worldId: string; name: string }, { ok: true }>(functions, "deleteEmptyCampaign");
 export const joinByCode = httpsCallable<{ code: string; characterId: string }, { tableId: string }>(functions, "joinCampaign");
 export const enterCampaign = httpsCallable<
   { tableId: string; gameId: string | null; switchFrom?: string; characterId?: string },

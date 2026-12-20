@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { createWorld, watchWorlds, type SavedWorld } from "@/api/savedCampaigns";
 
+import { deleteEmptyCampaign } from "@/api/campaignAccess";
+
 const sample = new Map<string, SavedWorld[]>();
 
 export function useWorlds(uid: string, preview: boolean) {
@@ -35,6 +37,26 @@ export function useWorlds(uid: string, preview: boolean) {
 
   return {
     worlds, failed, saving, error, create,
+    async discard(world: SavedWorld) {
+      if (saving || !worlds?.includes(world)) return false;
+      setSaving(true);
+      setError("");
+      try {
+        if (preview) {
+          const next = worlds.filter(w => w.id !== world.id);
+          sample.set(uid, next);
+          setWorlds(next);
+        } else {
+          await deleteEmptyCampaign({ worldId: world.id, name: world.name });
+        }
+        return true;
+      } catch (cause) {
+        setError((cause as { code?: string })?.code === "functions/failed-precondition"
+          ? "This campaign has saved content, members or session history. Only empty campaigns can be deleted."
+          : "Couldn’t delete this campaign. Check your connection and try again.");
+        return false;
+      } finally { setSaving(false); }
+    },
     reconnect: () => { setFailed(false); setRetry((value) => value + 1); },
   };
 }

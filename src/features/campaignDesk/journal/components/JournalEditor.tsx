@@ -1,3 +1,4 @@
+import { BoardButton } from "../../board/Board";
 import { useId, useRef, useState, type ClipboardEvent } from "react";
 import { kindChoices, kinds, limits, validEntry, type JournalEntry } from "../lib/entries";
 import type { Journal } from "../store/journal";
@@ -92,6 +93,8 @@ export function JournalEditor({
         <input className="cj-title" autoComplete="off" aria-label="Entry title" placeholder="Entry title"
           autoFocus={draft && !entry.title} maxLength={limits.title} required value={entry.title}
           readOnly={!!busy} onChange={e => journal.edit(entry, { title: e.currentTarget.value })} />
+        <BoardButton tile={{id:"journal:"+entry.id,title:entry.title || "Journal",
+          text:[entry.notes,entry.handout && "Handout\n"+entry.handout].filter(Boolean).join("\n\n") || "No notes yet."}}/>
         <button type="button" className="cj-link cj-pin" disabled={!!busy}
           onClick={() => journal.pin(entry)} aria-pressed={entry.pinned}>
           <Mark name="pin" /> {entry.pinned ? "Unpin" : "Pin"}

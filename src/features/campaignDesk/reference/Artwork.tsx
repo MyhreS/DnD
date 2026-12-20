@@ -1,9 +1,10 @@
+import { BoardButton } from "../board/Board";
 import { useRef, useState } from "react";
 import type { CampaignMedia } from "../types";
 import { useMediaPreview } from "../media/hooks/useMediaPreview";
 import { isMap, useShelf } from "./model";
 
-export function Artwork({ ids, compact = false }: { ids: string[]; compact?: boolean }) {
+export function Artwork({ ids, compact = false, onChoice }: { ids: string[]; compact?: boolean; onChoice?:(id:string)=>void }) {
   const { files } = useShelf();
   const options = ids.flatMap(id => {
     const file = files.get(id);
@@ -13,11 +14,11 @@ export function Artwork({ ids, compact = false }: { ids: string[]; compact?: boo
   const active = options[index] || options[0];
   if (!active) return null;
   return <div className={"art-choice" + (compact ? " small-art" : "")}>
-    <Portrait key={active.id} file={active} options={options} select={setIndex} />
+    <Portrait key={active.id} file={active} options={options} select={n=>{setIndex(n);onChoice?.(options[n].id);}} compact={compact} />
   </div>;
 }
 
-function Portrait({ file, options, select }: {
+function Portrait({ file, options, select, compact }: { compact:boolean;
   file: CampaignMedia; options: CampaignMedia[]; select: (index: number) => void;
 }) {
   const { scope, audience, show } = useShelf();
@@ -44,12 +45,13 @@ function Portrait({ file, options, select }: {
         {url ? <img src={url} alt={file.title} onError={unsupported} /> : "Loading…"}
       </button>}
     {switcher}
+    {!compact && <BoardButton label="Image to GM screen" tile={{id:"image:"+file.id,title:file.title,pictures:[file.id]}}/>}
     {reveal}
     <dialog className="ref-modal art-modal" ref={modal}>
       <header><span>Private preview · {file.title}</span>
         <button type="button" onClick={() => modal.current?.close()}>Close</button></header>
       {url && <img alt={file.title} src={url} />}
-      <footer><small>{audience}</small>{reveal}</footer>
+      <footer><BoardButton tile={{id:"image:"+file.id,title:file.title,pictures:[file.id]}}/><small>{audience}</small>{reveal}</footer>
     </dialog>
   </>;
 }

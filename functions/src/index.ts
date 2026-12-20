@@ -10,7 +10,7 @@ import { APP_URL, GMAIL_APP_PASSWORD, SUPER_ADMIN_EMAILS, isTestEmail } from "./
 import { sendMail, sendMany } from "./email";
 import { inviteEmail, characterReminder, rsvpReminder } from "./templates";
 
-export { prepareCampaign, joinCampaign, enterCampaign, startCampaignSession } from "./campaignAccess";
+export { deleteEmptyCampaign, prepareCampaign, joinCampaign, enterCampaign, startCampaignSession } from "./campaignAccess";
 export { setGameHunterHp } from "./battleHunter";
 export { tableMedia } from "./tableMedia";
 export { settleTrade } from "./trades";
