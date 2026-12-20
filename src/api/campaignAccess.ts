@@ -8,6 +8,7 @@ export interface CampaignMember {
   dmUid: string;
   worldId: string;
   name: string;
+  /** Empty after the player took their Hunter out of the campaign. */
   characterId: string;
   hunterName: string;
   playerName: string;
@@ -29,6 +30,11 @@ export const enterCampaign = httpsCallable<
   { tableId: string; gameId: string | null; switchFrom?: string; characterId?: string },
   { ok: true } | SwitchRequest
 >(functions, "enterCampaign");
+/** Unbinds a Hunter from a campaign (the member stays), or with `remove`
+ * (DM only) removes the player. Without `playerUid` it acts on yourself. */
+export const removeFromCampaign = httpsCallable<
+  { tableId: string; playerUid?: string; remove?: boolean }, { ok: true }
+>(functions, "removeFromCampaign");
 export const startCampaignSession = httpsCallable<{ gameId: string }, { ok: true }>(functions, "startCampaignSession");
 
 function members(uid: string, worldId: string | null, receive: (list: CampaignMember[]) => void, fail: () => void) {

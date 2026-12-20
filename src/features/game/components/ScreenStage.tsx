@@ -7,8 +7,10 @@ import "./screen-stage.css";
 
 /** The player's view beside an optional mirror of the DM's screen: a docked
  * column on desktop, an inline 16:9 frame above the content on phones. */
-export function ScreenStage({ gameId, className, heading, children }: {
-  gameId: string | null; className?: string; heading?: ReactNode; children: ReactNode;
+export function ScreenStage({ gameId, className, heading, actions, children }: {
+  gameId: string | null; className?: string; heading?: ReactNode;
+  /** Quiet extras stacked above the screen toggle, e.g. Leave campaign. */
+  actions?: ReactNode; children: ReactNode;
 }) {
   const { open, mounted, toggle } = useScreenDock();
   const table = useTableFeed(gameId);
@@ -19,6 +21,8 @@ export function ScreenStage({ gameId, className, heading, children }: {
     <div className={className ? "screen-stage " + className : "screen-stage"} data-open={open || undefined}>
       <div className="screen-stage-bar">
         {heading}
+        <div className="screen-stage-actions">
+        {actions}
         <button type="button" className="screen-toggle" aria-expanded={open} aria-controls={id} onClick={toggle}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"
             strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -28,6 +32,7 @@ export function ScreenStage({ gameId, className, heading, children }: {
           {fresh ? <i className="hunter-screen-new"><span className="visually-hidden">New on screen</span></i>
             : live && !open && <i className="hunter-screen-live"><span className="visually-hidden">(showing now)</span></i>}
         </button>
+        </div>
       </div>
       <aside className="screen-stage-panel" id={id} aria-label="DM screen" inert={!open}>
         <div className="screen-stage-clip">

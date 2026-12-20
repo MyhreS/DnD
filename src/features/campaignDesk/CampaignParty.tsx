@@ -5,6 +5,7 @@ import { cardClassName, portraitLook } from "@/features/hunter/lib/papersheet";
 import type { Game, HunterCard } from "@/types";
 import { hunterArt } from "@/world/hunterArt";
 import type { CampaignRoster } from "./hooks/useCampaignRoster";
+import { PartyMemberActions } from "./PartyMemberActions";
 import "./party.css";
 
 export function CampaignCode({ code, roster }: { code?: string; roster: CampaignRoster }) {
@@ -56,13 +57,14 @@ export function CampaignParty({ roster, cards, active }: {
                     aria-label={`View ${card?.name ?? player.hunterName} character sheet`}>
                     {art ? <img src={art} alt="" /> : <span aria-hidden="true">◇</span>}
                     <span>
-                      <strong>{card?.name || player.hunterName}</strong>
+                      <strong>{card?.name || player.hunterName || "No Hunter"}</strong>
                       <small>{card?.ownerName || player.playerName} · {card
-                        ? `${cardClassName(card) || "Hunter"} · Level ${card.level}` : "Sheet unavailable"}</small>
+                        ? `${cardClassName(card) || "Hunter"} · Level ${card.level}` : player.characterId ? "Sheet unavailable" : "Waiting to bring a Hunter"}</small>
                       {active?.participantUids.includes(player.uid) && <em>In session</em>}
                     </span>
                     <span aria-hidden="true">›</span>
                   </button>
+                  <PartyMemberActions member={player} hunter={card?.name ?? player.hunterName} />
                 </li>;
               })}
             </ul>

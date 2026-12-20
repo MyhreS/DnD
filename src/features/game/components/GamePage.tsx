@@ -45,6 +45,7 @@ import { GameWaitingRoom } from "./GameWaitingRoom";
 import { CreateItemDialog, SessionLootFeed, SessionSwitchRequests } from "./GameSessionPanels";
 import { SessionBattleView } from "./SessionBattleView";
 import { ScreenStage } from "./ScreenStage";
+import { LeaveCampaign } from "./LeaveCampaign";
 import { SessionCombatControls, SessionCombatSection } from "./SessionCombatSection";
 import { PlayerShopPanel } from "./PlayerShopPanel";
 import { SessionShopSection } from "./SessionShopSection";
@@ -684,7 +685,8 @@ export function GamePage({ world }: { world?: SavedWorld }) {
     </div>
   );
   return <>
-    {play.key && !isSessionDm ? <ScreenStage key={screenGame} gameId={screenGame}>{page}</ScreenStage> : page}
+    {play.key && !isSessionDm ? <ScreenStage key={screenGame} gameId={screenGame}
+      actions={<LeaveCampaign play={play} hunter={ownCard?.name ?? play.campaign?.hunterName ?? ""} />}>{page}</ScreenStage> : page}
     {dialogs}
   </>;
 }
