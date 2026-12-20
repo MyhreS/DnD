@@ -1,0 +1,29 @@
+/* Settings: one compact account panel (framed by `.account-panel` in realm.css). */
+.realm .account-panel { gap: 14px; width: min(400px, 100%); }
+.account-panel > * { margin: 0; }
+.account-eyebrow {
+  color: var(--gold);
+  font: 600 12px var(--font-display);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+.account-identity {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 100%;
+  margin: 4px 0 6px;
+  padding-block: 16px;
+  border-block: 1px solid var(--border);
+}
+.account-identity dt {
+  color: var(--ink-faint);
+  font: 600 11px var(--font-display);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.account-identity dd { margin: 0; overflow-wrap: anywhere; }
+.account-name { color: #ffe8bb; font: 600 1.3rem / 1.25 var(--font-display); }
+.account-email { color: var(--ink-dim); font: 1rem var(--font-body); }
+.realm .account-panel .account-logout { width: 100%; gap: 10px; }
+.account-error { color: #ffb4a6; font: 1rem var(--font-body); }

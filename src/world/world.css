@@ -350,11 +350,18 @@ body:has(.artwork-panel[data-active] .hunter-render[data-painted])
 @container (height < 155px) and (width < 285px) {
   .turn-hunter .hunter-actions + span { position: absolute; right: 2px; bottom: 46px; }
 }
+/* The rotate hint: a veiled caption between gold hairlines, not a bare chip. */
 .turn-hunter span {
-  background: #09090bb5;
-  padding: 4px 12px;
+  padding: 4px 18px;
+  background: linear-gradient(90deg, transparent, #07090dd6 16%, #07090dd6 84%, transparent);
+  border-block: 1px solid transparent;
+  border-image: linear-gradient(90deg, transparent, #c29b6099 22%, #ebc686cc 50%, #c29b6099 78%, transparent) 1;
+  color: #ecd6ad;
+  letter-spacing: 0.06em;
+  text-shadow: 0 1px 3px #000;
   pointer-events: none;
 }
+.turn-hunter .turn-hint i { color: var(--gold); font-style: normal; }
 body:has(.artwork-panel[data-active] .hunter-render[data-painted]) :is(#root, [data-ink]) > .turn-hunter {
   position: fixed;
   inset: 11dvh auto 8dvh 6vw;

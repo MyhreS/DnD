@@ -1,5 +1,7 @@
 import type { RefObject } from "react";
 
+/** The in-frame back control: "‹ Back" in the display face, matching the
+ * realm header's back link so every "up" reads the same. */
 export function CharacterSheetBackButton({
   onClick,
   backRef,
@@ -10,9 +12,7 @@ export function CharacterSheetBackButton({
   ariaLabel?: string;
 }) {
   return <button type="button" className="character-sheet-back" ref={backRef} onClick={onClick} aria-label={ariaLabel}>
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M19 12H5M11 6l-6 6 6 6" />
-    </svg>
+    <i className="back-chevron" aria-hidden="true">‹</i>
     <span>Back</span>
   </button>;
 }

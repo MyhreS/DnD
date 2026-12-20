@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { usePlayerStore } from "../store/playerStore";
 import { HunterListCard } from "./HunterListCard";
-import { SheetCharacterView } from "./SheetCharacterView";
+import { PaperSheetModal } from "./papersheet/PaperSheetModal";
 import type { HunterCard } from "@/types";
 
 /** The /character "Hunters" screen. It ALWAYS lands on the LIST of your hunters
@@ -26,35 +26,18 @@ export function CharacterView({
   const select = usePlayerStore((state) => state.select);
   const openCard = openId ? characters.find((c) => c.id === openId) ?? null : null;
 
-  // Detail: selecting one Hunter opens the canonical character sheet.
+  // Detail: the editor is a full-screen sheet with its own Back control.
   if (openCard) {
-    return (
-      <div>
-        <button
-          className="btn btn-ghost btn-sm no-print"
-          style={{ width: "auto", marginBottom: 12 }}
-          onClick={onBack}
-        >
-          ← All hunters
-        </button>
-        <SheetCharacterView
-          key={openCard.id}
-          card={openCard}
-          autoOpen
-          onDismiss={onBack}
-          onDelete={onDelete}
-        />
-      </div>
-    );
+    return <PaperSheetModal key={openCard.id} card={openCard} onClose={onBack} onDelete={onDelete} />;
   }
 
   // List: every hunter as a tap-to-open card, plus a way to forge a new one.
   return (
     <div className="roster-panel">
-      <div className="no-print" style={{ marginBottom: 12 }}>
-        <p className="eyebrow" style={{ margin: 0 }}>Play as hunter</p>
-        <h1 className="page-title" style={{ margin: 0 }}>Choose a hunter</h1>
-      </div>
+      <header className="roster-heading no-print">
+        <p className="eyebrow">Play as hunter</p>
+        <h1 className="page-title">Choose a hunter</h1>
+      </header>
 
       <div className="hunter-roster desktop-list" role="group" aria-label="Your hunters">
         {characters.map((c) => (

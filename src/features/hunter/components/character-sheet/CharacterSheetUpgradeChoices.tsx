@@ -41,6 +41,10 @@ export function CharacterSheetUpgradeChoices({ kind, target }: { kind: UpgradeCh
         </dl>
         {originFeat && <p>{originFeat.description}</p>}
       </article>}
+      {!background && <article className="character-sheet-upgrade-detail choice-hint" aria-hidden="true">
+        <b>Where your hunter came from</b>
+        <p>Pick a background to read its story. Each one sets two trained skills, the abilities you may raise and, for some, an origin feat.</p>
+      </article>}
     </div>;
   }
 

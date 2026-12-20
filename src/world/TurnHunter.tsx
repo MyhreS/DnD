@@ -5,6 +5,10 @@ import { hunterLooks } from "./hunterArt";
 import { actionIcons } from "./actionIcons";
 import { useFigureAction } from "./hooks/useFigureAction";
 
+function DragHint() {
+  return <span className="turn-hint"><i aria-hidden="true">↔</i> Drag to turn</span>;
+}
+
 function Actions({ rotation, actions }: {
   rotation: typeof sceneRotation;
   actions: { name: string; move: string; icon?: string }[];
@@ -23,7 +27,7 @@ function Actions({ rotation, actions }: {
         </button>
       ))}
     </div>
-    <span>{actions[preview ?? playing ?? -1]?.name ?? "↔ Drag to turn"}</span>
+    {actions[preview ?? playing ?? -1] ? <span>{actions[preview ?? playing ?? -1].name}</span> : <DragHint />}
   </>;
 }
 
@@ -63,7 +67,7 @@ export function TurnHunter({ rotation = sceneRotation }: { rotation?: typeof sce
       />
       {look?.magic && look.actions
         ? <Actions key={look.id} rotation={rotation} actions={look.actions} />
-        : <span>↔ Drag to turn</span>}
+        : <DragHint />}
     </div>
   );
 }

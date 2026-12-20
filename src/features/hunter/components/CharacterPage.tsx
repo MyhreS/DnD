@@ -5,9 +5,9 @@ import { usePlayerStore } from "@/features/hunter/store/playerStore";
 import { useEditorIntent } from "../hooks/useEditorIntent";
 import { CharacterView } from "./CharacterView";
 import { PaperSheetModal } from "./papersheet/PaperSheetModal";
+import "./hunter-states.css";
 import { emptySheetCard } from "@/lib/character";
-import { CardSkeleton } from "@/components/Skeleton";
-import { Sigil } from "@/components/icons";
+import { StatePanel } from "@/components/StatePanel";
 import type { HunterCard } from "@/types";
 
 /** The main-menu Hunters page. It ALWAYS lands on the LIST of your hunters —
@@ -55,42 +55,37 @@ export function CharacterPage() {
 
   if (status === "idle" || status === "loading") {
     body = (
-      <div>
-        <p className="eyebrow">Your Hunter</p>
-        <h1 className="page-title">Hunters</h1>
-        <p className="page-intro">Unrolling your character sheets…</p>
-        <CardSkeleton lines={4} />
-      </div>
+      <StatePanel busy className="hunter-state" eyebrow="Your hunters" title="Unrolling your sheets">
+        <p>Fetching your hunters from the archive…</p>
+      </StatePanel>
     );
   } else if (status === "error") {
     body = (
-      <div className="card center">
-        <p className="muted">{error ?? "Something went wrong."}</p>
-        <button
-          className="btn btn-ghost"
-          style={{ maxWidth: 200, margin: "12px auto 0" }}
-          onClick={() => user && usePlayerStore.getState().subscribe(user.uid)}
-        >
-          Try again
-        </button>
-      </div>
+      <StatePanel
+        alert
+        className="hunter-state"
+        eyebrow="Your hunters"
+        title="The archive is silent"
+        actions={
+          <button type="button" className="btn btn-ghost" onClick={() => user && usePlayerStore.getState().subscribe(user.uid)}>
+            Try again
+          </button>
+        }
+      >
+        <p>{error ?? "Something went wrong."}</p>
+      </StatePanel>
     );
   } else if (characters.length === 0) {
-    // No characters at all → the welcome splash.
+    // No characters at all → the welcome panel.
     body = (
-      <div className="splash" style={{ minHeight: "60vh" }}>
-        <Sigil width={72} height={72} />
-        <div className="center" style={{ maxWidth: 320 }}>
-          <h1 style={{ marginBottom: 6 }}>No hunter yet</h1>
-          <p className="muted">
-            Build and play your hunter with guided creation and the character sheet. Your
-            choices and resources are saved automatically.
-          </p>
-        </div>
-        <button className="btn btn-primary" style={{ maxWidth: 280 }} onClick={startNew}>
-          Create character
-        </button>
-      </div>
+      <StatePanel
+        className="hunter-state"
+        eyebrow="Your hunters"
+        title="No hunter yet"
+        actions={<button type="button" className="btn btn-primary" onClick={startNew}>Create hunter</button>}
+      >
+        <p>Build your hunter with guided creation. Choices and resources save automatically.</p>
+      </StatePanel>
     );
   } else {
     body = (

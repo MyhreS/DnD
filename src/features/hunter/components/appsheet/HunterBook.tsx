@@ -126,8 +126,8 @@ export function HunterBook({ model, directModel, open, covered, backRef, onBack,
   return (
     <div className="hunter-book" onClickCapture={event => rememberFocus(event.target)} inert={covered} data-testid="character-sheet">
       {embedded ? <span className="hunter-save" role="status">{saveMsg}</span> : <div className="hunter-controls">
-        <button type="button" ref={backRef} aria-label="Back" onClick={onBack}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-8-8 8 8 8" /></svg>
+        <button type="button" className="hunter-back" ref={backRef} aria-label="Back" onClick={onBack}>
+          ‹ Back
         </button>
         {directModel.readOnly ? <small className="hunter-view-only">View only</small> : <span role="status">{saveMsg}</span>}
         <HunterAppearance model={directModel} iconOnly />

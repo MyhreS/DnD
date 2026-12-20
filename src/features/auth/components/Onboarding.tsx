@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useAuthStore } from "../store/authStore";
 import { AsyncButton } from "@/components/AsyncButton";
-import { Sigil } from "@/components/icons";
+import { StatePanel, StateScreen } from "@/components/StatePanel";
+import "./onboarding.css";
 
 /** First-login: a new user sets their name before entering the app. */
 export function Onboarding() {
@@ -14,48 +15,43 @@ export function Onboarding() {
   const [lastName, setLastName] = useState(guess.slice(1).join(" "));
 
   return (
-    <div className="splash onboarding" style={{ minHeight: "100dvh" }}>
-      <Sigil width={72} height={72} />
-      <div className="center" style={{ maxWidth: 360 }}>
-        <p className="eyebrow">Welcome, hunter</p>
-        <h1 style={{ margin: "2px 0 6px" }}>What should we call you?</h1>
-        <p className="muted">Your name appears to the others at your table.</p>
-      </div>
-
-      <div className="card" style={{ width: "100%", maxWidth: 360 }}>
-        <div className="field">
-          <label htmlFor="ob-first">First name</label>
-          <input
-            id="ob-first"
-            className="input"
-            value={firstName}
-            maxLength={40}
-            placeholder="e.g. Eileen"
-            onChange={(e) => setFirstName(e.target.value)}
-          />
+    <StateScreen>
+      <StatePanel className="onboarding-panel" eyebrow="Welcome, hunter" title="What should we call you?" titleId="onboarding-title">
+        <p>Your name appears to the others at your table.</p>
+        <div className="onboarding-form">
+          <label className="onboarding-field">
+            <span>First name</span>
+            <input
+              className="input"
+              value={firstName}
+              maxLength={40}
+              autoComplete="given-name"
+              placeholder="e.g. Eileen"
+              onChange={(e) => setFirstName(e.target.value)}
+            />
+          </label>
+          <label className="onboarding-field">
+            <span>Last name <small>(optional)</small></span>
+            <input
+              className="input"
+              value={lastName}
+              maxLength={40}
+              autoComplete="family-name"
+              onChange={(e) => setLastName(e.target.value)}
+            />
+          </label>
+          {error && <div className="state-alert" role="alert">{error}</div>}
+          <AsyncButton
+            className="btn-primary"
+            pendingText="Saving…"
+            showDone={false}
+            disabled={!firstName.trim()}
+            onClick={() => saveProfile(firstName, lastName)}
+          >
+            Enter the hunt
+          </AsyncButton>
         </div>
-        <div className="field">
-          <label htmlFor="ob-last">Last name</label>
-          <input
-            id="ob-last"
-            className="input"
-            value={lastName}
-            maxLength={40}
-            placeholder="(optional)"
-            onChange={(e) => setLastName(e.target.value)}
-          />
-        </div>
-        {error && <div className="banner banner-error" role="alert" style={{ marginBottom: 10 }}>{error}</div>}
-        <AsyncButton
-          className="btn-primary"
-          pendingText="Saving…"
-          showDone={false}
-          disabled={!firstName.trim()}
-          onClick={() => saveProfile(firstName, lastName)}
-        >
-          Enter the hunt
-        </AsyncButton>
-      </div>
-    </div>
+      </StatePanel>
+    </StateScreen>
   );
 }

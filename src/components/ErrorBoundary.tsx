@@ -1,5 +1,5 @@
 import { Component, type ReactNode } from "react";
-import { Sigil } from "./icons";
+import { StatePanel, StateScreen } from "./StatePanel";
 
 interface Props {
   children: ReactNode;
@@ -23,22 +23,20 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="splash">
-          <Sigil width={56} height={56} />
-          <div>
-            <h1>The lantern flickered out</h1>
-            <p className="muted">
-              Something went wrong. Reload the page to return to the hunt.
-            </p>
-          </div>
-          <button
-            className="btn btn-primary"
-            style={{ maxWidth: 260 }}
-            onClick={() => window.location.reload()}
+        <StateScreen>
+          <StatePanel
+            alert
+            eyebrow="Something went wrong"
+            title="The lantern flickered out"
+            actions={
+              <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
+                Reload
+              </button>
+            }
           >
-            Reload
-          </button>
-        </div>
+            <p>Reload the page to return to the hunt. Your sheets are saved.</p>
+          </StatePanel>
+        </StateScreen>
       );
     }
     return this.props.children;
