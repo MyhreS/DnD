@@ -2,7 +2,6 @@ import { getFirestore, type DocumentReference } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { logger } from "firebase-functions/v2";
 import { HttpsError, onCall, type CallableRequest } from "firebase-functions/v2/https";
-import { activeSeatUids } from "./sessionRoster";
 
 // Guided clean-up before `deleteEmptyCampaign`. That function stays the only
 // way to delete a campaign and keeps its "empty only" rule; this file reads
@@ -64,12 +63,6 @@ export const clearCampaignData = onCall(options, async request => {
       const fresh = await Promise.all(docs.map(game => tx.get(game.ref)));
       const pointer = await tx.get(table);
       if (fresh.some(game => game.get("status") === "active")) throw new HttpsError("failed-precondition", "End the live session first.");
-      const seats = new Map<string, DocumentReference>();
-      for (const game of fresh) for (const id of [uid, ...activeSeatUids(game.data() ?? {})]) seats.set(id, db.doc(`activeGameSeats/${id}`));
-      const gameIds = new Set(fresh.map(game => game.id));
-      for (const seat of await Promise.all([...seats.values()].map(ref => tx.get(ref)))) {
-        if (gameIds.has(seat.get("gameId"))) tx.delete(seat.ref);
-      }
       for (const game of fresh) {
         tx.delete(game.ref);
         tx.delete(world.collection("sessionPrep").doc(game.id));

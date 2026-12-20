@@ -200,7 +200,6 @@ async function run() {
   await denied(player.list("campaignMembers"));
   await denied(player.get(path));
   assert.equal((await player.get(table)).get("gameId"), null);
-  assert.equal((await player.get("activeGameSeats/player")).exists(), false);
   await assert.rejects(dm.call("createStandaloneGameSession", { title: "Seat", worldId, hunterIds: ["sample"] }), reject("failed-precondition"));
   const { gameId } = await create(dm);
   const enter = (actor, gameId, extra) => actor.call("enterCampaign", { tableId, gameId, ...extra });
@@ -209,8 +208,7 @@ async function run() {
   await assert.rejects(enter(other, gameId), reject("permission-denied"));
   await assert.rejects(enter(player, gameId, { characterId: "host" }), reject("permission-denied"));
   await Promise.all([enter(player, gameId), enter(player, gameId)]);
-  assert.equal((await player.get("activeGameSeats/player")).get("gameId"), gameId);
-  await denied(dm.list("activeGameSeats"));
+  assert.deepEqual((await fixtures.doc("games/" + gameId).get()).get("participantUids"), [player.uid]);
   const game = "games/" + gameId;
   const data = (await player.get(game)).data();
   assert.equal(data.worldName, "Test campaign");
@@ -446,10 +444,12 @@ async function run() {
   const resume = (actor) => actor.call("resumeStandaloneGameSession", { gameId });
   await assert.rejects(resume(player), (e) => e.code === "functions/permission-denied");
   await denied(updateDoc(dm.at(game), { status: "active" }));
-  const conflict = await other.call("createStandaloneGameSession", { title: "Busy", dmName: "Host", hunterIds: ["sample"] });
-  await assert.rejects(resume(dm), (e) => e.code === "functions/failed-precondition");
-  assert.equal((await dm.get("activeGameSeats/dm")).exists(), false, "No partial reservations on conflict");
-  await other.call("discardStandaloneGameSession", conflict);
+  // A campaign table holds one open session; resuming waits for it to close.
+  const blocker = await create(dm);
+  await assert.rejects(resume(dm), reject("failed-precondition"));
+  await dm.call("discardStandaloneGameSession", blocker);
+  // A player sitting at another table never blocks resuming this one.
+  const elsewhere = await other.call("createStandaloneGameSession", { title: "Busy", dmName: "Host", hunterIds: ["sample"] });
   const attempts = await Promise.allSettled([resume(dm), resume(dm)]);
   assert.equal(attempts.filter(row => row.status === "fulfilled").length, 1);
   const resumed = (await dm.get(game)).data();
@@ -460,6 +460,8 @@ async function run() {
   assert.equal(resumed.clockRunning, true);
   assert.deepEqual(resumed.seatUids, [dm.uid, player.uid]);
   assert.deepEqual(resumed.invitedUids, []);
+  assert.deepEqual((await fixtures.doc("games/" + elsewhere.gameId).get()).get("participantUids"), [player.uid]);
+  await other.call("discardStandaloneGameSession", elsewhere);
   assert.equal((await dm.get(archive.path)).data().combat.round, 3);
   await setDoc(prep, { ...storedPrep, revision: 3 });
   await dm.call("finishStandaloneGameSession", { gameId, endedPhase: "exploration", endedLocation: "wild" });
@@ -473,7 +475,7 @@ async function run() {
   assert.equal((await dm.get(secondPrep.path)).exists(), false);
   await setDoc(secondPrep, storedPrep);
   await enter(player, second.gameId);
-  assert.equal((await player.get("activeGameSeats/player")).get("gameId"), second.gameId);
+  assert.ok((await player.get("games/" + second.gameId)).get("participantUids").includes(player.uid));
   assert.equal((await dm.get(path)).get("joinCode"), code);
   await dm.call("discardStandaloneGameSession", second);
   assert.equal((await fixtures.doc(secondPrep.path).get()).exists, false);
@@ -504,46 +506,46 @@ async function run() {
   const here = await create(dm);
   const there = await create(other, freshId);
   await enter(player, here.gameId);
-  const move = (switchFrom) => player.call("enterCampaign", { tableId: fresh.tableId, gameId: there.gameId, switchFrom });
-  const confirm = await move(null);
-  assert.equal(confirm.switchFrom, here.gameId);
-  assert.equal((await player.get("activeGameSeats/player")).get("gameId"), here.gameId);
-  assert.equal((await move("wrong")).ok, false);
+  // Seats are per session: the player sits at both live tables at once, with
+  // the same Hunter, even while one of them is mid-battle.
   await updateDoc(dm.at("games/" + here.gameId), { combat: { active: true } });
-  await assert.rejects(move(here.gameId), reject("failed-precondition"));
+  assert.equal((await player.call("enterCampaign", { tableId: fresh.tableId, gameId: there.gameId })).ok, true);
   await updateDoc(dm.at("games/" + here.gameId), { combat: { active: false } });
-  assert.equal((await move(here.gameId)).ok, true);
-  assert.equal((await player.get("activeGameSeats/player")).get("gameId"), there.gameId);
-  await denied(player.get("games/" + here.gameId));
+  for (const id of [here.gameId, there.gameId]) {
+    const seated = (await player.get("games/" + id)).data();
+    assert.ok(seated.participantUids.includes(player.uid), "Entering one table must not unseat the other");
+    assert.equal(seated.participantRoster.find(row => row.uid === player.uid).characterId, "sample");
+  }
   assert.equal((await player.get(member)).get("characterId"), "sample");
-  // A DM running a live session elsewhere gets a structured conflict, can
-  // end that session, and then joins.
+  // A DM running a live session enters another campaign's live session as a
+  // player with a Hunter; neither table is disturbed.
   await other.call("startCampaignSession", { gameId: there.gameId });
+  await dm.call("startCampaignSession", { gameId: here.gameId });
   assert.equal((await join(other, code, guestHunter)).tableId, tableId);
-  const blocked = await other.call("enterCampaign", { tableId, gameId: here.gameId }).then(() => null, error => error);
-  assert.equal(blocked?.code, "functions/failed-precondition");
-  assert.match(blocked.message, /^You’re still running “Session one” in /);
-  assert.deepEqual({ ...blocked.details.conflict, worldName: undefined }, {
-    role: "dm", gameId: there.gameId, title: "Session one", worldName: undefined, worldId: freshId,
-    started: true, phase: "exploration", location: "wild",
-  });
-  const { conflict: running } = blocked.details;
-  await other.call("finishStandaloneGameSession", { gameId: running.gameId, endedPhase: running.phase, endedLocation: running.location });
   assert.equal((await other.call("enterCampaign", { tableId, gameId: here.gameId })).ok, true);
-  assert.equal((await other.get("activeGameSeats/other")).get("gameId"), here.gameId);
-  assert.equal((await player.get("activeGameSeats/player")).exists(), false);
-  await dm.call("discardStandaloneGameSession", here);
+  const joinedLive = (await other.get("games/" + here.gameId)).data();
+  assert.deepEqual([...joinedLive.participantUids].sort(), [other.uid, player.uid].sort());
+  assert.ok(joinedLive.seatUids.includes(other.uid));
+  const running = (await other.get("games/" + there.gameId)).data();
+  assert.equal(running.status, "active");
+  assert.equal(running.dmUid, other.uid);
+  assert.deepEqual(running.participantUids, [player.uid]);
+  // One open session per campaign table is the only limit left.
+  await assert.rejects(create(other, freshId), reject("failed-precondition"));
+  await other.call("finishStandaloneGameSession", { gameId: there.gameId, endedPhase: "exploration", endedLocation: "wild" });
+  await dm.call("finishStandaloneGameSession", { gameId: here.gameId, endedPhase: "exploration", endedLocation: "wild" });
+
   await fixtures.doc("campaignAttempts/other").delete();
   for (let i = 0; i < 10; i++) await assert.rejects(join(other, "000000", guestHunter), reject("not-found"));
   await assert.rejects(join(other, "000000", guestHunter), reject("resource-exhausted"));
-  console.log("Previously seated accounts, pending invitation exclusion, switch confirmation, DM conflict, combat lock and code limits passed.");
+  console.log("Previously seated accounts, pending invitation exclusion, concurrent seats (player at two tables, DM playing elsewhere) and code limits passed.");
   await deleteObject(dm.file(guide.path));
   await deleteDoc(guide);
   await deleteObject(file);
   await deleteDoc(media);
   await deleteDoc(matchup);
   await deleteDoc(page);
-  console.log("Returning members, two sessions, exclusive seats, resume, shop permissions and prices, chat isolation and immutable battle archive passed.");
+  console.log("Returning members, two sessions, one open session per table, resume, shop permissions and prices, chat isolation and immutable battle archive passed.");
 }
 
 run().then(() => process.exit(0)).catch((error) => {

@@ -42,7 +42,7 @@ import { EnemyLibraryDialog } from "./EnemyLibraryDialog";
 import { GamesMenu } from "./GamesMenu";
 import { GameSessionHeader } from "./GameSessionHeader";
 import { GameWaitingRoom } from "./GameWaitingRoom";
-import { CreateItemDialog, SessionLootFeed, SessionSwitchRequests } from "./GameSessionPanels";
+import { CreateItemDialog, SessionLootFeed, SessionRequests } from "./GameSessionPanels";
 import { SessionBattleView } from "./SessionBattleView";
 import { ScreenStage } from "./ScreenStage";
 import { LeaveCampaign } from "./LeaveCampaign";
@@ -60,12 +60,6 @@ function displayClass(participant: GameParticipant): string {
 function historyDate(game: Game): string {
   const value = game.endedAt || game.createdAt;
   return value ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(value)) : "Saved session";
-}
-
-function sessionPath(game: Game, uid: string): string {
-  if (game.worldId && game.dmUid === uid) return "/play/dm?" + new URLSearchParams({ world: game.worldId, session: game.id });
-  if (game.worldId) return "/play/hunter/games?" + new URLSearchParams({ campaign: game.worldId + "." + game.dmUid });
-  return "/play/hunter/games?" + new URLSearchParams({ session: game.id });
 }
 
 export function GamePage({ world, onDelete }: {
@@ -176,7 +170,10 @@ export function GamePage({ world, onDelete }: {
   const selected = snapshot && turn && turn !== snapshot.combat ? { ...snapshot, combat: turn } : snapshot;
   const canAdd = selected?.status === "active" && (selected.combat?.active || !hasSavedBattle(selected.combat ?? emptyEncounter()));
   const currentGames = joinedGames.filter((game) => game.status !== "ended");
-  const activeGame = currentGames[0] ?? null;
+  // Seats are per session: playing or running elsewhere never blocks this table.
+  // A campaign table holds one open session at a time, so only that is checked.
+  const openAt = (worldId: string | null | undefined) =>
+    currentGames.find(game => game.dmUid === user?.uid && (game.worldId ?? null) === (worldId ?? null)) ?? null;
   const isSessionDm = Boolean(user && selected?.dmUid === user.uid);
   const { dialog, openDialog, closeDialog } = useGameDialog(isSessionDm ? selected : null);
   const editingEnemy = dialog?.kind === "edit-enemy" ? dialog.template : null;
@@ -268,8 +265,8 @@ export function GamePage({ world, onDelete }: {
 
   async function createSession(title: string) {
     if (!user) return;
-    if (activeGame) {
-      setError("End or discard your current session before creating another one.");
+    if (openAt(world?.id)) {
+      setError("End or discard this campaign’s current session first.");
       return;
     }
     const input = {
@@ -333,13 +330,7 @@ export function GamePage({ world, onDelete }: {
             inviteRoster: item.inviteRoster.filter((participant) => participant.uid !== user.uid),
           };
         }
-        if (action === "accept") {
-          return {
-            ...item,
-            participantUids: item.participantUids.filter((uid) => uid !== user.uid),
-            participantRoster: item.participantRoster.filter((participant) => participant.uid !== user.uid),
-          };
-        }
+        // Seats are per session: accepting never leaves another table.
         return item;
       }));
       if (action === "accept") setSelectedId(game.id);
@@ -384,7 +375,7 @@ export function GamePage({ world, onDelete }: {
   }
 
   async function resumeSession() {
-    if (!selected || selected.status !== "ended" || !isSessionDm || busy || activeGame) return;
+    if (!selected || selected.status !== "ended" || !isSessionDm || busy || openAt(selected.worldId)) return;
     if (preview) {
       updatePreviewGame(selected.id, {
         status: "active", endedAt: null, endedPhase: null, endedLocation: null,
@@ -511,9 +502,8 @@ export function GamePage({ world, onDelete }: {
   const renderBattle = !creating && selected && battleMode ? (onBack: () => void) => (
       <div ref={sessionView} className="game-page game-page-battle">
         {(error || charactersError || combatError || enemyLibrary.error) && <div className="game-alert" role="alert">{error || charactersError || combatError || enemyLibrary.error}</div>}
-        <SessionSwitchRequests
+        <SessionRequests
           invitations={pendingInvitations}
-          hasCurrentSession={Boolean(activeGame)}
           busy={busy}
           onRespond={respondToInvite}
         />
@@ -563,7 +553,7 @@ export function GamePage({ world, onDelete }: {
     <CampaignDesk
       roster={party} cards={characters ?? []}
       scope={{ uid: user.uid, worldId: world.id, preview }} world={world} onDelete={onDelete}
-      selected={selected} sessions={sessions} occupied={activeGame && user ? sessionPath(activeGame, user.uid) : null} creator={create}
+      selected={selected} sessions={sessions} creator={create}
       openSession={requested && requested.id === selected?.id ? selected : requested ?? null}
       error={error || charactersError || combatError || enemyLibrary.error} loading={loading} library={enemyLibrary}
       catalogue={catalogue} renderBattle={renderBattle} setup={combat}
@@ -575,7 +565,7 @@ export function GamePage({ world, onDelete }: {
       commands={battleCommands(selected, user.uid, combatants, combatBusy || busy, characters ?? [], () => openDialog({ kind: "end-battle" }))}
       actions={{
         busy: busy || combatBusy, onStart: beginSession, onDiscard: () => openDialog({ kind: "discard-session" }),
-        onResume: activeGame ? undefined : resumeSession, onEnd: () => openDialog({ kind: "finish-session" }),
+        onResume: selected && openAt(selected.worldId) ? undefined : resumeSession, onEnd: () => openDialog({ kind: "finish-session" }),
         onItem: () => openDialog({ kind: "create-item" }), onEnemies: openEnemyLibrary,
       }}
     >{dialogs}</CampaignDesk>
@@ -585,9 +575,8 @@ export function GamePage({ world, onDelete }: {
     <div ref={sessionView} className="game-page">
       {(error || charactersError || combatError || enemyLibrary.error) && <div className="game-alert" role="alert">{error || charactersError || combatError || enemyLibrary.error}</div>}
 
-      {selected && <SessionSwitchRequests
+      {selected && <SessionRequests
         invitations={pendingInvitations}
-        hasCurrentSession={Boolean(activeGame)}
         busy={busy}
         onRespond={respondToInvite}
       />}
@@ -650,9 +639,9 @@ export function GamePage({ world, onDelete }: {
                     <strong>Last encounter · </strong>{combatants.filter(row => row.kind === "monster").map(row => row.name).join(", ")}
                   </p>}
                   {isSessionDm && selected.campaignId === null && <div className="session-resume">
-                    <p>{activeGame ? "Finish your current session before resuming this one."
+                    <p>{openAt(selected.worldId) ? "Finish this campaign’s current session before resuming this one."
                       : "Bring back the same party. You can continue the last battle or start a new one."}</p>
-                    <button className="btn btn-primary" disabled={busy || !!activeGame} onClick={() => void resumeSession()}>
+                    <button className="btn btn-primary" disabled={busy || !!openAt(selected.worldId)} onClick={() => void resumeSession()}>
                       {busy ? "Resuming…" : "Resume session"}
                     </button>
                   </div>}

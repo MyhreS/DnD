@@ -5,14 +5,12 @@ import { claimSessionLoot, createSessionLoot, subscribeSessionLoot, type Session
 import type { Combatant, Game, SessionLoot } from "@/types";
 import { RealmSelect } from "@/components/RealmSelect";
 
-export function SessionSwitchRequests({
+export function SessionRequests({
   invitations,
-  hasCurrentSession,
   busy,
   onRespond,
 }: {
   invitations: Game[];
-  hasCurrentSession: boolean;
   busy: boolean;
   onRespond: (game: Game, action: "accept" | "decline") => Promise<void>;
 }) {
@@ -24,11 +22,11 @@ export function SessionSwitchRequests({
         <article key={game.id}>
           <div>
             <strong>{game.worldName && game.worldName + " · "}{game.title}</strong>
-            <span>{game.dmName} invited you{hasCurrentSession ? ". Accepting will leave your current session." : "."}</span>
+            <span>{game.dmName} invited you.</span>
           </div>
           <div>
             <button data-haptic="success" className="btn btn-primary" type="button" disabled={busy} onClick={() => void onRespond(game, "accept")}>
-              {hasCurrentSession ? "Join and switch" : "Join"}
+              Join
             </button>
             <button data-haptic className="game-text-button" type="button" disabled={busy} onClick={() => void onRespond(game, "decline")}>Decline</button>
           </div>

@@ -16,7 +16,6 @@ import {
 } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
 import { db, functions } from "@/lib/firebase";
-import type { SessionConflict } from "./campaignAccess";
 import type {
   Game,
   GameParticipant,
@@ -279,20 +278,6 @@ export async function discardGameSession(gameId: string): Promise<void> {
     await discardStandaloneSessionFn({ gameId });
   } catch (error) {
     throw callableError(error, "Could not discard the session.");
-  }
-}
-
-/** Frees the DM's seat held by a session in another campaign: a started one
- * is ended and kept in history, an unstarted lobby is discarded. */
-export async function endConflictingSession(conflict: SessionConflict): Promise<void> {
-  try {
-    if (conflict.started) {
-      await finishStandaloneSessionFn({ gameId: conflict.gameId, endedPhase: conflict.phase, endedLocation: conflict.location });
-    } else {
-      await discardStandaloneSessionFn({ gameId: conflict.gameId });
-    }
-  } catch (error) {
-    throw callableError(error, "Could not end that session.");
   }
 }
 

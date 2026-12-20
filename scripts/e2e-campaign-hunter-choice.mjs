@@ -165,7 +165,6 @@ try {
   await hunter.getByText("You’re no longer in The Sunken City.").waitFor();
   assert.equal(await hunter.getByRole("button", { name: /The Sunken City/ }).count(), 0);
   await shot(hunter, "removed-mobile");
-  assert.equal((await db.doc("activeGameSeats/drifter").get()).exists, false);
   assert.deepEqual(errors, []);
   console.log("Selected Hunter is brought in and shown; Leave, DM Remove hunter and Remove player passed, and outsiders were refused.");
 } catch (error) {

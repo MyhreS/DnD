@@ -95,7 +95,6 @@ async function run() {
 
   await clear("sessions");
   for (const id of [session, lobby]) assert.equal((await fixtures.doc("games/" + id).get()).exists, false);
-  assert.equal((await fixtures.doc("activeGameSeats/dm").get()).exists, false);
   now = await status();
   assert.equal(now.sessions, 0);
   assert.equal(now.table, false);

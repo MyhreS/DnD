@@ -2,7 +2,6 @@ import { BoardButton, BoardProvider } from "./board/Board";
 import { RestContext, type RestRolls } from "./battles/lib/restOrder";
 import { RestInitiative } from "./battles/RestInitiative";
 import { useRef, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
 import type { SavedWorld } from "@/api/savedCampaigns";
 import type { EnemyTemplate, Game, HunterCard } from "@/types";
 import { RealmHeader } from "@/components/RealmHeader";
@@ -46,8 +45,6 @@ interface Props {
   cards: HunterCard[];
   selected: Game | null;
   sessions: Game[];
-  /** Link to the current session in another campaign, if one is running. */
-  occupied: string | null;
   loading: boolean;
   creator: ReactNode;
   openSession: Game | null;
@@ -178,7 +175,7 @@ export function CampaignDesk(props: Props) {
   );
 }
 
-function Sessions({ scope, world, sessions, roster, occupied, loading, onCreate, onOpen, onDelete, error }: Props) {
+function Sessions({ scope, world, sessions, roster, loading, onCreate, onOpen, onDelete, error }: Props) {
   const [query, setQuery] = useState("");
   const term = query.trim().toLocaleLowerCase();
   const matches = sessions.length > 1 ? sessions.filter(session => session.title.toLocaleLowerCase().includes(term)) : sessions;
@@ -186,11 +183,9 @@ function Sessions({ scope, world, sessions, roster, occupied, loading, onCreate,
     <section className="desk-panel desk-sessions">
       <header>
         <div><p className="eyebrow">Sessions</p><h1>{world.name}</h1></div>
-        {!occupied && <button type="button" className="btn btn-primary" onClick={onCreate} disabled={loading}>New session</button>}
+        {!sessions.some(session => session.status !== "ended") && <button type="button" className="btn btn-primary" onClick={onCreate} disabled={loading}>New session</button>}
       </header>
       {error && <p role="alert">{error}</p>}
-      {occupied && !sessions.some((session) => session.status !== "ended") &&
-        <p>Finish your <Link to={occupied}>current session</Link> before starting one here.</p>}
       {sessions.length > 1 && <input className="input" type="search" placeholder="Find a session…" aria-label="Find a session"
         value={query} onChange={(event) => setQuery(event.currentTarget.value)} />}
       <nav aria-label="Saved sessions" className="desktop-list desk-choices">
