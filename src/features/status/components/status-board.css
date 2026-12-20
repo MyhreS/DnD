@@ -1,0 +1,302 @@
+/* The table's big-screen board, in the realm look: the painted world shows
+   through, sections are gold-framed veils, type is Cinzel over EB Garamond. */
+.status-board {
+  --bg: #080b10;
+  --ink: #f4ead9;
+  --ink-dim: #cfc3b1;
+  --ink-faint: #b8ac9a;
+  --gold: #ebc686;
+  --gold-dim: #c39a63;
+  --blood: #862522;
+  --border: #c29b6047;
+  --border-strong: #dca76180;
+  --status-pad-left: max(4vw, env(safe-area-inset-left));
+  --status-pad-right: max(4vw, env(safe-area-inset-right));
+  color-scheme: dark;
+  min-height: 100dvh;
+  color: var(--ink);
+  font-family: var(--font-body);
+  background: linear-gradient(180deg, #05070ce0, #080b1024 40%, #080b1059);
+}
+
+.status-bar .status-action {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font: 600 15px/1.2 var(--font-display);
+  cursor: pointer;
+}
+.status-bar .status-action:hover { color: var(--ink); }
+
+.status-body {
+  padding: 0 var(--status-pad-right) max(32px, env(safe-area-inset-bottom)) var(--status-pad-left);
+}
+
+/* ---- Title: campaign eyebrow, phase, place ---- */
+.status-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin-bottom: 18px;
+  text-shadow: 0 2px 10px #000;
+}
+.status-eyebrow {
+  flex-basis: 100%;
+  margin: 0;
+  overflow: hidden;
+  color: var(--gold-dim);
+  font: 600 0.78rem/1.4 var(--font-display);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.status-title h1 {
+  margin: 0;
+  min-width: 0;
+  color: var(--gold);
+  font: 600 clamp(2rem, 7vw, 4rem)/1.05 var(--font-display);
+  font-variant: small-caps;
+  overflow-wrap: anywhere;
+}
+
+/* Square engraved tags, as on the battle roster. */
+.status-tag,
+.status-tags li {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  background: #080b10a6;
+  color: var(--ink-dim);
+  font: 600 0.78rem/1.4 var(--font-display);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.status-place { color: var(--gold); font-size: 0.9rem; }
+.status-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.status-tags li { gap: 6px; }
+.status-tags li span { color: var(--ink-faint); }
+
+/* ---- Panels ---- */
+.status-grid { display: grid; gap: 22px; }
+.status-panel {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  padding: 16px;
+  border: 1px solid var(--border-strong);
+  background: linear-gradient(118deg, #080b10e3, #080b10b5 56%, #080b10d9);
+  box-shadow: 0 14px 52px #0005, inset 0 0 0 3px #080b1066, inset 0 0 0 4px #c39a6326;
+  backdrop-filter: blur(2px);
+}
+.status-panel::before,
+.status-panel::after {
+  content: "";
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--gold), var(--gold)) top left / 100% 1px no-repeat,
+    linear-gradient(var(--gold), var(--gold)) top left / 1px 100% no-repeat,
+    linear-gradient(135deg, transparent 15%, var(--gold-dim) 16% 18%, transparent 19%);
+}
+.status-panel::before { top: -1px; left: -1px; }
+.status-panel::after { bottom: -1px; right: -1px; transform: rotate(180deg); }
+.status-panel-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin: 0 0 6px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  color: var(--gold);
+  font: 600 1.35rem/1.2 var(--font-display);
+  font-variant: small-caps;
+  letter-spacing: 0.02em;
+}
+.status-panel-title span {
+  color: var(--ink-faint);
+  font: 400 1rem/1.3 var(--font-body);
+  font-variant: normal;
+}
+.status-empty p { margin: 10px 0 0; color: var(--ink-dim); font-size: 1.15rem; }
+.status-list { display: grid; }
+
+/* ---- Rows: hairline-ruled entries inside a panel ---- */
+.status-row {
+  position: relative;
+  min-width: 0;
+  padding: 12px 4px;
+  border-top: 1px solid var(--border);
+}
+.status-row:first-child { border-top: 0; }
+.status-row[data-dead] { opacity: 0.55; }
+.status-row-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-width: 0;
+}
+.status-row h3 {
+  min-width: 0;
+  margin: 0;
+  color: var(--ink);
+  font: 600 1.3rem/1.2 var(--font-display);
+  font-variant: small-caps;
+  overflow-wrap: anywhere;
+}
+.status-facts,
+.status-note { margin: 2px 0 0; color: var(--ink-faint); font-size: 1rem; line-height: 1.35; }
+.status-note { color: var(--ink-dim); font-style: italic; }
+.status-kind {
+  flex: none;
+  color: var(--ink-faint);
+  font: 600 0.72rem/1.3 var(--font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+/* Whose turn it is: a gold rule at the left and a warm wash. */
+.status-combatant[aria-current] {
+  margin-inline: -8px;
+  padding-inline: 12px;
+  border: 1px solid var(--gold-dim);
+  background: linear-gradient(100deg, #bd82363b, transparent 70%);
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+.status-combatant[aria-current] + .status-row { border-top: 0; }
+.status-combatant[aria-current] h3 { color: var(--gold); }
+
+.status-price {
+  flex: none;
+  color: var(--gold);
+  font: 600 1.5rem/1 var(--font-display);
+}
+.status-price small { color: var(--ink-faint); font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* Hunters: portrait at the left of the whole entry. */
+.status-hunter[data-portrait] {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  column-gap: 14px;
+  align-items: start;
+}
+.status-hunter[data-portrait] > :not(img) { grid-column: 2; }
+.status-hunter > img {
+  grid-row: 1 / span 4;
+  align-self: center;
+  width: 64px;
+  height: 104px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 10px #000a);
+}
+.status-hunter .status-tag { flex: none; }
+
+/* ---- Vitals: insignia, label, value, gauge ---- */
+.status-vital {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+  margin-top: 8px;
+}
+.status-vital .hunter-insignia { width: 22px; height: 22px; color: var(--gold-dim); }
+.status-vital[data-vital="health"] .hunter-insignia { color: #d26a5c; }
+.status-vital[data-vital="madness"] .hunter-insignia { color: #a68ad8; }
+.status-vital-label {
+  color: var(--ink-dim);
+  font: 600 0.9rem/1.2 var(--font-display);
+  letter-spacing: 0.06em;
+}
+.status-vital-label em {
+  margin-left: 8px;
+  color: #e08a7a;
+  font: italic 400 0.95rem var(--font-body);
+  letter-spacing: 0;
+}
+.status-vital strong { font: 600 1.25rem/1 var(--font-display); color: var(--ink); }
+.status-vital strong small { color: var(--ink-faint); font-size: 0.8rem; }
+.status-vital meter {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 8px;
+  margin-top: 5px;
+  border: 1px solid #c39a6340;
+  border-radius: 1px;
+  background: #05070ccc;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.status-vital meter::-webkit-meter-bar { height: 6px; border: 0; border-radius: 0; background: transparent; }
+.status-vital meter::-webkit-meter-optimum-value,
+.status-vital meter::-webkit-meter-suboptimum-value,
+.status-vital meter::-webkit-meter-even-less-good-value {
+  border-radius: 0;
+  background: linear-gradient(90deg, #6e1d1c, #c0574a);
+}
+.status-vital meter::-moz-meter-bar { background: linear-gradient(90deg, #6e1d1c, #c0574a); }
+.status-vital[data-vital="madness"] meter::-webkit-meter-optimum-value,
+.status-vital[data-vital="madness"] meter::-webkit-meter-suboptimum-value,
+.status-vital[data-vital="madness"] meter::-webkit-meter-even-less-good-value {
+  background: linear-gradient(90deg, #3d2a6e, #8c6fd0);
+}
+.status-vital[data-vital="madness"] meter::-moz-meter-bar { background: linear-gradient(90deg, #3d2a6e, #8c6fd0); }
+
+/* ---- The big screen: everything fits one viewport, each list scrolls ---- */
+@media screen and (min-width: 980px) {
+  .status-board {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100dvh;
+    min-height: 0;
+  }
+  .status-body {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: 0;
+    padding-bottom: clamp(16px, 3dvh, 36px);
+  }
+  .status-title { margin-bottom: clamp(10px, 2.4dvh, 26px); }
+  .status-title h1 { font-size: clamp(2.2rem, 6dvh, 4rem); }
+  .status-grid {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: clamp(16px, 1.6vw, 28px);
+    min-height: 0;
+  }
+  .status-panel {
+    display: flex;
+    flex-direction: column;
+    padding: clamp(14px, 2.4dvh, 26px) clamp(14px, 1.4vw, 24px);
+    align-self: start;
+    max-height: 100%;
+  }
+  .status-list { align-content: start; padding-right: 4px; }
+  .status-list:focus-visible { outline: 1px solid var(--gold-dim); outline-offset: 2px; }
+  .status-row { padding-block: clamp(8px, 1.5dvh, 14px); }
+  .status-row h3 { font-size: clamp(1.2rem, 1.5vw, 1.5rem); }
+  .status-hunter[data-portrait] { grid-template-columns: clamp(56px, 5vw, 80px) minmax(0, 1fr); }
+  .status-hunter > img { width: clamp(56px, 5vw, 80px); height: clamp(90px, 14dvh, 128px); }
+  /* With only the party up, it reads across the screen in columns. */
+  .status-grid > .status-party:only-child .status-list {
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    column-gap: 28px;
+  }
+  .status-grid > .status-party:only-child .status-row { border-top: 0; border-bottom: 1px solid var(--border); }
+}
