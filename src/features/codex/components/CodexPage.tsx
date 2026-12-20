@@ -90,7 +90,7 @@ export function CodexPage() {
             id="codex-query"
             className="input"
             type="search"
-            placeholder="Try Eldritch Rebuke, Mindcrack, armor, or sanity…"
+            placeholder={desktop ? "Try Eldritch Rebuke, Mindcrack, armor, or sanity…" : "Try Mindcrack, armor, sanity…"}
             value={query}
             onChange={(event) => setParam("q", event.target.value)}
             autoComplete="off"
@@ -117,7 +117,10 @@ export function CodexPage() {
             <span aria-live="polite">{!desktop && results.length > MAX_RESULTS ? `${MAX_RESULTS}+` : results.length} {results.length === 1 ? "topic" : "topics"}</span>
           </div>
           {results.length === 0 ? (
-            <p className="codex-empty" data-testid="codex-empty">No Codex entries match this search.</p>
+            <p className="codex-empty" data-testid="codex-empty">
+              <strong>No Codex entries match this search.</strong>
+              <span>Check the spelling, try a shorter word, or clear the search to browse every topic.</span>
+            </p>
           ) : desktop ? (
             <CodexBook results={results} query={query} />
           ) : (
