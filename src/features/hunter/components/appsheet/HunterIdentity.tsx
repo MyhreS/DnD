@@ -1,6 +1,5 @@
-import { HunterCanvas } from "@/world/WorldLayers";
 import { TurnHunter } from "@/world/TurnHunter";
-import { hunterArt, hunterLook } from "@/world/hunterArt";
+import { hunterLook } from "@/world/hunterArt";
 import { useHunterScene } from "@/world/useHunterScene";
 import { portraitClass, sheetClassName } from "../../lib/papersheet";
 import { useCharacterAutomation } from "../papersheet/characterAutomationContext";
@@ -8,7 +7,7 @@ import { useAppEditStage } from "./appEditStageContext";
 import type { AppSheetModel } from "./appSheetShared";
 import { sheetText } from "./appSheetValues";
 
-export function HunterIdentity({ model, compact }: { model: AppSheetModel; compact: boolean }) {
+export function HunterIdentity({ model }: { model: AppSheetModel }) {
   const { card, klass, background } = useCharacterAutomation();
   const { previewCard } = useAppEditStage();
   const name = sheetText(model.data, "name") || card.name;
@@ -16,20 +15,12 @@ export function HunterIdentity({ model, compact }: { model: AppSheetModel; compa
   const displayClass = klass ?? portraitClass({ ...card, sheet: model.data });
   const figure = hunterLook(displayClass?.id, card.appearanceId)?.id ?? "warden";
   const title = displayClass?.title || sheetClassName(model.data) || "No class";
-  useHunterScene(compact ? null : figure);
+  useHunterScene(figure);
 
   return (
-    <aside className={compact ? "live-identity" : "hunter-stage"} aria-label="Hunter portrait">
-      {compact ? (
-        <div className="live-model">
-          <HunterCanvas model={figure} editing />
-          <img className="hunter-portrait" src={hunterArt(figure)} alt="" />
-          <TurnHunter key={figure} />
-        </div>
-      ) : (
-        // The full-size figure and its fallback are on the painted leaf behind the controls.
-        <TurnHunter key={figure} />
-      )}
+    <aside className="hunter-stage" aria-label="Hunter portrait">
+      {/* The full-size figure and its fallback are on the painted leaf behind the controls. */}
+      <TurnHunter key={figure} />
       <div className="appsheet-character-profile">
         <div className="hunter-crest" aria-hidden="true">
           <svg viewBox="0 0 74 20">

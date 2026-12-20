@@ -1,0 +1,221 @@
+/* In a campaign the hunter opens exactly as the editor does: the same spread,
+   chapter tabs and large centred figure, edge to edge. The page's Back link,
+   the campaign and the screen toggle take the corners of the tab row, where
+   the editor keeps its own Back and appearance buttons. */
+.realm:has(> .realm-body > .hunter-waiting) {
+  --campaign-bar: clamp(64px, 10.5dvh, 98px);
+  --campaign-inset: clamp(14px, 1.65vw, 32px);
+  --campaign-back: 28px;
+  --screen-ease: cubic-bezier(.4, 0, .2, 1);
+}
+.realm-body > .game-page.hunter-waiting {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  width: auto;
+  max-width: none;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.hunter-waiting > .screen-stage { height: 100%; }
+
+/* The shared Back link keeps its element and target; only its place moves. */
+.realm:has(> .realm-body > .hunter-waiting) > .realm-header {
+  position: fixed;
+  z-index: 2;
+  top: calc(var(--safe-top) + 8px);
+  left: max(var(--campaign-inset), env(safe-area-inset-left));
+  height: var(--campaign-back);
+  padding: 0;
+  background: none;
+}
+.realm:has(> .realm-body > .hunter-waiting) > .realm-header .realm-back {
+  min-height: var(--campaign-back);
+  font-size: 14px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+/* A detail page or the upgrade celebration brings its own Back. */
+.realm:has(> .realm-body > .hunter-waiting .hunter-book[inert]) > .realm-header,
+.hunter-waiting:has(.hunter-book[inert]) .screen-stage-bar { visibility: hidden; }
+
+.hunter-waiting .screen-stage-bar {
+  position: relative;
+  z-index: 13;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  pointer-events: none;
+}
+.hunter-waiting .screen-stage-bar > * { pointer-events: auto; }
+.hunter-waiting .screen-toggle { flex: none; }
+.hunter-waiting-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  min-width: 0;
+  padding-top: var(--campaign-back);
+  text-shadow: 0 1px 4px #000, 0 0 9px #000;
+}
+.hunter-waiting-heading h1 {
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  color: #ffe2a8;
+  font: 600 clamp(17px, 1.35vw, 22px)/1.18 var(--font-display);
+  letter-spacing: .02em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.hunter-waiting-heading p {
+  display: -webkit-box;
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink-dim);
+  font: 14px/1.25 var(--font-body);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+/* A problem reads as one short line with a small inline action, never a block. */
+.hunter-waiting-heading .hunter-waiting-notice { color: #ffd4c5; }
+.hunter-waiting-notice :is(button, a) {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font: 600 inherit/inherit var(--font-body);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.hunter-waiting-notice button:disabled { opacity: .6; cursor: default; }
+.hunter-waiting .campaign-sheet .hunter-save {
+  position: absolute;
+  z-index: 14;
+  color: var(--app-warm);
+  font-size: 13px;
+  text-shadow: 0 1px 4px #000;
+  pointer-events: none;
+}
+
+@media (min-width: 980px) {
+  /* One cell holds the sheet and, over its tab row, the campaign bar. */
+  .hunter-waiting .screen-stage { grid-template-rows: minmax(0, 1fr); }
+  .hunter-waiting .screen-stage-main,
+  .hunter-waiting .screen-stage-bar { grid-area: 1 / 1; }
+  .hunter-waiting .screen-stage-main { contain: layout; }
+  .hunter-waiting .screen-stage-bar {
+    --corner: clamp(210px, 22%, 330px);
+    align-self: start;
+    align-items: center;
+    height: calc(var(--campaign-bar) + var(--safe-top));
+    padding: var(--safe-top) var(--campaign-inset) 0;
+  }
+  .hunter-waiting-heading {
+    align-self: flex-start;
+    max-width: calc(var(--corner) - 16px);
+    padding-top: calc(8px + var(--campaign-back));
+  }
+  .hunter-waiting .screen-toggle { min-height: 40px; padding: 0 12px; font-size: .95rem; }
+  /* The docked column is its own dark leaf, so the screen reads against it. */
+  .hunter-waiting .screen-stage-panel {
+    grid-area: 1 / 2;
+    padding: calc(var(--safe-top) + 10px) var(--campaign-inset) 0 0;
+    background: linear-gradient(90deg, #05070bc4, #05070beb 40%);
+    border-left: 1px solid;
+    border-image: linear-gradient(#aa794700, #d6ad6f99 18%, #aa794766 80%, #aa794700) 1;
+  }
+  .hunter-waiting .screen-stage-inner { width: calc(30cqw - var(--campaign-inset)); }
+
+  .hunter-waiting .campaign-sheet.view-app {
+    --leaf-wing: clamp(280px, 31.3%, 572px);
+    position: relative;
+    height: 100%;
+  }
+  .hunter-waiting .campaign-sheet .hunter-compass { padding-inline: clamp(210px, 22%, 330px); }
+  .hunter-waiting .campaign-sheet .hunter-compass button { font-size: clamp(13px, 1.05vw, 18px); letter-spacing: .03em; }
+  .hunter-waiting .campaign-sheet .hunter-save {
+    top: calc(var(--safe-top) + var(--campaign-bar) - 22px);
+    right: var(--campaign-inset);
+  }
+
+  /* The screen docks at 30%. The figure follows the middle of the sheet as it
+     narrows, a little smaller, on the panel's own clock. */
+  body:has(.hunter-waiting .screen-stage[data-open] .campaign-sheet) .artwork-panel[data-place="sheet"] {
+    --dock-shift: calc(-15vw - clamp(7px, .7vw, 12px));
+    --dock-scale: .84;
+  }
+  .artwork-panel[data-place="sheet"] .artwork-paint {
+    transform: translateX(var(--dock-shift, 0px));
+  }
+  .artwork-panel[data-place="sheet"] :is(.hunter-render, .artwork-portrait),
+  .artwork-panel[data-place="sheet"]:has(.artwork-portrait)::before {
+    transform: translateX(var(--dock-shift, 0px)) scale(var(--dock-scale, 1));
+  }
+  .artwork-panel[data-place="sheet"] .hunter-render { transform-origin: 50% 88%; }
+  .artwork-panel[data-place="sheet"] .artwork-portrait { transform-origin: 50% 99%; }
+  @media (prefers-reduced-motion: no-preference) {
+    .artwork-panel[data-place="sheet"] :is(.artwork-paint, .hunter-render, .artwork-portrait),
+    .artwork-panel[data-place="sheet"]:has(.artwork-portrait)::before {
+      transition: transform .28s var(--screen-ease, cubic-bezier(.4, 0, .2, 1));
+    }
+  }
+}
+
+@media (max-width: 979px) {
+  /* Phones scroll the page under a fixed bar, as the editor does. */
+  .realm-body > .game-page.hunter-waiting {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .realm-body > .game-page.hunter-waiting:has(.character-sheet-page-stack) { overflow: hidden; }
+  .hunter-waiting > .screen-stage { position: relative; height: auto; min-height: 100%; }
+  .hunter-waiting .campaign-sheet.character-editor-modal.character-sheet-modal.view-app {
+    height: auto;
+    overflow: visible;
+  }
+  .hunter-waiting .screen-stage-bar {
+    position: fixed;
+    inset: 0 0 auto;
+    display: flex;
+    padding: calc(var(--safe-top) + 6px) max(12px, env(safe-area-inset-right)) 14px max(12px, env(safe-area-inset-left));
+    background: linear-gradient(#04050af2, #04050ae0 62%, #04050a8c 84%, transparent);
+  }
+  .hunter-waiting-heading h1 { font-size: 17px; }
+  .hunter-waiting-heading p { font-size: 13px; -webkit-line-clamp: 1; }
+  .hunter-waiting .screen-toggle { min-height: 36px; margin-top: 2px; padding: 0 10px; gap: 6px; font-size: .88rem; }
+  .hunter-waiting .campaign-sheet .hunter-save {
+    position: fixed;
+    top: calc(var(--safe-top) + 44px);
+    right: max(14px, env(safe-area-inset-right));
+  }
+  /* Leave the bar's three short lines above the hat. */
+  body:has(.hunter-waiting .campaign-sheet) {
+    --sheet-stage-height: calc(clamp(min(270px, 68dvh), 43dvh, 480px) + env(safe-area-inset-top) + 44px);
+  }
+  body:has(.hunter-waiting .campaign-sheet) .artwork-panel[data-place="sheet"] {
+    --figure: calc(var(--sheet-stage-height) - var(--safe-top) - 144px);
+  }
+  /* The screen unfolds in the figure's place, so nothing below it moves. */
+  .hunter-waiting .screen-stage-panel {
+    position: absolute;
+    z-index: 12;
+    inset: calc(var(--safe-top) + 74px) 0 auto;
+    filter: drop-shadow(0 14px 22px #000c);
+  }
+  .hunter-waiting .hunter-screen-frame { margin: 8px; }
+  .hunter-waiting .screen-stage-inner {
+    padding: 0 max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
+  }
+  body:has(.hunter-waiting .screen-stage[data-open]) .artwork-panel[data-place="sheet"] :is(.hunter-render, .artwork-portrait),
+  .hunter-waiting .screen-stage[data-open] .hunter-stage > .turn-hunter { opacity: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .artwork-panel[data-place="sheet"] :is(.hunter-render, .artwork-portrait),
+    .hunter-waiting .hunter-stage > .turn-hunter { transition: opacity .24s ease; }
+  }
+}

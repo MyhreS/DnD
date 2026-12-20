@@ -47,11 +47,6 @@
   .hunter-book .sheet-side .ledger-stats button { padding-block: 3px; }
   .ledger-stats .ability-mark { height: min(10cqw, 8cqh); }
 }
-@media (min-width: 980px) and (max-height: 640px) and (pointer: fine) {
-  .live-hunter [data-chapter="Skills"] .leaf-title { display: none; }
-  .live-hunter .ledger-stats { grid-template-rows: 32px repeat(6, minmax(38px, 1fr)); }
-  .live-hunter .hunter-book .sheet-side .ledger-stats button { min-height: 38px; }
-}
 .ledger-stats strong { font: 600 1.14em var(--font-display); color: #ffda99; }
 .ledger-stats [data-trained] { position: relative; color: #ffdf9f; }
 .ledger-stats [data-trained]::before {

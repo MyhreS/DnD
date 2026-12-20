@@ -1,5 +1,5 @@
 /* The space between the two leaves belongs to the painted chapel. */
-:is(.character-editor-modal, .live-hunter).view-app {
+.character-editor-modal.view-app {
   --app-bg: #090c11;
   --app-surface: #12141aeb;
   --app-input: #07090f8c;
