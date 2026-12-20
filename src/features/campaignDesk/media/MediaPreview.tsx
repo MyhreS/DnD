@@ -1,3 +1,4 @@
+import { BoardButton } from "../board/Board";
 import { useRef, useState } from "react";
 import { deleteCampaignMedia, renameCampaignMedia } from "@/api/campaignMedia";
 import type { CampaignMedia, CampaignScope, CueChannel } from "../types";
@@ -94,6 +95,7 @@ export function MediaPreview(props: Props) {
             {media.kind === "pdf" && playable && <a className="pdf-original" href={url} download={media.title + ".pdf"}>Download PDF</a>}
           </p>
         </div>
+        {!mode && media.kind === "image" && <BoardButton tile={{id:"image:"+media.id,title:media.title,pictures:[media.id]}}/>}
         {!mode && <PrepareMedia file={media} onPrepare={onPrepare} saved={saved} preparing={preparing} />}
       </div>
       <div className="media-stage">

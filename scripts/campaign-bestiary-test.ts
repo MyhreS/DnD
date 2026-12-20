@@ -203,3 +203,23 @@ assert.equal(profile("Freeform entry.").rows[0][1][0], "Freeform entry.");
 assert.equal(isMap({ folder: "Maps · Library" }), true);
 assert.equal(isMap({ folder: "Maps" }), true);
 assert.equal(isMap({ folder: "Maple" }), false);
+
+import { layout } from "../src/features/campaignDesk/board/layout";
+const refSheet = profile("Group · NPCs / People\nSize  Small\nRUN AT THE TABLE\nWait.\nLOOT\nNone.\nSTORY\nA witness.\nDM USE\nAsk.");
+assert.deepEqual(refSheet.metrics[0], ["Size","Small"]);
+assert.deepEqual(refSheet.references.map(([k]) => k), ["TACTICS","LOOT","STORY","GM USE"]);
+for (const [w,h] of [[1200,760],[390,780]]) {
+  const tiles=Array.from({length:32},(_,i)=>String(i));
+  for (const choice of [[],["0"],["0","1"],tiles]) {
+    const rects=layout(tiles,choice,w,h);
+    assert.equal(rects.size,tiles.length);
+    const area=[...rects.values()].reduce((a,r)=>a+r.width*r.height,0);
+    assert(Math.abs(area-w*h)<0.01);
+    for(const r of rects.values())assert(r.left>=0 && r.top>=0 && r.left+r.width<=w+.001 && r.top+r.height<=h+.001);
+    if(choice.length===2){
+      const a=rects.get("0")!,b=rects.get("1")!,c=rects.get("2")!;
+      assert.equal(a.width*b.height,b.width*a.height);
+      assert(a.width*a.height>c.width*c.height);
+    }
+  }
+}

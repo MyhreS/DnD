@@ -1,3 +1,4 @@
+import { BoardButton } from "../../board/Board";
 import { useRef, useState } from "react";
 import { move, type profile } from "../lib/profile";
 import { useProfileFit } from "../hooks/useProfileFit";
@@ -12,7 +13,7 @@ function Detail({ detail, close }: { detail: Details; close: () => void }) {
   </>;
 }
 
-export function StatBody({ sheet, bio }: { sheet: Sheet; bio?: string }) {
+export function StatBody({ sheet, enemyId, name }: { sheet: Sheet; enemyId:string; name:string }) {
   const modal = useRef<HTMLDialogElement>(null);
   const [detail, setDetail] = useState<Details>([]);
   const content = useProfileFit();
@@ -40,13 +41,14 @@ export function StatBody({ sheet, bio }: { sheet: Sheet; bio?: string }) {
       </section>)}
     </div>
     <div className="beast-supplement">
-      {sheet.references.filter(([title]) => ["RUN AT THE TABLE","TACTICS","DM USE","LOOT","AWARD"].includes(title))
+      {sheet.references.filter(([title]) => ["TACTICS","GM USE","LOOT","STORY","AWARD"].includes(title))
         .map(([title,lines]) => <button type="button" key={title} onClick={() => open([[title,lines]])}>{title}</button>)}
-      {bio && <button type="button" onClick={() => open([["Story",[bio]]])}>Story</button>}
+
       {!!(sheet.references.length || sheet.rows.length) && <button type="button"
         onClick={() => open([...sheet.rows,...sheet.references])}>Full notes</button>}
     </div>
     <dialog ref={modal} className="ref-modal beast-modal">
+      {detail[0]?.[0]==="TACTICS" && <BoardButton label="Tactics to GM screen" tile={{id:"tactics:enemy:"+enemyId,title:name+" · Tactics",text:detail[0][1].join("\n\n")}}/>}
       <Detail detail={detail} close={() => modal.current?.close()} />
     </dialog>
   </>;

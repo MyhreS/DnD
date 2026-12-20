@@ -1,3 +1,4 @@
+import { BoardButton } from "../board/Board";
 import { useState } from "react";
 import { Artwork } from "./Artwork";
 import { type Item, type Album, useShelf } from "./model";
@@ -7,6 +8,9 @@ function ItemPage({ item }: { item: Item }) {
   return <div className="entry-text">
     <p className="ref-kicker">{[item.category, item.type === item.category ? "" : item.type].filter(Boolean).join(" · ")}</p>
     <h2>{item.name}</h2>
+    <BoardButton tile={{id:"item:"+item.id,title:item.name,pictures:item.images,text:[
+      item.category,item.aliases,[item.price,item.weight,item.carry].filter(Boolean).join(" · "),
+      ...item.facts.map(pair=>pair.join("  ")),...item.rules,...item.notes,item.source].filter(Boolean).join("\n\n")}}/>
     {item.aliases && <p className="ref-alias">{item.aliases}</p>}
     <div className="item-price"><strong>{item.price}</strong><span>{item.weight}</span><span>{item.carry}</span></div>
     {!!item.facts.length && <dl>{item.facts.map(([term, detail], i) =>

@@ -34,6 +34,46 @@ function membership(dmUid: string, worldId: string, name: string, player: Partic
   return { uid, characterId, playerName, joinedAt, hunterName: player.name, dmUid, worldId, name };
 }
 
+// Only an unused campaign can be discarded here. A world document is
+// never a substitute for checking the separate roster, history and subcollections.
+export const deleteEmptyCampaign = onCall(options, async request => {
+  const uid = verified(request);
+  const { worldId, name } = request.data ?? {};
+  if (typeof worldId !== "string" || !worldPattern.test(worldId) || typeof name !== "string" || !name.trim()) {
+    throw new HttpsError("invalid-argument", "Confirm the campaign name.");
+  }
+  const db = getFirestore();
+  const ref = db.doc('users/' + uid + '/worlds/' + worldId);
+  const table = db.collection("campaignTables").doc(tableKey(uid, worldId));
+  await db.runTransaction(async tx => {
+    const world = await tx.get(ref);
+    if (!world.exists || world.get("name") !== name) throw new HttpsError("not-found", "Check the campaign name.");
+    const used = () => new HttpsError("failed-precondition", "Only empty campaigns without members or session history can be deleted.");
+    if (Object.keys(world.data()!).some(k => !["name", "joinCode", "createdAt"].includes(k))) throw used();
+    const seat = await tx.get(table);
+    if (seat.get("gameId") || seat.get("status")) throw used();
+    for (const collection of ["campaignMembers", "games"]) {
+      const rows = await tx.get(db.collection(collection).where("worldId", "==", worldId));
+      if (rows.docs.some(row => row.get("dmUid") === uid)) throw used();
+    }
+    const groups = new Set(["sessionPrep", "entries", "enemies", "encounters", "media"]);
+    for (const child of await ref.listCollections()) groups.add(child.id);
+    for (const group of groups) {
+      if (!(await tx.get(ref.collection(group).limit(1))).empty) throw used();
+    }
+    const code = world.get("joinCode");
+    if (code) {
+      if (!recordId(code)) throw used();
+      const invite = await tx.get(db.collection("campaignCodes").doc(code));
+      if (invite.get("dmUid") !== uid || invite.get("worldId") !== worldId) throw used();
+      tx.delete(invite.ref);
+    }
+    if (seat.exists) tx.delete(table);
+    tx.delete(ref);
+  });
+  return { ok: true };
+});
+
 async function reserveCode(tx: Transaction) {
   const codes = getFirestore().collection("campaignCodes");
   for (let attempt = 0; attempt < 10; attempt++) {
