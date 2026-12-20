@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useModalDialog } from "@/hooks/common/useModalDialog";
 
@@ -9,6 +9,8 @@ export function ConfirmDialog({
   cancelLabel = "Keep editing",
   onConfirm,
   onCancel,
+  confirmDisabled,
+  children,
 }: {
   title: string;
   description: string;
@@ -16,6 +18,9 @@ export function ConfirmDialog({
   cancelLabel?: string;
   onConfirm: () => void;
   onCancel: () => void;
+  confirmDisabled?: boolean;
+  /** Extra content between the description and the buttons (e.g. a type-to-confirm field). */
+  children?: ReactNode;
 }) {
   const dialogRef = useModalDialog(onCancel);
   const id = useId();
@@ -42,11 +47,12 @@ export function ConfirmDialog({
         <p className="eyebrow">Please confirm</p>
         <h2 id={titleId}>{title}</h2>
         <p id={descriptionId} className="confirm-dialog-description">{description}</p>
+        {children}
         <div className="confirm-dialog-actions">
           <button type="button" className="btn btn-ghost" data-dialog-initial-focus onClick={onCancel}>
             {cancelLabel}
           </button>
-          <button data-haptic="warning" type="button" className="btn confirm-dialog-confirm" onClick={onConfirm}>
+          <button data-haptic="warning" type="button" className="btn confirm-dialog-confirm" disabled={confirmDisabled} onClick={onConfirm}>
             {confirmLabel}
           </button>
         </div>

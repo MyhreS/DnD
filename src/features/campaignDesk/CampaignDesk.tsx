@@ -7,6 +7,7 @@ import type { SavedWorld } from "@/api/savedCampaigns";
 import type { EnemyTemplate, Game, HunterCard } from "@/types";
 import { RealmHeader } from "@/components/RealmHeader";
 import { DeskChoice } from "./DeskChoice";
+import { DeleteCampaign } from "./DeleteCampaign";
 import { Mark } from "./journal/components/JournalArt";
 import { useJournal } from "./journal/hooks/useJournal";
 import { useSessionPrep } from "./prep/hooks/useSessionPrep";
@@ -62,6 +63,8 @@ interface Props {
   onCreate: () => void;
   battle: PublicBattle | null;
   commands: BattleCommands | null;
+  /** Delete this campaign (DM only); resolves to an error message or null. */
+  onDelete?: () => Promise<string | null>;
   children: ReactNode;
 }
 
@@ -175,7 +178,7 @@ export function CampaignDesk(props: Props) {
   );
 }
 
-function Sessions({ world, sessions, occupied, loading, onCreate, onOpen, error }: Props) {
+function Sessions({ world, sessions, occupied, loading, onCreate, onOpen, onDelete, error }: Props) {
   const [query, setQuery] = useState("");
   const term = query.trim().toLocaleLowerCase();
   const matches = sessions.length > 1 ? sessions.filter(session => session.title.toLocaleLowerCase().includes(term)) : sessions;
@@ -198,6 +201,7 @@ function Sessions({ world, sessions, occupied, loading, onCreate, onOpen, error 
               + " · " + (session.attendeeRoster ?? session.participantRoster).length + " at the table"} />
         )) : query ? <p>No sessions match your search.</p> : !error && <p>No sessions yet.</p>}
       </nav>
+      {onDelete && <DeleteCampaign name={world.name} onDelete={onDelete} />}
     </section>
   );
 }

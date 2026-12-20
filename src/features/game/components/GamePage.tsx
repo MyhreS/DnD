@@ -68,7 +68,11 @@ function sessionPath(game: Game, uid: string): string {
   return "/play/hunter/games?" + new URLSearchParams({ session: game.id });
 }
 
-export function GamePage({ world }: { world?: SavedWorld }) {
+export function GamePage({ world, onDelete }: {
+  world?: SavedWorld;
+  /** DM desk: delete this (empty) campaign; resolves to an error message or null. */
+  onDelete?: () => Promise<string | null>;
+}) {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
   const member = useAuthStore((state) => state.member);
@@ -558,7 +562,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   if (world && user) return (
     <CampaignDesk
       roster={party} cards={characters ?? []}
-      scope={{ uid: user.uid, worldId: world.id, preview }} world={world}
+      scope={{ uid: user.uid, worldId: world.id, preview }} world={world} onDelete={onDelete}
       selected={selected} sessions={sessions} occupied={activeGame && user ? sessionPath(activeGame, user.uid) : null} creator={create}
       openSession={requested && requested.id === selected?.id ? selected : requested ?? null}
       error={error || charactersError || combatError || enemyLibrary.error} loading={loading} library={enemyLibrary}
