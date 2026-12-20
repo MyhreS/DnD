@@ -33,6 +33,10 @@ export function useFolio(room: Room, onReady: (ok: boolean) => void) {
   const { id, depth, sheet } = folio(room, pathname, search);
   const [from, setFrom] = useState({ id, depth, room });
   const ready = useRef(false);
+  // A turn belongs to the page it leaves. If the destination settles a commit
+  // later (an embedded sheet sets the room, the address catches up), the same
+  // turn goes on from where it is instead of starting over.
+  const began = useRef({ from: "", at: 0 });
   const moving = from.id !== id;
   const direction = depth < from.depth ? "backward" : "forward";
   const liveGames = pathname === "/play/hunter/games" && depth === 2;
@@ -60,7 +64,11 @@ export function useFolio(room: Room, onReady: (ok: boolean) => void) {
   }, [onReady]);
 
   useLayoutEffect(() => {
-    if (!moving) return;
+    if (!moving) {
+      // Turned, or back where it started: the next turn starts afresh.
+      began.current = { from: "", at: 0 };
+      return;
+    }
     const root = stage.current!,
       canvas = leaf.current!;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -83,12 +91,13 @@ export function useFolio(room: Room, onReady: (ok: boolean) => void) {
       const eased = turn.draw(progress);
       if (from.depth !== depth) root.style.setProperty("--turn", String(eased));
     };
-    draw(0);
-    let frame = 0,
-      start = 0;
+    if (began.current.from !== from.id) began.current = { from: from.id, at: 0 };
+    const length = room === from.room ? 850 : 1120;
+    const at = (now: number) => Math.min(1, (now - (began.current.at ||= now)) / length);
+    draw(began.current.at ? at(performance.now()) : 0);
+    let frame = 0;
     const advance = (now: number) => {
-      start ||= now;
-      const progress = Math.min(1, (now - start) / (room === from.room ? 850 : 1120));
+      const progress = at(now);
       draw(progress);
       if (progress < 1) frame = requestAnimationFrame(advance);
       else finish();
