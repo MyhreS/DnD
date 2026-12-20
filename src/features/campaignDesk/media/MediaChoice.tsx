@@ -1,5 +1,6 @@
 import type { Ref } from "react";
 import { DeskChoice } from "../DeskChoice";
+import { soundFromVideo } from "../display/lib/audience";
 import type { CampaignMedia, CueChannel } from "../types";
 import { mediaDetails, startAction } from "./lib/mediaFiles";
 import { MediaMark } from "./MediaMark";
@@ -49,7 +50,7 @@ export function MediaChoice({ file, current, openRef, audience, onOpen, onStart,
         }}>
         {(action || save.onPrepare || save.saved || save.preparing) && <>
           {action && (
-            <button className="media-start" type="button" disabled={save.disabled} onClick={() => onStart(file, action.channel)}
+            <button className="media-start" type="button" disabled={save.disabled || (kind === "audio" && audience === soundFromVideo)} onClick={() => onStart(file, action.channel)}
               aria-label={action.label + " now"} aria-description={title + " · " + audience}>
               {action.label}
               <small aria-hidden="true">{audience}</small>

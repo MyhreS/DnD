@@ -11,7 +11,7 @@ export function playbackTarget(
   channel: CueChannel, duration: number, now: number, first: boolean,
 ) {
   const elapsed = cue.playing ? Math.max(0, now - cue.stamp) / 1000 : 0;
-  const catchUp = first && channel !== "screen" && !cue.loop && duration <= 6 && elapsed < 6;
+  const catchUp = first && channel === "music" && !cue.loop && duration <= 6 && elapsed < 6;
   const position = Math.max(0, cue.position) + (catchUp ? 0 : elapsed);
   if (!Number.isFinite(duration) || duration <= 0) return { position: 0, finished: false };
   if (cue.loop) return { position: position % duration, finished: false };

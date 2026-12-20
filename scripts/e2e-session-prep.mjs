@@ -176,7 +176,7 @@ async function sessionPrep(engine) {
     await page.waitForFunction(() => [...window.__loopTracks][0]?.readyState > 0);
     assert.equal(await tv.locator("audio").count(), 0);
     assert.equal(await tv.locator("img").count(), 1);
-    const volume = panel.getByLabel("Music volume");
+    const volume = panel.getByLabel("Audio volume");
     await volume.waitFor();
     assert.ok(await volume.evaluate(node => {
       const rect = node.getBoundingClientRect();
@@ -184,9 +184,9 @@ async function sessionPrep(engine) {
     }), "Starting audio reveals its controls even on a short phone");
     await items.getByRole("button", { name: /^Play video/ }).click();
     await tv.waitForFunction(() => document.querySelector("video")?.videoWidth === 128);
-    await panel.getByRole("region", { name: "Table display" }).getByLabel("Video volume").waitFor();
-    const audio = panel.getByRole("region", { name: "Music" });
-    await audio.getByLabel("Music volume").waitFor();
+    await panel.getByRole("region", { name: "Table display" }).getByRole("button", { name: "Stop video" }).waitFor();
+    const audio = panel.getByRole("region", { name: "Audio" });
+    await audio.getByLabel("Audio volume").waitFor();
     await audio.getByText("Private-cue", { exact: true }).waitFor();
     await click("Handout", panel);
     assert.equal(await text.inputValue(), "Secret draft");

@@ -5,9 +5,9 @@ import { app, auth, db } from "@/lib/firebase";
 import type { CueChannel } from "@/features/campaignDesk/types";
 import { checkMediaHeader, mediaKind } from "@/features/campaignDesk/media/lib/mediaFiles";
 
-// Three layers: the screen (image or film), looping music and a voice or
-// sound effect over it. Leftover "ambience" from older desks is ignored.
-export const channels = ["screen", "music", "effect"] as const;
+// Two layers: the screen (image or film) and a plain audio track. Leftover
+// "ambience" and "effect" (voice) docs from older desks are ignored.
+export const channels = ["screen", "music"] as const;
 export interface MediaCue {
   kind: "audio" | "video" | "image";
   nonce: string;
@@ -19,8 +19,6 @@ export interface MediaCue {
   muted: boolean;
   loop: boolean;
   playing: boolean;
-  /** Music only: lower it while the film or voice has sound. */
-  duck?: boolean;
 }
 
 export type Cue = MediaCue | { kind: "handout"; nonce: string; text: string };
@@ -35,6 +33,7 @@ export function sendToTable(gameId: string, channel: CueChannel, cue: Cue | null
     // client. Volume, seek and pause only touch the current track.
     const batch = writeBatch(db);
     batch.delete(doc(output.parent, "ambience"));
+    batch.delete(doc(output.parent, "effect"));
     if (data) batch.set(output, data);
     else batch.delete(output);
     return batch.commit();

@@ -1,4 +1,4 @@
-import type { MediaAudience } from "../display/lib/audience";
+import { soundFromVideo, type MediaAudience } from "../display/lib/audience";
 import { startAction } from "../media/lib/mediaFiles";
 import { DeskChoice } from "../DeskChoice";
 import type { CampaignMedia, CueChannel } from "../types";
@@ -35,7 +35,8 @@ export function MaterialList(props: Props) {
                 <button type="button" aria-label={"Move down " + title} disabled={busy || index === rows.length - 1} onClick={() => move(index, 1)}>↓</button>
                 <button type="button" aria-label={"Remove " + title} disabled={busy} onClick={() => remove(row)}>Remove</button>
               </> : file && action ? (
-                <button type="button" onClick={() => cue(file, action.channel)}>
+                <button type="button" onClick={() => cue(file, action.channel)}
+                  disabled={file.kind === "audio" && audience.audio === soundFromVideo}>
                   {action.label}
                   <small>{file.kind === "audio" ? audience.audio : audience.screen}</small>
                 </button>

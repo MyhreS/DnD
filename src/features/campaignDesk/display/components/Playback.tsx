@@ -11,16 +11,17 @@ const paths = {
   Unmute: "M3 9h4l5-4v14l-5-4H3ZM16 9l6 6m0-6-6 6",
 };
 
-function Button({ icon, name, onClick, pressed, disabled }: {
+function Button({ icon, name, onClick, pressed, disabled, reason }: {
   icon: keyof typeof paths;
   name: string;
   onClick: () => void;
   pressed?: boolean;
   disabled?: boolean;
+  reason?: string;
 }) {
   const label = `${icon} ${name.toLowerCase()}`;
   return (
-    <button type="button" title={label} aria-label={label} aria-pressed={pressed} onClick={onClick} disabled={disabled}>
+    <button type="button" title={reason ? label + " · " + reason : label} aria-label={label} aria-pressed={pressed} onClick={onClick} disabled={disabled}>
       <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor"
         strokeLinecap="round" strokeLinejoin="round" strokeWidth={icon === "Pause" ? 4 : 1.7} aria-hidden="true">
         <path d={paths[icon]} />
@@ -34,20 +35,24 @@ function clock(seconds: number) {
 }
 
 interface Props {
-  name: "Music" | "Video" | "Voice";
+  name: "Audio" | "Video";
   heading?: ReactNode;
   track: Player;
   stop: () => void;
   hideIdle?: boolean;
+  /** Without sound controls: the Audio section owns the volume. */
+  silent?: boolean;
+  /** Why only the volume works, e.g. the sound comes from the video. */
+  locked?: string;
 }
 
-export function Playback({ name, heading, track, stop, hideIdle }: Props) {
+export function Playback({ name, heading, track, stop, hideIdle, silent, locked }: Props) {
   const { title, kind, playing, volume, loop, muted, position, duration, loading, blocked } =
     useSyncExternalStore(track.subscribe, track.snapshot);
   const active = kind === "video" || kind === "audio";
   if (!active && hideIdle) return null;
   const time = `${clock(position)} / ${clock(duration)}`;
-  const status = loading ? "Loading…" : blocked ? (playing ? "Muted until the screen is clicked" : "Press Play for sound") : playing ? "Playing" : track.ended ? "Ended" : "Paused";
+  const status = locked ? locked : loading ? "Loading…" : blocked ? (playing ? "Muted until the screen is clicked" : "Press Play for sound") : playing ? "Playing" : track.ended ? "Ended" : "Paused";
   return (
     <div className="desk-playback" data-active={active} role="group" aria-label={name + " controls"}>
       {heading && <div className="desk-display-heading desk-playback-head">
@@ -56,19 +61,21 @@ export function Playback({ name, heading, track, stop, hideIdle }: Props) {
         <small data-playing={playing} role="status">{active ? status : "No track selected"}</small>
       </div>}
       {active && <div className="desk-seek">
-        <input type="range" min={0} max={duration || 1} step={0.1} value={position} disabled={!duration}
+        <input type="range" min={0} max={duration || 1} step={0.1} value={position} disabled={!duration || !!locked}
           aria-label={`Seek ${name.toLowerCase()}`} aria-valuetext={time}
           onChange={(event) => track.seek(event.currentTarget.valueAsNumber)} />
         <span>{time}</span>
       </div>}
       <div className="desk-transport">
-        <Button name={name} icon={playing ? "Pause" : "Play"} onClick={track.toggle} disabled={!active || loading} />
-        <Button name={name} icon="Stop" onClick={stop} />
-        <Button name={name} icon="Loop" onClick={track.repeat} pressed={loop} />
-        <Button name={name} icon={muted ? "Unmute" : "Mute"} onClick={track.mute} />
-        <input type="range" min={0} max={100} value={volume} aria-label={`${name} volume`}
-          aria-valuetext={`${volume}%`} onChange={(event) => track.volume(event.currentTarget.valueAsNumber)} />
-        <span>{volume}%</span>
+        <Button name={name} icon={playing ? "Pause" : "Play"} onClick={track.toggle} disabled={!active || loading || !!locked} reason={locked} />
+        <Button name={name} icon="Stop" onClick={stop} disabled={!!locked} reason={locked} />
+        <Button name={name} icon="Loop" onClick={track.repeat} pressed={loop} disabled={!!locked} reason={locked} />
+        {!silent && <>
+          <Button name={name} icon={muted ? "Unmute" : "Mute"} onClick={track.mute} disabled={!!locked} reason={locked} />
+          <input type="range" min={0} max={100} value={volume} aria-label={`${name} volume`}
+            aria-valuetext={`${volume}%`} onChange={(event) => track.volume(event.currentTarget.valueAsNumber)} />
+          <span>{volume}%</span>
+        </>}
       </div>
     </div>
   );
