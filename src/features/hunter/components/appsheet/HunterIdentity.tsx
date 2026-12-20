@@ -15,7 +15,7 @@ export function HunterIdentity({ model }: { model: AppSheetModel }) {
   const displayClass = klass ?? portraitClass({ ...card, sheet: model.data });
   const figure = hunterLook(displayClass?.id, card.appearanceId)?.id ?? "warden";
   const title = displayClass?.title || sheetClassName(model.data) || "No class";
-  useHunterScene(figure);
+  useHunterScene(figure, card.id);
 
   return (
     <aside className="hunter-stage" aria-label="Hunter portrait">

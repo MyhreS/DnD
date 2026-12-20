@@ -36,7 +36,7 @@ export function trimmings({ loft }: Tailor, fit: Costume, id: string, [chest, sp
 
 /** Keep the high collars below the jaw in profile. The cloth is a separate
  * layer, so the light picks up the gold rim and the overlapping scarf folds. */
-export function raisedCollar({ loft }: Tailor, chest: Joint, id: "rook" | "tidereader") {
+export function raisedCollar({ loft, joint }: Tailor, chest: Joint, id: "rook" | "tidereader") {
   if (id === "tidereader") {
     loft([chest], [
       [122, 0, 39, 43], [123, 0, 42, 46], [126, 0, 43, 47],
@@ -49,10 +49,11 @@ export function raisedCollar({ loft }: Tailor, chest: Joint, id: "rook" | "tider
     });
     return;
   }
+  const scarf = joint("Scarf", chest, 0, 143, 34);
   for (let i = 0; i < 4; i++) {
     const y = 117 + 12 * i;
     const r = 51 + 7 * i;
-    loft([chest], [
+    loft([chest, scarf], [
       [y, 0, r - 8, r - 10], [y + 4, 0, r + 1, r - 1], [y + 11, 0, r + 4, r + 2],
       [y + 17, 0, r + 3, r + 1], [y + 22, 0, r - 6, r - 8],
     ], {

@@ -1,6 +1,7 @@
 import * as T from "three";
 import { shadowFloor, windowLight } from "./windowShadow";
 import { buildHunter } from "./rig";
+import { idleClock } from "./motion/idle";
 import { hunterAtlas } from "./hunterArt";
 import { castShadow, soleShadow, wetStone } from "./paving";
 
@@ -29,11 +30,14 @@ export function makeStage(scene: T.Scene, canvas: HTMLElement, wake: () => void)
   group.add(floor, footprints);
 
   let model: ReturnType<typeof buildHunter> | undefined;
+  let idle: ReturnType<typeof idleClock> | undefined;
   let mirror: ReturnType<typeof wetStone> | undefined;
   const loader = new T.TextureLoader();
   let current = "",
     turn = 0;
-  function show(id: string) {
+  function show(id: string, hunterId?: string) {
+    // Switching between two cards with the same look needs no texture reload.
+    idle = hunterId ? idleClock(hunterId + "/" + id) : undefined;
     if (current === id) return;
     floor.visible = false;
     shade.uniforms.atlas.value?.dispose();
@@ -110,7 +114,7 @@ export function makeStage(scene: T.Scene, canvas: HTMLElement, wake: () => void)
       footprints.rotation.y = turn;
       shade.uniforms.angle.value = turn;
       mirror.material.uniforms.yaw.value = Math.cos(turn);
-      model.animate(t, castAge, action);
+      model.animate(t, castAge, action, idle);
       if (floor.visible) shadow.update(model.mesh);
       candles.intensity = 1.02 + 0.11 * Math.sin(t * 4.2) + 0.042 * Math.sin(t * 13.5);
       spill.intensity = 0.7 + 0.12 * Math.sin(t * 6.1);

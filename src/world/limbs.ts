@@ -242,7 +242,7 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
     if (casting) pinions(loft, arm, s, id === "cinder");
     else if (id === "frostthorn") ermine(loft, arm, s);
     else if (id === "bonecaller") cathedralArmour(loft, arm, s);
-    else if (id === "moonveil" || id === "mothwitch") capes(loft, arm, s, id === "moonveil");
+    else if (id === "moonveil" || id === "mothwitch") capes({ loft, joint }, arm, s, id === "moonveil");
     else if (!boar && (id !== "brute" || s < 0))
       for (let i = 0; i < layers; i++) {
         const y = knight || brute ? 231 + 28 * i : id === "gravehand" ? 230 : 250;
@@ -348,14 +348,19 @@ export function arms({ joint: attach, loft: sew }: Tailor, fit: Costume, id: str
       } : { sides: 14, metal },
     );
   }
-  return (t: number, stride: number, breath: number) => {
-    clavicle.bone.rotation.z = s * 0.004 * breath;
-    upper.bone.rotation.x = -s * 0.48 * stride;
-    upper.bone.rotation.z = s * (0.008 + 0.009 * breath);
-    lower.bone.rotation.x = -0.018 - 0.015 * Math.sin(t + s);
-    hand.bone.rotation.y = 0.048 * Math.sin(t * 1.3 + s);
+  return (t: number, weight: number, breath: number, flex: number) => {
+    const phase = t * 0.97 + s * 1.42 + 0.22 * Math.sin(t * 0.56);
+    const curl = Math.max(0, s * flex);
+    // The collar rises first. The elbow and the relaxed wrist settle a
+    // little later, with the hands clear of the sides of the coat.
+    clavicle.bone.rotation.z = s * 0.009 * breath;
+    upper.bone.rotation.x = -0.012 * s * weight + 0.012 * Math.sin(phase);
+    upper.bone.rotation.z = s * (0.014 + 0.006 * breath + 0.009 * Math.sin(phase - 0.4));
+    lower.bone.rotation.x = -0.019 - 0.018 * Math.sin(phase - 0.84) - 0.017 * curl;
+    hand.bone.rotation.set(-0.025 * curl, 0.042 * Math.sin(phase - 1.12), -s * 0.035 * curl);
     digits.forEach((j, i) => {
-      j.bone.rotation.z = -s * (0.056 + 0.035 * Math.sin(t * 1.7 + i * 0.17));
+      const bend = i < 3 ? 0.035 : 0.089 + 0.013 * Math.sin(i * 0.53);
+      j.bone.rotation.z = -s * (0.043 + bend * curl);
     });
   };
 }

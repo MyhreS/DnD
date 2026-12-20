@@ -67,17 +67,17 @@ export function paleSaint(cut: Tailor, chest: Joint, s: number, extra: boolean) 
   }
   const cuff = extra ? manacle(cut, wrist, wrist.x, wrist.y, wrist.z, s) : null;
   const flex = claws(cut, wrist, s, extra ? "inner" : "outer");
-  return (t: number, stride: number, breath: number) => {
-    const phase = 1.31 * t + 0.74 * s + (extra ? 1.91 : 0);
+  return (t: number, weight: number, breath: number, curl: number) => {
+    const phase = 0.91 * t + 0.74 * s + (extra ? 1.91 : 0);
     collar.bone.rotation.z = 0.005 * breath * s;
-    upper.bone.rotation.x = s * stride * (extra ? 0.28 : -0.37);
-    upper.bone.rotation.z = s * (0.009 + 0.013 * Math.sin(phase));
-    lower.bone.rotation.x = 0.034 * Math.sin(phase - 1.2);
+    upper.bone.rotation.x = s * weight * (extra ? 0.01 : -0.012);
+    upper.bone.rotation.z = s * (0.006 + 0.008 * Math.sin(phase));
+    lower.bone.rotation.x = 0.018 * Math.sin(phase - 1.2);
     wrist.bone.rotation.y = 0.053 * Math.sin(phase - 0.6);
     if (cuff) {
       cuff.rotation.z = 0.041 * Math.sin(phase * 1.62) - upper.bone.rotation.z;
-      cuff.rotation.x = -0.31 * stride * s + 0.11 * Math.sin(phase - 1);
+      cuff.rotation.x = -0.012 * weight * s + 0.047 * Math.sin(phase - 1);
     }
-    flex(t);
+    flex(t, Math.max(0, s * curl) * (extra ? 0.6 : 1));
   };
 }

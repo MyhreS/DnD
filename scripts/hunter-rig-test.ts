@@ -6,6 +6,7 @@ import { Texture, Vector2, Vector3 } from "three";
 import { buildHunter } from "../src/world/rig";
 import { checkSpell } from "./check-spell";
 import { checkActions, checkPlayback } from "./check-action";
+import { checkIdle } from "./check-idle";
 import { CLASSES } from "../src/data/classes";
 import { portraitLook } from "../src/features/hunter/lib/papersheet";
 import { characterSheetUpdate } from "../src/features/hunter/lib/sheetPersistence";
@@ -179,7 +180,7 @@ for (const { id, classId } of appearances) {
       }
     }
     if (id === "gravehand") {
-      assert.equal(bone("UpperLid").rotation.x, 0, "The still portrait keeps the eye open");
+      assert(bone("UpperLid").rotation.x === 0, "The still portrait keeps the eye open");
       assert.equal(bone("ShoulderEye").parent, bone("ShoulderSocket"));
       for (const t of [0, 1.4, 3.75, 5.6]) {
         rig.animate(t);
@@ -214,7 +215,7 @@ for (const { id, classId } of appearances) {
       }
     }
   }
-  // Only mages breathe or cast. Manual rotation is available to all figures.
+  checkIdle(id, rig);
   rig.animate(1);
   mesh.updateMatrixWorld(true);
   let moving = 0;
@@ -224,8 +225,7 @@ for (const { id, classId } of appearances) {
     if (v.y < 4) assert(distance < 0.001, id + " feet slipped");
     if (distance > 0.01) moving++;
   });
-  if (magic.includes(id)) assert(moving > rest.length / 2, id + " lost idle motion");
-  else assert.equal(moving, 0, id + " should remain still");
+  assert(moving > rest.length / 2, id + " lost idle motion");
   console.log(id, bones.length, "joints,", position.count, "weighted vertices");
   const shadow = traceWindowShadow(mesh);
   const alpha = shadow.image.data!.filter((_, i) => i % 4 === 3);
@@ -247,8 +247,7 @@ for (const { id, classId } of appearances) {
   const still = shadowOffset.array.slice();
   rig.animate(2.93);
   floor.update(mesh);
-  assert.equal(shadowOffset.array.some((v, i) => Math.abs(v - still[i]) > 0.001), magic.includes(id),
-    id + " shadow should move only for mages");
+  assert(shadowOffset.array.some((v, i) => Math.abs(v - still[i]) > 0.001), id + " shadow lost idle motion");
   mesh.rotation.y += 2 * Math.PI;
   rig.animate(0);
   floor.update(mesh);

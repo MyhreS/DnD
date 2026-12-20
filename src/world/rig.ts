@@ -8,6 +8,8 @@ import { gravehand } from "./gravehand";
 import { paleSaint } from "./paleSaint";
 import { tailor } from "./tailor";
 import { casting } from "./magic/casting";
+import { idleClock, impulse, plantedLeg } from "./motion/idle";
+import { wind } from "./motion/wind";
 
 export function buildHunter(id: string, map: T.Texture, bindOnly = false) {
   const fit = costume(id);
@@ -27,23 +29,41 @@ export function buildHunter(id: string, map: T.Texture, bindOnly = false) {
   });
   const mesh = cut.finish(brocade(map, !!fit.pattern, id));
   const spell = bindOnly ? undefined : casting(id, mesh, map);
+  const stance = gait.map(leg => plantedLeg(root, leg));
+  const flutter = wind(mesh.skeleton, chest, skirt, tail);
+  const defaultClock = idleClock(id);
   return {
     mesh,
     soles: gait.map((leg) => leg.sole),
-    animate(t: number, castAge = -1, action = 0) {
-      if (!spell) return;
-      spell.reset();
-      const breath = Math.sin(t * 1.62);
-      spine.bone.rotation.y = 0.023 * Math.sin(t * 0.73);
+    animate(seconds: number, castAge = -1, action = 0, clock = defaultClock) {
+      if (bindOnly) return;
+      spell?.reset();
+      // The scene parks at zero for reduced motion and preloaded canvases.
+      // Never freeze mid-blink or mid-gesture when the preference changes.
+      if (seconds === 0) {
+        mesh.skeleton.pose();
+        spell?.animate(0, castAge, action);
+        return;
+      }
+      const t = clock(seconds);
+      const breath = Math.sin(t * 1.62 + 0.14 * Math.sin(t * 0.93));
+      const weight = Math.sin(t * 0.41 + 0.24 * Math.sin(t * 0.27));
+      const glance = impulse(0.19 * t + 0.27 * Math.sin(t * 0.41), 0.9);
+      const flex = impulse(0.21 * t + 0.18 * Math.sin(t * 0.32), 0.98);
+      root.bone.position.x = 6.5 * weight;
+      root.bone.position.y = 1000 - root.y - 0.55 * weight ** 2;
+      root.bone.rotation.z = 0.009 * weight;
+      for (const settle of stance) settle(weight);
+      spine.bone.rotation.set(0, 0.018 * Math.sin(t * 0.73), -0.012 * weight);
       chest.bone.rotation.x = 0.013 * breath;
-      chest.bone.position.y = 103 + 1.8 * breath;
+      chest.bone.position.y = spine.y - chest.y + 1.8 * breath;
       neck.bone.rotation.z = 0.009 * Math.sin(t * 1.28);
-      head.bone.rotation.set(0.019 * breath, 0.04 * Math.sin(0.62 * t), 0.018 * Math.sin(t * 0.93));
-      skirt.bone.rotation.x = 0.032 * Math.sin(t * 1.1);
-      tail.bone.rotation.z = 0.024 * Math.sin(t * 1.38 - 0.62);
-      tail.bone.rotation.y = 0.026 * Math.sin(t * 0.83);
-      for (const animate of sleeves) animate(t, 0, breath);
-      spell.animate(t, castAge, action);
+      head.bone.rotation.set(0.017 * breath, 0.033 * Math.sin(0.62 * t) + 0.08 * glance, 0.012 * Math.sin(t * 0.93));
+      for (const animate of sleeves) animate(t, weight, breath, flex);
+      flutter(t, weight);
+      // The authored gesture blends over the idle. Effects keep real time
+      // and read the final hand positions, including during a manual turn.
+      spell?.animate(seconds, castAge, action);
     },
     dispose() {
       spell?.dispose();

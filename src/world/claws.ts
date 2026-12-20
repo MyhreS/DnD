@@ -149,13 +149,13 @@ export function claws(cut: Tailor, wrist: Joint, side: number, kind: keyof typeo
     }
     return phalanges;
   });
-  return (t: number) => {
+  return (t: number, curl: number) => {
     flex.forEach((phalanges, i) => {
       const phase = 1.42 * t + 0.95 * i + side + (kind === "inner" ? 2.4 : 0);
-      const bend = Math.sin(phase) * (grave ? 0.059 : 0.04);
+      const bend = 0.006 * Math.sin(phase) + (grave ? 0.047 : 0.035) * curl;
       phalanges[0].bone.rotation.z = (i ? -1 : 1) * side * bend;
       phalanges[1].bone.rotation.z = -side * 0.59 * bend;
-      phalanges[2].bone.rotation.x = 0.028 * Math.sin(phase - 0.45);
+      phalanges[2].bone.rotation.x = 0.009 * Math.sin(phase - 0.45);
     });
     for (const drip of threads) drip(t);
   };

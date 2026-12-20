@@ -134,7 +134,8 @@ export function witchesHair(cut: Tailor, head: Joint, neck: Joint) {
     const u = i / 30;
     waves.push([94 + 295*u, 8*Math.sin(11*u), 52 + 28*Math.sin(Math.PI*u) - 31*u*u, 47-18*u, -38 - 68*u]);
   }
-  loft([head, neck], waves, {
+  const ends = joint("Hair", neck, 0, 202, -59);
+  loft([head, neck, ends], waves, {
     layer: "hair", sides: 82, folds: .105,
     shape(p,a,i) {
       p.x += 5*Math.cos(i*.73 + a*7);

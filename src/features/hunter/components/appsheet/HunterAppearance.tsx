@@ -76,7 +76,7 @@ function AppearancePicker({ card, iconOnly, onUse }: {
       <dialog ref={dialog} className="look-dialog" aria-label="Hunter appearance" onClose={() => select(null)}
         onKeyDown={event => { if (event.key === "Escape") event.stopPropagation(); }}>
         <div className="look-book">
-          <AppearanceStand preview={preview} />
+          <AppearanceStand preview={preview} hunterId={card.id} />
           <section>
             <header>
               <h2>Appearance</h2>
@@ -106,13 +106,13 @@ function AppearancePicker({ card, iconOnly, onUse }: {
   </>;
 }
 
-function AppearanceStand({ preview }: { preview: (typeof hunterLooks)[number] }) {
+function AppearanceStand({ preview, hunterId }: { preview: (typeof hunterLooks)[number]; hunterId: string }) {
   const [rotation] = useState(createRotation);
   const [detail, setDetail] = useState(false);
   const frame = portraitFrame(preview.id);
   const dimensions = { "--full-width": frame.full * 100 + "%", "--detail-width": frame.detail * 100 + "cqw" };
   return <div className="look-stand" data-detail={detail || undefined} style={dimensions as CSSProperties}>
-    <HunterCanvas model={preview.id} rotation={rotation} detail={detail} editing />
+    <HunterCanvas model={preview.id} hunterId={hunterId} rotation={rotation} detail={detail} editing />
     <img key={preview.id} className="look-front" src={hunterArt(preview.id)} alt="" />
     <TurnHunter rotation={rotation} />
     <button type="button" className="look-zoom" aria-label="Close-up view" aria-pressed={detail}

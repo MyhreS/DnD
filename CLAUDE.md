@@ -203,10 +203,11 @@ These conventions keep parallel agents from colliding and keep `main` clean.
 
 ## Hunter figure animation
 
-Only the six mages have animations or spell controls. Keep the other figures
-still and let players turn them by hand. Author casting gestures in Blender on
-the mage’s own skeleton and weighted skin. Keep the movement restrained and
-the feet planted. Check the front, both sides and the return to rest. See
+All hunters have a subtle idle and can be turned by hand. Disable the idle
+under Reduce Motion. Only the six mages have spells and spell controls.
+Author casting gestures in Blender on the mage’s own skeleton and weighted
+skin. Keep the movement restrained and the feet planted. Check the front,
+both sides and the return to rest. See
 [the mage animation guide](art-src/motion/README.md) for the export steps.
 
 Never attach a stock or shared prop to a figure. Do not recreate a runtime

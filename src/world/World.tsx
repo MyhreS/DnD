@@ -13,7 +13,8 @@ export function World({ onReady }: { onReady: (value: boolean) => void }) {
   const params = new URLSearchParams(search);
   const path = pathname === "/character" ? "/play/hunter" : pathname;
   const view = params.has("session") ? "/session" : params.has("world") ? "/world" : path;
-  const appearanceId = useFocus((s) => s.appearanceId);
+  const { appearanceId, hunterId } = useFocus();
+  const playerId = usePlayerStore((s) => s.card?.id);
   const roster = usePlayerStore((s) => s.card ? portraitLook(s.card)?.id : undefined);
   // Warm only the selected hunter while the paintings decode. Standalone
   // installs can subsequently load every costume from the offline cache.
@@ -38,7 +39,7 @@ export function World({ onReady }: { onReady: (value: boolean) => void }) {
   return (
     <>
       <div className="hunt-world" data-path={editing ? "/sheet" : view} aria-hidden="true">
-        <ArtworkWorld room={room} model={appearanceId || roster} onReady={onReady} />
+        <ArtworkWorld room={room} model={appearanceId || roster} hunterId={hunterId ?? playerId} onReady={onReady} />
       </div>
       {view === "/play/hunter" && roster && !editing && <TurnHunter key={roster} />}
     </>

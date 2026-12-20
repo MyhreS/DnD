@@ -10,12 +10,13 @@ export function createRotation() {
 }
 export const sceneRotation = createRotation();
 
-export const useFocus = create<{ appearanceId: string | null }>(() => ({ appearanceId: null }));
+type Focus = { appearanceId: string | null; hunterId: string | null };
+export const useFocus = create<Focus>(() => ({ appearanceId: null, hunterId: null }));
 
-export function useHunterScene(appearanceId: string | null) {
+export function useHunterScene(appearanceId: string | null, hunterId: string) {
   useLayoutEffect(() => {
     if (appearanceId === null) return;
-    useFocus.setState({ appearanceId });
-    return () => useFocus.setState({ appearanceId: null });
-  }, [appearanceId]);
+    useFocus.setState({ appearanceId, hunterId });
+    return () => useFocus.setState({ appearanceId: null, hunterId: null });
+  }, [appearanceId, hunterId]);
 }
