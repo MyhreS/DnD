@@ -194,7 +194,7 @@ try {
   await owner.emulateMedia({ reducedMotion: "reduce" });
   await managePlayers.getByText("Preview Hunter · Bloodbound · Level 3", { exact: true }).waitFor();
   await owner.screenshot({ path: "screenshots/manage-players-desktop.png" });
-  await managePlayers.getByRole("button", { name: /Gascoigne/ }).click();
+  await managePlayers.getByRole("button", { name: "View Gascoigne character sheet", exact: true }).click();
   const characterSheet = owner.getByRole("dialog", { name: "Character sheet" });
   await characterSheet.waitFor();
   await characterSheet.getByRole("button", { name: /Back/ }).click();
