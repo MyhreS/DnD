@@ -148,3 +148,23 @@ body:has(.table-ready) .table-code {
     100% { transform: translate(3dvh, -14dvh); opacity: 0; }
   }
 }
+
+.shop-grid {
+  display: flex; flex-wrap: wrap; align-content: center; justify-content: center;
+  width: 97vw; height: 93dvh; z-index: 3;
+}
+.shop-cell { container-type: size; }
+.shop-cell section {
+  margin: 1.1cqw; position: relative; height: 97.8cqw; border: 1px solid #c2a164ad;
+  background: radial-gradient(#222831,#090b10); box-shadow: 0 4px 18px #0009;
+  overflow: hidden; border-radius: 2cqw; font-size: min(5.6cqw, 1.15rem);
+}
+.shop-cell img { width: 100%; height: 100%; object-fit: contain; }
+.shop-cell header, .shop-cell footer {
+  position: absolute; inset-inline: 0; display: flex; justify-content: space-between;
+  padding: 3cqw; gap: 2cqw; line-height: 1.05; text-shadow: 0 1px 3px #000,0 0 6px #000;
+}
+.shop-cell header { top: 0; background: linear-gradient(#030508f5, #030508bf 65%, transparent); padding-bottom: 6cqw; }
+.shop-cell footer { bottom: 0; background: linear-gradient(transparent,#030508cf 35%,#030508fa); padding-top: 6cqw; align-items: end; }
+.shop-cell b { color: var(--gold); white-space: nowrap; }
+.shop-cell footer span:last-child { text-align: right; color: #f5d8a1; }

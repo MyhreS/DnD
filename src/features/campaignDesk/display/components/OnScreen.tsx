@@ -4,7 +4,7 @@ import type { DisplaySession } from "../lib/session";
 import { ScreenPreview } from "./ScreenPreview";
 import "../screen.css";
 
-const names = { ready: "Hall", battle: "Initiative", handout: "Handout", image: "Image", video: "Video" };
+const names = { shop: "Shop", ready: "Hall", battle: "Initiative", handout: "Handout", image: "Image", video: "Video" };
 
 interface Props {
   session: DisplaySession;
@@ -26,6 +26,7 @@ export function OnScreen({ session, live, looks, battle }: Props) {
   const hall = looks.length ? looks.length + (looks.length === 1 ? " Hunter" : " Hunters") : "Empty hall";
   const detail = !active ? "Players see nothing yet" : loading ? title
     : scene === "ready" ? (host ? "Hall · " + hall : "Nothing shared")
+    : scene === "shop" ? "Shop · Player screen"
     : scene === "handout" ? "Handout · " + text
     : scene === "image" || scene === "video" ? names[scene] + " · " + title
     : "Initiative" + (battle ? " · Round " + battle.round : "");

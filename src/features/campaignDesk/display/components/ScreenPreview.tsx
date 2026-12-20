@@ -48,6 +48,7 @@ export function ScreenPreview({ scene, screen, text, looks, battle }: Props) {
     </>;
   }
   if (loading) return <span className="screen-badge">Loading</span>;
+  if (scene === "shop") return <span className="screen-badge">Shop</span>;
   if (scene === "handout") return <p className="screen-handout" dir="auto">{text}</p>;
   if (scene === "battle") return battle?.rows.length ? <Initiative battle={battle} /> : null;
   if (scene === "ready") return <Hall looks={looks} />;

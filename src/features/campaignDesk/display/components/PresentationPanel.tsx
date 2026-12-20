@@ -6,6 +6,7 @@ import { Chevron } from "./ControlRail";
 import { audienceFor } from "../lib/audience";
 import type { useTableDisplay } from "../useTableDisplay";
 import { HandoutComposer } from "./HandoutComposer";
+import { ShopPicker } from "./Shop";
 import { Mixer } from "./Mixer";
 import { OnScreen } from "./OnScreen";
 import { Playback } from "./Playback";
@@ -54,6 +55,12 @@ export function PresentationPanel({ display, panel, live, players, battle, comma
         </>}
         <div hidden={section !== "Handout"} className="desk-write">
           <HandoutComposer audience={audienceFor(isOpen, live)} showText={text => { pausePreview(); display.showText(text); }} />
+        </div>
+        <div hidden={section !== "Shop"}>
+          <ShopPicker active={display.scene === "shop"} close={session.ready} open={items => {
+            pausePreview();
+            session.show("shop", "", "", items);
+          }} />
         </div>
         {section === "Players" && players}
       </div>

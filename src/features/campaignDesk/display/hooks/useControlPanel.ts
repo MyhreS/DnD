@@ -8,7 +8,7 @@ const controls = {
   effect: ".desk-voice",
 };
 
-export const sections = ["Display", "Handout", "Players"] as const;
+export const sections = ["Display", "Handout", "Shop", "Players"] as const;
 export type Section = typeof sections[number];
 
 // The desk is keyed by campaign. Only the two explicit buttons change the

@@ -1,6 +1,7 @@
 import { formatCampaignCode } from "@/features/game/lib/campaignCode";
 import { createPortal } from "react-dom";
 import type { CampaignScope, PublicBattle } from "../types";
+import { ShopGrid } from "./components/Shop";
 import { ReadyScreen } from "./components/ReadyScreen";
 import { Battle, Handout } from "./components/TableViews";
 import { useDisplaySession } from "./hooks/useDisplaySession";
@@ -22,6 +23,7 @@ export function useTableDisplay(
   // elements are attached beside this portal and outlive chapter navigation.
   const projection = view.host && !stale && createPortal(
     <>
+      {view.scene === "shop" && view.offers && <ReadyScreen looks={[]}><ShopGrid offers={view.offers} /></ReadyScreen>}
       {view.scene === "ready" && <ReadyScreen looks={looks} />}
       {view.scene === "battle" && battle && hasBattle && <Battle battle={battle} />}
       {view.scene === "handout" && <Handout text={view.text} page={view.page} countPages={session.countPages} />}
@@ -40,7 +42,7 @@ export function useTableDisplay(
         <button type="button" className="table-unlock">Click for sound</button>,
         view.host.ownerDocument.body,
       )}
-      {view.host && scope.joinCode && createPortal(
+      {view.host && view.scene !== "shop" && scope.joinCode && createPortal(
         <aside className="table-code" aria-label="Campaign code">{formatCampaignCode(scope.joinCode)}</aside>,
         view.host.ownerDocument.body,
       )}
