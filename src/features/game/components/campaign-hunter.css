@@ -113,29 +113,40 @@
   .hunter-waiting .screen-stage-bar { grid-area: 1 / 1; }
   .hunter-waiting .screen-stage-main { contain: layout; }
   .hunter-waiting .screen-stage-bar {
-    --corner: clamp(210px, 22%, 330px);
     align-self: start;
     align-items: center;
     height: calc(var(--campaign-bar) + var(--safe-top));
     padding: var(--safe-top) var(--campaign-inset) 0;
   }
+  /* The bar's own width sets the corner (it narrows when the screen docks),
+     so the bar, not the viewport, decides how the corner is laid out. */
+  .hunter-waiting .screen-stage-bar { container: campaign-bar / inline-size; }
   .hunter-waiting-heading {
+    /* The corner's text ends 18px before the first chapter tab, which starts
+       where the sheet's tab row pads in (22% of the sheet, the bar plus its
+       insets). */
+    --corner-room: calc(clamp(210px, .22 * (100cqw + 2 * var(--campaign-inset)), 330px) - var(--campaign-inset) - 18px);
     align-self: flex-start;
-    max-width: calc(var(--corner) - 16px);
+    max-width: var(--corner-room);
     padding-top: calc(8px + var(--campaign-back));
   }
-  /* Only three short lines fit above the tab row's rule, so the sessions
-     fold moves up beside Back and a notice keeps to one line plus actions. */
-  .hunter-waiting-heading:has(.previous-sessions) { position: relative; width: calc(var(--corner) - 16px); }
-  .hunter-waiting-heading .previous-sessions { position: absolute; top: 8px; right: 0; margin: 0; }
-  .hunter-waiting-heading .previous-sessions summary { min-height: var(--campaign-back); }
-  .hunter-waiting-heading .previous-sessions ol { left: auto; right: 0; }
-  /* Narrow desktops: "Sessions" alone, so Back keeps its room. */
-  @media (max-width: 1279px) { .hunter-waiting-heading .previous-sessions summary i { display: none; } }
+  .hunter-waiting-heading:has(.previous-sessions) { position: relative; width: var(--corner-room); }
+  .hunter-waiting-heading .previous-sessions summary { position: relative; min-height: 24px; }
+  /* 44px to tap, whatever the fold's visible height. */
+  .hunter-waiting-heading .previous-sessions summary::before {
+    content: "";
+    position: absolute;
+    inset: 50% -6px auto;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+  .hunter-waiting-heading .previous-sessions summary i { display: none; }
   .hunter-waiting-heading .hunter-waiting-notice { gap: 0; }
-  /* On short windows a notice's action line reaches the rule; a backed
-     corner keeps the rule behind it rather than through the text. */
-  .hunter-waiting-heading:has(.hunter-waiting-notice) {
+  /* A notice's action line, or a sessions fold on its own row, reaches the
+     tab row's rule; a backed corner keeps the rule behind the text. */
+  .hunter-waiting-heading:is(:has(.hunter-waiting-notice), :has(.previous-sessions)) {
+    width: calc(var(--corner-room) + 22px);
+    max-width: none;
     margin: calc(-1 * var(--safe-top)) 0 0 -10px;
     padding: calc(var(--safe-top) + 8px + var(--campaign-back)) 10px 5px;
     background: linear-gradient(#05070bf2, #05070bea);
@@ -143,8 +154,41 @@
     border-top: 0;
     border-radius: 0 0 6px 6px;
   }
-  .hunter-waiting-heading:has(.hunter-waiting-notice):has(.previous-sessions) { width: calc(var(--corner) + 4px); max-width: none; }
-  .hunter-waiting-heading:has(.hunter-waiting-notice) .previous-sessions { right: 10px; }
+  /* Only three short lines fit above the rule, so once the corner holds
+     "‹ Campaigns" (~106px) and the fold side by side (12px apart), the fold
+     moves up beside Back: "Sessions" (~100px) needs ~226px of corner, from a
+     ~1170px bar; "Previous sessions" (~166px) ~290px, from ~1450px. */
+  @container campaign-bar (min-width: 1170px) {
+    .hunter-waiting-heading:not(:has(.hunter-waiting-notice)):has(.previous-sessions) {
+      width: var(--corner-room);
+      margin: 0;
+      padding: calc(8px + var(--campaign-back)) 0 0;
+      background: none;
+      border: 0;
+    }
+    /* The fold spans the corner so its list opens under the campaign, but
+       only its own link takes clicks; Back stays reachable beside it. */
+    .hunter-waiting-heading .previous-sessions {
+      position: absolute;
+      top: 8px;
+      inset-inline: 0;
+      margin: 0;
+      text-align: right;
+      pointer-events: none;
+    }
+    .hunter-waiting-heading:has(.hunter-waiting-notice) .previous-sessions { top: calc(var(--safe-top) + 8px); inset-inline: 10px; }
+    .hunter-waiting-heading .previous-sessions :is(summary, ol) { pointer-events: auto; text-align: left; }
+    .hunter-waiting-heading .previous-sessions summary { min-height: var(--campaign-back); }
+  }
+  /* Leave and the toggle side by side need ~250px of right corner; a
+     narrower bar (the screen docked, or a small window) stacks them. */
+  @container campaign-bar (max-width: 1199px) {
+    .hunter-waiting .screen-stage-actions { flex-direction: column; align-items: flex-end; gap: 2px; }
+    .hunter-waiting .leave-campaign { min-height: 26px; }
+  }
+  @container campaign-bar (min-width: 1450px) {
+    .hunter-waiting-heading .previous-sessions summary i { display: inline; }
+  }
   .hunter-waiting-heading .hunter-waiting-notice p { -webkit-line-clamp: 1; font-size: 13px; }
   .hunter-waiting .screen-toggle { min-height: 40px; padding: 0 12px; font-size: .95rem; }
   /* The docked column is its own dark leaf, so the screen reads against it. */
@@ -164,10 +208,33 @@
     height: 100%;
   }
   .hunter-waiting .campaign-sheet .hunter-compass { padding-inline: clamp(210px, 22%, 330px); }
-  .hunter-waiting .campaign-sheet .hunter-compass button { font-size: clamp(13px, 1.05vw, 18px); letter-spacing: .03em; }
+  /* A docked screen on a small window leaves each chapter ~40px: the labels
+     shrink with their tab ("Journal" is ~4.6em) rather than run together. */
+  .hunter-waiting .campaign-sheet .hunter-compass { container: campaign-tabs / inline-size; }
+  /* With the screen docked on a small window the actions stack (~124px),
+     so the tabs take the rest of the right corner. Below a 1220px column
+     the bar is always under 1200px, so they are always stacked here. */
+  .hunter-waiting .screen-stage-main { container: campaign-main / inline-size; }
+  @container campaign-main (max-width: 1219px) {
+    .hunter-waiting .screen-stage[data-open] .campaign-sheet .hunter-compass { padding-right: calc(var(--campaign-inset) + 142px); }
+    /* No room left in the bar there, so the save note sits just under it. */
+    .hunter-waiting .screen-stage[data-open] .campaign-sheet .hunter-save {
+      top: calc(var(--safe-top) + var(--campaign-bar) + 4px);
+      right: var(--campaign-inset);
+    }
+  }
+  .hunter-waiting .campaign-sheet .hunter-compass button {
+    font-size: min(clamp(13px, 1.05vw, 18px), 100cqw / 7 / 4.6);
+    letter-spacing: .03em;
+  }
   .hunter-waiting .campaign-sheet .hunter-save {
     top: calc(var(--safe-top) + var(--campaign-bar) - 22px);
     right: var(--campaign-inset);
+  }
+  /* Beside the stacked actions rather than under the screen toggle (a
+     column under ~1270px always holds a bar under 1200px). */
+  @container campaign-main (max-width: 1269px) {
+    .hunter-waiting .campaign-sheet .hunter-save { right: calc(var(--campaign-inset) + 140px); }
   }
 
   /* The screen docks at 30%. The figure follows the middle of the sheet as it
