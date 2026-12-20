@@ -1,3 +1,158 @@
+/* ---------- Shared (every width) ---------- */
+
+/* Counts hug the right edge on one line instead of floating mid-cell. */
+.realm .codex-collection-item {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.realm .codex-collection-item small {
+  justify-self: end;
+  text-align: right;
+  white-space: nowrap;
+}
+.codex-results-heading h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.codex-results-heading > span {
+  flex: none;
+  white-space: nowrap;
+}
+.codex-topic > summary::before {
+  font-family: var(--font-display);
+  font-size: 1.15em;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* Empty search: a quiet framed note with a way out, not a stray line. */
+.realm .codex-empty {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  margin: 8px 0 0;
+  padding: 28px 18px;
+  border: 1px solid var(--border);
+  border-top-color: var(--border-strong);
+  background: linear-gradient(180deg, #c49a5c0d, transparent 70%);
+  color: var(--ink-dim);
+  text-align: center;
+}
+.codex-empty strong {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+.codex-empty span {
+  max-width: 34ch;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+/* ---------- Phone and tablet ---------- */
+
+@media screen and (max-width: 979px) {
+  /* The sticky search must be opaque, or the headings scrolling under it
+     show through the translucent veil. */
+  .realm .codex-search {
+    z-index: 6;
+    background: color-mix(in srgb, var(--bg) 96%, #c49a5c);
+    box-shadow: 0 12px 16px -10px #000d;
+    backdrop-filter: none;
+  }
+  .codex-search-row .input {
+    font-size: 1rem; /* ≥16px keeps iOS from zooming on focus */
+  }
+  .codex-clear {
+    min-height: 44px;
+    padding-inline: 6px;
+    font-size: 0.95rem;
+  }
+
+  .codex-results-heading {
+    align-items: baseline;
+    gap: 14px;
+  }
+  .codex-results-heading > span {
+    font-size: 0.85rem;
+  }
+
+  .codex-topic-copy strong {
+    overflow-wrap: anywhere;
+  }
+  .codex-topic-copy small,
+  .codex-version header small,
+  .codex-version footer {
+    font-size: 0.8rem;
+  }
+  .codex-version header {
+    flex-wrap: wrap;
+    gap: 4px 14px;
+  }
+  .codex-version header > div {
+    flex: 1 1 0;
+    min-width: 11rem;
+  }
+  .codex-version header small {
+    display: block;
+    margin-top: 2px;
+    line-height: 1.35;
+  }
+  .codex-version header a {
+    font-size: 0.9rem;
+  }
+  .codex-comparison-note,
+  .codex-warning {
+    font-size: 0.9rem;
+  }
+
+  .codex-source-list p {
+    font-size: 0.95rem;
+  }
+  .codex-source-list small {
+    font-size: 0.8rem;
+  }
+  /* Actions sit side by side and wrap, instead of a tall stack per document. */
+  .codex-source-actions {
+    flex-flow: row wrap;
+    gap: 4px 20px;
+  }
+  .codex-source-list a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    font-size: 0.95rem;
+  }
+}
+
+@media screen and (max-width: 620px) {
+  .realm .codex-heading {
+    padding-block: 4px 20px;
+  }
+  .realm .codex-search {
+    padding: 12px 12px 14px;
+  }
+  .realm .codex-collection-item {
+    min-height: 56px;
+    padding-block: 12px;
+  }
+  .codex-section-heading h2,
+  .codex-results-heading h2 {
+    font-size: 1.2rem;
+  }
+  .codex-topic-body {
+    padding-left: 0;
+  }
+  .realm .codex-version {
+    padding: 12px;
+  }
+  .realm .codex-empty {
+    padding: 22px 14px;
+  }
+}
+
 @media screen and (min-width: 980px) {
   .realm-body > .codex-page {
     --codex-gap: clamp(16px, 2.4vw, 36px);
@@ -94,8 +249,8 @@
   }
   .realm .codex-collection-item {
     min-height: 44px;
-    padding: 8px;
-    grid-template-columns: minmax(0, 1fr) 128px;
+    padding: 8px 12px 8px 8px;
+    grid-template-columns: minmax(0, 1fr) auto;
   }
   .realm .codex-collection-item small {
     color: var(--ink-dim);
@@ -196,10 +351,16 @@
     overflow: visible;
     color: var(--ink-dim);
   }
+  .codex-reading .codex-results:has(.codex-empty) .codex-results-heading {
+    grid-column: 1 / -1;
+  }
   .codex-reading .codex-empty {
     grid-column: 1 / -1;
-    font-size: 1.1rem;
-    color: var(--ink-dim);
+    align-self: start;
+    justify-self: center;
+    width: min(560px, 100%);
+    margin-top: clamp(16px, 6dvh, 64px);
+    font-size: 1.05rem;
   }
 
   .realm .codex-reader {
