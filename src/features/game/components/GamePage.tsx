@@ -505,7 +505,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   const screenGame = selected?.status === "active" && selected.worldId && !preview && !isSessionDm ? selected.id : null;
   const renderBattle = !creating && selected && battleMode ? (onBack: () => void) => (
       <div ref={sessionView} className="game-page game-page-battle">
-        {(error || charactersError || combatError || enemyLibrary.error) && <div className="banner-error" role="alert">{error || charactersError || combatError || enemyLibrary.error}</div>}
+        {(error || charactersError || combatError || enemyLibrary.error) && <div className="game-alert" role="alert">{error || charactersError || combatError || enemyLibrary.error}</div>}
         <SessionSwitchRequests
           invitations={pendingInvitations}
           hasCurrentSession={Boolean(activeGame)}
@@ -578,7 +578,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
 
   const page = renderBattle ? renderBattle(() => setDismissedBattleKey(battleKey)) : (
     <div ref={sessionView} className={"game-page" + (play.found?.turningOut ? " is-turning" : "")}>
-      {(error || charactersError || combatError || enemyLibrary.error) && <div className="banner-error" role="alert">{error || charactersError || combatError || enemyLibrary.error}</div>}
+      {(error || charactersError || combatError || enemyLibrary.error) && <div className="game-alert" role="alert">{error || charactersError || combatError || enemyLibrary.error}</div>}
 
       {selected && <SessionSwitchRequests
         invitations={pendingInvitations}
@@ -632,13 +632,15 @@ export function GamePage({ world }: { world?: SavedWorld }) {
                   onCreateItem={() => openDialog({ kind: "create-item" })}
                   onManageEnemies={openEnemyLibrary}
                   onEndSession={() => openDialog({ kind: "finish-session" })}
+                  onReturnToBattle={!isSessionDm && selected.status === "active" && selected.combat?.active
+                    ? () => setDismissedBattleKey(null) : undefined}
                 />
 
               {selected.status === "ended" ? (
                 <section className="game-focus-panel">
                   <p className="eyebrow">Saved</p>
                   <h3>{(selected.attendeeRoster ?? displayedParticipants).length} {(selected.attendeeRoster ?? displayedParticipants).length === 1 ? "player" : "players"} attended</h3>
-                  <p className="muted">Run by {selected.dmName} · {historyDate(selected)}</p>
+                  <p className="game-note">Run by {selected.dmName} · {historyDate(selected)}</p>
                   {combatants.some(row => row.kind === "monster") && <p className="game-history-enemies">
                     <strong>Last encounter · </strong>{combatants.filter(row => row.kind === "monster").map(row => row.name).join(", ")}
                   </p>}
@@ -656,11 +658,6 @@ export function GamePage({ world }: { world?: SavedWorld }) {
                 </>
               ) : (
                 <>
-                  {selected.status === "active" && selected.combat?.active && (
-                    <button type="button" className="btn btn-primary" onClick={() => setDismissedBattleKey(null)}>
-                      Return to battle
-                    </button>
-                  )}
                   {ownCard && <section className="game-focus-panel game-own-hunter">
                     {portrait && <img src={portrait} alt="" />}
                     <div>
@@ -718,7 +715,7 @@ function CreateSession({ busy, onCancel, onCreate }: {
         <span>Session name</span>
         <input className="input" value={title} maxLength={80} onChange={(event) => setTitle(event.target.value)} autoFocus />
       </label>
-      <p className="muted">Players join with the campaign code. The session starts when you’re ready.</p>
+      <p className="game-note">Players join with the campaign code. The session starts when you’re ready.</p>
       <button className="btn btn-primary" type="submit" disabled={busy || !title.trim()}>{busy ? "Creating…" : "Create session"}</button>
     </form>
   );

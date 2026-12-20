@@ -21,6 +21,7 @@ export function GameSessionHeader({
   onCreateItem,
   onManageEnemies,
   onEndSession,
+  onReturnToBattle,
 }: {
   game: Game;
   isDm: boolean;
@@ -29,6 +30,8 @@ export function GameSessionHeader({
   onCreateItem: () => void;
   onManageEnemies: () => void;
   onEndSession: () => void;
+  /** Set while a battle runs: the header shows the Battle ⇄ Session switch. */
+  onReturnToBattle?: () => void;
 }) {
   const menuRef = useRef<HTMLDetailsElement>(null);
   const isActive = game.status === "active";
@@ -55,6 +58,13 @@ export function GameSessionHeader({
           <p className="game-waiting-host">{game.dmName || "The DM"} is preparing the session.</p>
         )}
       </div>
+
+      {onReturnToBattle && (
+        <nav className="battle-views" aria-label="Session views">
+          <button type="button" aria-label="Return to battle" onClick={onReturnToBattle}>Battle</button>
+          <span aria-current="page">Session</span>
+        </nav>
+      )}
 
       {hasOptions && (
         <details ref={menuRef} className="game-session-options">
