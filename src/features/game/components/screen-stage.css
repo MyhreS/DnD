@@ -34,6 +34,29 @@
   background: #e2564c;
   box-shadow: 0 0 8px #e2564caa;
 }
+.hunter-screen-new {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--gold) 70%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hunter-screen-new::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--gold);
+    animation: hunter-screen-pulse 1.8s ease-out infinite;
+  }
+}
+@keyframes hunter-screen-pulse {
+  from { opacity: .7; transform: scale(1); }
+  to { opacity: 0; transform: scale(2.6); }
+}
+.hunter-screen-new span,
 .hunter-screen-live span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Phones: the row grows from nothing to the panel's height. */

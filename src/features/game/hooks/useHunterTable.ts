@@ -20,7 +20,7 @@ export function useTableFeed(gameId: string | null) {
     });
   }, [gameId, attempt]);
   const feed = gameId && received?.gameId === gameId ? received.feed : nothing;
-  return { feed, lost: !!gameId && lost, reconnect: () => { setLost(false); setAttempt(x => x + 1); } };
+  return { feed, ready: !!gameId && received?.gameId === gameId, lost: !!gameId && lost, reconnect: () => { setLost(false); setAttempt(x => x + 1); } };
 }
 export type TableFeed = ReturnType<typeof useTableFeed>;
 

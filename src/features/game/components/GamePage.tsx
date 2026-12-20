@@ -499,7 +499,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
     />
   ) : null;
 
-  if (play.key && selected?.status !== "active") return <HunterWaiting play={play} />;
+  if (play.key && selected?.status !== "active") return <HunterWaiting play={play} games={games} preview={preview} />;
   // A campaign hunter can open the DM's screen beside either view. The stage
   // wraps both, so its media stays mounted when a battle starts or ends.
   const screenGame = selected?.status === "active" && selected.worldId && !preview && !isSessionDm ? selected.id : null;
