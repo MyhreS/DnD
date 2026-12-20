@@ -3,6 +3,8 @@ import {
   receiveTableMedia, watchTable, type MediaCue, type PresentationFeed,
 } from "@/api/tablePresentation";
 import type { CueChannel } from "@/features/campaignDesk/types";
+import { primeAudio } from "@/lib/audio/context";
+import { LoopTrack } from "@/lib/audio/loopTrack";
 import { finalFrame, playbackTarget } from "../lib/playbackTarget";
 
 const nothing: PresentationFeed = {};
@@ -60,20 +62,33 @@ export function useTableFile(gameId: string, channel: CueChannel, cue: Track) {
 
 // A track is mounted once per nonce. Volume, a seek and the switch from
 // session to combat must not throw away the already decoded file.
-export function useTablePlayback(url: string, cue: Track, channel: CueChannel, sound: boolean, level = 1) {
+export function useTablePlayback(url: string, cue: Track, channel: CueChannel, hearing: boolean, level = 1) {
   const video = useRef<HTMLVideoElement | null>(null);
-  const audio = useRef<HTMLAudioElement | null>(null);
+  // Sound goes through Web Audio: gapless, crossfaded loops and soft fades.
+  const audio = useRef<LoopTrack | null>(null);
+  const [broken, setBroken] = useState("");
   const [blocked, setBlocked] = useState<"live" | "late" | null>(null);
   const [attempt, setAttempt] = useState(0);
   const first = useRef(true);
   const receivedLive = useRef(false);
   const lateClip = useRef(false);
+  const sound = cue.kind === "audio";
   useLayoutEffect(() => {
-    const player = video.current ?? audio.current;
+    if (!url || !sound) return;
+    const track = new LoopTrack(url);
+    audio.current = track;
+    track.addEventListener("error", () => setBroken(url));
+    return () => {
+      audio.current = null;
+      track.dispose();
+    };
+  }, [url, sound]);
+  useLayoutEffect(() => {
+    const player = video.current;
     if (!url || !player) return;
     const hold = () => {
       lateClip.current = false;
-      if (player === video.current && Number.isFinite(player.duration)) {
+      if (Number.isFinite(player.duration)) {
         player.pause();
         player.currentTime = finalFrame(player.duration);
       }
@@ -97,7 +112,7 @@ export function useTablePlayback(url: string, cue: Track, channel: CueChannel, s
     const sync = () => {
       if (!player.readyState || (film && first.current && player.readyState < 2)) return;
       const target = playbackTarget(cue, channel, player.duration, Date.now(), first.current);
-      player.muted = !sound || cue.muted;
+      player.muted = !hearing || cue.muted;
       player.volume = cue.volume / 100 * level;
       player.loop = cue.loop;
       // A short clip can finish on the DM's screen during the download.
@@ -130,10 +145,10 @@ export function useTablePlayback(url: string, cue: Track, channel: CueChannel, s
       player.removeEventListener(ready, sync);
       document.removeEventListener("visibilitychange", visible);
     };
-  }, [url, cue, channel, sound, level, attempt]);
+  }, [url, cue, channel, hearing, level, attempt]);
 
   return {
-    audio, video, blocked: blocked === "late" || (blocked === "live" && cue.playing),
-    play: () => setAttempt(value => value + 1),
+    video, failed: !!url && broken === url, blocked: blocked === "late" || (blocked === "live" && cue.playing),
+    play: () => { primeAudio(); setAttempt(value => value + 1); },
   };
 }

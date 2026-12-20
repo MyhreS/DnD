@@ -36,6 +36,7 @@
     "e2e:battle": "npm --prefix functions run build && firebase emulators:exec --project demo-campaign-desk --only auth,firestore,functions \"node scripts/e2e-battle-screen.mjs\"",
     "e2e:workshop": "npm --prefix functions run build && firebase emulators:exec --only auth,firestore,functions,storage \"node scripts/with-firebase-web-config.mjs node scripts/e2e-workshop.mjs\"",
     "test:game-presentation": "bun scripts/game-presentation-test.ts && bun scripts/session-membership-test.ts",
+    "test:audio-loop": "bun scripts/audio-loop-test.ts",
     "test:enemy-library": "bun scripts/enemy-library-test.ts",
     "test:item-prices": "bun scripts/item-prices-test.ts",
     "test:shop": "bun scripts/shop-test.ts",

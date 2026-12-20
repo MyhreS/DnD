@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import type { MediaCue } from "@/api/tablePresentation";
 import type { CueChannel } from "@/features/campaignDesk/types";
+import { primeAudio } from "@/lib/audio/context";
 import { useTableFile, useTablePlayback, type TableFeed } from "../hooks/useHunterTable";
 import { useScreenVolume } from "../hooks/useScreenDock";
 import "./hunter-table.css";
@@ -27,7 +28,7 @@ export function HunterTable({ gameId, table, active, onClose }: {
       <header className="hunter-screen-view-head">
         <h2>Screen</h2>
         <span role="status">{status}</span>
-        <button type="button" className="hunter-screen-sound" onClick={() => setSound(!sound)} aria-pressed={sound}
+        <button type="button" className="hunter-screen-sound" onClick={() => { if (!sound) primeAudio(); setSound(!sound); }} aria-pressed={sound}
           disabled={!gameId || lost} aria-label={sound ? "Mute sound" : "Enable sound"} title={sound ? "Mute sound" : "Enable sound"}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
             strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -75,9 +76,10 @@ function TableFile({ gameId, channel, cue, sound, level }: {
   const { url, failed, fail, retry } = useTableFile(gameId, channel, cue);
   const photo = useRef<HTMLDialogElement | null>(null);
   const [frame, setFrame] = useState("");
-  const { blocked, play, video, audio } = useTablePlayback(url, cue, channel, sound, level);
+  const playback = useTablePlayback(url, cue, channel, sound, level);
+  const { blocked, play, video } = playback;
   const label = cue.kind === "image" ? "Artwork" : labels[channel];
-  if (failed) return <div className="hunter-screen-dark" role="alert">
+  if (failed || playback.failed) return <div className="hunter-screen-dark" role="alert">
     <p>{label} couldn’t load.</p><button type="button" className="btn btn-ghost" onClick={retry}>Retry</button>
   </div>;
   if (!url) return channel === "screen" ? <p className="hunter-screen-dark" role="status">Loading {label.toLowerCase()}…</p> : null;
@@ -102,7 +104,7 @@ function TableFile({ gameId, channel, cue, sound, level }: {
             if (video.current) video.current.controls = true;
           })}>⤢</button>}
       </div>
-      : <audio ref={audio} src={url} aria-label={label} preload="auto" onError={fail} />}
+      : null}
     {blocked && <button className="btn btn-ghost hunter-screen-play" type="button" onClick={play}>Play {label.toLowerCase()}</button>}
   </>;
 }
