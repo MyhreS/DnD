@@ -3,6 +3,7 @@ import { usePwaUpdate } from "@/app/pwaUpdates";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { RealmCheckbox } from "@/components/RealmCheckbox";
 import { RealmSelect } from "@/components/RealmSelect";
+import { StatePanel } from "@/components/StatePanel";
 
 /** DEV-only reference sheet (`/dev/primitives?preview=user.player`) showing the
  * shared realm primitives in every state, for adopters and visual checks. */
@@ -28,6 +29,15 @@ export function PrimitivesGallery() {
         <RealmCheckbox disabled>Disabled</RealmCheckbox>
         <button type="button" className="btn btn-ghost" style={{ width: "auto" }} onClick={() => setConfirming(true)}>Confirm dialog</button>
         <button type="button" className="btn btn-ghost" style={{ width: "auto" }} onClick={() => usePwaUpdate.setState({ needRefresh: true })}>Update bar</button>
+      </div>
+      <div style={{ display: "grid", gap: 20, gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}>
+        <StatePanel eyebrow="Default sigil" title="Items" actions={<button type="button" className="btn btn-primary">Create item</button>}>
+          <p>No items in this campaign yet.</p>
+        </StatePanel>
+        <StatePanel eyebrow="Custom emblem" title="Bestiary" emblem={<svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="var(--gold)" strokeWidth="1.5"><path d="M32 6l22 26-22 26-22-26z" /><circle cx="32" cy="32" r="8" /></svg>}>
+          <p>Prepare your first enemy.</p>
+        </StatePanel>
+        <StatePanel busy title="Unrolling your sheets" />
       </div>
       {confirming && (
         <ConfirmDialog
