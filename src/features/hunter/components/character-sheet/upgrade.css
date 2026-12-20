@@ -67,6 +67,9 @@
   padding: 10px 14px;
   margin-block: 4px 14px;
 }
+.character-sheet-upgrade-todo p { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.character-sheet-upgrade-todo[data-done] { border-left-color: var(--app-positive); color: var(--app-muted); }
+.character-sheet-upgrade-todo[data-done] p::before { content: "✓ "; color: var(--app-positive); }
 .character-sheet-upgrade-automatic article {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto auto 2em;

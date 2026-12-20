@@ -128,12 +128,16 @@
     border-image: none;
   }
   .choice-hint > b { font-family: var(--font-display); }
+  /* The right pane holds still beside the list while its content swaps. */
+  .choice-and-rule > article { position: sticky; top: 0; align-self: start; }
+  .character-sheet-upgrade-feature-text[data-inline] { display: none; }
 }
 @container creation-step (max-width: 679px) {
   .choice-hint { display: none; }
-  .choice-and-rule:not(:has(.character-sheet-upgrade-detail:not(.choice-hint))) > .sheet-choices .sheet-choice-options {
-    max-height: clamp(220px, 52dvh, 560px);
-  }
+  /* One fixed list height, chosen or not, so a tap never resizes the list. */
+  .choice-and-rule > .sheet-choices .sheet-choice-options { max-height: clamp(220px, 46dvh, 480px); }
+  /* Phones keep the feature text above the list, so the detail need not repeat it. */
+  .character-sheet-upgrade-feat-detail .feature-source { display: none; }
 }
 @container creation-step (min-width: 795px) {
   .character-sheet-guided-skill-list,
@@ -154,9 +158,4 @@
 .feature-source { color: var(--app-muted); border-top: 1px solid var(--app-line); padding-top: 10px; }
 .character-sheet-upgrade-feature-page > div:first-child:has(> img) {
   mask-image: linear-gradient(black 75%, transparent);
-}
-@container creation-step (max-width: 679px) {
-  .choice-and-rule:has(.character-sheet-upgrade-feat-detail) > .sheet-choices .sheet-choice-options {
-    max-height: clamp(100px, 18dvh, 160px);
-  }
 }
