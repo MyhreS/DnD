@@ -25,7 +25,7 @@ export function PreviousSessions({ sessions }: { sessions: Game[] }) {
   if (!sessions.length) return null;
   return <>
     <details className="previous-sessions" open={listed} onToggle={event => setListed(event.currentTarget.open)}>
-      <summary>Previous sessions <span>{sessions.length}</span></summary>
+      <summary><i>Previous</i> sessions <span>{sessions.length}</span></summary>
       <ol>
         {sessions.map(session => <li key={session.id}>
           <button type="button" onClick={() => { setListed(false); setOpen(session); }}>

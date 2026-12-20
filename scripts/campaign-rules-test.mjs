@@ -504,12 +504,27 @@ async function run() {
   assert.equal((await player.get("activeGameSeats/player")).get("gameId"), there.gameId);
   await denied(player.get("games/" + here.gameId));
   assert.equal((await player.get(member)).get("characterId"), "sample");
+  // A DM running a live session elsewhere gets a structured conflict, can
+  // end that session, and then joins.
+  await other.call("startCampaignSession", { gameId: there.gameId });
+  assert.equal((await join(other, code, guestHunter)).tableId, tableId);
+  const blocked = await other.call("enterCampaign", { tableId, gameId: here.gameId }).then(() => null, error => error);
+  assert.equal(blocked?.code, "functions/failed-precondition");
+  assert.match(blocked.message, /^You’re still running “Session one” in /);
+  assert.deepEqual({ ...blocked.details.conflict, worldName: undefined }, {
+    role: "dm", gameId: there.gameId, title: "Session one", worldName: undefined, worldId: freshId,
+    started: true, phase: "exploration", location: "wild",
+  });
+  const { conflict: running } = blocked.details;
+  await other.call("finishStandaloneGameSession", { gameId: running.gameId, endedPhase: running.phase, endedLocation: running.location });
+  assert.equal((await other.call("enterCampaign", { tableId, gameId: here.gameId })).ok, true);
+  assert.equal((await other.get("activeGameSeats/other")).get("gameId"), here.gameId);
+  assert.equal((await player.get("activeGameSeats/player")).exists(), false);
   await dm.call("discardStandaloneGameSession", here);
-  await other.call("discardStandaloneGameSession", there);
   await fixtures.doc("campaignAttempts/other").delete();
   for (let i = 0; i < 10; i++) await assert.rejects(join(other, "000000", guestHunter), reject("not-found"));
   await assert.rejects(join(other, "000000", guestHunter), reject("resource-exhausted"));
-  console.log("Previously seated accounts, pending invitation exclusion, switch confirmation, combat lock and code limits passed.");
+  console.log("Previously seated accounts, pending invitation exclusion, switch confirmation, DM conflict, combat lock and code limits passed.");
   await deleteObject(dm.file(guide.path));
   await deleteDoc(guide);
   await deleteObject(file);

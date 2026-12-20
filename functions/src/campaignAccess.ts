@@ -249,17 +249,30 @@ export const enterCampaign = onCall(options, async request => {
       const occupied = (await tx.get(seat)).data();
       if (occupied && occupied.gameId !== gameId) {
         if (occupied.role !== "player") {
-          // Name the session so a DM who also plays knows which table to end.
+          // Name the session so a DM who also plays can end it from here.
+          // `details` lets the app offer that; the message is the fallback.
           const running = (await tx.get(db.collection("games").doc(occupied.gameId))).data();
-          throw new HttpsError("failed-precondition", running?.title
-            ? `End “${running.title}”${running.worldName ? ` in ${running.worldName}` : ""}, the session you’re running, first.`
-            : "Finish the session you’re running first.");
+          const title = typeof running?.title === "string" ? running.title : "";
+          const worldName = typeof running?.worldName === "string" ? running.worldName : "";
+          throw new HttpsError("failed-precondition", title
+            ? `You’re still running “${title}”${worldName ? ` in ${worldName}` : ""}.`
+            : "Finish the session you’re running first.", running ? {
+            conflict: {
+              role: "dm", gameId: occupied.gameId, title, worldName,
+              worldId: typeof running.worldId === "string" ? running.worldId : null,
+              started: running.status === "active" || !!running.startedAt,
+              phase: typeof running.phase === "string" ? running.phase : "exploration",
+              location: typeof running.location === "string" ? running.location : "wild",
+            },
+          } : undefined);
         }
         const otherRef = db.collection("games").doc(occupied.gameId);
         const other = (await tx.get(otherRef)).data();
         if (other && other.status !== "ended") {
           if (other.combat?.active) throw new HttpsError("failed-precondition", "Finish your current battle before switching sessions.");
-          if (switchFrom !== otherRef.id) return { ok: false, switchFrom: otherRef.id, title: other.title };
+          if (switchFrom !== otherRef.id) {
+            return { ok: false, switchFrom: otherRef.id, title: other.title, worldName: other.worldName ?? "" };
+          }
           const remaining = withoutUid(other.participantRoster, uid);
           tx.update(otherRef, {
             participantRoster: remaining, participantUids: remaining.map(p => p.uid),
