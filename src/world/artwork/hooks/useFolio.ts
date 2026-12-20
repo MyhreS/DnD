@@ -11,7 +11,9 @@ function folio(room: Room, path: string, search: string) {
   const params = new URLSearchParams(search);
   let depth = path === "/" ? 0 : 1;
   // A sheet can also open over a live session (depth 4).
-  if (path === "/profile" || room === "sheet") depth = 5;
+  // Campaigns embed the hunter's sheet in the page; they keep their own depth.
+  const campaigns = path === "/play/hunter/games" && !params.has("session");
+  if (path === "/profile" || (room === "sheet" && !campaigns)) depth = 5;
   else if (path === "/codex" && params.has("source")) depth = 3;
   else if (path === "/codex" && params.has("group")) depth = 2;
   else if (path === "/codex/documents") depth = 2;

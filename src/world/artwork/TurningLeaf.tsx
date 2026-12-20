@@ -50,7 +50,9 @@ export class TurningLeaf extends Component<Props> {
     if (prev.page === this.props.page && prev.sheet === this.props.sheet) return null;
     if (document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
     if (this.pending) return this.pending;
-    if (prev.room === "sheet") return this.modal && impression([this.modal]);
+    // The editor opens over the page as a modal. A campaign's embedded sheet
+    // is part of the page, so it turns with the page's own surfaces.
+    if (prev.room === "sheet" && this.modal) return impression([this.modal]);
     return impression([...document.querySelectorAll<HTMLElement>(surfaces)]);
   }
 
