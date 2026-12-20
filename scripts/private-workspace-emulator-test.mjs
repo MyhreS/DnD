@@ -57,7 +57,7 @@ assert.deepEqual(await (await call('/api/state',{cookie:gm.cookie})).json(),{rev
 assert.equal((await call('/api/state',{cookie:gm.cookie,method:'PUT',body:reference,headers:{'X-Workspace-Action':'save'}})).status,404,'Missing revision must not silently overwrite');
 const saveHeaders={'X-Workspace-Action':'save','If-Match':'0'};
 assert.deepEqual(await (await call('/api/state',{cookie:gm.cookie,method:'PUT',body:reference,headers:saveHeaders})).json(),{revision:1});
-assert.equal((await call('/api/state',{cookie:admin.cookie,method:'PUT',body:reference,headers:saveHeaders})).status,409,'Stale edits must not overwrite another GM');
+assert.equal((await call('/api/state',{cookie:admin.cookie,method:'PUT',body:reference,headers:saveHeaders})).status,409,'Stale edits must not overwrite another DM');
 assert.equal((await call('/api/state',{cookie:gm.cookie,method:'PUT',body:{...reference,unexpected:true},headers:{...saveHeaders,'If-Match':'1'}})).status,404);
 assert.equal((await call('/api/state',{cookie:gm.cookie,method:'PUT',body:reference,headers:{...saveHeaders,'If-Match':'1',Origin:'https://unrelated.example.test'}})).status,404);
 assert.deepEqual(await (await call('/api/state',{cookie:gm.cookie})).json(),{revision:1,state:reference});

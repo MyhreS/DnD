@@ -381,9 +381,9 @@ const RULEBOOK_REFERENCES = [
     aliases: ["DC table", "typical difficulty classes", "group check"],
     pages: [9, 10],
     paragraphs: [
-      "Difficulty Class. The GM sets the check's DC based on the difficulty of the task. If the total equals or exceeds the DC, the check succeeds.",
-      "For saving throws, the effect causing the saving throw usually states its DC. If it does not, the GM sets the DC. A Rite's save DC is calculated using the Rite performer's relevant ability and Proficiency Bonus.",
-      "Group Checks. When the band attempts a task together, the GM may call for a group ability check. Every participating Hunter makes the same check against the same DC. If at least half the group succeeds, rounded up, the entire group succeeds. Otherwise, the group fails. Use a group check only when successful Hunters can help cover those who fail.",
+      "Difficulty Class. The DM sets the check's DC based on the difficulty of the task. If the total equals or exceeds the DC, the check succeeds.",
+      "For saving throws, the effect causing the saving throw usually states its DC. If it does not, the DM sets the DC. A Rite's save DC is calculated using the Rite performer's relevant ability and Proficiency Bonus.",
+      "Group Checks. When the band attempts a task together, the DM may call for a group ability check. Every participating Hunter makes the same check against the same DC. If at least half the group succeeds, rounded up, the entire group succeeds. Otherwise, the group fails. Use a group check only when successful Hunters can help cover those who fail.",
     ],
     tables: [{
       title: "Typical Difficulty Classes",
@@ -461,9 +461,9 @@ const RULEBOOK_REFERENCES = [
     aliases: ["object hit points", "object armor class"],
     pages: [108],
     paragraphs: [
-      "An object can be targeted by an attack unless the GM determines that the attack could not reasonably damage it. When an object does not have listed statistics, the GM may use the following guidelines:",
+      "An object can be targeted by an attack unless the DM determines that the attack could not reasonably damage it. When an object does not have listed statistics, the DM may use the following guidelines:",
       "Fragile Object: AC 10; 5 Hit Points. Sturdy Object: AC 15; 15 Hit Points. Reinforced Object: AC 20; 30 Hit Points.",
-      "Objects are normally Immune to Poison and Mind damage. The GM may grant an object Resistance or Immunity to any damage type that could not reasonably damage its material. An object is broken or destroyed when reduced to 0 Hit Points. A specific object's statistics override these general rules.",
+      "Objects are normally Immune to Poison and Mind damage. The DM may grant an object Resistance or Immunity to any damage type that could not reasonably damage its material. An object is broken or destroyed when reduced to 0 Hit Points. A specific object's statistics override these general rules.",
     ],
     tables: [{
       title: "Object statistics",
@@ -483,9 +483,9 @@ const RULEBOOK_REFERENCES = [
     paragraphs: [
       "If you use an object—such as a table leg, frying pan, or bottle—as a makeshift weapon, see the rules below. Also see those rules if you wield a weapon in an unusual way, such as using a Ranged weapon to make a melee attack.",
       "An improvised weapon is an object that was not designed to be used as a weapon, or a normal weapon used in an unintended manner.",
-      "A melee improvised weapon deals 1d4 Bludgeoning, Piercing, or Slashing damage, as determined by the GM, and uses Strength for its attack and damage rolls.",
-      "A thrown improvised weapon has a normal range of 20 feet and a long range of 60 feet. It deals 1d4 damage of a type determined by the GM and uses Dexterity for its attack and damage rolls.",
-      "Add your Proficiency Bonus if you are proficient with improvised weapons. At the GM's discretion, an object that closely resembles an existing weapon may instead use that weapon's statistics and proficiency.",
+      "A melee improvised weapon deals 1d4 Bludgeoning, Piercing, or Slashing damage, as determined by the DM, and uses Strength for its attack and damage rolls.",
+      "A thrown improvised weapon has a normal range of 20 feet and a long range of 60 feet. It deals 1d4 damage of a type determined by the DM and uses Dexterity for its attack and damage rolls.",
+      "Add your Proficiency Bonus if you are proficient with improvised weapons. At the DM's discretion, an object that closely resembles an existing weapon may instead use that weapon's statistics and proficiency.",
     ],
   },
   {
@@ -520,7 +520,7 @@ const RULEBOOK_REFERENCES = [
     pages: [26],
     paragraphs: [
       "Guarding an Unsafe Rest. Before resting outside a Safe Zone, choose any number of characters to act as Guards. A Guard remains awake for the entire rest and gains none of its benefits. Their Sleepless Counters continue to increase normally.",
-      "The GM rolls once on the Unsafe Rest Check table. If the result is within the listed range, the rest is interrupted. The interruption might be an attack, patrol, flood, collapsing shelter, eldritch disturbance, or another danger appropriate to the location. The GM has to decide before the rest what occurs on a interrupted rest.",
+      "The DM rolls once on the Unsafe Rest Check table. If the result is within the listed range, the rest is interrupted. The interruption might be an attack, patrol, flood, collapsing shelter, eldritch disturbance, or another danger appropriate to the location. The DM has to decide before the rest what occurs on a interrupted rest.",
       "Guards make any checks required to detect the approaching danger. Characters surprised by an interruption roll Initiative with Disadvantage.",
     ],
     tables: [{

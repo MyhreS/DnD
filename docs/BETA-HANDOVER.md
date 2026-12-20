@@ -98,7 +98,7 @@ Just give me the file path. What I'll do:
 **Tell me whether it replaces one of the five documents or is a sixth.** If it's
 a new player-facing document it must be added to the hard-coded allowlist in
 `scripts/generate-codex-data.mjs` — that list is deliberately hard-coded, never a
-glob, so the GM-only hidden condition sheet can't leak into the public Codex
+glob, so the DM-only hidden condition sheet can't leak into the public Codex
 through a typo.
 
 ---
