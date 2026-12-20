@@ -15,11 +15,11 @@ export function useDisplaySession(
     const live = new LiveTable(liveId, () => session.missing("Couldn’t reach the hunters. Check the connection and share again."));
     return session.share(live);
   }, [liveId, session, preview]);
-  const painting = view.scene === "ready" ? "gathering" : view.scene === "handout" ? "archive"
+  const painting = view.scene === "ready" || view.scene === "shop" ? "gathering" : view.scene === "handout" ? "archive"
     : view.scene === "battle" ? "council" : null;
   useTablePainting(view.host, painting, "--table-painting");
   useTablePainting(view.host, view.scene === "ready" ? "title" : null, "--table-title");
-  useTablePainting(view.host, view.scene === "ready" ? "hall-mist" : null, "--hall-mist");
+  useTablePainting(view.host, view.scene === "ready" || view.scene === "shop" ? "hall-mist" : null, "--hall-mist");
 
   useLayoutEffect(() => {
     // Reloading or updating the DM tab keeps the TV window for the next page.

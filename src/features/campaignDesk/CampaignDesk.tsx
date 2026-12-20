@@ -74,7 +74,7 @@ export function CampaignDesk(props: Props) {
   const main = useRef<HTMLElement>(null);
   const session = openSession ?? selected;
   const prep = useSessionPrep(scope, session?.id);
-  const shelf = useReferences(scope, !!openSession || visited.size > 0);
+  const shelf = useReferences(scope, true);
   const book = useJournal(scope, !!openSession || visited.has("Journal") || visited.has("Battles"), shelf.imported);
   const materials = session && session.status !== "ended" ? prep.items : null;
   const active = props.sessions.find(session => session.status !== "ended");

@@ -231,3 +231,16 @@
   .desk-rail .desk-rail-end { margin-top: 6px; border-top: 1px solid var(--border-strong); width: 100%; color: #e7a08c; }
   .desk-rail .desk-rail-end:hover { color: #ffc2b0; background: #b2413a26; }
 }
+
+.shop-picker { display: grid; gap: 10px; min-width: 0; grid-template-columns: 100%; }
+.shop-picker :is(button:not(.btn),input,select) {
+  background: #131924; color: var(--gold); font: inherit; border: 1px solid var(--border-strong);
+  border-radius: 5px; padding: 7px; min-width: 0; min-height: 40px;
+}
+.shop-picker button:hover, .shop-picker button[aria-pressed=true] { background: #44341f; }
+.shop-picker button[aria-expanded] { min-width: 42px; font-size: 1.15rem; }
+.shop-picker small { color: var(--ink-dim); }
+.shop-list { max-height: min(42dvh, 420px); overflow: auto; }
+.shop-list button { display: grid; width: 100%; grid-template-columns: auto 1fr auto; gap: 7px; text-align: left; align-items: center; margin-bottom: 4px; }
+.shop-list button span:nth-child(2) { color: var(--ink); overflow-wrap: anywhere; }
+.shop-list b { font-size: .85rem; }

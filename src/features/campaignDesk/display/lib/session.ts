@@ -5,10 +5,13 @@ import type { LiveTable } from "./liveTable";
 import { Store } from "./store";
 import { findScreen, openWindow, type ExistingScreen, type TableWindow } from "./window";
 
-type Scene = "ready" | "battle" | "handout" | "image" | "video";
+import type { Offer } from "./offers";
+
+type Scene = "shop" | "ready" | "battle" | "handout" | "image" | "video";
 export interface Presentation {
   host: HTMLElement | null;
   scene: Scene;
+  offers?: Offer[];
   source: string;
   text: string;
   page: number;
@@ -17,7 +20,7 @@ export interface Presentation {
 }
 
 export const handoutLimit = 50_000;
-const waiting = { scene: "ready" as const, source: "", text: "", page: 0, pages: 1 };
+const waiting = { offers: undefined, scene: "ready" as const, source: "", text: "", page: 0, pages: 1 };
 export const autoplay = "The screen needs one click to turn on sound.";
 const hidden = "Display cleared. Keep the DM tab visible, or use two windows on a computer.";
 
@@ -205,20 +208,20 @@ export class DisplaySession extends Store<Presentation> {
 
   stopVoice = () => this.stop("effect");
 
-  show = (scene: "battle" | "handout", text = "", source = "") => {
+  show = (scene: "battle" | "handout" | "shop", text = "", source = "", offers?: Offer[]) => {
     const content = text.trim();
     if (scene === "handout" && (!content || content.length > handoutLimit)) {
       this.update({ notice: "Use between 1 and 50,000 characters for a handout." });
       return false;
     }
-    const retry = () => { this.show(scene, text, source); };
+    const retry = () => { this.show(scene, text, source, offers); };
     const host = scene === "handout" ? this.target(retry) : this.ensureWindow(retry)?.host;
     if (!host) return !!this.opening;
     if (scene === "handout") this.live?.handout(content);
     else this.live?.stop("screen");
     this.players.screen.stop();
     if (this.tv) this.tv.host.hidden = false;
-    this.update({ ...waiting, scene, source, text: content, notice: null });
+    this.update({ ...waiting, scene, source, offers, text: content, notice: null });
     this.permission();
     return true;
   };

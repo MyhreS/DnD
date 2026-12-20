@@ -113,3 +113,16 @@ for (const edit of [{ id: "line-2" }, { name: "Cord" }, { note: "" }, { priceGp:
 }
 
 console.log(`shop ok — ${MAX_SHOP_LINES}-line cap, catalog prefill, price overrides, custom wares`);
+
+import { offer, tileSize } from "../src/features/campaignDesk/display/lib/offers";
+const listing = offer({ id:"demo",name:"Sample",category:"Tools",type:"",weight:"1 lb.",carry:"Significant",
+  aliases:"",price:"Buy 20 GP · Sell 10 GP",facts:[],rules:["hidden"],notes:["hidden"],source:"hidden",images:["art","other"] });
+if (JSON.stringify(listing) !== JSON.stringify({name:"Sample",weight:"1 lb.",carry:"Significant",cost:"20 GP",art:"art"})) throw Error("Private details in offer");
+for (const [w,h] of [[1920,1080],[390,800]]) {
+  let last = Math.min(w,h);
+  for (let n=1;n<=350;n++) {
+    const size = tileSize(n,w,h);
+    if (size>last || Math.floor(w/size)*Math.floor(h/size)<n) throw Error("Shop tiles overflow");
+    last=size;
+  }
+}
