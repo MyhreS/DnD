@@ -24,8 +24,6 @@ export function QuickBattle({ battle, commands, showing, onShow, onOpen }: Props
           : <span>No ongoing battle</span>}
       </div>
       {battle && commands && <Turn key={commands.target.key + ":" + battle.round} commands={commands} battle={battle} />}
-      {battle && commands?.end && <button type="button" className="desk-battle-end" disabled={commands.busy}
-        onClick={commands.end}>End battle</button>}
     </section>
   );
 }
@@ -119,6 +117,8 @@ function Turn({ commands, battle }: { commands: BattleCommands; battle: PublicBa
         {target.notTonight && <span>Not Tonight! ready</span>}
         {madness?.insane && <span>Insane</span>}
         {canEdit && down && <span>{monster ? "Defeated" : "Dying"}</span>}
+        {commands.end && <button type="button" className="desk-battle-end" disabled={commands.busy}
+          onClick={commands.end}>End battle</button>}
       </div>
       <QuickConditions target={target} round={battle.round} disabled={disabled} apply={apply} />
       {failed && <p role="alert">Couldn’t save. Check the current turn and try again.</p>}
