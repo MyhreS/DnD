@@ -122,3 +122,16 @@ clearCampaignDrafts();
 assert.equal(pages().length, 0);
 assert.notEqual(journalFor(scope), journal);
 console.log("Campaign journal files, drafts, conflicts, campaign isolation and sign-out passed.");
+
+import { formatted } from "../src/features/campaignDesk/journal/lib/format";
+import { JournalReader } from "../src/features/campaignDesk/journal/components/JournalReader";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+const referenceText = "## First\n| Item | Count |\n|---|---:|\n| Lamp | 12 |\n\n## Next\n**Caution**\n<img src=x>\n- One";
+const reading = renderToStaticMarkup(createElement(JournalReader,{notes:referenceText}));
+assert(formatted(referenceText));
+assert(!formatted("A plain note."));
+assert(reading.includes('scope="col"') && reading.includes('scope="row"'));
+assert(reading.includes('text-align:right') && reading.includes('<strong>Caution</strong>'));
+assert(reading.includes('Jump to section') && !reading.includes('<img'));
+assert(!renderToStaticMarkup(createElement(JournalReader,{notes:"|x|y|\n|---|bad|"})).includes('<table'));

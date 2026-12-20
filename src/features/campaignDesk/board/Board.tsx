@@ -4,10 +4,12 @@ import { useShelf } from "../reference/model";
 import type { profile } from "../bestiary/lib/profile";
 import { layout } from "./layout";
 import { Zoom } from "./Zoom";
+import { JournalReader } from "../journal/components/JournalReader";
+import reader from "../journal/reader.css?inline";
 import css from "./board.css?inline";
 
 type Sheet = ReturnType<typeof profile>;
-type Tile = { id:string; title:string; text?:string; sheet?:Sheet; pictures?:string[] };
+type Tile = { journal?:boolean; id:string; title:string; text?:string; sheet?:Sheet; pictures?:string[] };
 type Manager = { open:(tile?:Tile)=>void; count:number };
 const BoardContext = createContext<Manager | null>(null);
 
@@ -49,7 +51,7 @@ export function BoardProvider({ children }:{ children:ReactNode }) {
     w.opener=null;
     w.document.title="GM screen · Private";
     const style=w.document.createElement("style");
-    style.textContent=css;
+    style.textContent=css+"\n"+reader;
     w.document.head.append(style);
     w.document.documentElement.lang="en";
     popup.current=w;
@@ -129,7 +131,7 @@ function Board({tiles,large,select,solo,soloId,remove,open}:{
             <div className={sheet||tile.text?"reading":"visual"}>
               <Pictures key={tile.pictures?.join(",")} tile={tile} open={open} focus={focus}/>
               {sheet && <Stats tile={tile} sheet={sheet} open={open}/>}
-              {tile.text && <div className="copy">{tile.text}</div>}
+              {tile.text && (tile.journal ? <JournalReader notes={tile.text}/> : <div className="copy">{tile.text}</div>)}
             </div>
           </div>
         </article>;
