@@ -1,0 +1,42 @@
+/* A quiet, low danger area: same voice as the player's "Leave campaign". */
+.delete-campaign {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: clamp(12px, 3dvh, 32px);
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--ink-dim) 22%, transparent);
+}
+.delete-campaign-button {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--ink-dim);
+  font: 500 .85rem/1 var(--font-body);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.delete-campaign-button:hover { color: #ffb4a0; }
+.delete-campaign-button:disabled { opacity: .6; cursor: default; }
+.delete-campaign-button:focus-visible { outline: 1px solid var(--gold); outline-offset: 2px; }
+.delete-campaign p { margin: 0; color: #ffd4c5; font: 13px/1.3 var(--font-body); }
+.delete-campaign-confirm { display: grid; gap: 8px; margin: 0 0 16px; color: var(--ink-dim); overflow-wrap: anywhere; }
+.delete-campaign-confirm strong { color: #ffe6bb; }
+.confirm-dialog-confirm:disabled { opacity: .5; cursor: default; }
+
+/* Leaving a deleted campaign: the desk turns away like a page. */
+::view-transition-old(root) { animation: delete-campaign-turn .52s cubic-bezier(.4, 0, .2, 1) both; transform-origin: left center; }
+::view-transition-new(root) { animation: delete-campaign-reveal .52s ease both; }
+@keyframes delete-campaign-turn {
+  to { transform: perspective(1600px) rotateY(-80deg); opacity: 0; }
+}
+@keyframes delete-campaign-reveal {
+  from { opacity: .35; filter: brightness(.6); }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+}

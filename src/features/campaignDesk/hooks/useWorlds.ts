@@ -11,6 +11,7 @@ export function useWorlds(uid: string, preview: boolean) {
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [gone, setGone] = useState<string | null>(null);
 
   useEffect(() => {
     if (preview) return;
@@ -36,25 +37,26 @@ export function useWorlds(uid: string, preview: boolean) {
   }
 
   return {
-    worlds, failed, saving, error, create,
-    async discard(world: SavedWorld) {
-      if (saving || !worlds?.includes(world)) return false;
+    worlds, failed, saving, error, gone, create,
+    /** Delete an empty campaign. Resolves to an error message, or null once it's gone. */
+    async discard(world: SavedWorld, leave: () => void) {
+      if (saving) return "Still saving. Try again in a moment.";
       setSaving(true);
-      setError("");
       try {
-        if (preview) {
-          const next = worlds.filter(w => w.id !== world.id);
-          sample.set(uid, next);
-          setWorlds(next);
-        } else {
-          await deleteEmptyCampaign({ worldId: world.id, name: world.name });
-        }
-        return true;
+        if (!preview) await deleteEmptyCampaign({ worldId: world.id, name: world.name });
+        // Leave first, then drop it from the list so it never shows there again.
+        leave();
+        setGone(world.id);
+        setWorlds(current => {
+          const next = current?.filter(w => w.id !== world.id) ?? null;
+          if (preview && next) sample.set(uid, next);
+          return next;
+        });
+        return null;
       } catch (cause) {
-        setError((cause as { code?: string })?.code === "functions/failed-precondition"
+        return (cause as { code?: string })?.code === "functions/failed-precondition"
           ? "This campaign has saved content, members or session history. Only empty campaigns can be deleted."
-          : "Couldn’t delete this campaign. Check your connection and try again.");
-        return false;
+          : "Couldn’t delete this campaign. Check your connection and try again.";
       } finally { setSaving(false); }
     },
     reconnect: () => { setFailed(false); setRetry((value) => value + 1); },
