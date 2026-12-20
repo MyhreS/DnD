@@ -16,6 +16,11 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
+      // screen.html is the DM's table display window (see display/lib/window.ts).
+      input: {
+        main: fileURLToPath(new URL("./index.html", import.meta.url)),
+        screen: fileURLToPath(new URL("./screen.html", import.meta.url)),
+      },
       output: {
         manualChunks: {
           firebase: ["firebase/app", "firebase/auth", "firebase/firestore"],
@@ -25,6 +30,22 @@ export default defineConfig({
     },
   },
   plugins: [
+    // The table display only shows blobs the DM desk hands it. Lock it down in
+    // builds (the dev server needs inline scripts for hot reload).
+    {
+      name: "screen-csp",
+      apply: "build",
+      enforce: "post",
+      generateBundle(_, bundle) {
+        const page = bundle["screen.html"];
+        if (page?.type !== "asset") return;
+        const policy = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+          + "img-src blob:; media-src blob:; form-action 'none'; base-uri 'self'";
+        page.source = String(page.source)
+          .replace(/<link rel="manifest"[^>]*>/, "")
+          .replace("<head>", `<head>\n  <meta http-equiv="Content-Security-Policy" content="${policy}">`);
+      },
+    },
     // Serve the reader's fonts and image decoders locally, on demand. Only
     // static library resources go in the bundle. Document bytes stay in Storage.
     {

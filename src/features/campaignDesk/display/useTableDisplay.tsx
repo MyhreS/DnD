@@ -6,7 +6,7 @@ import { Battle, Handout } from "./components/TableViews";
 import { useDisplaySession } from "./hooks/useDisplaySession";
 import { autoplay } from "./lib/session";
 
-type DisplayScope = CampaignScope & { joinCode?: string; sessionId?: string; encounterId?: number; liveId?: string };
+type DisplayScope = CampaignScope & { joinCode?: string; sessionId?: string; encounterId?: number; liveId?: string; title?: string };
 
 export function useTableDisplay(
   scope: DisplayScope, battle: PublicBattle | null,
@@ -14,7 +14,7 @@ export function useTableDisplay(
 ) {
   const hasBattle = !!battle?.rows.length;
   const battleSource = hasBattle ? JSON.stringify([scope.sessionId, scope.encounterId]) : "";
-  const { session, view, stale } = useDisplaySession(scope, battleSource, scope.liveId);
+  const { session, view, stale } = useDisplaySession(scope, battleSource, scope.liveId, scope.title);
   const showBattle = () => hasBattle ? session.show("battle", "", battleSource) : session.missing("Start a battle to show initiative.");
   const showText = (text: string) => session.show("handout", text);
 

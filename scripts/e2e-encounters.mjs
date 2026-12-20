@@ -122,7 +122,9 @@ async function run(browser) {
     await projection.getByText("Poisoned").waitFor();
     assert.equal(await projection.locator(".table-vitals").count(), 0);
     await tv.mouse.move(160, 240);
-    assert.equal(await tv.locator("button, input, summary, [role=button]").count(), 0);
+    // Only the window's own Fullscreen chrome may be interactive.
+    assert.equal(await tv.evaluate(() => [...document.querySelectorAll("button, input, summary, [role=button]")]
+      .filter(node => !node.closest(".screen-controls")).length), 0);
     for (const [width, height] of [[320, 568], [568, 320], [844, 390], [1280, 720]]) {
       await tv.setViewportSize({ width, height });
       await tv.waitForFunction(() => {

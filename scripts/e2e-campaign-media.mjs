@@ -111,7 +111,7 @@ async function run(engine) {
     await click("Clear screen");
     assert.equal(await tv.locator("video").count(), 0);
     await playing();
-    assert.equal((await tv.locator("body").innerText()).trim(), "3DE-393");
+    assert.equal((await tv.locator("body > :not(.screen-controls)").allInnerTexts()).join("").trim(), "3DE-393");
     await tv.locator(".table-ready").waitFor();
     await click("Display");
     await click("Stop audio");

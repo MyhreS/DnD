@@ -7,78 +7,190 @@ export interface TableWindow {
   focus: () => void;
   available: () => boolean;
   close: () => void;
+  /** Let go of the window without closing it (the DM tab is reloading). */
+  detach: () => void;
 }
 
+interface Opening {
+  focus: () => void;
+  cancel: () => void;
+}
+
+interface Handlers {
+  /** The screen page finished loading and the host is attached. */
+  ready: (tv: TableWindow) => void;
+  /** The window never loaded (closed early or timed out). */
+  failed: () => void;
+  /** An open window was closed or navigated away. */
+  lost: () => void;
+  retryPlayback: () => void;
+}
+
+const route = "/screen.html";
+/** The window's name lets a reloaded DM tab find the same TV window again. */
+const name = "cs-table-screen";
+const channelName = "cs-table-screen";
+
+/** A screen window left open by an earlier DM page: its handle when it
+ * answered through `opener`, or "named" when only its name can find it. */
+export type ExistingScreen = Window | "named";
+
+/** Ask whether a screen window is still open from an earlier DM page. */
+export function findScreen(): Promise<ExistingScreen | null> {
+  if (typeof BroadcastChannel === "undefined") return Promise.resolve(null);
+  return new Promise(resolve => {
+    const channel = new BroadcastChannel(channelName);
+    let named = false;
+    const done = (found: ExistingScreen | null) => {
+      clearTimeout(timer);
+      channel.close();
+      window.removeEventListener("message", answer);
+      resolve(found);
+    };
+    // Same-origin answer from the screen page via window.opener.
+    function answer(event: MessageEvent) {
+      if (event.origin === window.location.origin && event.data === "cs-screen-here" && event.source) {
+        done(event.source as Window);
+      }
+    }
+    window.addEventListener("message", answer);
+    const timer = setTimeout(() => done(named ? "named" : null), 400);
+    channel.onmessage = event => { if (event.data === "here") named = true; };
+    channel.postMessage("ping");
+  });
+}
+
+/** Open the table display at its real route (never about:blank), so the
+ * window shows the right URL and title from the first frame. The DM desk
+ * still renders into it: the page is same-origin and fills in once loaded. */
 export function openWindow(
-  source: HTMLIFrameElement | null,
-  lost: () => void,
-  retryPlayback: () => void,
-): TableWindow | null {
+  source: HTMLIFrameElement | null, title: string, handlers: Handlers, existing: ExistingScreen | null = null,
+): Opening | null {
   let tv: Window | null = null;
   try {
     if (!source?.contentWindow) return null;
-    tv = window.open.call(source.contentWindow, "", "_blank", "popup,width=1280,height=720");
+    const url = window.location.origin + route;
+    const launcher = source.contentWindow;
+    // An empty URL finds the named window without reloading it (and keeps
+    // its fullscreen). A new window loads the screen route directly.
+    tv = typeof existing === "object" && existing ? existing
+      : existing ? window.open("", name)
+      : withoutReferrer(() => window.open.call(launcher, url, name, "popup,width=1280,height=720"));
     if (!tv || tv === window || tv === source.contentWindow || tv.closed) return null;
-    tv.opener = null;
-    if (tv.opener !== null || tv.location.href !== "about:blank") {
+    if (existing && tv.location.pathname !== route) {
+      // The old window is gone: never leave a blank one behind.
       tv.close();
       return null;
     }
-    const popup = tv;
-    const doc = popup.document;
-    doc.documentElement.lang = "en";
-    doc.title = "Table display";
-    const policy = doc.createElement("meta");
-    policy.httpEquiv = "Content-Security-Policy";
-    policy.content = "default-src 'none'; style-src 'unsafe-inline'; img-src blob:; media-src blob:; form-action 'none'; base-uri 'self'";
-    const base = doc.createElement("base");
-    base.href = window.location.origin + "/";
-    const viewport = doc.createElement("meta");
-    viewport.name = "viewport";
-    viewport.content = "width=device-width, initial-scale=1";
-    const referrer = doc.createElement("meta");
-    referrer.name = "referrer";
-    referrer.content = "no-referrer";
-    const style = doc.createElement("style");
-    style.textContent = styles + "\n" + battleStyles + "\n" + hallStyles;
-    doc.head.append(policy, base, viewport, referrer, style);
-    const host = doc.createElement("main");
-    doc.body.append(host);
-
-    const available = () => {
-      try {
-        return !popup.closed && popup.document === doc && host.isConnected;
-      } catch {
-        return false;
-      }
-    };
-
-    // A gesture can unlock blocked audio. The browser owns window sizing.
-    doc.addEventListener("click", retryPlayback);
-    let dismissed = false;
-    const dismiss = () => {
-      dismissed = true;
-      lost();
-    };
-    popup.addEventListener("pagehide", dismiss);
-    // Some browsers skip pagehide when closing a popup from the tab strip.
-    const poll = window.setInterval(() => { if (!available()) dismiss(); }, 750);
-    return {
-      host,
-      available,
-      focus: () => popup.focus(),
-      close: () => {
-        window.clearInterval(poll);
-        doc.removeEventListener("click", retryPlayback);
-        host.hidden = true;
-        // Do not close a second time while the browser is unloading the TV.
-        if (dismissed || !available()) return;
-        popup.removeEventListener("pagehide", dismiss);
-        popup.close();
-      },
-    };
+    // The screen keeps `opener` (it is our own same-origin page) so it can
+    // hand its window back to the DM tab after a reload or an app update.
   } catch {
     if (tv && tv !== window) tv.close();
     return null;
   }
+  const popup = tv;
+  const started = Date.now();
+  let done = false;
+  const wait = window.setInterval(() => {
+    if (done) return;
+    try {
+      if (popup.closed || Date.now() - started > 15_000) {
+        finish();
+        if (!popup.closed) popup.close();
+        handlers.failed();
+        return;
+      }
+      const doc = popup.document;
+      const host = doc.getElementById("table");
+      if (popup.location.pathname !== route || doc.readyState !== "complete" || !host) return;
+      finish();
+      handlers.ready(attach(popup, host, title, handlers));
+    } catch {
+      // Still on the initial document, or the page went away.
+    }
+  }, 25);
+  function finish() {
+    done = true;
+    window.clearInterval(wait);
+  }
+  return {
+    focus: () => popup.focus(),
+    cancel: () => {
+      finish();
+      // A window from an earlier DM page stays for the next one to take over.
+      if (!existing && !popup.closed) popup.close();
+    },
+  };
+}
+
+/** Browsers take a navigating window.open's referrer from the calling page,
+ * so drop the DM route (campaign and session ids) for just this call. */
+function withoutReferrer<T>(open: () => T): T {
+  const previous = document.querySelector<HTMLMetaElement>('meta[name="referrer"]')?.content || "strict-origin-when-cross-origin";
+  const policy = document.createElement("meta");
+  policy.name = "referrer";
+  policy.content = "no-referrer";
+  document.head.append(policy);
+  try {
+    return open();
+  } finally {
+    policy.content = previous;
+    policy.remove();
+  }
+}
+
+function attach(popup: Window, host: HTMLElement, title: string, { lost, retryPlayback }: Handlers): TableWindow {
+  const doc = popup.document;
+  doc.title = title ? title + " — Screen" : "Screen";
+  // Drop whatever an earlier (reloaded) DM page left behind.
+  for (const node of [...doc.querySelectorAll("[data-desk]"), ...doc.body.children]) {
+    if (node !== host && node.id !== "screen-controls" && node.tagName !== "SCRIPT") node.remove();
+  }
+  host.replaceChildren();
+  host.removeAttribute("style");
+  host.hidden = false;
+  const style = doc.createElement("style");
+  style.dataset.desk = "";
+  style.textContent = styles + "\n" + battleStyles + "\n" + hallStyles;
+  doc.head.append(style);
+
+  const available = () => {
+    try {
+      return !popup.closed && popup.document === doc && host.isConnected;
+    } catch {
+      return false;
+    }
+  };
+
+  // A gesture can unlock blocked audio. The browser owns window sizing.
+  doc.addEventListener("click", retryPlayback);
+  let dismissed = false;
+  const dismiss = () => {
+    dismissed = true;
+    lost();
+  };
+  popup.addEventListener("pagehide", dismiss);
+  // Some browsers skip pagehide when closing a popup from the tab strip.
+  const poll = window.setInterval(() => { if (!available()) dismiss(); }, 750);
+  const release = () => {
+    window.clearInterval(poll);
+    doc.removeEventListener("click", retryPlayback);
+    host.hidden = true;
+  };
+  return {
+    host,
+    available,
+    focus: () => popup.focus(),
+    detach: () => {
+      release();
+      popup.removeEventListener("pagehide", dismiss);
+    },
+    close: () => {
+      release();
+      // Do not close a second time while the browser is unloading the TV.
+      if (dismissed || !available()) return;
+      popup.removeEventListener("pagehide", dismiss);
+      popup.close();
+    },
+  };
 }

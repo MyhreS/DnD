@@ -4,8 +4,11 @@ import { DisplaySession } from "../lib/session";
 import { paint } from "../lib/painting";
 import { LiveTable } from "../lib/liveTable";
 
-export function useDisplaySession({ uid, worldId, preview }: CampaignScope, battleSource: string, liveId?: string) {
+export function useDisplaySession(
+  { uid, worldId, preview }: CampaignScope, battleSource: string, liveId?: string, title = "",
+) {
   const session = useMemo(() => new DisplaySession({ uid, worldId, preview }), [uid, worldId, preview]);
+  useLayoutEffect(() => session.rename(title), [session, title]);
   const view = useSyncExternalStore(session.subscribe, session.snapshot);
   useLayoutEffect(() => {
     if (preview || !liveId) return;
@@ -19,11 +22,13 @@ export function useDisplaySession({ uid, worldId, preview }: CampaignScope, batt
   useTablePainting(view.host, view.scene === "ready" ? "hall-mist" : null, "--hall-mist");
 
   useLayoutEffect(() => {
-    window.addEventListener("pagehide", session.shutdown);
+    // Reloading or updating the DM tab keeps the TV window for the next page.
+    window.addEventListener("pagehide", session.detach);
     document.addEventListener("freeze", session.shutdown);
     document.addEventListener("visibilitychange", session.hide);
+    session.reconnect();
     return () => {
-      window.removeEventListener("pagehide", session.shutdown);
+      window.removeEventListener("pagehide", session.detach);
       document.removeEventListener("freeze", session.shutdown);
       document.removeEventListener("visibilitychange", session.hide);
       session.shutdown();
