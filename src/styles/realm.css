@@ -336,75 +336,9 @@ body .book-opening {
 }
 
 /* ---------- Shared realm primitives ----------
-   Used through src/components/RealmState.tsx, RealmSelect.tsx and
-   RealmCheckbox.tsx (or the bare class names in plain markup). */
-
-/* Centred emblem state: empty / loading / error. */
-.realm-state {
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: clamp(12px, 2dvh, 22px);
-  min-width: 0;
-  padding: clamp(24px, 5dvh, 48px) clamp(18px, 4vw, 40px);
-  color: var(--ink);
-  text-align: center;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-  line-height: 1.35;
-}
-.realm-state-framed {
-  position: relative;
-  width: min(490px, 100%);
-  margin-inline: auto;
-  background: linear-gradient(118deg, #080b10e3, #080b10b5 56%, #080b10d9);
-  border: 1px solid var(--border-strong);
-  box-shadow: 0 14px 52px #0005, inset 0 0 0 3px #080b1066, inset 0 0 0 4px #c39a6326;
-  backdrop-filter: blur(2px);
-}
-.realm-state-framed::before,
-.realm-state-framed::after {
-  content: "";
-  position: absolute;
-  width: 30px;
-  height: 30px;
-  pointer-events: none;
-  background:
-    linear-gradient(var(--gold), var(--gold)) top left / 100% 1px no-repeat,
-    linear-gradient(var(--gold), var(--gold)) top left / 1px 100% no-repeat,
-    linear-gradient(135deg, transparent 15%, var(--gold-dim) 16% 18%, transparent 19%);
-}
-.realm-state-framed::before { top: -1px; left: -1px; }
-.realm-state-framed::after { right: -1px; bottom: -1px; transform: rotate(180deg); }
-.realm-state-emblem {
-  display: grid;
-  place-items: center;
-  width: clamp(88px, 14dvh, 150px);
-  color: var(--gold);
-  filter: drop-shadow(0 0 18px #d38d4933);
-}
-.realm-state-emblem > svg { display: block; width: 100%; height: auto; }
-.realm-state-error .realm-state-emblem { color: color-mix(in srgb, var(--gold) 55%, var(--blood-bright)); }
-.realm-state-title {
-  margin: 0;
-  color: var(--gold);
-  font: 600 clamp(1.52rem, 2.45vw, 2.2rem)/1.1 var(--font-display);
-}
-.realm-state-copy { max-width: 34ch; color: var(--ink); font-size: 1.06rem; }
-.realm-state-copy > * { margin: 0; }
-.realm-state-copy > * + * { margin-top: 6px; }
-.realm-state-error .realm-state-copy { color: color-mix(in srgb, var(--ink) 66%, var(--blood-bright)); }
-.realm-state-actions {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  width: min(240px, 100%);
-}
-.realm-state-actions > .btn { width: 100%; min-height: 44px; }
-.realm-state-spin { transform-origin: 48px 48px; animation: spin 1.4s linear infinite; }
-@media (prefers-reduced-motion: reduce) {
-  .realm-state-spin { animation: none; }
-}
+   Used through src/components/RealmSelect.tsx and RealmCheckbox.tsx (or the
+   bare class names in plain markup). Empty/loading/error states live in
+   src/components/StatePanel.tsx. */
 
 /* Closed select: the platform arrow becomes a gold chevron. The doubled class
    outranks the `.realm select` field rule, whose background shorthand would
