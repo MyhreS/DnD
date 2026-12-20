@@ -4,7 +4,7 @@ import type { CampaignScope } from "../../types";
 import type { JournalEntry } from "../lib/entries";
 import { journalFor } from "../store/journal";
 
-export function useJournal({ preview, uid, worldId }: CampaignScope, enabled: boolean) {
+export function useJournal({ preview, uid, worldId }: CampaignScope, enabled: boolean, imported?: ReadonlySet<string>) {
   // The campaign boundary is keyed in CampaignJournal. An old campaign's
   // snapshot or in-flight write can only ever update its own store.
   const [journal] = useState(() => journalFor({ preview, uid, worldId }));
@@ -48,7 +48,10 @@ export function useJournal({ preview, uid, worldId }: CampaignScope, enabled: bo
     return () => window.removeEventListener("beforeunload", warn);
   }, [unsaved]);
 
-  return { state, journal, retry: () => setAttempt(n => n + 1) };
+  const visible = imported?.size ? { ...state, saved: new Map(
+    [...state.saved].filter(([id]) => !imported.has(id) || state.drafts.has(id)),
+  ) } : state;
+  return { state: visible, journal, retry: () => setAttempt(n => n + 1) };
 }
 
 export function useJournalPosition(selected: JournalEntry | undefined, reading: boolean) {

@@ -11,7 +11,7 @@ interface Transfer {
   cancelling: boolean;
 }
 
-export function useMediaUpload(scope: CampaignScope) {
+export function useMediaUpload(scope: CampaignScope, folder?: string) {
   const controller = useRef<AbortController | null>(null);
   const [transfer, setTransfer] = useState<Transfer | null>(null);
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
@@ -43,7 +43,7 @@ export function useMediaUpload(scope: CampaignScope) {
       try {
         await uploadCampaignMedia(scope, file, signal, percent => {
           if (!signal.aborted) setTransfer(current => current && { ...current, percent });
-        });
+        }, folder);
         saved++;
       } catch (error) {
         if (signal.aborted && !(error instanceof MediaError)) break;

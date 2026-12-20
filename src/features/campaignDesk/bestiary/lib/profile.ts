@@ -1,0 +1,66 @@
+const headings = /^(ACTIONS|BONUS ACTIONS|TRIGGER ACTIONS|TRAITS|REACTIONS|LEGENDARY ACTIONS|LAIR ACTIONS|SAVE DC|LOOT|RUN AT THE TABLE|TACTICS|DM USE|ENCOUNTERS|MEDIA|CONVERSION NOTES|REFERENCE|SOURCES)$/;
+const extra = new Set(["LOOT", "RUN AT THE TABLE", "TACTICS", "DM USE", "ENCOUNTERS", "MEDIA", "CONVERSION NOTES", "REFERENCE", "SOURCES"]);
+const facts = /^(Saving throws|Skills|Senses|Communication|Resistances|Immunities|Vulnerabilities|Passive Perception|Proficiency)\s{2,}(.+)$/i;
+const order = ["ACTIONS", "BONUS ACTIONS", "REACTIONS", "TRIGGER ACTIONS", "LEGENDARY ACTIONS", "LAIR ACTIONS", "SAVE DC", "TRAITS", "OTHER"];
+
+export function profile(tactics = "", note: string | null = null) {
+  const lines = tactics.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  const imported = lines.some(s => s.startsWith("Group · "));
+  const groups = new Map<string, string[]>();
+  const metrics: [string,string][] = [];
+  const stats: [string,string][] = [];
+  const attributes: [string,string][] = [];
+  let mode = "", group = "", hp = "", ac = "", initiative = "";
+  function give(section: string, line: string) {
+    if (!groups.has(section)) groups.set(section, []);
+    groups.get(section)!.push(line);
+  }
+  if (!imported && note) give("BATTLE NOTE", note);
+  for (const line of lines) {
+    if (headings.test(line)) { mode = line; continue; }
+    if (mode) { give(mode, line); continue; }
+    if (line.startsWith("Group · ")) { group = line.slice(8); continue; }
+    if (line.startsWith("Media · ")) continue;
+    if (line.startsWith("Boss · ")) { group += " · Boss"; continue; }
+    if (/^Insight {2}/.test(line)) {
+      metrics.push(["Insight", line.split("·")[0].slice(7).trim()]);
+      if (line.includes("·")) give("AWARD", line.split("·").slice(1).join("·").trim());
+      continue;
+    }
+    if (/^STR\b/.test(line) && line.includes("CHA ")) {
+      const values = [...line.matchAll(/\b(STR|DEX|CON|INT|WIS|CHA)\s+(.+?)(?=\s+(?:DEX|CON|INT|WIS|CHA)\s|$)/g)];
+      if (values.length === 6) {
+        for (const value of values) attributes.push([value[1],value[2].trim()]);
+        continue;
+      }
+    }
+    if (/^(AC|Level|Proficiency|Passive Perception) {2}/.test(line)) {
+      for (const part of line.split(" · ")) {
+        const [, key, value] = part.match(/^(.+?)\s{2,}(.+)$/) ?? [];
+        if (!value) { give("OTHER", part); continue; }
+        if (key === "AC") ac = value;
+        else if (key === "HP") hp = value;
+        else if (key === "Initiative") initiative = value;
+        else if (key !== "Average HP") metrics.push([key === "Proficiency" ? "PB" : key === "Passive Perception" ? "Passive" : key, value]);
+      }
+      continue;
+    }
+    if (/^Min \d+ HP/.test(line)) { hp += " · " + line; continue; }
+    const match = line.match(facts);
+    if (match) { stats.push([match[1],match[2]]); continue; }
+    if (imported && line.includes(" · ") && !line.includes(". ")) { give("ORIGIN",line); continue; }
+    give(imported && /^[^.]{2,32}\. /.test(line) ? "TRAITS" : "OTHER",line);
+  }
+  const rows = [...groups].filter(([key]) => !extra.has(key) && !["AWARD","ORIGIN"].includes(key))
+    .sort(([a],[b]) => order.indexOf(a) - order.indexOf(b));
+  const references = [...groups].filter(([key]) => !rows.some(([title]) => key === title));
+  if (imported && note) references.push(["BATTLE NOTE",[note]]);
+  return { group, hp, ac, initiative, metrics, stats, attributes, rows, references };
+}
+
+export function move(line: string) {
+  const [,title,body] = line.match(/^(.{1,70}?)\.\s+(.+)$/) ?? ["","",line];
+  const numbers = [...body.matchAll(/(?:[+−-]\d+ to hit|\bDC\s*\d+(?:\s+(?:STR|DEX|CON|INT|WIS|CHA)\b)?|\b\d+d\d+(?:\s*[+-]\s*\d+)?(?:\s+(?:Acid|Bludgeoning|Cold|Eldritch Power|Fire|Lightning|Piercing|Poison|Mind|Slashing|Thunder|Madness))?|\b\d+\s*ft\.|\b\d+ (?:Madness|HP|damage|rounds?)\b|Recharge \d[–-]\d)/gi)].map(m => m[0]);
+  const short = body.length <= 90 ? body : [...new Set(numbers)].slice(0,6).join(" · ") || body.slice(0,78).replace(/\s+\S*$/, "") + "…";
+  return { title, body, short };
+}

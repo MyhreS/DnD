@@ -26,6 +26,7 @@ function CampaignBestiary({ scope, library, onAdd }: BestiaryProps) {
   const [query, setQuery] = useState("");
   const [showArchived, setShowArchived] = useState(false);
   const [id, setId] = useState<string | null>(null);
+  const [wide, setWide] = useState(false);
   const [reading, setReading] = useState(false);
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState("");
@@ -151,7 +152,9 @@ function CampaignBestiary({ scope, library, onAdd }: BestiaryProps) {
 
   return (
     <section ref={chapter} className="desk-panel bestiary-book" aria-label="Bestiary"
-      data-reading={reading && !!enemy ? "" : undefined}>
+      data-focus={wide && !!enemy ? "" : undefined} data-reading={reading && !!enemy ? "" : undefined}>
+      {enemy && <button type="button" className="beast-wide" aria-pressed={wide}
+        onClick={() => setWide(!wide)}>{wide ? "‹ Index" : "Expand"}</button>}
       <EnemyIndex filters={families.length > 0 && <div className="guide-groups">
           <select className="input" aria-label="Bestiary group" value={family} onChange={e => {
             setFamily(e.target.value); setBranch(""); setId(null); setReading(false);
