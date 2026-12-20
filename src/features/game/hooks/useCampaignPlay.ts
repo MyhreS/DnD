@@ -91,22 +91,23 @@ export function useCampaignPlay(uid: string | undefined, preview: boolean, games
   const [error, setError] = useState("");
   // A code that was just accepted: shown as "Campaign found" until the page turns.
   const [found, setFound] = useState<string | null>(null);
-  const [arrived, setArrived] = useState<string | null>(null);
   // Campaigns listed when the code was submitted. The new membership can sync
   // before the join call returns; it must not pop into the list meanwhile.
   const [before, setBefore] = useState<string[] | null>(null);
   const joined = found ? list?.find(row => row.tableId === found) : undefined;
+  // Leaving the lobby ends a pending join. Reset in the render that opens the
+  // campaign, not before it: the page turn takes its picture of the lobby
+  // just before that commit, and must not show the list jump first.
+  if (key && (found || before)) {
+    setFound(null);
+    setBefore(null);
+  }
   function choose(tableId: string) {
     setError("");
     setResult(undefined);
-    setFound(null);
-    setBefore(null);
     open(tableId);
   }
-  const handoff = useJoinHandoff(found, !!joined?.table, (tableId, animateIn) => {
-    setArrived(animateIn ? tableId : null);
-    choose(tableId);
-  });
+  const handoff = useJoinHandoff(found, !!joined?.table, choose);
 
   // A confirmation belongs to the exact session that prompted it. Never
   // carry it into a new session or a second visit to the same campaign.
@@ -157,7 +158,6 @@ export function useCampaignPlay(uid: string | undefined, preview: boolean, games
     rows: list?.filter(row => row.tableId !== found && (!before || before.includes(row.tableId))), gameId, choose, join, joining, error, failure,
     // `found` stays set from the accepted code until the page turns.
     found: found ? { tableId: found, campaign: joined, ...handoff } : null,
-    arriving: !!key && arrived === key,
     issue, switchTable: () => confirmEntry(issue?.characterId, issue?.change?.switchFrom),
     replaceMissingHunter: () => confirmEntry(card?.id),
     clearError: () => setError(""),

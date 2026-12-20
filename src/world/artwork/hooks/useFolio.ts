@@ -17,8 +17,9 @@ function folio(room: Room, path: string, search: string) {
   else if (path === "/codex/documents") depth = 2;
   else if (params.has("session") || path === "/play/dm/board") depth = 4;
   else if (params.has("world")) depth = params.has("new") ? 3 : 2;
-  else if (path === "/play/hunter/games") depth = 2;
-  const detail = ["session", "world", "source", "group", "hunter"].map((k) => params.get(k));
+  // Hunter (1) → Campaigns (2) → one campaign (3): each is a leaf of its own.
+  else if (path === "/play/hunter/games") depth = params.has("campaign") ? 3 : 2;
+  const detail = ["session", "world", "source", "group", "hunter", "campaign"].map((k) => params.get(k));
   return { id: JSON.stringify([path, room, depth, ...detail]), depth, sheet: params.get("sheet") };
 }
 

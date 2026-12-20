@@ -577,7 +577,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
   );
 
   const page = renderBattle ? renderBattle(() => setDismissedBattleKey(battleKey)) : (
-    <div ref={sessionView} className={"game-page" + (play.found?.turningOut ? " is-turning" : "")}>
+    <div ref={sessionView} className="game-page">
       {(error || charactersError || combatError || enemyLibrary.error) && <div className="game-alert" role="alert">{error || charactersError || combatError || enemyLibrary.error}</div>}
 
       {selected && <SessionSwitchRequests

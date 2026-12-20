@@ -99,7 +99,7 @@ export function HunterWaiting({ play }: { play: CampaignPlay }) {
     {notice ?? <p role="status">{status}</p>}
   </header>;
   return (
-    <div className={"game-page hunter-waiting" + (play.arriving ? " is-arriving" : "")}>
+    <div className="game-page hunter-waiting">
       {/* Players only read the screen during a live session, so it stays dark here. */}
       <ScreenStage gameId={null} heading={heading}>
         {card && <SelectedHunterSheet characterId={card.id} />}
