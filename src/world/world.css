@@ -339,7 +339,6 @@ body:has(.artwork-panel[data-active] .hunter-render[data-painted])
   border-color: #ffdd93;
   box-shadow: inset 0 0 0 3px #30211a, inset 0 0 0 4px #f0bb66b3, 0 0 14px #fba43563;
 }
-.live-model .turn-hunter .hunter-actions { display: none; }
 @container (height < 155px) {
   .hunter-actions {
     flex-direction: row;

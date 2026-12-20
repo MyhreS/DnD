@@ -1,7 +1,6 @@
-import { Fragment, useContext, useState, type RefObject } from "react";
+import { useContext, useState, type RefObject } from "react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { CompactSheet } from "../appsheet/compactSheet";
-import { CompactDetail } from "./CompactDetail";
+import { EmbeddedSheet } from "../appsheet/embeddedSheet";
 import { HunterBook } from "../appsheet/HunterBook";
 import { levelForInsight } from "@/lib/insight";
 import type { AppSheetModel } from "../appsheet/appSheetShared";
@@ -48,14 +47,13 @@ const PANELS: Record<CharacterSheetPanel, { title: string }> = {
 };
 export function CharacterSheetHome({ model, directModel, panel, onPanelChange, onBack, backRef, saveMsg }: { model: AppSheetModel; directModel: AppSheetModel; panel: CharacterSheetPanel | null; onPanelChange: (panel: CharacterSheetPanel | null) => void; onBack: () => void; backRef: RefObject<HTMLButtonElement | null>; saveMsg: string }) {
   const stage = useAppEditStage();
-  const compact = useContext(CompactSheet);
+  const embedded = useContext(EmbeddedSheet);
   const [destination, setDestination] = useState<{ page: CharacterSheetPanel; entry?: string }>();
   const entry = destination?.page === panel ? destination.entry : undefined;
   const [confirmExit, setConfirmExit] = useState(false);
-  const Detail = compact ? CompactDetail : Fragment;
   function exitPanel() {
     if (panel === "upgrade") onPanelChange("progress");
-    else if (compact && hasStagedUpgrade(stage.patch)) setConfirmExit(true);
+    else if (embedded && hasStagedUpgrade(stage.patch)) setConfirmExit(true);
     else onPanelChange(null);
   }
   const { result } = useCharacterAutomation();
@@ -90,7 +88,7 @@ export function CharacterSheetHome({ model, directModel, panel, onPanelChange, o
         onDismiss={dismissActionBanner}
       />}
     />
-    {panel && pageDefinition && <Detail>
+    {panel && pageDefinition && <>
       <CharacterSheetPageStack
         key={panel}
         panel={panel}
@@ -133,6 +131,6 @@ export function CharacterSheetHome({ model, directModel, panel, onPanelChange, o
           onPanelChange(null);
         }}
       />}
-    </Detail>}
+    </>}
   </>;
 }

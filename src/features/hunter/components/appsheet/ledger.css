@@ -4,7 +4,7 @@
   background: #07080b08;
   display: block;
 }
-:is(.character-editor-modal, .live-hunter).view-app .hunter-book {
+.character-editor-modal.view-app .hunter-book {
   display: contents;
   font: clamp(16px, 1.28vw, 19px)/1.28 var(--font-body);
   --app-line: #d4ad6d4d;

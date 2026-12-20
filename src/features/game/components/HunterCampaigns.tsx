@@ -7,6 +7,7 @@ import { editCampaignCode } from "../lib/campaignCode";
 import { JoinFound } from "./JoinFound";
 import { ScreenStage } from "./ScreenStage";
 import "./hunter-campaigns.css";
+import "./campaign-hunter.css";
 
 export function HunterCampaigns({ play, hasSessions }: { play: CampaignPlay; hasSessions: boolean }) {
   const [code, setCode] = useState("");
