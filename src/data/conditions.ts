@@ -54,7 +54,7 @@ export const CONDITION_NAME: Record<string, string> = Object.fromEntries(
 );
 
 /** The handbook's rules text for a condition, so the table can see what it
- * does. Exhaustion levels share the Exhaustion entry; markers and GM-made
+ * does. Exhaustion levels share the Exhaustion entry; markers and DM-made
  * conditions have none. */
 export function conditionRules(id: string): string | null {
   const term = /^exhaustion-\d$/.test(id) ? "exhaustion" : CONDITION_NAME[id]?.toLowerCase();
