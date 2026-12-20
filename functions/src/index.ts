@@ -11,6 +11,7 @@ import { sendMail, sendMany } from "./email";
 import { inviteEmail, characterReminder, rsvpReminder } from "./templates";
 
 export { deleteEmptyCampaign, prepareCampaign, joinCampaign, enterCampaign, removeFromCampaign, startCampaignSession } from "./campaignAccess";
+export { campaignCleanupStatus, clearCampaignData } from "./campaignCleanup";
 export { setGameHunterHp } from "./battleHunter";
 export { tableMedia } from "./tableMedia";
 export { settleTrade } from "./trades";

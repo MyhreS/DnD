@@ -44,6 +44,20 @@ export const prepareCampaign = httpsCallable<
   { worldId: string; name?: string } | { previousGameId: string }, { tableId: string }
 >(functions, "prepareCampaign");
 export const deleteEmptyCampaign = httpsCallable<{ worldId: string; name: string }, { ok: true }>(functions, "deleteEmptyCampaign");
+/** What still keeps a campaign from being empty, as `deleteEmptyCampaign` checks it. */
+export interface CleanupStatus {
+  members: number;
+  sessions: number;
+  /** A session is running; it must be ended before sessions can be deleted. */
+  live: boolean;
+  /** A stale session pointer; deleting the sessions clears it. */
+  table: boolean;
+  /** Saved items per private campaign collection (journal, bestiary, media, …). */
+  content: Record<string, number>;
+}
+export const campaignCleanupStatus = httpsCallable<{ worldId: string }, CleanupStatus>(functions, "campaignCleanupStatus");
+/** DM only: deletes every session, or one content collection, of a campaign. */
+export const clearCampaignData = httpsCallable<{ worldId: string; kind: string }, { ok: true }>(functions, "clearCampaignData");
 export const joinByCode = httpsCallable<{ code: string; characterId: string }, { tableId: string }>(functions, "joinCampaign");
 export const enterCampaign = httpsCallable<
   { tableId: string; gameId: string | null; switchFrom?: string; characterId?: string },
