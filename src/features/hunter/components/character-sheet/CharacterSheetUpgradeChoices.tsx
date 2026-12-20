@@ -68,6 +68,10 @@ export function CharacterSheetUpgradeChoices({ kind, target }: { kind: UpgradeCh
           <SubclassFeatureGroup title="Later path features" features={later} />
         </div>
       </article>}
+      {!selected && <article className="character-sheet-upgrade-detail choice-hint" aria-hidden="true">
+        <b>Choose your path</b>
+        <p>Pick a path to read its story and the features it grants now and later.</p>
+      </article>}
     </div>;
   }
 

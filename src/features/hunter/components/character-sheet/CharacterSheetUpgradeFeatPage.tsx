@@ -19,7 +19,10 @@ export function CharacterSheetUpgradeFeatPage({ feature, state }: { feature: Upg
 
   return <div className="character-sheet-upgrade-feature-page">
     {!feature.choice && <ClassArt classId={automation.card.classId} alt="" />}
-    {!selected && <p className="character-sheet-upgrade-feature-text">{feature.text}</p>}
+    {/* The feature text stays in place on phones; on wide screens it is the
+        right-hand pane's resting state, replaced by the chosen feat, so the
+        list never moves when a choice is made. */}
+    <p className="character-sheet-upgrade-feature-text" data-inline={options.length > 0 || undefined}>{feature.text}</p>
     {options.length > 0 ? <div className="choice-and-rule">
       <SheetChoices label="Choose feat" value={selected?.name ?? ""} disabled={automation.readOnly}
         options={options.map(feat => ({ value: feat.name, label: feat.name, detail: feat.prerequisite }))}
@@ -60,6 +63,9 @@ export function CharacterSheetUpgradeFeatPage({ feature, state }: { feature: Upg
           })}
         </div>}
         <p className="feature-source">{feature.text}</p>
+      </article>}
+      {!selected && <article className="character-sheet-upgrade-feat-detail choice-hint" aria-hidden="true">
+        <p>{feature.text}</p>
       </article>}
     </div> : recordedOptions.length > 0 ? <>
       <SheetChoices label={recordedChoiceLabel(feature)} value={recordedChoice}
