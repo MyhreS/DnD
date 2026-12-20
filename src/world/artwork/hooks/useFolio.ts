@@ -11,14 +11,17 @@ function folio(room: Room, path: string, search: string) {
   const params = new URLSearchParams(search);
   let depth = path === "/" ? 0 : 1;
   // A sheet can also open over a live session (depth 4).
-  if (path === "/profile" || room === "sheet") depth = 5;
+  // Campaigns embed the hunter's sheet in the page; they keep their own depth.
+  const campaigns = path === "/play/hunter/games" && !params.has("session");
+  if (path === "/profile" || (room === "sheet" && !campaigns)) depth = 5;
   else if (path === "/codex" && params.has("source")) depth = 3;
   else if (path === "/codex" && params.has("group")) depth = 2;
   else if (path === "/codex/documents") depth = 2;
   else if (params.has("session") || path === "/play/dm/board") depth = 4;
   else if (params.has("world")) depth = params.has("new") ? 3 : 2;
-  else if (path === "/play/hunter/games") depth = 2;
-  const detail = ["session", "world", "source", "group", "hunter"].map((k) => params.get(k));
+  // Hunter (1) → Campaigns (2) → one campaign (3): each is a leaf of its own.
+  else if (path === "/play/hunter/games") depth = params.has("campaign") ? 3 : 2;
+  const detail = ["session", "world", "source", "group", "hunter", "campaign"].map((k) => params.get(k));
   return { id: JSON.stringify([path, room, depth, ...detail]), depth, sheet: params.get("sheet") };
 }
 

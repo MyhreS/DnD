@@ -105,48 +105,8 @@
   cursor: pointer;
 }
 .hunter-found-skip:disabled { opacity: .55; cursor: default; }
-.game-page.is-turning { pointer-events: none; }
-
 @media (prefers-reduced-motion: no-preference) {
   .hunter-found { animation: hunter-found-in 280ms cubic-bezier(.2, .7, .3, 1) both; }
   .hunter-found strong { transition: color 240ms ease; }
-  /* The lobby turns away like a page; the campaign arrives as the next one. */
-  .game-page.is-turning {
-    transform-origin: left center;
-    animation: page-turn-out 320ms cubic-bezier(.45, 0, .75, .3) forwards;
-  }
-  .game-page.is-arriving {
-    transform-origin: right center;
-    animation: page-turn-in 360ms cubic-bezier(.2, .75, .3, 1) both;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .game-page.is-turning { animation: page-fade-out 320ms ease forwards; }
-  .game-page.is-arriving { animation: page-fade-in 260ms ease both; }
 }
 @keyframes hunter-found-in { from { opacity: 0; transform: translateY(6px); } }
-@keyframes page-turn-out {
-  to { opacity: 0; transform: perspective(1600px) translateX(-4%) rotateY(22deg); }
-}
-@keyframes page-turn-in {
-  from { opacity: 0; transform: perspective(1600px) translateX(4%) rotateY(-16deg); }
-}
-@keyframes page-fade-out { to { opacity: 0; } }
-@keyframes page-fade-in { from { opacity: 0; } }
-
-/* With view transitions (html.join-turn only during the hand-off): the frozen
-   lobby turns away while the rendered campaign turns in behind it. */
-@media (prefers-reduced-motion: no-preference) {
-  html.join-turn::view-transition-old(root) {
-    transform-origin: left center;
-    animation: page-turn-out 340ms cubic-bezier(.45, 0, .75, .3) both;
-  }
-  html.join-turn::view-transition-new(root) {
-    transform-origin: right center;
-    animation: page-turn-in 380ms cubic-bezier(.2, .75, .3, 1) 120ms both;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  html.join-turn::view-transition-old(root) { animation: page-fade-out 220ms ease both; }
-  html.join-turn::view-transition-new(root) { animation: page-fade-in 260ms ease both; }
-}
