@@ -3,7 +3,7 @@ import { useBookFocus } from "../../hooks/useOverlayFocus";
 import { ArtworkChapter } from "@/world/artwork/ArtworkChapter";
 import { ArmorChapter, PackChapter } from "./GearChapters";
 import { OriginChapter, SkillChapter, TalentChapter } from "./TrainingChapters";
-import { SheetLink, type OpenSheet } from "./SheetNav";
+import { LedgerAction, SheetLink, type OpenSheet } from "./SheetNav";
 import { insightProgress } from "@/lib/insight";
 import { HunterInsignia, LevelSeal } from "./HunterInsignia";
 import { useCharacterAutomation } from "../papersheet/characterAutomationContext";
@@ -11,6 +11,8 @@ import type { CharacterSheetPanel } from "../character-sheet/CharacterSheetHome"
 import type { CharacterSheetIconName } from "../character-sheet/CharacterSheetIcons";
 import { type AppSheetModel } from "./appSheetShared";
 import { sheetText } from "./appSheetValues";
+import { JournalLeaf } from "./JournalLeaf";
+import { SessionNotesLeaf } from "./SessionNotesLeaf";
 import { CompactSheet } from "./compactSheet";
 import { HunterCompass, type Chapter } from "./HunterCompass";
 import { HunterAppearance } from "./HunterAppearance";
@@ -105,26 +107,19 @@ export function HunterBook({ model, directModel, open, covered, backRef, onBack,
         {action("abilities", "Abilities", "abilities")}
         {action("classAbilities", "Class abilities", "features")}
         {(klass?.caster || whisperLimit > 0) && action("rites", "Rites & Whispers", "rites")}
-        {action("notes", "Notes", "notes")}
+        <LedgerAction icon="notes" label="Journal" onClick={() => setActive("Journal")} />
       </div>
     </>} />,
     Skills: <SkillChapter open={open} />,
     Talents: <TalentChapter open={open} />,
     Armor: <ArmorChapter open={open} />,
     Pack: <PackChapter open={open} />,
-    Journal: <SheetSpread labels={["Personal journal", "Session notes"]} left={<>
-      <label className="leaf-title" htmlFor={id + "-personal"}>Personal journal</label>
-      <textarea data-f="pageNotes" data-testid="appsheet-notes" className="ledger-notes" id={id + "-personal"} placeholder="Thoughts, clues and promises…"
-        readOnly={directModel.readOnly} value={notes} onChange={(event) => {
-          const text = event.currentTarget.value;
-          directModel.setFields({ pageNotes: text }, { notes: text });
-        }} />
-      <small>{saveMsg || (directModel.readOnly ? "Read only" : "Saves automatically")}</small>
-    </>} right={<>
-      <h2 className="leaf-title">Session notes</h2>
-      <p>Review the table’s shared records alongside your personal journal.</p>
-      <SheetLink open={open} page="notes" entry="Sessions" label="Open session notes" icon="notes" />
-    </>} />,
+    Journal: <SheetSpread labels={["Personal journal", "Session notes"]} left={
+      <JournalLeaf id={id + "-personal"} title="Personal journal" field="pageNotes" testId="appsheet-notes"
+        value={notes} placeholder="Thoughts, clues and promises…" readOnly={directModel.readOnly}
+        onChange={text => directModel.setFields({ pageNotes: text }, { notes: text })}
+        footer={<small>{saveMsg || (directModel.readOnly ? "Read only" : "Saves automatically")}</small>} />
+    } right={<SessionNotesLeaf id={id + "-session"} card={card} readOnly={directModel.readOnly} />} />,
     Origin: <OriginChapter open={open} />,
   };
   const index = Object.keys(pages).indexOf(active);

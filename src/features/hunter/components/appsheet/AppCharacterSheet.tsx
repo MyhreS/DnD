@@ -21,7 +21,6 @@ import "./item-detail.css";
 import "../character-sheet/equipment.css";
 import "../character-sheet/training.css";
 import "../character-sheet/reference.css";
-import "../character-sheet/journal.css";
 import "../character-sheet/resources.css";
 import "../character-sheet/progress.css";
 import "../character-sheet/upgrade.css";

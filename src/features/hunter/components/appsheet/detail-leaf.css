@@ -47,12 +47,12 @@
 }
 .sheet-section { min-height: 0; min-width: 0; }
 .sheet-section[hidden] { display: none; }
-.character-sheet-resource-layout, .character-sheet-equipment, .appsheet-rites, .character-sheet-notes {
+.character-sheet-resource-layout, .character-sheet-equipment, .appsheet-rites {
   display: grid;
   gap: clamp(8px, 1.65dvh, 18px);
 }
 @media (min-width: 980px) {
-  .character-sheet-resource-layout, .character-sheet-equipment, .appsheet-rites, .character-sheet-notes {
+  .character-sheet-resource-layout, .character-sheet-equipment, .appsheet-rites {
     grid-template-rows: auto minmax(0, 1fr);
     height: 100%;
   }

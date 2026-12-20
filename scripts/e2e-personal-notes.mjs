@@ -17,6 +17,7 @@ const db = getAdminFirestore(admin);
 const playerUid = "notes-e2e-player";
 const characterId = "notes-e2e-hunter";
 const legacyRef = db.doc("characters/appearance-e2e-legacy");
+const sessionRef = db.doc("games/notes-e2e-session");
 
 function unsignedCustomToken(uid) {
   const now = Math.floor(Date.now() / 1000);
@@ -39,6 +40,12 @@ await db.doc(`characters/${characterId}`).set({
   skillProficiencies: [], mainArmorId: null, addonArmorIds: [], studdedAddonIds: [], extraArmorIds: [], currentHp: 10, notes: "",
   // Existing notes matter: the bug only showed when the sheet already held some.
   sheet: { name: "Journal Keeper", class: "Hunter Warden", level: "2", hpCur: "10", pageNotes: "Old note." }, createdAt: Date.now(), updatedAt: Date.now(),
+});
+
+await sessionRef.set({
+  title: "The Drowned Bell", dmUid: "notes-e2e-dm", dmName: "DM", campaignId: null, status: "active", sandbox: false,
+  participantUids: [playerUid], participantRoster: [{ uid: playerUid, characterId, name: "Journal Keeper" }],
+  createdAt: Date.now() - 60_000, startedAt: Date.now() - 60_000,
 });
 
 const savedNotes = async () => (await db.doc(`characters/${characterId}`).get()).data();
@@ -110,6 +117,17 @@ try {
   await openNotes();
   if (await notes.inputValue() !== "The bell tolls at midnight. Bring silver.") throw new Error("Notes did not survive reopening the sheet.");
 
+  // 4. Session notes sit inline on the Journal leaf: add one, reload, it is still there.
+  const sessionNotes = page.getByRole("textbox", { name: "Session notes", exact: true });
+  // On a wide screen both leaves are open side by side.
+  await sessionNotes.fill("The bell rang thirteen times.");
+  await page.getByRole("button", { name: "Add to session", exact: true }).click();
+  await waitFor(async () => (await sessionRef.collection("notes").get()).docs.some(d => d.data().body === "The bell rang thirteen times."), "Session note was not saved.");
+  assert.equal(await sessionNotes.inputValue(), "", "The session note box did not clear after adding");
+  await openNotes(); // a full page load
+  await page.getByText("The bell rang thirteen times.").waitFor();
+  assert.equal(await page.locator(".character-sheet-page-stack").count(), 0, "Session notes opened a separate page");
+
   await page.locator('.artwork-panel[data-active] canvas[data-hunter="greyfang"]').waitFor({ state: "attached" });
   assert.equal((await savedNotes()).appearanceId, "greyfang", "A later edit lost the hunter appearance");
   // The original builder stored structured choices without a paper sheet.
@@ -146,5 +164,5 @@ try {
   console.log("Personal notes E2E passed: autosave while typing, no review bar, never overwritten by another sheet edit, persists.");
 } finally {
   await close();
-  await Promise.allSettled([legacyRef.delete(), db.doc(`characters/${characterId}`).delete(), db.recursiveDelete(db.doc(`users/${playerUid}`)), auth.deleteUser(playerUid)]);
+  await Promise.allSettled([db.recursiveDelete(sessionRef), legacyRef.delete(), db.doc(`characters/${characterId}`).delete(), db.recursiveDelete(db.doc(`users/${playerUid}`)), auth.deleteUser(playerUid)]);
 }
