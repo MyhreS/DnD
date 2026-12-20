@@ -3,7 +3,7 @@
 .ref-media {display:flex;flex-direction:column;gap:10px}
 .ref-files {min-height:0;flex:1}
 .ref-media nav {display:flex;gap:5px;flex-wrap:wrap}
-.ref-media nav button,.ref-library aside button,.art-choice button,.ref-modal button,.art-choice select {
+.ref-media nav button,.ref-library aside button,.art-choice button,.ref-modal button {
   background:transparent;color:var(--ink);font:inherit;border:1px solid var(--border);padding:7px 12px;cursor:pointer;
 }
 .ref-media nav button {font:600 14px var(--font-display);min-height:38px}

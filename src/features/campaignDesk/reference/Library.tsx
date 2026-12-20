@@ -4,6 +4,7 @@ import { Artwork } from "./Artwork";
 import { ItemsMark } from "./ItemsMark";
 import { type Item, type Album, useShelf } from "./model";
 import "./reference.css";
+import { RealmSelect } from "@/components/RealmSelect";
 
 function ItemPage({ item }: { item: Item }) {
   return <div className="entry-text">
@@ -70,16 +71,16 @@ export function Library({ album }: { album?: string }) {
       <div className="ref-heading"><h1>{album || "Items"}</h1><span>{matches.length} / {subset.length}</span></div>
       <input className="input" type="search" value={query} placeholder={album ? "Find a collection…" : "Name, original name, rule…"}
         aria-label={album ? "Search collections" : "Search items"} onChange={e => { setQuery(e.target.value); reset(); }} />
-      {!album && <select className="input" aria-label="Item category" value={category}
+      {!album && <RealmSelect className="input" aria-label="Item category" value={category}
         onChange={e => { setCategory(e.target.value); setType(""); reset(); }}>
         <option value="">All items</option>
         {categories.map(c => <option key={c} value={c}>{c} ({rows.filter(r => group(r) === c).length})</option>)}
-      </select>}
-      {(album || category) && sub.length > 1 && <select className="input" aria-label="Subcategory" value={type}
+      </RealmSelect>}
+      {(album || category) && sub.length > 1 && <RealmSelect className="input" aria-label="Subcategory" value={type}
         onChange={e => { setType(e.target.value); reset(); }}>
         <option value="">All subcategories</option>
         {sub.map(c => <option key={c}>{c}</option>)}
-      </select>}
+      </RealmSelect>}
       <div className="desktop-list" key={category+type+query}>
         {matches.map(r => <button key={r.id} type="button" aria-current={row === r || undefined}
           onClick={() => { setId(r.id); setReading(true); }}>

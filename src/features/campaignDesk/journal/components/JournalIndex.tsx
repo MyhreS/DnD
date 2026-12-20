@@ -1,6 +1,7 @@
 import { Fragment, useState, type KeyboardEvent } from "react";
 import { kindChoices, kinds, matchingEntries, type EntryKind, type JournalEntry } from "../lib/entries";
 import { Inkwell, Mark } from "./JournalArt";
+import { RealmSelect } from "@/components/RealmSelect";
 
 interface StartProps {
   start: (kind: EntryKind) => void;
@@ -90,11 +91,11 @@ export function JournalIndex({
             value={query} autoComplete="off" maxLength={120}
             onChange={event => setQuery(event.currentTarget.value)} />
         </label>
-        <select className="input" aria-label="Filter by entry type" value={filter ?? ""}
+        <RealmSelect className="input" aria-label="Filter by entry type" value={filter ?? ""}
           onChange={event => setFilter(kindChoices.find(kind => kind === event.currentTarget.value))}>
           <option value="">All types</option>
           {kindChoices.map(kind => <option key={kind} value={kind}>{kinds[kind].group}</option>)}
-        </select>
+        </RealmSelect>
         <div className="cj-order" role="group" aria-label="Sort journal entries">
           <button type="button" aria-pressed={!grouped} onClick={() => setGrouped(false)}>Recent</button>
           <button type="button" aria-pressed={grouped} onClick={() => setGrouped(true)}>By type</button>

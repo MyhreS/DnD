@@ -50,7 +50,7 @@ export function CopyEnemies({ scope, library, onCancel, onCopied }: {
           : matches.map((item) => {
             const checked = selectedIds.has(item.id);
             return (
-              <label key={item.id}>
+              <label key={item.id} className="realm-check">
                 <input type="checkbox" checked={checked} disabled={busy || (!checked && chosen.length >= 500)}
                   onChange={() => setSelected(checked ? selected.filter((id) => id !== item.id) : [...selected, item.id])} />
                 <EnemySummary enemy={item} />

@@ -111,8 +111,7 @@
 .cj-index .btn { padding-inline: 9px; gap: 4px; color: var(--gold); font-size: 1rem; white-space: nowrap; }
 .cj-index .btn:hover { border-color: var(--gold); }
 .cj-find { display: grid; grid-template-columns: minmax(104px, 1fr) minmax(0, 1.25fr); gap: 8px; }
-.cj-find select.input { min-width: 0; min-height: 44px; padding: 6px; }
-.cj-find select:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.cj-find select.input { min-width: 0; min-height: 44px; }
 .cj-order {
   display: flex;
   background: var(--veil);
@@ -314,7 +313,7 @@
     .cj-index h1 { font-size: 1.4rem; }
     .cj-index .btn { padding-inline: 7px; }
     .cj-find { column-gap: 4px; }
-    .cj-find select.input { padding-inline: 2px; }
+    .cj-find select.input { padding-left: 6px; }
     .cj-order button { font-size: .83rem; padding-inline: 2px; }
   }
   .cj-kinds label { gap: 4px; }

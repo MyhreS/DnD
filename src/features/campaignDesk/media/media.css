@@ -176,7 +176,7 @@
   opacity: .78;
   cursor: default;
 }
-.media-catalogue select.input { width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 8px; font-size: 1rem; }
+.media-catalogue select.input { width: 100%; min-width: 0; min-height: 44px; margin: 0; }
 .media-none { margin-top: 1rem; text-align: center; }
 
 .media-tools { gap: clamp(10px, 2vw, 28px); border-bottom: 1px solid var(--border); }

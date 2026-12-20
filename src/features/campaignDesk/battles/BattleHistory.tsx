@@ -116,7 +116,7 @@ function BattleReport({ record, number, latest }: { record: BattleRecord; number
               target={row.targetId ? order.find(pc => pc.characterId === row.targetId)?.name : undefined} />
           ))}
         </ol>
-      ) : <p className="muted">No combatants recorded.</p>}
+      ) : <p className="cs-history-note">No combatants recorded.</p>}
       <footer>{archived
         ? `Archived ${new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(record.archivedAt)}`
         : combat.active ? "Live battle" : latest ? "Latest battle" : "Archived battle"} · DM only</footer>

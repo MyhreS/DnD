@@ -1,4 +1,5 @@
 import { Fragment, useMemo, useRef, useState, type ReactNode } from "react";
+import { RealmSelect } from "@/components/RealmSelect";
 
 // Only text, headings, emphasis, lists and pipe tables. No remote assets,
 // links or HTML in a private note, even when pasted from another source.
@@ -81,10 +82,10 @@ export function JournalReader({ notes }:{ notes:string }) {
       <button type="button" aria-label="Back to top" onClick={()=>jump(-1)}>↑</button>
       {topics.length<=12 && topics.map(({label,index})=><button key={index} type="button"
         aria-pressed={current===index} onClick={()=>jump(index)}>{label}</button>)}
-      <select aria-label="Jump to section" value={current} onChange={e=>jump(Number(e.target.value))}>
+      <RealmSelect aria-label="Jump to section" value={current} onChange={e=>jump(Number(e.target.value))}>
         <option value={-1}>Jump to section…</option>
         {topics.map(({label,index})=><option key={index} value={index}>{label}</option>)}
-      </select>
+      </RealmSelect>
     </nav>}
     <div ref={body} className="jr-body" tabIndex={0} role="region" aria-label="Formatted private notes">
       {blocks.length?blocks:<p>No private notes yet.</p>}

@@ -4,6 +4,7 @@ import { useCharacterSessions } from "../../hooks/useCharacterSessions";
 import { useCharacterSheetSessionNotes } from "../../hooks/useCharacterSheetSessionNotes";
 import { JournalLeaf } from "./JournalLeaf";
 import type { Game, HunterCard } from "@/types";
+import { RealmSelect } from "@/components/RealmSelect";
 
 const day = (game: Game) => new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" })
   .format(new Date(game.endedAt ?? game.startedAt ?? game.createdAt));
@@ -42,10 +43,10 @@ export function SessionNotesLeaf({ id, card, readOnly }: { id: string; card: Hun
         <small role={sessionsError || error ? "alert" : undefined} aria-live="polite">{status}</small>
         {writable && <button type="submit" className="ledger-session-add" disabled={!body.trim() || sending}>Add to session</button>}
       </>}>
-      {sessions.length > 1 ? <select className="ledger-session-pick" aria-label="Session" value={selected?.id ?? ""}
+      {sessions.length > 1 ? <RealmSelect className="ledger-session-pick" aria-label="Session" value={selected?.id ?? ""}
         onChange={(event) => setChosenId(event.currentTarget.value)}>
         {sessions.map((s) => <option key={s.id} value={s.id}>{s.title} · {day(s)}</option>)}
-      </select> : selected && <small className="ledger-session-pick">{selected.title} · {day(selected)}</small>}
+      </RealmSelect> : selected && <small className="ledger-session-pick">{selected.title} · {day(selected)}</small>}
     </JournalLeaf>
     {selected && <section className="ledger-list" aria-label="Notes from this session" aria-live="polite">
       {notes.length ? notes.map((note) => <article key={note.id}>

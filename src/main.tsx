@@ -8,6 +8,7 @@ import { setupPwaUpdates } from "./app/pwaUpdates";
 import "./styles/global.css";
 
 import "./styles/realm.css";
+import "./styles/primitives.css";
 import "./styles/desktop.css";
 
 // On the first launch from the iPhone Home Screen, WebKit can subtract

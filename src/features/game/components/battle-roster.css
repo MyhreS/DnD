@@ -161,18 +161,7 @@
 }
 .battle-condition small { color: var(--ink-dim); font-size: .86rem; }
 .battle-condition > span { color: var(--gold); font-size: 1.22rem; }
-.battle-conditions .battle-condition-add {
-  color: var(--gold);
-  border: 0;
-  border-bottom: 1px solid var(--border-strong);
-  padding: 4px;
-  width: 130px;
-  max-width: 100%;
-  cursor: pointer;
-  font-family: var(--font-body);
-  background: #080b105c;
-}
-.battle-condition-add option { background-color: var(--bg); color: var(--ink); }
+.battle-conditions .battle-condition-add { width: 130px; max-width: 100%; }
 .battle-conditions > :is(button, select) { min-height: 36px; }
 .battle-condition-custom { width: min(100%, 340px); display: grid; gap: 5px; grid-template-columns: minmax(0, 1fr) 48px 44px; }
 .battle-condition-custom small { color: var(--wound); grid-column: 1 / -1; }

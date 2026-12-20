@@ -6,6 +6,7 @@ import { layout } from "./layout";
 import { Zoom } from "./Zoom";
 import { JournalReader } from "../journal/components/JournalReader";
 import { dress } from "./dress";
+import { RealmSelect } from "@/components/RealmSelect";
 
 type Sheet = ReturnType<typeof profile>;
 type Tile = { journal?:boolean; id:string; title:string; text?:string; sheet?:Sheet; pictures?:string[] };
@@ -105,10 +106,10 @@ function Board({tiles,large,select,solo,soloId,remove,open}:{
   return <main>
     <header><strong>GM screen</strong><small>Private · {tiles.length}</small>
       <button onClick={reset}>Tile all</button>
-      {!!tiles.length && <select aria-label="Find tile" value="" onChange={e=>{soloId("");select([e.target.value]);}}>
+      {!!tiles.length && <RealmSelect aria-label="Find tile" value="" onChange={e=>{soloId("");select([e.target.value]);}}>
         <option value="" disabled>Find tile…</option>
         {tiles.map(t=><option key={t.id} value={t.id}>{t.title}</option>)}
-      </select>}
+      </RealmSelect>}
       <span>Click to enlarge · Shift-click to compare · Scroll to zoom · Drag to pan</span>
     </header>
     <div className="workspace" ref={area}>
@@ -125,7 +126,7 @@ function Board({tiles,large,select,solo,soloId,remove,open}:{
             if ((e.target as Element).closest("button,select,summary") || e.currentTarget.ownerDocument.getSelection()?.toString()) return;
             if (e.shiftKey) compare(id); else focus();
           }}>
-          <div className="card">
+          <div className="tile-card">
             <div className="bar">
               <button className="title" title={title} onClick={e=>e.shiftKey?compare(id):focus()}>{title}</button>
               <button aria-label={"Compare "+title} title="Keep this tile large alongside others" aria-pressed={active}
@@ -155,9 +156,9 @@ function Pictures({tile,focus,open}:{tile:Tile;focus:()=>void;open:Manager["open
   return <div className="pictures">
     <Zoom key={file.id} file={file} focus={focus}/>
     {(pics.length>1 || tile.sheet) && <div className="caption">
-      {pics.length>1 && <select aria-label="Choose portrait" value={n} onChange={e=>choose(Number(e.target.value))}>
+      {pics.length>1 && <RealmSelect aria-label="Choose portrait" value={n} onChange={e=>choose(Number(e.target.value))}>
         {pics.map((p,i)=><option key={p.id} value={i}>{i+1} · {p.title}</option>)}
-      </select>}
+      </RealmSelect>}
       {tile.sheet && <button onClick={()=>open({id:"image:"+file.id,title:file.title,pictures:[file.id]})}>Separate picture</button>}
     </div>}
   </div>;

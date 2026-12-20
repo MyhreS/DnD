@@ -3,6 +3,7 @@ import { haptic } from "@/lib/haptics";
 import { CONDITIONS, conditionName, customConditionId } from "@/data/conditions";
 import { useCombatStore } from "@/features/play/store/combatStore";
 import type { Combatant } from "@/types";
+import { RealmSelect } from "@/components/RealmSelect";
 
 export function BattleConditionsCell({ combatant, gameId, round, canManage, disabled }: {
   combatant: Combatant;
@@ -33,7 +34,7 @@ export function BattleConditionsCell({ combatant, gameId, round, canManage, disa
           : <span className="battle-condition" key={id} title={title}>{label}</span>;
       })}
       {canManage && (custom === null ? (
-        <select className="battle-condition-add" aria-label={`Add condition to ${name}`} value="" disabled={disabled}
+        <RealmSelect className="battle-condition-add" aria-label={`Add condition to ${name}`} value="" disabled={disabled}
           onChange={event => {
             const id = event.target.value;
             if (!id) return;
@@ -44,7 +45,7 @@ export function BattleConditionsCell({ combatant, gameId, round, canManage, disa
           <option value="">+ Condition</option>
           <option value="__custom">Custom condition…</option>
           {available.map(condition => <option key={condition.id} value={condition.id}>{condition.name}</option>)}
-        </select>
+        </RealmSelect>
       ) : (
         <form className="battle-condition-custom" onSubmit={event => {
           event.preventDefault();

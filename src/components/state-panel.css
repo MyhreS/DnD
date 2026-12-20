@@ -127,8 +127,7 @@
   box-shadow: inset 0 0 0 7px #07080b, inset 0 0 0 8px #b68a4859, inset 0 0 0 11px #07080b, inset 0 0 0 12px #b68a4833;
 }
 
-/* The opening splash (painted by `.book-opening`) lays itself out here, so it
-   no longer leans on the legacy `.splash` utility. */
+/* The opening splash (painted by `.book-opening`) lays itself out here. */
 .splash-screen {
   display: flex;
   flex-direction: column;

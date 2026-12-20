@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import type { EnemyStats, EnemyTemplate } from "@/types";
 import { duplicateName, examples, tacticsLimit, type EnemyLibrary } from "../lib/enemies";
 import { LibraryStatus } from "./LibraryStatus";
+import { RealmCheckbox } from "@/components/RealmCheckbox";
 
 export type EditChoice =
   | { kind: "new" }
@@ -125,16 +126,14 @@ export function EnemyForm({ choice, library, onSaved, onCancel }: {
             onChange={(event) => change({ note: event.target.value })} />
         </div>
         <div className="bestiary-reveal">
-          <label>
-            <input type="checkbox" disabled={busy} checked={fields.revealHp}
-              onChange={(event) => change({ revealHp: event.target.checked })} />
+          <RealmCheckbox disabled={busy} checked={fields.revealHp}
+            onChange={(event) => change({ revealHp: event.target.checked })}>
             {fields.maxHp === "" ? "Show damage tally to players" : "Show exact HP to players"}
-          </label>
-          <label>
-            <input type="checkbox" disabled={busy} checked={fields.revealStats}
-              onChange={(event) => change({ revealStats: event.target.checked })} />
+          </RealmCheckbox>
+          <RealmCheckbox disabled={busy} checked={fields.revealStats}
+            onChange={(event) => change({ revealStats: event.target.checked })}>
             Show AC to players
-          </label>
+          </RealmCheckbox>
         </div>
       </div>
       <div className="bestiary-tactics">

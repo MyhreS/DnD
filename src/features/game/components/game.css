@@ -468,7 +468,7 @@ dialog.game-dialog-backdrop .game-dialog footer { flex-wrap: wrap; }
   text-transform: uppercase;
 }
 
-/* Feature-local text and alert styles (replace the legacy .muted / .banner-error utilities). */
+/* Feature-local text and alert styles. */
 .game-note { color: var(--ink-dim); }
 .shop-catalog-add { color: var(--gold); }
 .game-alert {
