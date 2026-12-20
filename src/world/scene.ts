@@ -39,7 +39,8 @@ export function createWorld(canvas: HTMLCanvasElement) {
     detail = false,
     frame = 0,
     previous = 0,
-    disposed = false;
+    disposed = false,
+    onscreen = true;
 
   function refresh() {
     const w = canvas.clientWidth,
@@ -70,7 +71,9 @@ export function createWorld(canvas: HTMLCanvasElement) {
   function draw(now: number) {
     frame = 0;
     if (document.hidden || disposed || !canvas.dataset.model || renderer.getContext().isContextLost()) return;
-    const animated = active && selected?.magic && !motion.matches;
+    // Every hunter breathes; only the six mages also cast. The loop rests
+    // while the tab is hidden or the canvas is scrolled off screen.
+    const animated = active && onscreen && !motion.matches;
     if (animated) frame = requestAnimationFrame(draw);
     if (now - previous < 1000 / 30 - 0.5) return;
     previous = now;
@@ -97,6 +100,11 @@ export function createWorld(canvas: HTMLCanvasElement) {
   }
   const resize = new ResizeObserver(refresh);
   resize.observe(canvas);
+  const sight = new IntersectionObserver(([entry]) => {
+    onscreen = entry.isIntersecting;
+    if (onscreen) wake();
+  });
+  sight.observe(canvas);
   motion.addEventListener("change", motionChanged);
   document.addEventListener("visibilitychange", wake);
   canvas.addEventListener("webglcontextlost", lost);
@@ -133,6 +141,7 @@ export function createWorld(canvas: HTMLCanvasElement) {
       resetAction();
       cancelAnimationFrame(frame);
       resize.disconnect();
+      sight.disconnect();
       document.removeEventListener("visibilitychange", wake);
       motion.removeEventListener("change", motionChanged);
       canvas.removeEventListener("webglcontextlost", lost);
