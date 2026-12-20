@@ -178,7 +178,7 @@ export function CampaignDesk(props: Props) {
   );
 }
 
-function Sessions({ world, sessions, occupied, loading, onCreate, onOpen, onDelete, error }: Props) {
+function Sessions({ scope, world, sessions, roster, occupied, loading, onCreate, onOpen, onDelete, error }: Props) {
   const [query, setQuery] = useState("");
   const term = query.trim().toLocaleLowerCase();
   const matches = sessions.length > 1 ? sessions.filter(session => session.title.toLocaleLowerCase().includes(term)) : sessions;
@@ -201,7 +201,7 @@ function Sessions({ world, sessions, occupied, loading, onCreate, onOpen, onDele
               + " · " + (session.attendeeRoster ?? session.participantRoster).length + " at the table"} />
         )) : query ? <p>No sessions match your search.</p> : !error && <p>No sessions yet.</p>}
       </nav>
-      {onDelete && <DeleteCampaign name={world.name} onDelete={onDelete} />}
+      {onDelete && <DeleteCampaign name={world.name} scope={scope} members={roster.members} sessions={sessions.length} onDelete={onDelete} />}
     </section>
   );
 }

@@ -55,7 +55,7 @@ export function useWorlds(uid: string, preview: boolean) {
         return null;
       } catch (cause) {
         return (cause as { code?: string })?.code === "functions/failed-precondition"
-          ? "This campaign has saved content, members or session history. Only empty campaigns can be deleted."
+          ? "This campaign isn’t empty any more, so it wasn’t deleted. Open Delete campaign again to clear what’s left."
           : "Couldn’t delete this campaign. Check your connection and try again.";
       } finally { setSaving(false); }
     },
