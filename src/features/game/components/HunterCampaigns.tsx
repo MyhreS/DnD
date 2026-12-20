@@ -3,8 +3,11 @@ import { Link } from "react-router-dom";
 import { SelectedHunterSheet } from "@/features/hunter/components/LiveHunterSheet";
 import { usePlayerStore } from "@/features/hunter/store/playerStore";
 import type { CampaignPlay } from "../hooks/useCampaignPlay";
+import type { Game } from "@/types";
 import { editCampaignCode } from "../lib/campaignCode";
+import { previousSessions } from "../lib/previousSessions";
 import { JoinFound } from "./JoinFound";
+import { PreviousSessions } from "./PreviousSessions";
 import { ScreenStage } from "./ScreenStage";
 import "./hunter-campaigns.css";
 import "./campaign-hunter.css";
@@ -71,7 +74,7 @@ function Notice({ children, action }: { children: ReactNode; action?: ReactNode 
   return <p role="alert" className="hunter-waiting-notice">{children}{action && <> {action}</>}</p>;
 }
 
-export function HunterWaiting({ play }: { play: CampaignPlay }) {
+export function HunterWaiting({ play, games, preview }: { play: CampaignPlay; games: Game[]; preview: boolean }) {
   const { campaign, issue } = play;
   const cards = usePlayerStore(state => state.characters);
   const loaded = usePlayerStore(state => state.status === "loaded");
@@ -97,6 +100,7 @@ export function HunterWaiting({ play }: { play: CampaignPlay }) {
   const heading = <header className="hunter-waiting-heading" aria-live="polite">
     {campaign && <h1>{campaign.name}</h1>}
     {notice ?? <p role="status">{status}</p>}
+    <PreviousSessions sessions={previousSessions(games, campaign, preview)} />
   </header>;
   return (
     <div className="game-page hunter-waiting">

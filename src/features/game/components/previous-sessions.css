@@ -1,0 +1,83 @@
+/* A quiet fold under the campaign's status line: closed, it is one small
+   caps link; open, a short dated list over the sheet. */
+.previous-sessions { position: relative; margin-top: 4px; }
+.previous-sessions summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  color: var(--gold);
+  font: 600 12px/1 var(--font-display);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  list-style: none;
+  cursor: pointer;
+}
+.previous-sessions summary::-webkit-details-marker { display: none; }
+.previous-sessions summary::after { content: "›"; font-size: 15px; transition: transform .16s ease; }
+.previous-sessions[open] summary::after { transform: rotate(90deg); }
+.previous-sessions summary span { color: var(--ink-faint); font-family: var(--font-body); letter-spacing: 0; }
+.previous-sessions summary:focus-visible { outline: 1px solid var(--gold); outline-offset: 2px; }
+.previous-sessions ol {
+  position: absolute;
+  z-index: 20;
+  top: 100%;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(300px, calc(100vw - 32px));
+  max-height: min(320px, 50dvh);
+  margin: 4px 0 0;
+  padding: 4px;
+  overflow-y: auto;
+  border: 1px solid var(--gold-dim);
+  background: linear-gradient(118deg, #0b0e14fa, #0d1016f2 56%, #0b0e14fa);
+  box-shadow: inset 0 0 0 3px #0c0d10, inset 0 0 0 4px var(--border), var(--shadow);
+  list-style: none;
+  text-shadow: none;
+}
+.previous-sessions li + li { border-top: 1px solid var(--border); }
+.previous-sessions button {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 15px/1.2 var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+.previous-sessions button:is(:hover, :focus-visible) { background: #ebc6861a; outline: none; }
+.previous-sessions time { flex: none; min-width: 84px; color: var(--ink-faint); font-size: 13px; }
+.previous-sessions strong { min-width: 0; overflow: hidden; color: #ffe2a8; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The session's notes on one ruled journal page. */
+.previous-session-backdrop { align-items: center; }
+.previous-session {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(520px, 100%);
+  height: min(640px, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 24px));
+}
+.previous-session .leaf-title { color: #ffdfa4; font: 600 22px/1.16 var(--font-display); letter-spacing: .035em; text-align: center; }
+.previous-session-day { align-self: center; color: var(--ink-faint); font-size: 14px; }
+.previous-session .ledger-notes {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 2px;
+  border-inline: 0;
+  background-color: transparent;
+  color: var(--ink);
+  font: 16px/1.5em var(--font-body);
+  resize: none;
+  white-space: pre-wrap;
+}
+.previous-session .ledger-notes:focus { outline: none; }
+.previous-session .ledger-notes-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--ink-faint); }
+.previous-session .ledger-notes-footer small { flex: 1; min-width: 0; font-size: 14px; }
+.previous-session .ledger-notes-footer .btn { flex: none; width: auto; min-height: 40px; padding: 0 18px; }

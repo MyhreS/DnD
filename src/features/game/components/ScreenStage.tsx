@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from "react";
 import { useTableFeed } from "../hooks/useHunterTable";
 import { useScreenDock } from "../hooks/useScreenDock";
+import { useScreenNudge } from "../hooks/useScreenNudge";
 import { HunterTable } from "./HunterTable";
 import "./screen-stage.css";
 
@@ -12,6 +13,7 @@ export function ScreenStage({ gameId, className, heading, children }: {
   const { open, mounted, toggle } = useScreenDock();
   const table = useTableFeed(gameId);
   const id = useId();
+  const fresh = useScreenNudge(gameId, table.feed, table.ready, open);
   const live = !!table.feed.screen || (table.feed.music?.kind === "audio" && table.feed.music.playing);
   return (
     <div className={className ? "screen-stage " + className : "screen-stage"} data-open={open || undefined}>
@@ -23,7 +25,8 @@ export function ScreenStage({ gameId, className, heading, children }: {
             <rect x="3" y="5" width="18" height="12" rx="1" /><path d="M8 20h8M12 17v3" />
           </svg>
           {open ? "Hide screen" : "See screen"}
-          {live && !open && <i className="hunter-screen-live"><span className="visually-hidden">(showing now)</span></i>}
+          {fresh ? <i className="hunter-screen-new"><span className="visually-hidden">New on screen</span></i>
+            : live && !open && <i className="hunter-screen-live"><span className="visually-hidden">(showing now)</span></i>}
         </button>
       </div>
       <aside className="screen-stage-panel" id={id} aria-label="DM screen" inert={!open}>
