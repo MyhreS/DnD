@@ -36,9 +36,9 @@ export function buildHunter(id: string, map: T.Texture, bindOnly = false) {
       const breath = Math.sin(t * 1.62);
       spine.bone.rotation.y = 0.023 * Math.sin(t * 0.73);
       chest.bone.rotation.x = 0.013 * breath;
-      chest.bone.position.y = 103 + 2.7 * breath;
+      chest.bone.position.y = 103 + 1.8 * breath;
       neck.bone.rotation.z = 0.009 * Math.sin(t * 1.28);
-      head.bone.rotation.set(0.019 * breath, 0.082 * Math.sin(0.62 * t), 0.018 * Math.sin(t * 0.93));
+      head.bone.rotation.set(0.019 * breath, 0.04 * Math.sin(0.62 * t), 0.018 * Math.sin(t * 0.93));
       skirt.bone.rotation.x = 0.032 * Math.sin(t * 1.1);
       tail.bone.rotation.z = 0.024 * Math.sin(t * 1.38 - 0.62);
       tail.bone.rotation.y = 0.026 * Math.sin(t * 0.83);
