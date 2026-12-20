@@ -47,7 +47,7 @@ export function PresentationPanel({ display, panel, live, players, battle, comma
         {section === "Display" && <>
           <section className="desk-overview" aria-label="Table display">
             <OnScreen session={session} live={live} looks={display.looks} battle={battle} />
-            <Playback name="Video" track={session.players.screen} stop={session.ready} hideIdle />
+            <Playback name="Video" track={session.players.screen} stop={session.ready} hideIdle silent />
           </section>
           <Mixer session={session} onOpen={() => onChapter("Media")} />
           <QuickBattle battle={battle} commands={commands} onOpen={() => onChapter("Battles")}

@@ -1,14 +1,13 @@
 import { useRef, useState } from "react";
-import type { MediaCue, ReceivedCue } from "@/api/tablePresentation";
+import type { MediaCue } from "@/api/tablePresentation";
 import type { CueChannel } from "@/features/campaignDesk/types";
 import { primeAudio } from "@/lib/audio/context";
-import { DUCK_LEVEL } from "@/lib/audio/mix";
 import { useTableFile, useTablePlayback, type TableFeed } from "../hooks/useHunterTable";
 import { useScreenVolume } from "../hooks/useScreenDock";
 import "./hunter-table.css";
 
 type Track = MediaCue & { stamp: number };
-const labels = { music: "Audio", effect: "Voice", screen: "Film" };
+const labels = { music: "Audio", screen: "Film" };
 const kinds = { handout: "Handout", image: "Artwork", video: "Film", audio: "Film" };
 
 /** A read-only mirror of the DM's screen and, once the player opts in, its sound. */
@@ -21,11 +20,6 @@ export function HunterTable({ gameId, table, active, onClose }: {
   const hearing = sound && active && !lost;
   const screen = feed.screen;
   const music = feed.music;
-  const voice = feed.effect;
-  // The music dips while the film or a voice line has sound, like at the desk.
-  const speaking = (cue?: ReceivedCue) => !!cue && (cue.kind === "video" || cue.kind === "audio")
-    && cue.playing && !cue.muted && cue.volume > 0;
-  const duck = music?.kind === "audio" && music.duck !== false && (speaking(screen) || speaking(voice)) ? DUCK_LEVEL : 1;
   const audible = music?.kind === "audio" && music.playing && !music.muted;
   const status = lost ? "Disconnected"
     : [screen ? kinds[screen.kind] : "Dark", audible && (hearing ? "Audio playing" : "Audio muted")].filter(Boolean).join(" · ");
@@ -71,20 +65,18 @@ export function HunterTable({ gameId, table, active, onClose }: {
                 gameId={gameId} channel="screen" cue={screen} sound={hearing} level={level} />}
       </div>
       {gameId && hearing && music && music.kind !== "handout" && <TableFile key={"music." + music.nonce + "." + music.fileId}
-        gameId={gameId} channel="music" cue={music} sound={hearing} level={level} duck={duck} />}
-      {gameId && hearing && voice && voice.kind === "audio" && <TableFile key={"effect." + voice.nonce + "." + voice.fileId}
-        gameId={gameId} channel="effect" cue={voice} sound={hearing} level={level} />}
+        gameId={gameId} channel="music" cue={music} sound={hearing} level={level} />}
     </section>
   );
 }
 
-function TableFile({ gameId, channel, cue, sound, level, duck = 1 }: {
-  gameId: string; channel: CueChannel; cue: Track; sound: boolean; level: number; duck?: number;
+function TableFile({ gameId, channel, cue, sound, level }: {
+  gameId: string; channel: CueChannel; cue: Track; sound: boolean; level: number;
 }) {
   const { url, failed, fail, retry } = useTableFile(gameId, channel, cue);
   const photo = useRef<HTMLDialogElement | null>(null);
   const [frame, setFrame] = useState("");
-  const playback = useTablePlayback(url, cue, channel, sound, level, duck);
+  const playback = useTablePlayback(url, cue, channel, sound, level);
   const { blocked, play, video } = playback;
   const label = cue.kind === "image" ? "Artwork" : labels[channel];
   if (failed || playback.failed) return <div className="hunter-screen-dark" role="alert">

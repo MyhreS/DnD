@@ -1,5 +1,4 @@
 import type { CampaignMedia, CampaignScope, CueChannel } from "../../types";
-import { DUCK_LEVEL } from "@/lib/audio/mix";
 import { Player } from "./player";
 import type { LiveTable } from "./liveTable";
 import { Store } from "./store";
@@ -60,10 +59,10 @@ export class DisplaySession extends Store<Presentation> {
 
   constructor(private scope: CampaignScope) {
     super({ ...waiting, host: null, notice: null });
-    // Music dips under a film or voice line with sound, then comes back.
-    const { screen, music, effect } = this.players;
-    const mix = () => music.ducked(music.snapshot().duck && (screen.audible || effect.audible) ? DUCK_LEVEL : 1);
-    for (const player of [screen, music, effect]) player.subscribe(mix);
+    // One audio source at a time: a video with sound takes over from the
+    // plain audio track, which stops.
+    const { screen, music } = this.players;
+    screen.subscribe(() => { if (this.videoSound && music.snapshot().kind) this.stop("music"); });
   }
 
   private permission = () => {
@@ -82,7 +81,6 @@ export class DisplaySession extends Store<Presentation> {
   readonly players = {
     screen: new Player("screen", this.failed, this.permission),
     music: new Player("music", this.failed, this.permission),
-    effect: new Player("effect", this.failed, this.permission),
   };
 
   /** The open table window, or null while it is opening. A cue made while
@@ -206,7 +204,11 @@ export class DisplaySession extends Store<Presentation> {
 
   stopAudio = () => this.stop("music");
 
-  stopVoice = () => this.stop("effect");
+  /** The video on screen has sound, so it is the audio. */
+  get videoSound() {
+    const { kind, sound } = this.players.screen.snapshot();
+    return kind === "video" && sound;
+  }
 
   show = (scene: "battle" | "handout" | "shop", text = "", source = "", offers?: Offer[]) => {
     const content = text.trim();
@@ -228,7 +230,11 @@ export class DisplaySession extends Store<Presentation> {
 
   cue = (media: CampaignMedia, channel: CueChannel) => {
     if (channel === "screen" ? media.kind !== "image" && media.kind !== "video" : media.kind !== "audio") {
-      this.update({ notice: "Choose an image or video for the screen, or a sound file for Music or Voice." });
+      this.update({ notice: "Choose an image or video for the screen, or a sound file for Audio." });
+      return;
+    }
+    if (channel === "music" && this.videoSound) {
+      this.update({ notice: "The video’s sound is playing. Clear the screen to play audio." });
       return;
     }
     const host = channel === "screen" ? this.target(() => this.cue(media, channel)) : this.receiver;

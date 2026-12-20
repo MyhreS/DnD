@@ -18,13 +18,25 @@ export function silence() {
 }
 
 // Encode a synthetic stage inside the browser with its own supported codec.
-export async function film(page) {
-  const { type, bytes } = await page.evaluate(async () => {
+// With `sound`, a quiet tone is recorded as the film's soundtrack.
+export async function film(page, { sound = false, name = sound ? "Loud-storm" : "Hidden-storm" } = {}) {
+  const { type, bytes } = await page.evaluate(async sound => {
     const canvas = document.createElement("canvas");
     canvas.width = 128;
     canvas.height = 96;
     const ctx = canvas.getContext("2d");
     const stream = canvas.captureStream(10);
+    const tone = sound && new AudioContext();
+    if (tone) {
+      const out = tone.createMediaStreamDestination();
+      const oscillator = tone.createOscillator();
+      const gain = tone.createGain();
+      gain.gain.value = .02;
+      oscillator.connect(gain).connect(out);
+      oscillator.start();
+      await tone.resume();
+      stream.addTrack(out.stream.getAudioTracks()[0]);
+    }
     const type = ["video/webm", "video/mp4"].find(format => MediaRecorder.isTypeSupported(format));
     const encoder = new MediaRecorder(stream, { mimeType: type });
     const chunks = [];
@@ -39,7 +51,8 @@ export async function film(page) {
     encoder.stop();
     await ended;
     stream.getTracks().forEach(track => track.stop());
+    if (tone) await tone.close();
     return { type, bytes: Array.from(new Uint8Array(await new Blob(chunks).arrayBuffer())) };
-  });
-  return { name: "Hidden-storm." + type.slice(6), mimeType: type, buffer: Buffer.from(bytes) };
+  }, sound);
+  return { name: name + "." + type.slice(6), mimeType: type, buffer: Buffer.from(bytes) };
 }

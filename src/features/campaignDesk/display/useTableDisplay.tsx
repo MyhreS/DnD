@@ -1,4 +1,5 @@
 import { formatCampaignCode } from "@/features/game/lib/campaignCode";
+import { useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import type { CampaignScope, PublicBattle } from "../types";
 import { ShopGrid } from "./components/Shop";
@@ -18,6 +19,7 @@ export function useTableDisplay(
   const { session, view, stale } = useDisplaySession(scope, battleSource, scope.liveId, scope.title);
   const showBattle = () => hasBattle ? session.show("battle", "", battleSource) : session.missing("Start a battle to show initiative.");
   const showText = (text: string) => session.show("handout", text);
+  const film = useSyncExternalStore(session.players.screen.subscribe, session.players.screen.snapshot);
 
   // A presentation is a projection of the chosen public fields only. Media
   // elements are attached beside this portal and outlive chapter navigation.
@@ -53,6 +55,6 @@ export function useTableDisplay(
     open: session.open, isOpen: !!view.host, cue: session.cue,
     showBattle, showText, ready: session.ready,
     scene: view.scene, hasBattle, session,
-    output, notice: view.notice, looks,
+    output, notice: view.notice, looks, videoSound: film.kind === "video" && film.sound,
   };
 }

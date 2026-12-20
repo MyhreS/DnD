@@ -206,8 +206,8 @@ async function run(browser) {
     assert.doesNotMatch(await tv.content(), /A bell sounds|Secret plans|behind the altar/);
     await button(page, "Present handout").click();
     await tv.getByText("This edit is still a draft.", { exact: true }).waitFor();
-    assert.deepEqual(await dock.locator(".desk-control-sections button").allTextContents(), ["Display", "Handout", "Players"]);
-    assert.deepEqual(await dock.locator("h3").allTextContents(), ["On screen", "Music", "Voice", "Battle"]);
+    assert.deepEqual(await dock.locator(".desk-control-sections button").allTextContents(), ["Display", "Handout", "Shop", "Players"]);
+    assert.deepEqual(await dock.locator("h3").allTextContents(), ["On screen", "Audio", "Battle", "Select items for the store · 0"]);
     await button(dock, "Handout").click();
     await textBox(dock, "Handout text").fill("A private draft");
     assert.equal(await dock.locator(".desk-overview").count(), 0);
@@ -223,7 +223,7 @@ async function run(browser) {
     assert.equal(await textBox(dock, "Handout text").inputValue(), "A private draft");
     await tv.getByText("This edit is still a draft.", { exact: true }).waitFor();
     await button(dock, "Display").click();
-    await button(dock, "Music").click();
+    await button(dock, "Audio").click();
     await page.getByLabel("Choose media files").setInputFiles(map);
     await page.getByRole("button", { name: /Secret-map/i }).click();
     await tv.getByText("This edit is still a draft.", { exact: true }).waitFor();

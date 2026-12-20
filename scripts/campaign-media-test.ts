@@ -277,7 +277,7 @@ const sent: (Output & { cue: Outbound | null })[] = [];
 const commits: string[][] = [];
 const removed: string[] = [];
 function record({ id, channel }: Output, cue: Outbound | null) {
-  if (channel === "ambience") {
+  if (channel === "ambience" || channel === "effect") {
     assert.equal(cue, null);
     removed.push(channel);
     return;
@@ -321,7 +321,7 @@ mock.module("firebase/firestore", () => ({
 const { watchTable } = await import("../src/api/tablePresentation");
 let heard: string[] = [];
 const detachFeed = watchTable("opening", feed => { heard = Object.keys(feed); }, assert.fail);
-assert.deepEqual(heard, ["screen", "music", "effect"], "A returning Hunter hears the three layers and ignores old ambience");
+assert.deepEqual(heard, ["screen", "music"], "A returning Hunter hears video and audio and ignores old ambience and voice");
 detachFeed();
 const { LiveTable } = await import("../src/features/campaignDesk/display/lib/liveTable");
 const liveTable = new LiveTable("opening", () => assert.fail("Unexpected publish error"));
@@ -333,8 +333,8 @@ assert.deepEqual(Object.keys(sent[0].cue!).sort(), ["kind", "nonce", "text"]);
 const musicTrack = display.players.music;
 liveTable.present("music", first, musicTrack);
 assert.equal(sent[1].channel, "music");
-assert.deepEqual(commits, [["ambience", "music"]], "Starting music keeps a voice line playing");
-assert.deepEqual(removed, ["ambience"]);
+assert.deepEqual(commits, [["ambience", "effect", "music"]], "Starting audio retires old ambience and voice docs");
+assert.deepEqual(removed, ["ambience", "effect"]);
 const original = sent[1].cue!;
 assert.equal(original.fileId, first.id);
 for (const key of ["title", "folder", "createdAt", "url", "path"]) assert.equal(key in original, false);
@@ -355,7 +355,7 @@ assert.equal(sent.at(-1)?.cue?.fileId, "replacement");
 assert.notEqual(sent.at(-1)?.cue?.nonce, original.nonce);
 display.stopAudio();
 assert.deepEqual(sent.at(-1), { id: "opening", channel: "music", cue: null });
-assert.deepEqual(commits.at(-1), ["ambience", "music"]);
+assert.deepEqual(commits.at(-1), ["ambience", "effect", "music"]);
 liveTable.present("music", first, musicTrack);
 display.ready();
 assert.deepEqual(sent.at(-1), { id: "opening", channel: "screen", cue: null });
@@ -403,3 +403,13 @@ for (const folder of ["Ambience", " Effects ", "SFX", "Music", "A storm", undefi
   const audio = { ...first, folder };
   assert.deepEqual(startAction(audio), { label: "Play", channel: "music" });
 }
+
+const { hasSoundtrack } = await import("../src/features/campaignDesk/display/lib/videoSound");
+const box = (text: string) => new Blob(["....ftypisom", text, "...."]);
+assert.equal(await hasSoundtrack(box("hdlr\0\0\0\0\0\0\0\0vide")), false, "A picture-only MP4 is silent");
+assert.equal(await hasSoundtrack(box("hdlr\0\0\0\0\0\0\0\0videhdlr\0\0\0\0\0\0\0\0soun")), true, "An MP4 sound handler");
+assert.equal(await hasSoundtrack(new Blob(["\x1aE\xdf\xa3 V_VP8 A_OPUS"])), true, "A WebM audio codec");
+const tail = new Uint8Array(9 * 1024 * 1024);
+tail.set(new TextEncoder().encode("hdlr\0\0\0\0\0\0\0\0soun"), tail.length - 100);
+assert.equal(await hasSoundtrack(new Blob([tail])), true, "The MP4 index at the end of a long film");
+console.log("Video soundtrack detection passed.");

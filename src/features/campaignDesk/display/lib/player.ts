@@ -3,6 +3,7 @@ import { LoopTrack } from "@/lib/audio/loopTrack";
 import { primeAudio } from "@/lib/audio/context";
 import type { CampaignMedia, CampaignScope, CueChannel } from "../../types";
 import { Store } from "./store";
+import { hasSoundtrack } from "./videoSound";
 
 const idle = {
   title: "",
@@ -13,10 +14,12 @@ const idle = {
   blocked: false,
   position: 0,
   duration: 0,
+  /** A video with its own soundtrack: it becomes the one audio source. */
+  sound: false,
 };
 
 /** One source per channel. Audio stays in the workshop across scenes. */
-export class Player extends Store<typeof idle & { volume: number; loop: boolean; muted: boolean; duck: boolean }> {
+export class Player extends Store<typeof idle & { volume: number; loop: boolean; muted: boolean }> {
   private revision = 0;
   private node: HTMLMediaElement | HTMLImageElement | null = null;
   // Sound plays through Web Audio so loops join without a gap or click.
@@ -38,22 +41,7 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
     private permission: () => void,
   ) {
     const background = channel === "music";
-    super({ ...idle, volume: background ? 45 : 80, loop: background, muted: false, duck: background });
-  }
-
-  private level = 1;
-  /** Lower the music while another layer has sound (1 = full). */
-  ducked(level: number) {
-    this.level = level;
-    this.track?.duck(level);
-  }
-
-  toggleDuck = () => { this.update({ duck: !this.state.duck }); };
-
-  /** Whether this layer is making sound at the table right now. */
-  get audible() {
-    const { kind, playing, muted, volume, blocked } = this.state;
-    return (kind === "video" || kind === "audio") && playing && !muted && !blocked && volume > 0;
+    super({ ...idle, volume: background ? 45 : 80, loop: background, muted: false });
   }
 
   private get transport() {
@@ -124,10 +112,12 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
     this.update({ title: media.title, kind: media.kind, loading: true });
     try {
       const blob = await loadCampaignMedia(scope, media);
+      const sound = media.kind === "video" && await hasSoundtrack(blob);
       if (!current()) return;
       const doc = this.outlet.ownerDocument;
       if (!this.outlet.isConnected || doc.defaultView?.closed || document.hidden) return fail();
       this.url = URL.createObjectURL(blob);
+      if (sound) this.update({ sound });
       if (media.kind === "image") {
         const image = doc.createElement("img");
         this.node = image;
@@ -148,10 +138,7 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
       }
 
       const player = media.kind === "audio" ? new LoopTrack(blob) : doc.createElement("video");
-      if (player instanceof LoopTrack) {
-        this.track = player;
-        player.duck(this.level);
-      }
+      if (player instanceof LoopTrack) this.track = player;
       else {
         this.node = player;
         player.playsInline = true;

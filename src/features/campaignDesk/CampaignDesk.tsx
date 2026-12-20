@@ -93,7 +93,7 @@ export function CampaignDesk(props: Props) {
     display.showText(text);
     panel.reveal("screen");
   }
-  const audience = mediaAudience(display.isOpen, !!liveId);
+  const audience = mediaAudience(display.isOpen, !!liveId, display.videoSound);
   function pausePreview() {
     main.current?.querySelectorAll("video, audio").forEach((node) => (node as HTMLMediaElement).pause());
   }
