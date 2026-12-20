@@ -507,7 +507,8 @@ try {
   await playerShop.getByText("20 GP", { exact: true }).waitFor();
   // The DM manages the shop from the live session's "Shop" dialog.
   await dmChapter("Sessions");
-  await dmPage.getByRole("button", { name: /^Shop/ }).click();
+  // Session heading button ("Shop open · Manage", "Shop · 1 request", "Shop & loot"), not the bare "Shop" presentation tab.
+  await dmPage.getByRole("button", { name: /^Shop\s/ }).click();
   await playerShop.getByRole("button", { name: "Ask to buy" }).click();
   await playerShop.getByRole("button", { name: /Waiting for/ }).waitFor();
   const dmRequests = dmPage.locator(".shop-requests");
