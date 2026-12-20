@@ -75,7 +75,19 @@
   text-overflow: ellipsis;
 }
 .hunter-waiting-heading p { margin: 0; color: var(--ink-dim); font: 1rem/1.2 var(--font-body); }
-.hunter-waiting-notice { margin-bottom: 8px; }
+/* A problem reads as one short line with a small inline action, never a block. */
+.hunter-waiting-heading .hunter-waiting-notice { color: #ffd4c5; font-size: .95rem; }
+.hunter-waiting-notice :is(button, a) {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gold);
+  font: 600 inherit/inherit var(--font-body);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.hunter-waiting-notice button:disabled { opacity: .6; cursor: default; }
 /* A short identity band like the editor's header: figure, then name and summary. */
 .hunter-waiting { --waiting-band: clamp(76px, 9dvh, 96px); }
 .hunter-waiting .live-hunter.view-app { --live-height: var(--waiting-band); }
@@ -142,6 +154,25 @@
   .hunter-waiting-heading h1 { max-width: 100%; }
   .hunter-waiting-heading p { font-size: .95rem; }
   .hunter-waiting .screen-stage-main > .live-hunter { width: min(570px, 100%); margin-inline: auto; }
+  .hunter-waiting .screen-toggle { min-height: 38px; padding: 0 11px; gap: 6px; font-size: .9rem; }
+}
+/* Phones: the hunter runs edge to edge under a slim campaign row. */
+@media (max-width: 599px) {
+  .realm-body:has(> .game-page.hunter-waiting) { width: 100%; }
+  .hunter-waiting .screen-stage-bar {
+    padding-inline: max(14px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-right));
+  }
+  .hunter-waiting-heading h1 { font-size: 1.05rem; }
+  .hunter-waiting-heading p { font-size: .88rem; line-height: 1.25; }
+  .hunter-waiting .screen-stage-inner { padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right)); }
+  .realm-body .hunter-waiting .live-hunter {
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+    box-shadow: 0 18px 60px #0006;
+  }
+  .hunter-waiting { --waiting-band: 64px; }
+  .hunter-waiting .live-model { flex-basis: 58px; }
+  .hunter-waiting .live-hunter .live-identity .appsheet-character-name { font-size: 18px; }
+  .hunter-waiting .live-identity .appsheet-character-meta { font-size: 13px; }
 }
 @media (max-width: 410px) {
   .hunter-join .input { letter-spacing: .04em; padding-inline: 5px; }
