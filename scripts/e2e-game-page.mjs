@@ -291,7 +291,7 @@ try {
   await battlePicker.getByRole("button", { name: "Start battle", exact: true }).click();
   await owner.getByTestId("session-battle-screen").waitFor();
   await owner.locator(".battle-name").getByText("Moon Beast", { exact: true }).waitFor();
-  await owner.locator(".battle-back").click();
+  await owner.locator(".battle-views button").click();
   await prep.waitFor();
   await owner.getByRole("button", { name: "Next battle turn" }).waitFor();
   if (await owner.getByTestId("session-battle-screen").isVisible()) throw new Error("Session prep shows the battle");

@@ -58,7 +58,7 @@ export function EnemyEditorDialog({
       <form className="game-dialog battle-editor" onSubmit={submit}>
         <header><div><p className="eyebrow">Bestiary · DM only</p><h2 id="enemy-editor-title">{template ? "Edit enemy" : "New enemy"}</h2></div><button className="game-dialog-close" type="button" disabled={busy} onClick={onClose} aria-label="Close">×</button></header>
         <div className="battle-dialog-body">
-          <p className="muted">Leave Max HP blank to tally damage. You can set it later without losing the tally.</p>
+          <p className="game-note">Leave Max HP blank to tally damage. You can set it later without losing the tally.</p>
           <div className="battle-enemy-fields">
             <label className="game-field"><span>Name</span><input className="input" value={name} maxLength={80} onChange={(event) => setName(event.target.value)} autoFocus /></label>
             <label className="game-field"><span>Max HP</span><input className="input" type="number" min="1" max="9999" value={maxHp} onChange={(event) => setMaxHp(event.target.value)} placeholder="Unknown" /></label>

@@ -36,7 +36,7 @@ export function HunterDeathDialog({
 
         <div className="battle-dialog-body">
           {canSpend ? (<>
-            <p className="muted">{card.name} holds {favors} Favor{favors === 1 ? "" : "s"}. The decision must be made now, at the moment of death.</p>
+            <p className="game-note">{card.name} holds {favors} Favor{favors === 1 ? "" : "s"}. The decision must be made now, at the moment of death.</p>
             <div className="battle-death-choices" role="group" aria-label="Favor decision">
               <button type="button" className={`battle-death-choice${spendFavor ? " is-chosen" : ""}`} aria-pressed={spendFavor} onClick={() => setSpendFavor(true)}>
                 <strong>Expend a Favor</strong>
@@ -48,7 +48,7 @@ export function HunterDeathDialog({
               </button>
             </div>
           </>) : (
-            <p className="muted">{card.name} holds no Favors. They join the fallen and their gear ({drop}) drops as claimable loot.</p>
+            <p className="game-note">{card.name} holds no Favors. They join the fallen and their gear ({drop}) drops as claimable loot.</p>
           )}
           <p className="game-dialog-note">This marks another player's Hunter dead. You can recover them from the fallen roster.</p>
         </div>

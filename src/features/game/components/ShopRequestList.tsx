@@ -33,7 +33,7 @@ export function ShopRequestList({ game, requests }: { game: Game; requests: Shop
 
   return <div className="shop-requests" role="region" aria-label="Purchase requests">
     <p className="shop-requests-title"><span aria-hidden="true">!</span>{pending.length} purchase request{pending.length === 1 ? "" : "s"} waiting</p>
-    {error && <p className="banner-error" role="alert">{error}</p>}
+    {error && <p className="game-alert" role="alert">{error}</p>}
     {pending.map((request) => {
       const reason = blockedReason(game, request);
       return <article key={request.id}>

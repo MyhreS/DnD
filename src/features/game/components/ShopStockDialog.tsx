@@ -118,7 +118,7 @@ export function ShopStockDialog({
             ) : results.map((item) => (
               <button key={item.id} className="shop-catalog-row" type="button" disabled={full} onClick={() => stock(item)}>
                 <span><strong>{item.name}</strong><small>{item.category} · {item.carry} · {itemPriceLabel(item.priceGp) || "no listed price"}</small></span>
-                <span className="gold" aria-hidden="true">＋</span>
+                <span className="shop-catalog-add" aria-hidden="true">＋</span>
               </button>
             ))}
           </div>

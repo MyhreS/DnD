@@ -17,8 +17,9 @@
 .hunter-join .input {
   width: 100%;
   min-width: 0;
-  font: 600 clamp(18px, 3.4vw, 24px)/1.2 ui-monospace, monospace;
-  letter-spacing: .1em;
+  font: 600 clamp(18px, 3.4vw, 24px)/1.2 var(--font-display);
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: .14em;
   text-align: center;
 }
 .hunter-join .input::placeholder { color: var(--ink-faint); opacity: .72; }

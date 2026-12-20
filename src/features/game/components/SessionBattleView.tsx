@@ -52,10 +52,14 @@ export function SessionBattleView({
   return (
     <section className="battle-screen" data-view={isDm ? "dm" : "player"}
       aria-label={`${game.title} battle screen`} data-testid="session-battle-screen">
+      {/* The page header owns the one Back link; Battle and Session are two
+          views of the same session, so this is a switch, not a second Back. */}
       <header className="battle-heading">
-        <button className="battle-back" type="button" onClick={onBack}><span aria-hidden="true">‹</span> Session</button>
         <h1>{game.title}</h1>
-        <span>{isDm ? "DM" : "Battle"}</span>
+        <nav className="battle-views" aria-label="Session views">
+          <span aria-current="page">Battle</span>
+          <button type="button" onClick={onBack}>Session</button>
+        </nav>
       </header>
       <section className="turn-banner" aria-label="Current turn">
         <RoundSeal round={round} />

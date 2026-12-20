@@ -187,7 +187,7 @@ try {
   await dialog.locator("select").selectOption({ index: 1 });
   await click(dialog, "Start new battle");
   await dm.getByTestId("session-battle-screen").waitFor();
-  await dm.locator(".battle-back").click();
+  await dm.locator(".battle-views button").click();
   assert.equal(await oldFight.count(), 0);
   await click(peer.getByRole("navigation", { name: "Campaign chapters" }), "Sessions");
   await peer.getByLabel("Session options").click();
