@@ -8,7 +8,7 @@ function conditionId(name: string): string {
 
 /** Exhaustion is a level, not a flag. core-rulebook.txt [page 21]: "Each time
  * you gain Exhaustion, its level increases by 1… You die at level 6. A Long
- * Rest removes 1 level." A combatant's `conditions` is a boolean set, so the
+ * Rest removes all levels and Short rest removes 1 level." A combatant's `conditions` is a boolean set, so the
  * six levels are offered as six ids instead of a new levelled field. The bare
  * generated `exhaustion` id stays in the name map so saved rows still read. */
 const EXHAUSTION_LEVELS: ConditionOption[] = [1, 2, 3, 4, 5, 6].map((level) => ({
@@ -27,7 +27,7 @@ const EXTRA_MARKERS: ConditionOption[] = [
   { id: "cover-total", name: "Total cover" },
 ];
 
-/** Only conditions explicitly named in the four current source documents are
+/** Only conditions explicitly named in the current player source documents are
  * offered for new combat tracking. Historical saved ids remain displayable. */
 const GENERATED: ConditionOption[] = CURRENT_CONDITIONS.map((name) => ({ id: conditionId(name), name }));
 

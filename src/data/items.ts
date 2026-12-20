@@ -170,7 +170,7 @@ export const ITEMS: Item[] = [
     category: "Ammunition",
     carry: "Insignificant",
     weightLb: 0,
-    note: "Fired by any weapon that uses Bullets. When a Silver Bullet deals damage to a Dreadblood, add 1d6 to the damage roll.",
+    note: "Fired by any weapon that uses Bullets. When a Silver Bullet deals damage to a Dreadblood or any creature with a weakness to Silver, add 4d6 Acid damage to the damage roll instead of doubling the damage.",
   },
 
   // --- Tools (all Tools are Significant Items — core-rulebook.txt [page 114]) ---
@@ -323,7 +323,7 @@ export const ITEMS: Item[] = [
     carry: "Significant",
     weightLb: 2,
     priceGp: 11,
-    note: "Burns Oil to cast Bright Light in a 30-foot radius and Dim Light for an additional 30 feet. Bonus Action to lower the hood to Dim Light in a 5-foot radius, or raise it again.",
+    note: "Burns Oil to cast Bright Light in a 30-foot radius and Dim Light for an additional 30 feet. Bonus Action to lower the hood to Dim Light in a 5-foot radius, or raise it again. One flask of Oil fuels it for 24 Stretches (4 hours).",
   },
   {
     id: "lantern-bullseye",
@@ -332,7 +332,7 @@ export const ITEMS: Item[] = [
     carry: "Significant",
     weightLb: 2,
     priceGp: 16,
-    note: "Burns Oil to cast Bright Light in a 60-foot Cone and Dim Light for an additional 60 feet.",
+    note: "Burns Oil to cast Bright Light in a 60-foot Cone and Dim Light for an additional 60 feet. One flask of Oil fuels it for 24 Stretches (4 hours).",
   },
   {
     id: "crowbar",
@@ -405,6 +405,7 @@ export const ITEMS: Item[] = [
     carry: "Significant",
     weightLb: 1,
     priceGp: 3,
+    note: "Burns for 6 Stretches (1 hour), casting Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. Attack with it as a Simple Melee weapon: 1 Fire damage on a hit.",
   },
   {
     id: "waterskin",
@@ -446,7 +447,7 @@ export const ITEMS: Item[] = [
     carry: "Significant",
     weightLb: 1,
     priceGp: 6,
-    note: "Burns oil to cast light in a 15 ft radius.",
+    note: "Burns Oil to cast Bright Light in a 15-foot radius and Dim Light for an additional 30 feet. One flask of Oil fuels it for 36 Stretches (6 hours).",
   },
 
   // --- Hunting Gear (core-rulebook.txt [pages 116–121]) ---
@@ -511,7 +512,7 @@ export const ITEMS: Item[] = [
     carry: "Insignificant",
     weightLb: 2,
     priceGp: 6,
-    note: "Utilize: spread them over a 5-foot-square area within 5 feet. A creature entering it must succeed on a DC 15 Dexterity save or take 1 Piercing damage and have its Speed reduced to 0 until the start of its next turn. Recovering them takes 5 actions.",
+    note: "Utilize: spread them over a 5-foot-square area within 5 feet. A creature entering it must succeed on a DC 15 Dexterity save or take 1 Piercing damage and have its Speed reduced to 0 until the start of its next turn. Recovering them takes 10 minutes.",
   },
   {
     id: "candle",
@@ -746,7 +747,7 @@ export const ITEMS: Item[] = [
     carry: "Insignificant",
     weightLb: 1,
     priceGp: 10,
-    note: "A flask of oil — fuel for a lamp, or stranger uses.",
+    note: "Douse a creature or object, or use it as fuel: a flask gives 24 Stretches (4 hours) of light in a Hooded or Bullseye Lantern, or 36 Stretches (6 hours) in a Lamp. Count only time spent burning.",
   },
 
   // --- Armor (folded in from src/data/armor.ts) ---

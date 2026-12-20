@@ -50,7 +50,7 @@ export type DeepcallerReference = {
   sourceNote?: string;
 };
 
-const DAMAGE_PATTERN = /(\d+d\d+|\d+)\s+(Eldritch Power|Fire|Lightning|Cold|Acid|Bludgeoning|Mind)\s+damage/gi;
+const DAMAGE_PATTERN = /(\d+d\d+|\d+)\s+(Eldritch Power|Eldritch|Fire|Lightning|Cold|Acid|Bludgeoning|Mind)\s+damage/gi;
 
 function damageDetails(entry: CurrentRite | CurrentWhisper): Pick<DeepcallerReference, "damage" | "damageType"> {
   if (entry.id === "eldritch-strike") {
@@ -125,6 +125,8 @@ export function riteDamageAtStrain(rite: DeepcallerReference, strainLevel: numbe
     case "mindgrab": return `${strain + 1}d8`;
     case "eldritch-cacophony": return `${8 + Math.max(0, strain - 5) * 2}d6`;
     case "arms-of-hastur": return `${strain + 1}d6`;
+    // Book of the Deepcaller V4.0 [page 3]: 8d6 at Level 3, +1d6 per Strain above 3rd.
+    case "astral-rupture": return `${strain + 5}d6`;
     case "grasp-of-yog-sothoth": return `${strain}d6`;
     default: return rite.damage;
   }

@@ -288,7 +288,7 @@ const listenerWarden = automationFor({ ...warden, backgroundId: "cultist" });
 assert.equal(listenerWarden.pending.whispers?.remaining, 1, "Listener exposes its finite Whisper choice");
 
 const deepcaller = automationFor({ ...warden, classId: "deepcaller", level: 5, sheet: { strainCur: "1" } });
-assert.equal(deepcaller.fields.strainMax, "3", "Deepcaller strain allowance follows its level progression");
+assert.equal(deepcaller.fields.strainMax, "4", "Deepcaller strain allowance follows its V4.0 level progression [core-rulebook page 70]");
 assert.equal(deepcaller.fields.strainCur, "1", "Deepcaller records remaining Strains separately from the allowance");
 assert.equal(deepcaller.fields.strainLevel, "3", "Deepcaller strain level follows its level progression");
 const uncappedDeepcaller = automationFor({ ...warden, classId: "deepcaller", level: 1, sheet: { strainCur: "9" } });
@@ -351,6 +351,10 @@ assert.ok(DEEPCALLER_RITES.some((rite) => rite.name === "Grasp of Yog-Sothoth"),
 assert.ok(DEEPCALLER_WHISPERS.every((whisper) => whisper.level === null), "Whispers are not assigned an invented level");
 assert.equal(riteDamageAtStrain(DEEPCALLER_RITES.find((rite) => rite.id === "eldritch-rebuke")!, 4), "5d10", "Rite damage follows the printed higher-Strain rule");
 assert.equal(riteDamageAtStrain(DEEPCALLER_RITES.find((rite) => rite.id === "eldritch-cacophony")!, 7), "12d6", "Rite damage scaling uses current Strain level");
+assert.equal(riteDamageAtStrain(DEEPCALLER_RITES.find((rite) => rite.id === "astral-rupture")!, 3), "8d6", "Astral Rupture starts at 8d6 [book-of-the-deepcaller page 3]");
+assert.equal(riteDamageAtStrain(DEEPCALLER_RITES.find((rite) => rite.id === "astral-rupture")!, 5), "10d6", "Astral Rupture adds 1d6 per Strain above 3rd");
+assert.equal(DEEPCALLER_RITES.find((rite) => rite.id === "astral-rupture")!.damageType, "Eldritch", "Astral Rupture reads its Eldritch damage");
+assert.equal(DEEPCALLER_RITES.find((rite) => rite.id === "arms-of-hastur")!.level, 2, "Arms of Hastur is a Level 2 Rite in V4.0");
 assert.ok(forbiddenRevelationOptions(9).some((rite) => rite.id === "call-starborn-horror"), "level-nine Revelations include current level-nine Rites");
 assert.ok(TOOL_PROFICIENCIES.includes("Poisoner's Kit") && TOOL_PROFICIENCIES.includes("Blood-drainer's Tools"));
 

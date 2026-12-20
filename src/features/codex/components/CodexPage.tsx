@@ -17,7 +17,7 @@ export function CodexDocumentsPage() {
       <header className="codex-heading codex-documents-heading">
         <p className="eyebrow">Documents</p>
         <h1>Source library</h1>
-        <p>The four current player documents. Each source remains separate so its origin is clear.</p>
+        <p>The five current player documents. Each source remains separate so its origin is clear.</p>
       </header>
       <SourceLibrary />
     </div>
@@ -79,7 +79,7 @@ export function CodexPage() {
       <header className="codex-heading">
         <p className="eyebrow">One searchable library</p>
         <h1>Codex</h1>
-        <p>Search the Core Rulebook, Deepcaller Rites, Whispers and the printable character sheet.</p>
+        <p>Search the Core Rulebook, Deepcaller Rites, Whispers, the Players Card and the printable character sheet.</p>
       </header>
 
       <div className="codex-search" role="search">
