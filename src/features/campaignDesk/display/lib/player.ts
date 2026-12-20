@@ -16,7 +16,7 @@ const idle = {
 };
 
 /** One source per channel. Audio stays in the workshop across scenes. */
-export class Player extends Store<typeof idle & { volume: number; loop: boolean; muted: boolean }> {
+export class Player extends Store<typeof idle & { volume: number; loop: boolean; muted: boolean; duck: boolean }> {
   private revision = 0;
   private node: HTMLMediaElement | HTMLImageElement | null = null;
   // Sound plays through Web Audio so loops join without a gap or click.
@@ -38,7 +38,22 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
     private permission: () => void,
   ) {
     const background = channel === "music";
-    super({ ...idle, volume: background ? 45 : 80, loop: background, muted: false });
+    super({ ...idle, volume: background ? 45 : 80, loop: background, muted: false, duck: background });
+  }
+
+  private level = 1;
+  /** Lower the music while another layer has sound (1 = full). */
+  ducked(level: number) {
+    this.level = level;
+    this.track?.duck(level);
+  }
+
+  toggleDuck = () => { this.update({ duck: !this.state.duck }); };
+
+  /** Whether this layer is making sound at the table right now. */
+  get audible() {
+    const { kind, playing, muted, volume, blocked } = this.state;
+    return (kind === "video" || kind === "audio") && playing && !muted && !blocked && volume > 0;
   }
 
   private get transport() {
@@ -133,7 +148,10 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
       }
 
       const player = media.kind === "audio" ? new LoopTrack(blob) : doc.createElement("video");
-      if (player instanceof LoopTrack) this.track = player;
+      if (player instanceof LoopTrack) {
+        this.track = player;
+        player.duck(this.level);
+      }
       else {
         this.node = player;
         player.playsInline = true;

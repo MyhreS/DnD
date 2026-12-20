@@ -5,9 +5,9 @@ import { app, auth, db } from "@/lib/firebase";
 import type { CueChannel } from "@/features/campaignDesk/types";
 import { checkMediaHeader, mediaKind } from "@/features/campaignDesk/media/lib/mediaFiles";
 
-// Ignore leftover channels from older desks. Even a returning listener can
-// have only one audio source, alongside the independently controlled screen.
-export const channels = ["screen", "music"] as const;
+// Three layers: the screen (image or film), looping music and a voice or
+// sound effect over it. Leftover "ambience" from older desks is ignored.
+export const channels = ["screen", "music", "effect"] as const;
 export interface MediaCue {
   kind: "audio" | "video" | "image";
   nonce: string;
@@ -19,6 +19,8 @@ export interface MediaCue {
   muted: boolean;
   loop: boolean;
   playing: boolean;
+  /** Music only: lower it while the film or voice has sound. */
+  duck?: boolean;
 }
 
 export type Cue = MediaCue | { kind: "handout"; nonce: string; text: string };
@@ -32,7 +34,7 @@ export function sendToTable(gameId: string, channel: CueChannel, cue: Cue | null
     // Retire old sounds in the same update for Hunters still using an older
     // client. Volume, seek and pause only touch the current track.
     const batch = writeBatch(db);
-    for (const old of ["ambience", "effect"]) batch.delete(doc(output.parent, old));
+    batch.delete(doc(output.parent, "ambience"));
     if (data) batch.set(output, data);
     else batch.delete(output);
     return batch.commit();

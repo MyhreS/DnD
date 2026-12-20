@@ -89,3 +89,9 @@
   .desk-mixer .desk-playback-head { flex-wrap: nowrap; }
   .desk-audio-title { order: 0; flex: 1; font-size: 1rem; }
 }
+
+.desk-duck {
+  display: flex; align-items: center; gap: 6px;
+  font-size: .82rem; color: var(--muted, inherit); cursor: pointer;
+}
+.desk-duck input { accent-color: var(--gold); margin: 0; }

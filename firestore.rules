@@ -454,14 +454,15 @@ service cloud.firestore {
       match /presentation/{channel} {
         function validTrack(game, cue) {
           let media = get(/databases/$(database)/documents/users/$(game.dmUid)/worlds/$(game.worldId)/media/$(cue.fileId)).data;
-          return cue.keys().hasOnly(["kind", "nonce", "stamp", "fileId", "size", "contentType", "position", "playing", "volume", "loop", "muted"])
+          return cue.keys().hasOnly(["kind", "nonce", "stamp", "fileId", "size", "contentType", "position", "playing", "volume", "loop", "muted", "duck"])
             && cue.fileId.matches("^[A-Za-z0-9]{20}$")
             && media.kind == cue.kind && media.contentType == cue.contentType && media.size == cue.size
             && ((channel == "screen" && cue.kind in ["image", "video"])
               || (channel in ["music", "ambience", "effect"] && cue.kind == "audio"))
             && cue.position is number && cue.position >= 0 && cue.position <= 604800
             && cue.volume is int && cue.volume >= 0 && cue.volume <= 100
-            && cue.loop is bool && cue.muted is bool && cue.playing is bool;
+            && cue.loop is bool && cue.muted is bool && cue.playing is bool
+            && (!("duck" in cue) || (channel == "music" && cue.duck is bool));
         }
         function validCue(game, cue) {
           return game.get("worldId", null) != null && game.status == "active"
