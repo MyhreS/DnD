@@ -167,7 +167,7 @@ async function sessionPrep(engine) {
     assert.equal(await tv.locator("img").count(), 0);
     await show();
     await pending();
-    assert.equal((await tv.locator("body").innerText()).trim(), "3DE-393");
+    assert.equal((await tv.locator("body > :not(.screen-controls)").allInnerTexts()).join("").trim(), "3DE-393");
     await release();
     await tv.waitForFunction(() => document.images[0]?.naturalWidth === 200);
     await page.setViewportSize({ width: 320, height: 568 });

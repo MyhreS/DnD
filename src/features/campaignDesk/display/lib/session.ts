@@ -2,7 +2,7 @@ import type { CampaignMedia, CampaignScope, CueChannel } from "../../types";
 import { Player } from "./player";
 import type { LiveTable } from "./liveTable";
 import { Store } from "./store";
-import { openWindow, type TableWindow } from "./window";
+import { findScreen, openWindow, type ExistingScreen, type TableWindow } from "./window";
 
 type Scene = "ready" | "battle" | "handout" | "image" | "video";
 export interface Presentation {
@@ -22,6 +22,9 @@ const hidden = "Display cleared. Keep the DM tab visible, or use two windows on 
 
 export class DisplaySession extends Store<Presentation> {
   private tv: TableWindow | null = null;
+  private opening: ReturnType<typeof openWindow> = null;
+  /** The cue to replay once a window that is still loading is ready. */
+  private afterOpen: (() => void) | null = null;
   private source: HTMLIFrameElement | null = null;
   private receiver: HTMLElement | null = null;
   private live: LiveTable | null = null;
@@ -42,10 +45,14 @@ export class DisplaySession extends Store<Presentation> {
     };
   }
 
-  private target() {
-    if (!this.tv && this.live && this.receiver?.isConnected && !document.hidden) return this.receiver;
-    return this.ensureWindow()?.host;
+  private target(retry?: () => void) {
+    if (!this.tv && !this.opening && this.live && this.receiver?.isConnected && !document.hidden) return this.receiver;
+    return this.ensureWindow(retry)?.host;
   }
+
+  /** The campaign name, for the screen window's title. */
+  private title = "";
+  rename = (title: string) => { this.title = title; };
 
   constructor(private scope: CampaignScope) {
     super({ ...waiting, host: null, notice: null });
@@ -69,31 +76,54 @@ export class DisplaySession extends Store<Presentation> {
     music: new Player("music", this.failed, this.permission),
   };
 
-  private ensureWindow() {
-    if (document.hidden) {
+  /** The open table window, or null while it is opening. A cue made while
+   * the screen page loads is replayed (latest wins) once it is ready. */
+  private ensureWindow(retry?: () => void, reuse: ExistingScreen | null = null) {
+    if (document.hidden && !reuse) {
       this.update({ notice: hidden });
       return null;
     }
     if (this.tv?.available()) return this.tv;
     if (this.tv) this.close();
-    const next = openWindow(
-      this.source,
-      () => { if (this.tv === next) this.close(); },
-      () => {
+    if (retry) this.afterOpen = retry;
+    if (this.opening) return null;
+    let opened: TableWindow | null = null;
+    const opening = openWindow(this.source, this.title, {
+      ready: (next) => {
+        opened = next;
+        if (this.opening !== opening) return next.close();
+        this.opening = null;
+        this.tv = next;
+        this.players.screen.move(next.host);
+        this.update({ host: next.host, notice: null });
+        const replay = this.afterOpen;
+        this.afterOpen = null;
+        replay?.();
+      },
+      failed: () => {
+        if (this.opening !== opening) return;
+        this.opening = null;
+        this.afterOpen = null;
+      },
+      lost: () => { if (opened && this.tv === opened) this.close(); },
+      retryPlayback: () => {
         if (this.players.screen.snapshot().blocked) this.players.screen.play();
       },
-    );
-    if (!next) {
-      this.update({ notice: "Allow pop-ups for this site, then open the display again." });
+    }, reuse);
+    if (!opening) {
+      this.afterOpen = null;
+      if (!reuse) this.update({ notice: "Allow pop-ups for this site, then open the display again." });
       return null;
     }
-    this.tv = next;
-    this.players.screen.move(next.host);
-    this.update({ host: next.host, notice: null });
-    return next;
+    this.opening = opening;
+    return null;
   }
 
-  open = () => { this.ensureWindow()?.focus(); };
+  open = () => {
+    const tv = this.ensureWindow();
+    if (tv) tv.focus();
+    else this.opening?.focus();
+  };
 
   private clear() {
     this.live?.release();
@@ -103,6 +133,9 @@ export class DisplaySession extends Store<Presentation> {
   close = () => {
     const tv = this.tv;
     this.tv = null;
+    this.opening?.cancel();
+    this.opening = null;
+    this.afterOpen = null;
     this.live?.release("screen");
     this.players.screen.stop();
     tv?.close();
@@ -112,6 +145,26 @@ export class DisplaySession extends Store<Presentation> {
   shutdown = () => {
     this.close();
     this.clear();
+  };
+
+  /** The DM page is unloading (reload or app update): blank the TV but keep
+   * its window, so the next page can take it over without a new window. */
+  detach = () => {
+    const tv = this.tv;
+    this.tv = null;
+    this.opening?.cancel();
+    this.opening = null;
+    this.afterOpen = null;
+    this.players.screen.stop();
+    tv?.detach();
+    this.clear();
+  };
+
+  /** Re-attach to a screen window an earlier DM page left open. */
+  reconnect = () => {
+    void findScreen().then(found => {
+      if (found && !this.tv && !this.opening) this.ensureWindow(undefined, found);
+    });
   };
 
   hide = () => {
@@ -150,8 +203,9 @@ export class DisplaySession extends Store<Presentation> {
       this.update({ notice: "Use between 1 and 50,000 characters for a handout." });
       return false;
     }
-    const host = scene === "handout" ? this.target() : this.ensureWindow()?.host;
-    if (!host) return false;
+    const retry = () => { this.show(scene, text, source); };
+    const host = scene === "handout" ? this.target(retry) : this.ensureWindow(retry)?.host;
+    if (!host) return !!this.opening;
     if (scene === "handout") this.live?.handout(content);
     else this.live?.stop("screen");
     this.players.screen.stop();
@@ -166,7 +220,7 @@ export class DisplaySession extends Store<Presentation> {
       this.update({ notice: "Choose an image or video for the screen, or a sound file for Audio." });
       return;
     }
-    const host = channel === "screen" ? this.target() : this.receiver;
+    const host = channel === "screen" ? this.target(() => this.cue(media, channel)) : this.receiver;
     if (!host) return;
     const live = this.live;
     live?.release(channel);

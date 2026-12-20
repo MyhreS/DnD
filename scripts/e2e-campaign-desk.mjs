@@ -102,8 +102,12 @@ async function run(browser) {
     await tv.keyboard.press("Enter");
     assert.equal(await tv.evaluate(() => !!window.fullscreenRequested), false, "Focusing the TV must leave the window size alone");
     await checkDeskBounds(page);
-    assert.deepEqual(await tv.evaluate(() => [location.href, window.opener]), ["about:blank", null]);
-    assert.doesNotMatch(await tv.content(), /preview-world|preview-game|Ashen Marches|Sunless Vault|Cleric Beast|preview-uid|preview-p2|Eileen|Gascoigne|@local/);
+    // The screen opens at its real route (never about:blank) and its title
+    // names the campaign; nothing else private reaches the window.
+    assert.equal(await tv.evaluate(() => location.pathname), "/screen.html");
+    assert.equal(await tv.title(), "The Ashen Marches — Screen");
+    assert.doesNotMatch(await tv.locator("body").innerHTML(), /Ashen Marches/);
+    assert.doesNotMatch(await tv.content(), /preview-world|preview-game|Sunless Vault|Cleric Beast|preview-uid|preview-p2|Eileen|Gascoigne|@local/);
     await tv.waitForFunction(() => ["--table-title", "--table-painting", "--hall-mist"].every(key =>
       document.querySelector("main").style.getPropertyValue(key).includes("blob:")));
     await tv.waitForFunction(() => {
@@ -138,7 +142,7 @@ async function run(browser) {
           width > innerHeight * .25 && top > code.bottom && bottom < innerHeight && x + width / 2 > 0 &&
           x + width / 2 < innerWidth) && document.documentElement.scrollWidth <= innerWidth;
       });
-      assert.equal((await tv.locator("body").innerText()).trim(), "3DE-393");
+      assert.equal((await tv.locator("body > :not(.screen-controls)").allInnerTexts()).join("").trim(), "3DE-393");
       await checkMist(ready, true);
       if (browser === chromium) await tv.screenshot({ path: "screenshots/table-ready-" + width + ".png" });
     }
@@ -172,7 +176,7 @@ async function run(browser) {
     await button(page, "Clear screen").click();
     await missingArt;
     await ready.waitFor();
-    assert.equal((await tv.locator("body").innerText()).trim(), "3DE-393");
+    assert.equal((await tv.locator("body > :not(.screen-controls)").allInnerTexts()).join("").trim(), "3DE-393");
     await page.unroute(paintings);
     await button(page, "Show battle on screen").click();
     await ready.waitFor({ state: "detached" });
@@ -243,12 +247,12 @@ async function run(browser) {
     assert.equal(await textBox(page, "Private notes").inputValue(), privateText);
 
     await tv.close();
-    assert.ok(await button(dock, "Open screen").isVisible());
+    await button(dock, "Open screen").waitFor();
     const reopened = context.waitForEvent("page");
     await button(dock, "Open screen").click();
     const next = await reopened;
     await next.locator(".table-ready").waitFor();
-    assert.equal((await next.locator("body").innerText()).trim(), "3DE-393");
+    assert.equal((await next.locator("body > :not(.screen-controls)").allInnerTexts()).join("").trim(), "3DE-393");
     const leftCampaign = next.waitForEvent("close");
     await page.getByRole("link", { name: /Campaigns/ }).click();
     await leftCampaign;

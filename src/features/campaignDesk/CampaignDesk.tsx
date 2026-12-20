@@ -79,7 +79,7 @@ export function CampaignDesk(props: Props) {
   const active = props.sessions.find(session => session.status !== "ended");
   const liveId = !scope.preview && active?.status === "active" ? active.id : undefined;
   const display = useTableDisplay({
-    ...scope, liveId, joinCode: props.world.joinCode, sessionId: selected?.id, encounterId: selected?.combat?.encounterId,
+    ...scope, liveId, joinCode: props.world.joinCode, title: props.world.name, sessionId: selected?.id, encounterId: selected?.combat?.encounterId,
   }, battle, lobbyLooks(active, props.roster.members, props.cards));
   const panel = useControlPanel(
     display.hasBattle ? selected?.id + ":" + selected?.combat?.encounterId : undefined,

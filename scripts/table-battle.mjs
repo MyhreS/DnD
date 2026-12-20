@@ -21,7 +21,9 @@ export async function testTableBattle(page, tv, chapter, browser) {
   await page.getByRole("button", { name: /The Sunless Vault/ }).click();
   await button(page, "Add media").waitFor();
   await tv.mouse.move(260, 400);
-  assert.equal(await tv.locator("button, [role=button], input, summary, select").count(), 0, "The TV is display-only");
+  // Only the window's own Fullscreen chrome may be interactive.
+  assert.equal(await tv.evaluate(() => [...document.querySelectorAll("button, [role=button], input, summary, select")]
+    .filter(node => !node.closest(".screen-controls")).length), 0, "The TV is display-only");
   const panel = page.locator(".desk-quick-battle");
   const amount = panel.getByLabel("Battle amount for Cleric Beast");
   assert.equal(await button(panel, "Add Madness").count(), 0);
@@ -170,7 +172,7 @@ export async function testBattleShortcut(page, tv, browser) {
     await page.setViewportSize({ width, height: width === 320 ? 568 : 768 });
     assert.ok(await controls.isVisible(), "The panel remains open through a resize");
     await controls.getByRole("status").filter({ hasText: /^LiveHall · / }).waitFor();
-    assert.equal((await tv.locator("body").innerText()).trim(), "3DE-393", "The welcome screen shows only the join code over artwork");
+    assert.equal((await tv.locator("body > :not(.screen-controls)").allInnerTexts()).join("").trim(), "3DE-393", "The welcome screen shows only the join code over artwork");
     await battle.click();
     await tv.locator(".table-battle").waitFor();
     assert.equal(await battle.getAttribute("aria-pressed"), "true");
