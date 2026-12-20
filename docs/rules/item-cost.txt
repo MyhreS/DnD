@@ -1,5 +1,8 @@
 C&S ITEM COST — full transcription
 Source: "Item Cost.pdf" (Beta Release), 2 pages (verified with pdfinfo).
+Re-checked against the copy delivered with Beta V4.0 (2026-12): every item,
+weight, carrying category and price is unchanged; only the page break moved
+(Tools rows 3–8 and Storage Items now sit on page 2).
 
 Provenance: written by the game maker specifically for the app. The Core
 Rulebook states "The app is the authoritative source for prices" and ships no
@@ -75,23 +78,6 @@ Page boundaries are marked [page N].
 |-----------------------|---------------|-------------------|-------|
 | ALCHEMIST'S SUPPLIES  | 8 lb.         | Significant Item  | 6 GP  |
 | CARPENTER'S TOOLS     | 6 lb.         | Significant Item  | 6 GP  |
-| CULTIST'S TOOLS       | 8 lb.         | Significant Item  | 2 GP  |
-| POISONER'S KIT        | 2 lb.         | Significant Item  | 25 GP |
-| SMITH'S TOOLS         | 10 lb.        | Significant Item  | 50 GP |
-| BLOOD-DRAINER'S TOOLS | 2 lb.         | Significant Item  | 3 GP  |
-| NAVIGATOR'S TOOLS     | 2 lb.         | Significant Item  | 6 GP  |
-| THIEVES' TOOLS        | 1 b. [sic]    | Significant Item  | 6 GP  |
-
---- STORAGE ITEMS ---
-
-| Item             | Weight | Carrying Category  | Cost  |
-|------------------|--------|--------------------|-------|
-| SACK             | 1 lb.  | Significant Item   | 5 GP  |
-| BACKPACK         | 5 lb.  | Significant Item   | 20 GP |
-| BANDOLIER        | 4 lb.  | Significant Item   | 15 GP |
-| TOOLBELT         | 3 lb.  | Significant Item   | 10 GP |
-| CARRYING HARNESS | 3 lb.  | Significant Item   | 10 GP |
-| ANKLE HOLSTER    | 1 lb.  | Insignificant Item | 20 GP |
 
 --- WEAPONS ---
 
@@ -166,6 +152,28 @@ Martial Ranged Weapons
 
 
 [page 2]
+
+--- TOOLS (continued) ---
+
+| Item                  | Weight        | Carrying Category | Cost  |
+|-----------------------|---------------|-------------------|-------|
+| CULTIST'S TOOLS       | 8 lb.         | Significant Item  | 2 GP  |
+| POISONER'S KIT        | 2 lb.         | Significant Item  | 25 GP |
+| SMITH'S TOOLS         | 10 lb.        | Significant Item  | 50 GP |
+| BLOOD-DRAINER'S TOOLS | 2 lb.         | Significant Item  | 3 GP  |
+| NAVIGATOR'S TOOLS     | 2 lb.         | Significant Item  | 6 GP  |
+| THIEVES' TOOLS        | 1 b. [sic]    | Significant Item  | 6 GP  |
+
+--- STORAGE ITEMS ---
+
+| Item             | Weight | Carrying Category  | Cost  |
+|------------------|--------|--------------------|-------|
+| SACK             | 1 lb.  | Significant Item   | 5 GP  |
+| BACKPACK         | 5 lb.  | Significant Item   | 20 GP |
+| BANDOLIER        | 4 lb.  | Significant Item   | 15 GP |
+| TOOLBELT         | 3 lb.  | Significant Item   | 10 GP |
+| CARRYING HARNESS | 3 lb.  | Significant Item   | 10 GP |
+| ANKLE HOLSTER    | 1 lb.  | Insignificant Item | 20 GP |
 
 --- ARMOR (continued) ---
 

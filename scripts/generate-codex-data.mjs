@@ -16,7 +16,7 @@ const SOURCES = [
     kind: "core rulebook",
     authority: "current game-maker source",
     audience: "player",
-    description: "The current 126-page Core Rulebook (Beta): core mechanics, combat, conditions, equipment, rest and transformation.",
+    description: "The current Core Rulebook (Beta V4.0): 126 numbered pages plus two inserted pages (13-2, 16-2) — core mechanics, combat, initiative, chases, conditions, equipment, rest and transformation.",
     pageCount: 126,
   },
   {
@@ -27,8 +27,8 @@ const SOURCES = [
     kind: "rite book",
     authority: "current game-maker source",
     audience: "player",
-    description: "The current thirteen-page Book of the Deepcaller, containing twenty-one leveled Rites.",
-    pageCount: 13,
+    description: "The current fifteen-page Book of the Deepcaller (Beta V4.0), containing twenty-three leveled Rites.",
+    pageCount: 15,
   },
   {
     id: "character-sheet",
@@ -49,8 +49,19 @@ const SOURCES = [
     kind: "whisper reference",
     authority: "current game-maker source",
     audience: "player",
-    description: "The current two-page Whispers reference, containing six Whispers.",
+    description: "The current two-page Whispers reference (Beta V4.0), containing seven Whispers.",
     pageCount: 2,
+  },
+  {
+    id: "players-card",
+    file: "docs/rules/players-card.txt",
+    title: "C&S Players Card",
+    shortLabel: "Players Card",
+    kind: "quick reference",
+    authority: "current game-maker source",
+    audience: "player",
+    description: "The four-page V4.0 Players Card: actions, movement and pursuit, conditions and gear at a glance. The Core Rulebook controls where they differ.",
+    pageCount: 4,
   },
 ];
 
@@ -305,7 +316,7 @@ function rulebookPage(lines, number) {
   const start = lines.indexOf(`[page ${number}]`);
   if (start < 0) throw new Error(`Core rulebook page ${number} not found.`);
   let end = start + 1;
-  while (end < lines.length && !/^\[page \d+\]$/.test(lines[end])) end += 1;
+  while (end < lines.length && !/^\[page \d+(?:-\d+)?\]$/.test(lines[end])) end += 1;
   return lines.slice(start + 1, end);
 }
 
@@ -406,7 +417,7 @@ const RULEBOOK_REFERENCES = [
     paragraphs: [
       "Mount / Dismount. Mounting or dismounting costs half your speed. You may mount a willing creature within 5 feet that is at least one size larger than you and has suitable anatomy. You cannot mount or dismount while your Speed is 0 or when you lack enough movement.",
       "Mounted Rules. A trained mount shares your Initiative and moves as you direct during your turn. It uses its own Speed and can take only Dash, Disengage, or Dodge. Its action does not replace yours. You cannot use your own movement while mounted except to dismount. You occupy the mount's space for determining your reach, range, and position. Attacks can target either you or the mount, and area effects can affect both.",
-      "Independent Mount: An untrained or unwillingly independent mount keeps its Initiative and chooses its own movement and actions.",
+      "Independent Mount: An independent mount acts on its own Initiative within its side's group and chooses its own movement and actions. Its roll does not set the Hunters' DC.",
       "Opportunity Attacks: When the mount provokes an Opportunity Attack while carrying you, the attacker may target either you or the mount.",
       "Falling Off: If you or the mount are knocked Prone, or the mount is moved against its will, make a DC 10 Dexterity saving throw. On a failure, you fall into an unoccupied space within 5 feet of the mount and become Prone.",
     ],
@@ -421,13 +432,13 @@ const RULEBOOK_REFERENCES = [
       "Lightly obscured — Disadvantage on Perception. Dim light, patchy fog, moderate foliage. Creatures have disadvantage on Wisdom (Perception) checks that rely on sight.",
       "Heavily obscured — Effectively blind. Darkness, opaque fog, dense foliage. A creature in a heavily obscured area effectively suffers from the blinded condition.",
       "The presence or absence of light in an environment creates three categories of illumination.",
-      "Bright light — Normal vision. Bright light lets most creatures see normally. Gloomy days still provide bright light, as do torches, lanterns, fires, and other sources of illumination within a specific radius.",
-      "Dim light — Lightly obscured. Dim light, also called shadows. Creates a lightly obscured area. An area of dim light is usually a boundary between a source of bright light, such as a torch, and surrounding darkness. The soft light of twilight and dawn also counts as dim light. A particularly brilliant full moon might bathe the land in dim light.",
+      "Bright light — Normal vision. Bright light lets most creatures see normally. Twilight still provide bright light, as do torches, lanterns, fires, and other sources of illumination within a specific radius.",
+      "Dim light — Lightly obscured. Dim light, also called shadows. Creates a lightly obscured area. An area of dim light is usually a boundary between a source of bright light, such as a torch, and surrounding darkness.",
       "Darkness — Heavily obscured. Creates a heavily obscured area. Characters face darkness outdoors at night (unless a very moonlit night), within the confines of an unlit catacomb or a subterranean vault, or in an area of magical darkness.",
       "Some creatures have extraordinary senses that allow them to perceive their environment.",
-      "Blindsight — Perceive without sight. Perceive your surroundings without relying on sight, within a certain radius. Creatures without eyes, such as oozes, and creatures with echolocation or heightened senses, such as bats and true dragons, have this sense.",
-      "Darkvision — Limited vision in darkness. A creature with Darkvision can see better in the dark or low light conditions, within a certain radius. Within a specified range, a creature with darkvision can see in darkness as if the darkness were dim light, so areas of darkness are only lightly obscured as far as that creature is concerned. However, the creature can't discern color in darkness, only shades of gray.",
-      "Truesight — See in darkness. And see the truth of the world. A creature with truesight can see everything in its true form, independent of the environment. A creature with truesight can, out to a specific range, see in normal and magical darkness, see invisible creatures and objects, automatically detect visual illusions and succeed on saving throws against them, and perceives the original form of a shape-changer or a creature that is transformed by magic. Furthermore, the creature can see into other planes.",
+      "Blindsight — Perceive without sight. Perceive your surroundings without relying on sight, within a certain radius.",
+      "Darkvision — Within its stated range, treat Dim Light as Bright Light and Darkness as Dim Light. In darkness you see only shades of gray and still have Disadvantage on sight-based Perception. Beyond that range use normal vision. Specific effects that block Darkvision take precedence.",
+      "Truesight — See in darkness. And see the truth of the world. A creature with truesight can see everything in its true form, independent of the environment. A creature with truesight can, out to a specific range, see in normal and unnatural darkness, see invisible creatures and objects.",
     ],
   },
   {
@@ -444,6 +455,8 @@ const RULEBOOK_REFERENCES = [
       "A creature between the attacker and target grants the target Half Cover. A creature sharing the target's space, Grappling it, or Grappled by it grants Three-Quarters Cover.",
       "If an attack misses only because of cover granted by a creature, compare the same attack total against that creature's AC. On a hit, that creature is hit instead. If several creatures are in the line of fire, use the one closest to the attacker.",
       "A creature in the first space directly behind the target does not grant cover. However, if the attack misses the target by 1 or 2 and would hit that creature's AC, it hits that creature instead. A merely adjacent creature is not at risk unless the line crosses its space.",
+      "Unseen attackers and targets: If you can see your target and it cannot see you, attack with Advantage. If only it can see you, attack with Disadvantage. If both or neither can see the other, roll normally unless another modifier applies. If you don't know the target's location, choose a space. You automatically miss if it's wrong. An effect requiring a visible target cannot target a creature you cannot see.",
+      "Cover Features (page 13). Clutter can make ranged weapons difficult to use. Open: there are no opportunities for cover. Normal: creatures beyond 30 feet gain the benefits of half-cover; creatures beyond 100 feet gain the benefits of three-quarters cover. Cluttered: creatures have three-quarters cover against all ranged attacks.",
     ],
     tables: [{
       title: "Cover",
@@ -521,7 +534,7 @@ const RULEBOOK_REFERENCES = [
     paragraphs: [
       "Guarding an Unsafe Rest. Before resting outside a Safe Zone, choose any number of characters to act as Guards. A Guard remains awake for the entire rest and gains none of its benefits. Their Sleepless Counters continue to increase normally.",
       "The DM rolls once on the Unsafe Rest Check table. If the result is within the listed range, the rest is interrupted. The interruption might be an attack, patrol, flood, collapsing shelter, eldritch disturbance, or another danger appropriate to the location. The DM has to decide before the rest what occurs on a interrupted rest.",
-      "Guards make any checks required to detect the approaching danger. Characters surprised by an interruption roll Initiative with Disadvantage.",
+      "Guards make any checks required to detect the approaching danger. If combat interrupts the rest, use the Hunters' existing totals. Resolve ambush using what the Guards and resting characters detected before the attack.",
     ],
     tables: [{
       title: "Unsafe Rest Checks",
@@ -540,8 +553,59 @@ const RULEBOOK_REFERENCES = [
     aliases: ["interrupted rest", "short rest", "long rest"],
     pages: [25],
     paragraphs: [
-      "Interruption: A Short Rest is interrupted if you roll Initiative, take damage, perform a Rite other than a Whisper, or undertake strenuous activity. An interrupted Short Rest grants no benefits.",
+      "Interruption: A Short Rest is interrupted if you enter combat or a chase, take damage, perform a Rite other than a Whisper, or undertake strenuous activity. An interrupted Short Rest grants no benefits.",
       "Interruption: A Long Rest is interrupted if you roll Initiative, take damage, perform a Rite other than a Whisper, or spend 1 hour walking or performing strenuous activity. If at least 1 hour passed before the interruption, you gain the benefits of an unsafe Short Rest. You may resume the Long Rest after the interruption, but its required duration increases by 1 hour for each interruption.",
+      "Initiative after resting. After resolving the benefits of a completed Short or Long Rest, roll and record your new Initiative. An interrupted rest grants no new roll, even if it grants partial benefits. A Guard who stayed awake retains their previous total.",
+    ],
+  },
+  {
+    group: "Combat",
+    term: "Initiative",
+    aliases: ["party initiative dc", "initiative dc", "ambush", "opening turn", "enemy groups", "reinforcements", "delay", "surprise"],
+    pages: [15],
+    paragraphs: [
+      "Outside combat, the DM decides who acts according to the situation. If several Hunters try to act at once, the players decide their order unless the DM calls for Initiative.",
+      "After a rest. At the end of each completed Short or Long Rest, each Hunter who completed it rolls Initiative (Dexterity check with applicable bonuses). Record the totals until replaced. Roll once if you join without a total. The highest participating Hunter total is the party's Initiative DC. Hunters act from highest to lowest and decide ties.",
+      "Ambush. Before enemies roll Initiative, identify each attacker who is unseen by all opposing participants or has successfully ambushed them. If uncertain, compare Dexterity (Stealth) against each observer's Passive Perception. Meeting every DC succeeds. Each qualifying attacker takes one full extra turn, in an order agreed by its side. Determine eligibility once, before anyone acts. Resolve these turns before round 1. No one gains another opening turn by hiding or joining later.",
+      "Enemy groups. Roll Initiative separately for every enemy. Group cooperating enemies together. Each group acts as a block, ranked by its highest total. If any member beats the party DC, that entire group acts before the Hunters. Ties favor the Hunters. Other groups act afterward. Within each group, act highest to lowest. The DM settles enemy ties. Repeat this order each round.",
+      "Reinforcements. Independent factions and later arrivals form separate groups. Roll only newcomers and insert their group by its highest total. If its place has passed, it acts next round.",
+      "A combat begins before any opening turns. Resolve start-of-combat features then. Opening turns are outside round 1 and cannot be delayed. If both sides qualify, the DM alternates qualifying attackers between sides, starting with the side that initiated the encounter. Incapacitated creatures cannot take an opening turn. A creature with no recorded Initiative that needs to act in the regular order rolls once after opening turns.",
+      "Example. Hunters 18, 14, 9. Cultists 19, 7. Beasts 18, 12. The cultists act together first, followed by the Hunters, then the beasts. The beasts tied the party DC.",
+      "Delay. At the start of your turn, before doing anything else, you may Delay without using an action. You may take your delayed turn immediately after another creature finishes its turn. You act in that position for the remainder of this encounter, even if it takes you outside your group's block. Your recorded total and your group's ranking stay unchanged.",
+    ],
+  },
+  {
+    group: "Combat",
+    term: "Chases",
+    aliases: ["chase", "sprint", "zero point", "chase complications", "distance features", "quarry", "pursuit"],
+    pages: [13],
+    paragraphs: [
+      "Chase. A chase begins when one group pursues another and exact timing matters. Establish starting positions. Keep any existing encounter order. For a new chase, use recorded Hunter totals and roll for pursuers or quarry in groups as on page 15. Starting a chase grants no opening turns. Chase participants take normal turns, but they do not make Opportunity Attacks against one another. A participant may do any action they wish, most likely either the Sprint or Dash action.",
+      "When a creature tries to take the Sprint action during a chase, the DM rolls on the Chase Complications table, describes the hazard to fit the environment, and resolves it before the creature moves the distance of its Sprint. When a hazard deals damage, the DM determines its type and amount.",
+      "The DM and players track movement together from a zero point. Each player tracks their own Hunter; the DM tracks the NPCs. A chase that began in social interaction or exploration starts from the quarry's original location; one that began in combat starts from the edge of the battlemap the quarry ran off from.",
+      "A quarry can attempt to escape at the end of a round if it is outside every pursuer's sight. It makes a Dexterity (Stealth) check against the highest Passive Perception among the pursuers once the pursuers catch up to them, with Advantage in a crowded, noisy, or heavily obstructed area and Disadvantage in an open or quiet area or if the lead pursuer is proficient in Survival. On a success, the quarry escapes. The chase ends when the quarry escapes, is caught, or can no longer flee.",
+      "Distance Features. Sparse: opponents are unseen beyond 500 ft. Normal: unseen beyond 300 ft. Dense: unseen beyond 100 ft.",
+      "Sprint (Move, Main Action). Immediately move a distance 3x your speed after applying any modifiers. You can't take this action again until the start of your next turn. At the end of every turn you take this action, make a DC 15 Constitution save; on a fail you gain one level of Exhaustion. 1 Exhaustion gained from Sprint is removed after 10 minutes of you doing nothing besides resting (page 16-2).",
+    ],
+  },
+  {
+    group: "Rest & Transformation",
+    term: "Delve",
+    aliases: ["stretch", "stretches", "dungeon", "exploration turn"],
+    pages: [13],
+    paragraphs: [
+      "Delve. When you enter a dungeon you enter a more intense state than that of regular exploration or investigation. You measure each turn in stretches. One Stretch is 10 minutes of exploration. Six Stretches equal 1 hour. For each hour players must have 10 minutes of rest or gain 1 exhaustion. Each exhaustion can be removed with one 10 minute rest. For each stretch each player states their action, and the DM resolves the round.",
+      "Light sources are timed in Stretches: a Torch burns for 6 Stretches (1 hour); one flask of Oil fuels a Lamp for 36 Stretches (6 hours) and a Hooded or Bullseye Lantern for 24 Stretches (4 hours) (pages 118–120).",
+    ],
+  },
+  {
+    group: "Combat",
+    term: "Damage Types",
+    aliases: ["acid", "bludgeoning", "cold", "fire", "eldritch power", "lightning", "piercing", "poison", "mind", "slashing", "thunder"],
+    pages: [20],
+    paragraphs: [
+      "Acid: the corrosive slime of a black tendril or the dissolving enzymes secreted by a deep one. Bludgeoning: blunt force attacks — hammers, falling, constriction, and the like. Cold: the infernal chill radiating from a cold being. Fire: flames from torches or conjured by some rite. Eldritch Power: the pure force of an eldritch being; how it affects different eldritch beings varies. Lightning: a lightning bolt from a rite or an eldritch being. Piercing: puncturing and impaling attacks, including spears and monsters' bites. Mind: mental strains such as the spoken words of an old one. Slashing: swords, axes, and monsters' claws. Thunder: a concussive burst of sound.",
+      "Poison: venomous stings and toxic gas. When taking poison damage make a DC 10 Constitution saving throw or become Poisoned.",
     ],
   },
 ];
@@ -587,8 +651,8 @@ const characterSheet = parseCharacterSheet();
 const conditionGroups = parseConditionTables();
 const conditionsNamedByCurrentSources = conditionGroups.flatMap((group) => group.rows.map((row) => row.name));
 
-if (rites.length !== 21) throw new Error(`Expected 21 Rites, parsed ${rites.length}.`);
-if (whispers.length !== 6) throw new Error(`Expected 6 Whispers, parsed ${whispers.length}.`);
+if (rites.length !== 23) throw new Error(`Expected 23 Rites, parsed ${rites.length}.`);
+if (whispers.length !== 7) throw new Error(`Expected 7 Whispers, parsed ${whispers.length}.`);
 if (characterSheet.sections.length !== 6) throw new Error(`Expected 6 character-sheet pages, parsed ${characterSheet.sections.length}.`);
 for (const name of conditionsNamedByCurrentSources) {
   if (DM_ONLY_CONDITION_NAMES.includes(name)) throw new Error(`DM-only condition reached the public catalog: ${name}`);
@@ -676,6 +740,27 @@ for (const reference of RULEBOOK_REFERENCES) {
     sourceId: "core-rulebook",
     locator: reference.term,
     sourcePages: reference.pages,
+  });
+}
+
+/** The Players Card is a dense, multi-column quick reference: it is offered as
+ * a download plus one searchable entry per card page, never re-flowed. */
+const PLAYERS_CARD_PAGES = [
+  { page: 1, term: "Players Card: Actions", aliases: ["abilities", "attacks", "actions", "score to modifier", "difficulty class", "bonus action", "reaction"], summary: "Abilities / Attacks / Actions — skills by ability, the score-to-modifier and level-to-proficiency tables, Difficulty Classes, and every Main, Bonus and Reaction option in one line each." },
+  { page: 2, term: "Players Card: Movement & Pursuit", aliases: ["terrain", "vision", "chases", "rest", "stretches", "size"], summary: "Terrain / Vision / Chases / Rest — movement costs, size and space, sight and concealment, the chase complications, Stretches and rest." },
+  { page: 3, term: "Players Card: Survival & Madness", aliases: ["conditions", "death's door", "quirks", "death saves", "sleepless"], summary: "Conditions / Death's Door / Quirks — every public condition in short form, death saves, Sleepless and the Insane Quirks." },
+  { page: 4, term: "Players Card: Arms & Blood", aliases: ["weapons", "gear", "transformations", "bloodvials", "mastery"], summary: "Weapons / Gear / Transformations — weapon stats and masteries, hunter gear weights, Bloodvials and the Transformation track." },
+];
+for (const card of PLAYERS_CARD_PAGES) {
+  add({
+    id: `players-card-${slug(card.term.replace(/^Players Card: /, ""))}`,
+    term: card.term,
+    aliases: ["players card", "quick reference", ...card.aliases],
+    paragraphs: [card.summary, "A table summary of the Core Rulebook. Where the two differ, the Core Rulebook controls."],
+    group: "Players Card",
+    sourceId: "players-card",
+    locator: `Players Card · page ${card.page}`,
+    sourcePages: [card.page],
   });
 }
 

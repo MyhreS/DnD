@@ -1,6 +1,7 @@
 # C&S Whispers Sheet
 
-Source: "C&S Whispers Sheet.pdf" (Beta Release) — 2 pages.
+Source: "C&S Whispers Sheet Beta V4.0.pdf" (Beta Release; the PDF's own metadata
+title still reads "Beta V3.3") — 2 pages, verified with pdfinfo. Seven Whispers.
 
 <!-- [page 1] -->
 
@@ -47,7 +48,7 @@ Whisper
 | Range | Self |
 | Duration | Instantaneous |
 
-You call upon a Patron, letting a fragment of its voice burst from your body as crackling lightning. Each creature in a 5-foot Emanation originating from you must succeed on a Constitution saving throw or take 1d6 Lightning damage. The Rite also makes a thunderous sound can be heard up to 100 feet away.
+You call upon a Patron, letting a fragment of its voice burst from your body as crackling lightning. Each creature in a 15-foot Emanation originating from you must succeed on a Constitution saving throw or take 1d6 Lightning damage.
 
 **Whisper Upgrade.** The damage increases by 1d6 when you reach levels 5 (2d6), 11 (3d6), and 17 (4d6).
 
@@ -63,7 +64,7 @@ Whisper
 
 You try to temporarily break the mind of one creature you can see within range, opening their minds to the words of your patron through whispers. The target must succeed on an Intelligence saving throw or take 1d6 Mind damage and subtract 1d4 from the next saving throw it makes before the end of your next turn.
 
-**Whisper Upgrade.** The damage increases by 1d6 when you reach levels 5 (2d6), 11 (3d6), and 17 (4d6).
+**Whisper Upgrade.** The damage increases by 1d6 when you reach level 5 (2d6), 11 (3d6), and 17 (4d6).
 
 <!-- [page 2] -->
 
@@ -100,3 +101,15 @@ A spectral, floating hand not from this world appears at a point you choose with
 As a Rite action on your later turns, you can control the hand thus again. As part of that action, you can move the hand up to 30 feet.
 
 The hand can't attack, or carry more than 10 pounds.
+
+## SHADOW STEP
+Whisper
+
+| Field | Value |
+| --- | --- |
+| Type | Traversal Rite |
+| Performing | Action |
+| Range | Self |
+| Duration | Instantaneous |
+
+Invoking inhuman speed for an instant, you move up to 10 ft. without provoking opportunity of attack. For that instant you become a black mass that moves faster than a normal eye can perceive.
