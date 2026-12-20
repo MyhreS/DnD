@@ -1,0 +1,345 @@
+C&S PLAYERS CARD (V4.0) — full transcription
+Source: "Players-Card.pdf" (Beta Release), 4 landscape pages (verified with
+pdfinfo). The card is printed "C&S / V4.0" and summarises the V4.0 Core
+Rulebook for the table: 01 Actions, 02 Movement (terrain, vision, chases,
+rest), 03 Conditions, 04 Gear.
+
+Method: extracted with `pdftotext -layout` (the PDF carries a full text layer;
+no page is image-only). The page is set in several columns, so read each
+column top to bottom. Missing fi/fl/ff ligatures were repaired against a
+dictionary. Stray "fi"/"ff" glyph lines are the ligature glyphs themselves and
+carry no text.
+
+The Core Rulebook is the authority: where this card's shorthand and the
+rulebook differ, the rulebook controls (Core Rulebook page 5).
+
+Page boundaries are marked [page N].
+
+[page 1]
+                                                   Players Card                                                            TURN / MARK WHEN USED
+                                                                                                                                                                                                                                      01
+                                                        ABILITIES   /    ATTACKS    /     ACTIONS                       MAIN      BONUS      REACT        USE
+
+            Strength / STR                                                                          Attack / Main Action                                                         Tactics / Main Action
+     Athletics                        Climb, jump, swim, wrestle, break.                     Weapon        Draw as part of attack. Melee within reach → STR.              Blood-Tense   Blood-Tensed through next turn’s end (p. 3).
+                                                                                                           Ranged → DEX, apply ammo, range & cover. Roll d20              Disengage     Your movement provokes no opportunity attacks for
+            Dexterity / DEX                                                                                + mod + PB if proficient. Hit → weapon dice + same                            the rest of this turn.
+                                                                                                           mod. Gear p. 4.
+     Acrobatics                       Balance, tumble, keep footing.                                                                                                      Dodge         Until next turn, visible attackers have DIS vs you.
+     Sleight of Hand                  Pick pockets, palm, fine work.                         Unarmed       d20 + STR mod + PB. Hit → 1 + STR mod                                        ADV on DEX saves. Ends if Incapacitated or Speed 0.
+                                                                                                           Bludgeoning.
+     Stealth                          Hide, move silently.                                                                                                                Help          Assist an ally in a skill you’re proficient in → ADV on
+                                                                                             Grapple       Unarmed option, free hand, target ≤1 size larger.                            next such check before your next turn. Blood Nature
+            Constitution / CON                                                                             Athletics vs Athletics or Acrobatics → Grappled.                             proficiency → instead aid a Dying creature in reach
+                                                                                             Keep hold     Each damaging hit or instance → CON save DC ½                                on its next Death Save in that window.
+     Grit                             Endure pain, strain, blood exposure.                                 damage taken, round down, max 30. Combine types                Distract      Presence vs adjacent foe’s Insight → an ally has ADV
+                                                                                                           per hit. Fail → release all.                                                 on its next attack against that foe.
+            Intelligence / INT
+                                                                                             Escape        Athletics or Acrobatics vs holder’s Athletics → free.          Taunt         Target within 30 ft must see or hear you, never
+     Blood Nature                     Blood, changes, Dreadblood anatomy.                                  Other restraints use their own rules.                                        mindless. Presence vs Insight, target wins ties →
+                                      Proficient → Help Death Saves.                          Shove         Athletics vs Athletics or Acrobatics → push 5 ft back                        Taunted through end of its next turn.
+     Eldritch Knowledge               Rites, Patrons, catacombs, anomalies.                                or sideways, or knock Prone.
+                                                                                                                                                                          Hide          Out of sight + heavily obscured or ≥¾ cover. Roll
+     Investigation                    Clues, devices, texts, crime scenes.                   Haul down     Free hand. Pull adjacent target into your space as you                       Stealth → Invisible to those unable to see you. Total
+     Old World History                Lost nations, families, events, cultures.                            fall back. Both move 5 ft & fall Prone. Unwilling →                          sets Perception DC & carries into ambush. Ends if
+     Religion                         Churches, cults, gods, sacred rites.                                 your Athletics vs Athletics or Acrobatics.                                   found, seen, attacking, using harmful Rite, louder
+                                                                                                                                                                                        than whisper or no longer eligible. No extra turn
+            Wisdom / WIS                                                                            Move / Main Action                                                                  midfight.
+     Animal Handling                  Calm, guide, read animals.                             Dash          Add your Speed to movement this turn.                          Brace         Speed 0 until next turn. Resist all except Acid,
+     Insight                          Read motives, moods, behavior.                         Sprint        Immediately move 3× modified Speed. Reuse next                               Poison, Thunder & Mind. Halve once only. Ends if
+                                                                                                           turn. End turn → CON save 15 or +1 Exhaustion. Rest                          Incapacitated.
+     Medicine                         Wounds, illness, madness, cause of death.
+                                                                                                           10 min per Sprint level removed.
+     Perception                       Hidden things, movement, sounds.                                                                                                           Interact / Main Action
+                                                                                             Overrun       Athletics vs enemy Athletics → pass through this turn.
+     Survival                         Track, navigate, forage, hazards.
+                                                                                             Tumble        As Overrun, both use Acrobatics.                               Search        WIS skill except Animal Handling → find hidden
+                                                                                                                                                                                        details. Skill choice changes what a body reveals.
+            Charisma / CHA                                                                   Climb foe     Enter space of foe ≥2 sizes larger. Athletics or
+                                                                                                           Acrobatics vs its Acrobatics → cling, move with it,            Study         Any INT skill → interpret information.
+     Deception                        Lie, mislead, disguise intent.                                       ADV melee vs it. Foe’s Action → repeat contest to              Communicate   Any CHA skill → extended lie, threat, command or
+     Intimidation                     Threaten, coerce.                                                    throw you adjacent.                                                          appeal. Brief speech is free.
+     Persuasion                       Convince by honest argument.                                                                                                        Pickpocket    Reachable item only. Sleight of Hand ≥ 10 + target’s
+     Presence                         Command attention, inspire, address                           Special / Main Action                                                               Perception mod → steal unnoticed. Fail → caught, no
+                                      crowds.                                                Rite          Begin or perform per listed time. Spend required                             item. Distraction may give ADV, suspicion or secured
+                                                                                                           Strain. Whisper → use known Whisper’s time.                                  item DIS.
+            Score → modifier                                                                 Rite rolls    Rites & Whispers use performing ability mod + PB for           Utilize       One free simple use on your turn. Draw and/or stow
+       1          −5           2–3       −4                4–5      −3      6–7     −2                     attacks. Save DC = 8 + that bonus.                                           one weapon, open unlocked door, pick up or retrieve
+      8–9         −1          10–11       0               12–13     +1     14–15    +2       Class         Use a feature with the stated action cost.                                   accessible item. Main Action for second use,
+     16–17        +3          18–19      +4               20–21     +5     22–23    +6       Ready         Declare observable trigger + action or move. React                           complex task, check or listed Utilize cost. Specific
+                                                                                                           right after trigger. Rite → pay now, Concentrate until                       action overrides.
+     24–25        +7          26–27      +8               28–29     +9       30     +10
+                                                                                                           trigger or next turn starts. Break or expire → lose Rite
+                                                                                                           & cost.                                                               Bonus Action / one if granted
+            Level → proficiency bonus
+                                                                                                                                                                          Offhand       After attacking with a Light melee weapon, attack
+       1–4          +2         5–8            +3          9–12      +4     13–16     +5             Reaction / refresh at turn start                                                    once with another Light melee weapon in other hand.
+      17–20         +6        21–24           +7          25–28     +8     29–30     +9                                                                                                 No positive damage mod. Either can be thrown if
+                                                                                             Opportunity   Visible creature willingly leaves reach → 1 melee
+                                                                                                           attack just before exit. No forced moves or teleports.                       Thrown.
+            Difficulty class                                                                                                                                              Rite          Use a Bonus Action Rite or Whisper. Only other Rite
+                                                                                             Trigger       Once until next turn starts, use a triggered feature,
+     5 Very easy               10 Easy            15 Medium               20 Hard                          Reaction Rite or Whisper, or release Ready (action or                        this turn may be a Main Action Whisper.
+     25 Very hard                        30 Nearly impossible                                              move ≤ Speed).                                                 Class         Use a feature granting a Bonus Action.
+     C&S    /    V4.0     •     01 Actions                02 Movement       03 Conditions     04 Gear                     ADV Advantage      /   DIS Disadvantage     /    PB Proficiency Bonus   /   M Madness   /   ft feet
+                                         fi
+fi
+fi                   fi                                             fi
+                                                   fi
+[page 2]
+                          C&S                                         Movement & pursuit                                                                              1
+                                                                                                                                                                          STRETCHES / 10 MIN EACH
+
+                                                                                                                                                                               2       3          4       5      6                                                                                    02
+                         PLAYERS CARD                                     TERRAIN                  /        VISION     /    CHASES     /     REST
+
+                         Movement / split around actions                                                                                     Sight & concealment                                                                   Chase complications / d20
+          Speed                            Move up to Speed. Swap speeds → subtract distance                                         Bright             Normal vision. Twilight, lit radius of torch, lantern or re.         Before each Sprint the GM rolls, describes & resolves the hazard, setting
+                                           already moved. Normal cost 1 ft per ft.                                                   Light obscurity    Dim light, patchy fog, moderate leaves → DIS sight                   damage as needed. Ability = save, skill = check. Pick one listed skill. Listed
+          Pass through                     Ally, Incapacitated, Tiny or ≥2 sizes apart. Normally                                                        Perception.                                                          cost on failure. 11–20 clear in both tables.
+                                           can’t end in another’s space.                                                             Heavy obscurity    Darkness, opaque fog, dense leaves → effectively Blinded.              d20 Mens Rea            Test / DC                            Consequence
+          Double cost                      Crawl, swim, climb, Difficult Terrain, drag grappled foe.                                                      Unlit vaults, night except strong moonlight, magical                   1 Blocked street Deception, Intimidation, Persuasion 15 −30 ft
+                                           No terrain stacking. Ignore terrain flying or levitating                                                       darkness.
+                                                                                                                                                                                                                               2 Cart / barricade Athletics or Acrobatics 15               −30 ft
+                                           above it. Normal drag if Tiny cargo or ≥2 sizes smaller.                                  Blindsight         Perceive without sight within radius.
+                                                                                                                                                                                                                               3 Collapse             DEX 15                               1d12 blunt + Prone
+          Climb / swim                     Matching Speed → normal cost. Ordinary climb free of                                      Darkvision         In range, dim → bright. Dark → dim gray, DIS sight
+                                           checks. Hard climb or rough water → Athletics 15, GM                                                         Perception. Normal beyond. Specific blocks override.                    4 Maze                 Investigation 10                     −25 ft
+                                           adjusts. Climb fail 1–4 wastes movement, 5+ → fall.                                       Truesight          In range, see true forms, Invisible objects & creatures,               5 Flooded gap          Athletics 12                         −10 ft + Prone
+          Prone                            Drop free, stand for ½ Speed. Neither at Speed 0.                                                            natural & unnatural darkness.                                          6 Rotten door          STR 10                               Prone
+          Fall                             1d6 Bludgeoning per full 10 ft, max 20d6. Damage →                                        Attack             Only you see → ADV. Only foe sees → DIS. Both or neither               7 Panic                Athletics, Acrobatics or Presence 10 −15 ft
+                                           land Prone.                                                                                                  see → normal. Guess wrong space → miss. Sight effects
+                                                                                                                                                                                                                               8 Slick ground         DEX 10                               Prone
+                                                                                                                                                        need visible target.
+                         Jump / 1 ft per foot jumped                                                                                                                                                                           9 Chains / signs       Acrobatics 12                        1d4 blunt
+
+          Jump                   Run 10 ft first              Standing
+                                                                                                                                             Cover / AC & DEX saves                                                            10 Rotten boards Detour or smash through                    −15 ft or 1d10 blunt
+                                                                                                                                     ½ cover                 ¾ cover                  Total                                   d20 Wilderness          Test / DC                            Consequence
+          Long                   STR score                  ½ distance
+                                                                                                                                     +2                      +5                       No direct target                         1 Snare¹               DEX 15                               Restrained
+          High                   3 + STR mod                ½ height
+                                                                                                                                     Area effects can reach behind total cover.                                                 2 Ravine               Perception 15                        −15 ft + Prone
+          GM may call for Athletics 10 over a low obstacle on a Long Jump or
+          Acrobatics 10 to land upright in Difficult Terrain.                                                                          Take cover        Spend 25 ft beside cover → ½ to ¾ or ¾ to total. Ends on                3 False trail          Survival 15                          −30 ft
+                                                                                                                                                       moving, before attacking, if Incapacitated or at start of next          4 Collapse             DEX 15                               −10 ft, 3d4 blunt²
+                         Space controlled / not height                                                                                                 turn.
+                                                                                                                                                                                                                               5 Branch               STR 15                               Back 10 ft, 1d8 blunt²
+          Size                                       Square side                                            Grid                             Difficult shots                                                                   6 Insects              +3 to hit                            1d4 Poison on hit
+          Tiny                                       2½ ft                                                  4 per square                                                                                                       7 Tree / boulder       Athletics, Acrobatics or Survival 15 −20 ft
+                                                                                                                                     Line of fire       Trace center → target center → 5 ft beyond. Intervening
+          Small / Medium                             5 ft                                                   1×1                                         creature gives ½. Sharing target space or grappling either             8 Thorns               DEX 10                               1d10 Slash, −5 ft
+          Large                                      10 ft                                                  2×2                                         way gives ¾.                                                           9 Mud / stones         DEX 10                               Prone
+          Huge                                       15 ft                                                  3×3                      In front           Miss only due to creature cover → same roll vs nearest                 10 Undergrowth         Survival or Acrobatics 10            −15 ft
+          Gargantuan                                 20+ ft                                                 4 × 4 or more                               intervening creature’s AC. Hit it instead if sufficient.               ¹ Escape Action → Athletics or Acrobatics 10. ² Also Prone.
+                                                                                                                                     Behind             First space behind grants no cover. Miss by 1–2 and meet
+                         Riding                                                                                                                         rear creature’s AC → hit it. Adjacent safe unless line crosses             Rest / start with ≥1 HP
+                                                                                                                                                        space.
+          Get on / off                     ½ Speed, enough movement, Speed >0. Willing mount                                                                                                                                 Safety           Hunters can sleep even outside safety. Ordinary humans
+                                           within 5 ft, suitable build, ≥1 size larger.                                                      Chase / track from zero                                                                          cannot. GM designates Safe Zones. Lodge always safe.
+          Trained                          Shares your turn. Direct its Speed + Dash, Disengage or                                                                                                                                            Locked room or camp ≠ automatically safe.
+                                           Dodge. Keep your Action. Own movement only to                                             Start              Use existing order or saved Hunters vs new groups. No
+                                                                                                                                                        opening turns or opportunity attacks between participants.           Short • 1 h      Light activity. Refresh Short features, −1 Transformation
+                                           dismount. Use mount’s space for position, reach &                                                                                                                                                  level, −6 Sleepless, −1 Exhaustion. Safe only → spend ≤ PB
+                                                                                                                                                        Any action allowed. Dash or Sprint for distance.
+                                           range.                                                                                                                                                                                             Hit Dice, heal each roll + CON mod (min 1 each).
+                                                                                                                                     Zero               Exploration or social → quarry’s pre-Sprint location. Combat
+          Independent                      Own choices & turn within side’s group. Doesn’t set
+                                                                                                                                                        → map exit edge. Players track Hunters, GM tracks NPCs.              Break            Combat, chase, damage, non-Whisper Rite or exertion →
+                                           Hunter DC.                                                                                                                                                                                         no benefits.
+                                                                                                                                     Escape             Round end, unseen by all pursuers → Stealth vs highest
+          Targets                          Attack either, including when mount provokes. Areas
+                                                                                                                                                        pursuing Passive Perception when they catch up. ADV                  Long • 8+ h      Sleep ≥6 h (Unconscious), light activity ≤2 h. Wait 16 h
+                                           can hit both.                                                                                                                                                                                      before next. Restore scores, HP max, Long features & Not
+                                                                                                                                                        crowd, noise or obstruction. DIS open, quiet or lead pursuer
+          Fall off                         Either knocked Prone or mount moved unwillingly →                                                            proficient in Survival. End on escape, capture or inability to                         Tonight! Clear Transformations, Sleepless & Blood Tinge.
+                                           DEX save 10. Fail → Prone in empty space within 5 ft.                                                          flee.                                                                                 Reduce M by Sanity die + WIS mod, floor 0.
+                                                                                                                                     Unseen past        Sparse 500 ft / normal 300 ft / dense 100 ft.                        Recovery         Safe → all HP & Hit Dice. Unsafe → heal ½ max HP, no
+                         Unsafe rest / on watch                                                                                      Ranged             Open → no cover. Normal → ½ beyond 30 ft, ¾ beyond 100                                dice. Exhaustion → −1 (Rest p. 25) or clear all (condition p.
+          Guards                           Any number. Guards stay awake, no benefits, count                                                             ft. Cluttered → always ¾.                                                             21). Ask GM.
+                                           Sleepless, check for danger. GM preselects danger,                                                                                                                                Break            Initiative roll, damage, non-Whisper Rite or 1 h
+                                           rolls once. Listed result interrupts. Ambush uses what                                            Delve / 6 Stretches = 1 hour                                                                     walking/exertion → resume with +1 h per break. After ≥1 h
+                                           everyone detected.                                                                                                                                                                                 gain unsafe Short benefits.
+                                                                                                                                     Each 10 min        Each Hunter declares an action. GM resolves. Rest 1
+          Guards                                          0             1           2         3+                                                        Stretch per hour or +1 Exhaustion. Remove 1 per 10 min               Initiative       Reroll after completed rest only. Interruption or awake
+          Interrupted on                                1–10           1–6         1–3         1                                                        rest.                                                                                 guard → retain totals.
+
+          C&S             /   V4.0         •    01 Actions                           02 Movement                  03 Conditions      04 Gear                              ADV Advantage       /       DIS Disadvantage   /    PB Proficiency Bonus         /   M Madness       /   ft feet
+     fi
+fl                                                                   ff   fi
+                                                     fi   ffi
+                                                          fl
+                                           fi
+                                     ffi
+               fi   fi
+          ff                                                                   ffi                     fi
+                                                                                         ff   fi
+                                                                fl
+[page 3]
+                       C&S                                          Survival & madness                                                                              DEATH SAVES
+                                                                                                                                                                                                                                                                                      03
+                                                                                                                                                    PASS                        FAIL
+                 PLAYERS CARD                                       CONDITIONS                 /   DEATH’S DOOR     /     QUIRKS
+
+                 Conditions / apply nested effects                                                                              Death’s Door / resolve in order                                                       Sleepless / count hours
+     Track each duration until its source ends or removes it. Repeats don’t stack                                       Not Tonight!        Start with 1, max 1. Mandatory, no action. If damage drops          +1 per hour outside rests. First hour of Short Rest pauses gain, no immediate
+     except Exhaustion. If one grants another, apply both.                                                                                  you from ≥1 HP to 0, apply reductions & all parts of that           removal. Consecutive Shorts count as one until Long. Completed rest reductions
+                                                                                                                                            hit, then spend to stay at 1 HP even vs instant death.              p. 2.
+                 Impairments                                                                                                                Other effects remain. Gain Blood Tinge if eligible. No use           24+                Sleepless at 24. Take 1d4 M at 24, 30, 36, 42 & every 6 more.
+                                                                                                                                            at 0 HP or vs non-damage death.                                                        Below 24 ends condition, M remains.
+     Blinded                                          Cannot see. Sight checks fail. Your attacks DIS,
+                                                                                                                        Blood Tinge         Damage leaves 1–9 HP → gain 1 once per round, max 1.
+                                                      incoming ADV.                                                                         Spend free after rolling, before resolution, to reroll one of             Insane / Madness ≥ max Sanity
+     Deafened                                         Cannot hear. Hearing checks fail.                                                     your dice. Keep new result. Lose unused at Long Rest.
+     Mesmerized                                       Can’t attack or target mesmerizer with harm. They have                                                                                                    On entry            Roll d100 below. Keep quirk until M drops below max
+                                                                                                                        Instant death       After reaching 0, leftover damage ≥ max HP kills. At 0,
+                                                                                                                                                                                                                                    Sanity. Then Insane ends immediately.
+                                                      ADV to influence you socially.                                                         damage ≥ max HP also kills.
+                                                                                                                                                                                                                Cracked Perception ADV Perception & Eldritch Knowledge to spot unnatural
+     Frightened                                       Fear source visible → DIS checks & attacks. Never                 Dying               0 HP alive → Unconscious. Start each turn roll d20. 10+
+                                                                                                                                                                                                                                    things, hidden entities, dream architecture, impossible
+                                                      willingly approach, even out of sight.                                                success, <10 failure. Track nonconsecutive results. At 0,
+                                                                                                                                                                                                                                    movement or occult distortions.
+     Incapacitated                                    No actions, Bonus Actions, Reactions or speech. Lose                                  damage adds 1 failure, crit adds 2.
+                                                                                                                     Natural 1             Natural 20              3 successes         3 failures               Madness d8          Once per turn on Attack action or harmful Rite, choose
+                                                      Concentration. DIS on new Initiative rolls only.                                                                                                                              target or area first, then roll before resolving.
+     Stunned                                          Incapacitated. Fail STR & DEX saves. Incoming attacks          2 failures            1 HP, awake             Stable              Dead
+                                                                                                                                                                                                                Faces            Outcome
+                                                      ADV.                                                              Help                Blood Nature proficiency + reach → Help grants ADV next
+                                                                                                                                            Death Save before helper’s next turn. Use chosen die. No            Star ×3             Resolve normally.
+     Paralyzed                                        All Stunned effects + Speed 0. Hits within 5 ft crit.
+                                                                                                                                            automatic stability.                                                Blank ×3            Target nearest ally, choose ties. If none in range use
+     Restrained                                       Speed 0. Incoming attacks ADV. Your attacks & DEX                                                                                                                             movement to bring one within reach. Still none → target
+                                                      saves DIS.                                                        Stabilize           Action → Medicine 10. Stable or healed → end Dying,
+                                                                                                                                                                                                                                    yourself.
+                                                                                                                                            clear tallies. Stable at 0 stays Unconscious, damage
+     Unconscious                                      Paralyzed effects + Prone. Drop held items. Unaware.                                   restarts Dying. Unhealed → 1 HP after 1d4 h.                        Eye ×2              End turn with no effect or reroll. Second Eye → take Sanity
+                                                      Stay Prone when you wake.                                                                                                                                                     die in Mind damage & +1 M.
+
+                 Battlefield states                                                                                             Favor / maximum 2                                                               Lost                Lost & Lost: Second Threshold → triggers and effects on
+                                                                                                                                                                                                                                    Hidden Condition Sheet only.
+                                                                                                                        Award              GM may reward exceptional duty or service to the Hunt
+     Blood-Tensed                                     Incoming ADV. Next melee weapon attack by end of                                     individually or Band-wide. Record it. Excess lost.
+                                                      next turn → 3× normal weapon dice on hit. Choose DIS                                                                                                            Insane quirks / d100
+                                                      before rolling for 4× only if actually at DIS. Extras &           On death           Spend 1 immediately or die normally. Body & carried gear
+                                                                                                                                           vanish. Stay dead until Band completes next Long Rest.               01–10      Bound Shadow · Bind to Hunter of player immediately left when
+                                                      mods once. Apply crit normally. Ends hit or miss.                                                                                                                    rolled. Use movement to end each turn within 5 ft if possible. Don’t
+                                                                                                                                           Interrupted → still spent, wait for completion.
+     Demoralized                                      No Reactions. Once after your successful D20 Test,
+                                                                                                                        Return             Empty space at rest site. Gain that rest’s benefits. Clear
+                                                                                                                                                                                                                           willingly stray farther unless no legal alternative.
+                                                      Warden may subtract attached Bands Directive die,                                                                                                         11–18      Burden Hunger · Keep all unattended portable nds until
+                                                                                                                                           Dead, Dying, Unconscious & Death Saves. Recover gear
+                                                      possibly reversing success. Spend die & end, else                                    worn or carried at death, never spent, consumed, lost or                        Encumbered or worse. No slot → seek another item. Resumes when
+                                                      expires end of Warden’s next turn.                                                   destroyed gear. Insight resets to current level minimum. No                     lighter. In combat only take items in reach or on your route.
+     Flanked                                          Two adjacent melee threats opposite sides or corners,                                level loss.                                                          19–28      Compulsive Falsehood · All factual claims must be false. Questions,
+                                                      each no more than 1 size smaller → enemies have                   Band wiped         All who spent Favor return after 8 h at last Safe Zone                          commands, noise & silence allowed.
+                                                      melee ADV.                                                                           where Band completed Long Rest. Gain safe Long Rest.                 29–36      Paranoid Contrarian · Assume manipulation. Refuse all direct
+     Surrounded                                       ≥4 eligible enemies on 4 distinct sides of occupied area                                                                                                             instructions. Attempt clear, reasonably safe opposite.
+                                                      → enemy melee ADV, no Reactions.                                          Level → minimum Insight                                                         37–48      Gallows Mirth · Take nothing seriously. Worse danger, tragedy or
+     Grappled                                         Speed fixed at 0. DIS attacks vs anyone except holder.
+                                                                                                                          1          0     2      6        3      15        4       30       5     50
+                                                                                                                                                                                                                           solemnity seems funnier. Fear & consequences still apply.
+                                                      Escape p. 1. Ends on release, holder Incapacitated or                                                                                                     49–54      Voiceless · No intelligible words. Gesture or make noise. Rites work
+                                                      beyond grapple reach. Drag p. 2.                                    6         75     7     105       8      140       9       180     10     225
+                                                                                                                                                                                                                           unless speech required.
+     High Ground                                      ≥5 ft above target → rifle attacks +1 vs it. Never stacks.          11         275   12     330      13      390      14       455     15     525
+                                                                                                                                                                                                                55–64      One-Word Mind · One word until someone else speaks or your next
+     Invisible                                        Those unable to see you can’t target you with sight                16         600   17     680      18      765      19       855     20     950                     turn starts.
+                                                      effects. ADV vs those who can’t see you, their attacks                                                                                                     65–69      Compulsive Obedience · Follow first clear order until done,
+                                                      DIS.                                                                      Hazards & afflictions                                                                      impossible or replaced. GM exempts obvious immediate
+     Prone                                            Crawl or stand only. Your attacks DIS. Incoming within 5          Exhaustion         Per level −2 all D20 Tests, −5 ft every Speed. Level 6                          self-destruction.
+                                                      ft ADV, farther DIS.                                                                 death. Rest rulings p. 2.                                            70–81      Predatory Urge · Every combat turn attack or use harmful Rite against
+     Aiming Prone                                     Prone with rifle → spend ½ Speed, then Speed 0 this                Poisoned           DIS attacks & ability checks. Poison damage → CON save                          enemy. If impossible use actions & movement to set up next turn.
+                                                      turn. Next rifle attack this turn gets ADV instead of DIS                             10 or Poisoned.                                                      82–91      Sir Deadly Blade of the Night · Your new name must start every
+                                                      and +1, then turn ends. Move, stand or lose rifle to end           Suffocating        Hold breath 10 × (1 + CON mod) rounds, min 5. Then +1                           sentence to you. Otherwise ignore it and reply only “Excuse me. My
+                                                      aim. Aiming alone doesn’t end Prone.                                                 Exhaustion each turn end. Air clears only suffocation                            name is Sir Deadly Blade of the Night.” if able.
+     Taunted                                          Next turn move & attack or use harmful Rite against                                  levels.                                                              92–95      Ruined Presence · −5 CHA checks & saves. Derived stats, resources,
+                                                      source ≥1× if legal. Avoid obvious hazards. If still unable       Underwater         No Swim Speed → melee weapon DIS except Piercing.                               Rites & features unchanged.
+                                                      to perceive or target after moving, act normally. Ends on                            Ranged weapons DIS in normal range, miss beyond.                     96–100     Blood Revulsion · Refuse Bloodvials. Resist administration while
+                                                      attacking source, turn end or source Incapacitated.                                  Resist Fire.                                                                    conscious & able.
+
+     C&S               /          V4.0            •   01 Actions            02 Movement            03 Conditions    04 Gear                               ADV Advantage         /   DIS Disadvantage        /   PB Proficiency Bonus        /   M Madness      /   ft feet
+                                                          fi          ff        fl
+                                                                           fi        ff   fi
+ff    fi
+       ff   fl   ff
+                  fl        ff
+                       fl    fi    fi   ff   fl                            fi
+[page 4]
+        C&S                            Arms & blood                                                           1    2
+                                                                                                                       TRANSFORMATION LEVEL
+
+                                                                                                                        3   4    5   6    7    8   9     10                                                                                    04
+      PLAYERS CARD                     WEAPONS        /   GEAR        /     TRANSFORMATIONS
+
+        Weapons / simple melee                                                                           Hunter gear / lb each                                 Bloodvials / benefit, then Grit
+Weapon                  Hit          Properties • range ft                Mastery   lb   Carry   I Insignificant • S Significant • O Oversized     Blood                   Heal HP                M          DC     Fail • level / M
+Club                   1d4 B         Light                                 Slow      2    S      Back = Significant carried on back                Tainted                 2d4 + 2               −2          10     +1 / +3
+Dagger                 1d4 P         Finesse, Light, Thrown 20/60          Nick      1    S                                                        Stirred                 4d4 + 4               −4          15     +1 / +6
+Greatclub              1d8 B         Two-handed                            Push     10    O              Insignificant / I                         Concentrated            8d4 + 8               −8          20     +2 / +10
+                                                                                                                                                   Pure Old                All                  Clear        25     +6 / +15
+Handaxe                1d6 S         Light, Thrown 20/60                    Vex      2    S      —         Antitoxin, bell, candle, ink, ink
+Javelin                1d6 P         Thrown 30/120                         Slow      2   Back              pen, map, paper, parchment,             Pure Old alternative → instead revive a creature Dead ≤1 round at 1 HP. Still check Grit.
+Light hammer           1d4 B         Light, Thrown 20/60                   Nick      2    S                basic poison, signal whistle,
+                                                                                                           string, vial                                        Transformation / d20 ↓ level →
+Mace                   1d6 B         —                                     Sap       4    S
+                                                                                                 1 lb      Acid, flask, lock, mirror, oil,               d20       1        2       3        4       5       6          7          8      9      10
+Sickle                 1d4 S         Light                                 Nick      2    S
+                                                                                                           tinderbox                                      1       Lust     Lust    Lost    Lost    Lost    Lost       Lost       Lost   Lost    Lost
+Spear                  1d6 P         Thrown 20/60, Versatile d8            Sap       3    O
+                                                                                                                                                          2       Arm      Lust    Lust    Lost    Lost    Lost       Lost       Lost   Lost    Lost
+                                                                                                 2 lb      Ball bearings, caltrops
+        Simple ranged                                                                                                                                     3       Bite     Arm     Lust    Link    Lost    Lost       Lost       Lost   Lost    Lost
+                                                                                                 3 lb      Net
+                                                                                                                                                          4       Eyes     Bite    Lust    Lust    Link    Lost       Lost       Lost   Lost    Lost
+Throwing knife         1d4 P         Finesse, Thrown 20/60                 Vex      ¼      I     5 lb      Iron spikes                                    5       Ears     Eyes    Arm     Lust    Lust    Link       Lost       Lost   Lost    Lost
+                                                                                                 6 lb      Manacles                                       6        –       Eyes    Arm     Lust    Lust    Lust       Link       Lost   Lost    Lost
+        Martial melee
+                                                                                                                                                          7        –       Ears    Bite    Lust    Lust    Lust       Lust       Link   Lost    Lost
+Battleaxe               1d8 S        Versatile d10                        Topple     4    S              Significant / S                                  8        –       Ears    Bite    Arm     Lust    Lust       Lust       Lust   Lost    Lost
+Flail                  1d8 B         —                                     Sap       2    S      1 lb      Lamp, torch                                    9        –        –      Eyes    Arm     Arm     Lust       Lust       Lust   Lost    Lost
+Glaive                 1d10 S        Heavy, Reach, Two-handed             Graze     12    O      2 lb      Glass bottle, bullseye lantern,                10       –        –      Eyes    Bite    Arm     Arm        Arm        Arm    Link    Link
+Greataxe               1d12 S        Heavy, Two-handed                    Cleave    14    O                hooded lantern                                 11       –        –      Ears    Bite    Arm     Arm        Arm        Arm    Arm     Arm
+Greatsword              2d6 S        Heavy, Two-handed                    Graze     14    O      4 lb      Grappling hook, jug                            12       –        –      Ears    Eyes    Bite    Arm        Arm        Arm    Arm     Arm
+Halberd                1d10 S        Heavy, Reach, Two-handed             Cleave    12    O      5 lb      Block and tackle, book, crowbar,               13       –        –       –      Eyes    Bite    Arm        Arm        Arm    Arm     Arm
+Longsword               1d8 S        Versatile d10                         Sap       3    S                rope, shovel (back), full waterskin            14       –        –       –      Ears    Bite    Bite       Bite       Bite   Arm     Arm
+Maul                   2d6 B         Heavy, Two-handed                    Topple    14    O      10 lb     Chain                                          15       –        –       –      Ears    Eyes    Bite       Bite       Bite   Arm     Arm
+Morningstar             1d8 P        —                                     Sap       4    S      25 lb     Hunting trap                                   16       –        –       –      Fast    Eyes    Bite       Bite       Bite   Bite    Bite
+Pike                   1d10 P        Heavy, Reach, Two-handed              Push     12    O                                                               17       –        –       –        –     Ears    Bite       Bite       Bite   Bite    Bite
+Rapier                  1d8 P        Finesse                                Vex      2    S              Oversized / O                                    18       –        –       –        –     Ears    Eyes       Eyes       Eyes   Eyes    Eyes
+Scimitar                1d6 S        Finesse, Light                        Nick      3    S                                                               19       –        –       –        –     Fast    Ears       Ears       Ears   Ears    Ears
+                                                                                                 2 lb      Basket, bucket
+Shortsword              1d6 P        Finesse, Light                         Vex      2    S                                                               20       –        –       –        –       –     Fast       Fast       Fast   Fast    Fast
+                                                                                                 7 lb      Pole
+Trident                 1d8 P        Thrown 20/60, Versatile d10          Topple    12    O
+                                                                                                 10 lb     Iron pot                                            Effects / +M on gaining
+Warhammer              1d8 B         Versatile d10                         Push      5    S
+                                                                                                 25 lb     Chest, ladder                               – / Lost        “–” → no active change. Lost → Hidden Condition Sheet.
+War pick                1d8 P        Versatile d10                         Sap       2    S
+                                                                                                 35 lb     Portable ram                                Ears +2         Dreadblood Ears • +2 Perception & passive. Before Perception check, pay
+Whip                    1d4 S        Finesse, Reach                        Slow      3    S                                                                            1 M for ADV.
+                                                                                                 70 lb     Barrel
+                                                                                                                                                       Eyes +2         Dreadblood Eyes • Action + 1 M → Blindsight 30 ft for 10 rounds.
+        Martial ranged / bullet ammunition
+                                                                                                         Load / lb vs STR score                        Fast +1         Dreadblood Speed • once/turn pay 1 M for Bonus Action Dash and/or no
+Hunter rifle            1d10 P 100/400, Two-handed                Slow     10      Back                                                                                opportunity attacks from movement this turn.
+Pistol                  1d10 P 30/90                              Vex       3        S           ≤ 2×        Featherweight +5 ft. Above 2×
+                                                                                                                                                       Bite +3         Blood Fangs • once/turn replace one Attack action strike. 5 ft, STR + PB,
+                                                                                                             through 5× normal.                                        4d3 Piercing. If target has blood heal damage dealt. +1 M hit or miss. d6
+Silver bullets     I • same weight & use as standard bullets. Vs Dreadblood or Silver
+                   weakness → +4d6 Acid instead of double damage.                                > 5×        Encumbered −10 ft. DIS                                    pairs 1–2 / 3–4 / 5–6 → 1 / 2 / 3.
+                                                                                                             Acrobatics, Stealth & DEX                 Arm +4          Mutated Arm • once/turn before melee weapon or unarmed attack pay 1 M
+        Damage types                                                                                         saves.                                                    for +5 ft reach. Hit → extra 1d12 weapon type or unarmed +3d12 Slashing.
+                                                                                                 > 10×       Heavily Encumbered −20 ft.                Lust            Blood Lust • no active change. Immediately drink another vial free or +5 M
+Physical           B Bludgeoning • impact, falls. P Piercing • punctures, bites. S                                                                                     (mandatory if none). Resolve each vial & change fully before next choice.
+                   Slashing • blades, claws.                                                                 DIS STR & DEX checks,
+                                                                                                                                                                       Can chain.
+Elemental          Acid • corrosion. Cold • chill. Fire • ame. Lightning • bolt. Thunder •                   attacks & saves.
+                                                                                                                                                       Link +6         Dreadlord Connection • Action + 3 M. All other non-Deafened Humans &
+                   concussive sound. Poison • venom or gas, CON save 10 or Poisoned.             > 15×       Over capacity. Cannot carry                               Dreadblood within 30 ft, allies too, WIS save 15. Fail → +4 M if tracked,
+Other              Mind • mental strain. Eldritch Power • pure force, varies by being.                       normally.                                                 1d10 + STR mod Mind (min 1), no Action next turn. Success → unaffected.
+
+C&S     /   V4.0   •   01 Actions          02 Movement       03 Conditions          04 Gear                        ADV Advantage      /   DIS Disadvantage        /   PB Proficiency Bonus      /   M Madness      /    ft feet
+                                                                 ff
+                                fl                   fi

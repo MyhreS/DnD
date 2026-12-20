@@ -8,7 +8,7 @@
       "kind": "core rulebook",
       "authority": "current game-maker source",
       "audience": "player",
-      "description": "The current 126-page Core Rulebook (Beta): core mechanics, combat, conditions, equipment, rest and transformation.",
+      "description": "The current Core Rulebook (Beta V4.0): 126 numbered pages plus two inserted pages (13-2, 16-2) — core mechanics, combat, initiative, chases, conditions, equipment, rest and transformation.",
       "pageCount": 126,
       "publicPath": "/source-library/core-rulebook/core-rulebook.txt",
       "downloads": [
@@ -31,8 +31,8 @@
       "kind": "rite book",
       "authority": "current game-maker source",
       "audience": "player",
-      "description": "The current thirteen-page Book of the Deepcaller, containing twenty-one leveled Rites.",
-      "pageCount": 13,
+      "description": "The current fifteen-page Book of the Deepcaller (Beta V4.0), containing twenty-three leveled Rites.",
+      "pageCount": 15,
       "publicPath": "/source-library/book-of-the-deepcaller/book-of-the-deepcaller.txt",
       "downloads": [
         {
@@ -77,7 +77,7 @@
       "kind": "whisper reference",
       "authority": "current game-maker source",
       "audience": "player",
-      "description": "The current two-page Whispers reference, containing six Whispers.",
+      "description": "The current two-page Whispers reference (Beta V4.0), containing seven Whispers.",
       "pageCount": 2,
       "publicPath": "/source-library/whispers/whispers.txt",
       "downloads": [
@@ -92,13 +92,37 @@
       "fileLabels": [
         "whispers-sheet.txt"
       ]
+    },
+    {
+      "id": "players-card",
+      "title": "C&S Players Card",
+      "shortLabel": "Players Card",
+      "kind": "quick reference",
+      "authority": "current game-maker source",
+      "audience": "player",
+      "description": "The four-page V4.0 Players Card: actions, movement and pursuit, conditions and gear at a glance. The Core Rulebook controls where they differ.",
+      "pageCount": 4,
+      "publicPath": "/source-library/players-card/players-card.txt",
+      "downloads": [
+        {
+          "label": "Players Card",
+          "publicPath": "/source-library/players-card/players-card.txt"
+        }
+      ],
+      "sourceFiles": [
+        "docs/rules/players-card.txt"
+      ],
+      "fileLabels": [
+        "players-card.txt"
+      ]
     }
   ],
   "sourceHashes": {
-    "core-rulebook": "1AA5C4B08051A60D9F93E37A29063AD9D9C238E5498B2EB7C4E6BCB42346A808",
-    "book-of-the-deepcaller": "8E58F1D98BAA0740515FFC874E1293C228FB6C28F38CE2D64BBD7F8C8E71F283",
-    "character-sheet": "1C097CEC80AA49D8A4DB8DE25702E43B2DCAEA626BC1CBFE3124A021B9B99385",
-    "whispers": "8339BA383ED0E48471C79F3EC1A009E9A0B3A7EF50E641142026879F7187FE6E"
+    "core-rulebook": "EE9BF97BD54D8AF0BFD4EB84FC618242B8C8C3009F2B71A3927BDC0E23BE81B8",
+    "book-of-the-deepcaller": "ABC2CF5F03DFD9DB4DD33868EAC8FB5CA169F617ECA42B4635749B3C0823DA08",
+    "character-sheet": "5DE5C54B325BB649C7A108452435F014E25460B58BB527C62D8728131C7EBE51",
+    "whispers": "45BFB24CD639F48B7EAC1F320F382531AFEAF60BCC511024E9935A28F1D9C9F2",
+    "players-card": "A0C125F95BF39DB7530BBF6736326EE2740DB7CC01935E66B2D021EE9D36FDC7"
   },
   "entries": [
     {
@@ -196,6 +220,38 @@
       ]
     },
     {
+      "id": "rite-astral-rupture",
+      "topicKey": "astral-rupture",
+      "term": "Astral Rupture",
+      "aliases": [
+        "Evocation Rite",
+        "level 3 rite"
+      ],
+      "body": [
+        "Level 3 Evocation Rite",
+        "Performing: Action",
+        "Range: 60 feet",
+        "Duration: Instantaneous",
+        "You speak power to unfathomable truths, suffer 4 Madness. You choose a point within range. A violent rapture of eldritch energy fills a 20-foot-radius sphere centered on that point. Each creature in the area must make a Dexterity saving throw. On a failed save, a creature takes 8d6 Eldritch damage. On a successful save, it takes half as much damage.",
+        "Using a Higher-Level Strain. +1d6 damage for each Strain above 3rd level."
+      ],
+      "paragraphs": [
+        "Level 3 Evocation Rite",
+        "Performing: Action",
+        "Range: 60 feet",
+        "Duration: Instantaneous",
+        "You speak power to unfathomable truths, suffer 4 Madness. You choose a point within range. A violent rapture of eldritch energy fills a 20-foot-radius sphere centered on that point. Each creature in the area must make a Dexterity saving throw. On a failed save, a creature takes 8d6 Eldritch damage. On a successful save, it takes half as much damage.",
+        "Using a Higher-Level Strain. +1d6 damage for each Strain above 3rd level."
+      ],
+      "tables": [],
+      "group": "Rites",
+      "sourceId": "book-of-the-deepcaller",
+      "locator": "Level 3 · Evocation Rite",
+      "sourcePages": [
+        3
+      ]
+    },
+    {
       "id": "rite-armor-of-the-drowned-star",
       "topicKey": "armor-of-the-drowned-star",
       "term": "Armor of the Drowned Star",
@@ -224,7 +280,7 @@
       "sourceId": "book-of-the-deepcaller",
       "locator": "Level 1 · Protection Rite",
       "sourcePages": [
-        3
+        4
       ]
     },
     {
@@ -240,21 +296,23 @@
         "Performing: Action",
         "Range: Self",
         "Duration: 10 rounds",
-        "You call upon a Patron of fractured sight, causing three illusory duplicates of yourself to appear in your space. Until the Rite ends, the duplicates move with you and mimic your actions, shifting constantly so it is impossible to know which image is real. Each time a creature hits you with an attack roll during the Rite's duration, roll a d6 for each duplicate you have remaining. If any of the d6s roll a 3 or higher, one duplicate is hit instead of you, and that duplicate is destroyed. The duplicates ignore all other damage and effects. The Rite ends early when all three duplicates are destroyed. A creature is unaffected by this Rite if it has the Blinded condition, Blindsight, or Truesight."
+        "You call upon a Patron of fractured sight, causing three illusory duplicates of yourself to appear in your space. Until the Rite ends, the duplicates move with you and mimic your actions, shifting constantly so it is impossible to know which image is real. Each time a creature hits you with an attack roll during the Rite's duration, roll a d6 for each duplicate you have remaining. If any of the d6s roll a 3 or higher, one duplicate is hit instead of you, and that duplicate is destroyed. The duplicates ignore all other damage and effects. The Rite ends early when all three duplicates are destroyed. A creature is unaffected by this Rite if it has the Blinded condition, Blindsight, or Truesight.",
+        "Using Higher-Level Strain. Using any higher level strain will allow the range to be changed to Touch. Same effects that would apply to self would apply to the one touched."
       ],
       "paragraphs": [
         "Level 2 Illusion Rite",
         "Performing: Action",
         "Range: Self",
         "Duration: 10 rounds",
-        "You call upon a Patron of fractured sight, causing three illusory duplicates of yourself to appear in your space. Until the Rite ends, the duplicates move with you and mimic your actions, shifting constantly so it is impossible to know which image is real. Each time a creature hits you with an attack roll during the Rite's duration, roll a d6 for each duplicate you have remaining. If any of the d6s roll a 3 or higher, one duplicate is hit instead of you, and that duplicate is destroyed. The duplicates ignore all other damage and effects. The Rite ends early when all three duplicates are destroyed. A creature is unaffected by this Rite if it has the Blinded condition, Blindsight, or Truesight."
+        "You call upon a Patron of fractured sight, causing three illusory duplicates of yourself to appear in your space. Until the Rite ends, the duplicates move with you and mimic your actions, shifting constantly so it is impossible to know which image is real. Each time a creature hits you with an attack roll during the Rite's duration, roll a d6 for each duplicate you have remaining. If any of the d6s roll a 3 or higher, one duplicate is hit instead of you, and that duplicate is destroyed. The duplicates ignore all other damage and effects. The Rite ends early when all three duplicates are destroyed. A creature is unaffected by this Rite if it has the Blinded condition, Blindsight, or Truesight.",
+        "Using Higher-Level Strain. Using any higher level strain will allow the range to be changed to Touch. Same effects that would apply to self would apply to the one touched."
       ],
       "tables": [],
       "group": "Rites",
       "sourceId": "book-of-the-deepcaller",
       "locator": "Level 2 · Illusion Rite",
       "sourcePages": [
-        3
+        4
       ]
     },
     {
@@ -270,21 +328,21 @@
         "Performing: Bonus Action",
         "Range: Self",
         "Duration: Instantaneous",
-        "Briefly surrounded by silvery mist, you teleport up to 30 feet to an unoccupied space you can see. You try not to fathom where you just passed through, suffer 3 Madness."
+        "Briefly surrounded by silvery mist, you teleport up to 30 feet to an unoccupied space you can see. You try not to fathom where you just passed through, suffer 6 Madness."
       ],
       "paragraphs": [
         "Level 4 Traversal Rite",
         "Performing: Bonus Action",
         "Range: Self",
         "Duration: Instantaneous",
-        "Briefly surrounded by silvery mist, you teleport up to 30 feet to an unoccupied space you can see. You try not to fathom where you just passed through, suffer 3 Madness."
+        "Briefly surrounded by silvery mist, you teleport up to 30 feet to an unoccupied space you can see. You try not to fathom where you just passed through, suffer 6 Madness."
       ],
       "tables": [],
       "group": "Rites",
       "sourceId": "book-of-the-deepcaller",
       "locator": "Level 4 · Traversal Rite",
       "sourcePages": [
-        3
+        4
       ]
     },
     {
@@ -300,7 +358,7 @@
         "Performing: Action",
         "Range: 120 feet",
         "Duration: Concentration",
-        "By your words a patron will attach itself onto the mind of one creature you can see within range. The target makes a Wisdom saving throw, taking 3d8 Mind damage on a failed save or half as much damage on a successful one. On a failed save, you also always know the target's location until the spell ends, but only while the two of you are on the same plane of existence. While you have this knowledge, the target can't become hidden from you, and if it has the Invisible condition, it gains no benefit from that condition against you.",
+        "By your words a patron will attach itself onto the mind of one creature you can see within range, you suffer 3 Madness. The target makes a Wisdom saving throw, taking 3d8 Mind damage on a failed save or half as much damage on a successful one. On a failed save, you also always know the target's location until the spell ends, but only while the two of you are on the same plane of existence. While you have this knowledge, the target can't become hidden from you, and if it has the Invisible condition, it gains no benefit from that condition against you.",
         "Using a Higher-Level Strain. The damage increases by 1d8 for each Strain level above 2."
       ],
       "paragraphs": [
@@ -308,7 +366,7 @@
         "Performing: Action",
         "Range: 120 feet",
         "Duration: Concentration",
-        "By your words a patron will attach itself onto the mind of one creature you can see within range. The target makes a Wisdom saving throw, taking 3d8 Mind damage on a failed save or half as much damage on a successful one. On a failed save, you also always know the target's location until the spell ends, but only while the two of you are on the same plane of existence. While you have this knowledge, the target can't become hidden from you, and if it has the Invisible condition, it gains no benefit from that condition against you.",
+        "By your words a patron will attach itself onto the mind of one creature you can see within range, you suffer 3 Madness. The target makes a Wisdom saving throw, taking 3d8 Mind damage on a failed save or half as much damage on a successful one. On a failed save, you also always know the target's location until the spell ends, but only while the two of you are on the same plane of existence. While you have this knowledge, the target can't become hidden from you, and if it has the Invisible condition, it gains no benefit from that condition against you.",
         "Using a Higher-Level Strain. The damage increases by 1d8 for each Strain level above 2."
       ],
       "tables": [],
@@ -316,7 +374,7 @@
       "sourceId": "book-of-the-deepcaller",
       "locator": "Level 2 · Mind Influence Rite",
       "sourcePages": [
-        4
+        5
       ]
     },
     {
@@ -332,21 +390,51 @@
         "Performing: Action",
         "Range: 60 feet",
         "Duration: Concentration, up to 10 rounds",
-        "You word out forbidden truths gifted by a Patron whose words mortal minds struggle to comprehend. You suffer 2 Madness. Creatures of your choice that you can see within range must make a Wisdom saving throw. A creature currently fighting you or your allies automatically succeeds on this saving throw. On a failed save, a creature becomes captivated by the impossible words and suffers a -10 penalty to Perception checks and Passive Perception until the Rite ends."
+        "You word out forbidden truths gifted by a Patron whose words mortal minds struggle to comprehend. You suffer 4 Madness. Creatures of your choice that you can see within range must make a Wisdom saving throw. A creature currently fighting you or your allies automatically succeeds on this saving throw. On a failed save, a creature becomes captivated by the impossible words and suffers a –10 penalty to Perception checks and Passive Perception until the Rite ends."
       ],
       "paragraphs": [
         "Level 2 Mind Influence Rite",
         "Performing: Action",
         "Range: 60 feet",
         "Duration: Concentration, up to 10 rounds",
-        "You word out forbidden truths gifted by a Patron whose words mortal minds struggle to comprehend. You suffer 2 Madness. Creatures of your choice that you can see within range must make a Wisdom saving throw. A creature currently fighting you or your allies automatically succeeds on this saving throw. On a failed save, a creature becomes captivated by the impossible words and suffers a -10 penalty to Perception checks and Passive Perception until the Rite ends."
+        "You word out forbidden truths gifted by a Patron whose words mortal minds struggle to comprehend. You suffer 4 Madness. Creatures of your choice that you can see within range must make a Wisdom saving throw. A creature currently fighting you or your allies automatically succeeds on this saving throw. On a failed save, a creature becomes captivated by the impossible words and suffers a –10 penalty to Perception checks and Passive Perception until the Rite ends."
       ],
       "tables": [],
       "group": "Rites",
       "sourceId": "book-of-the-deepcaller",
       "locator": "Level 2 · Mind Influence Rite",
       "sourcePages": [
-        4
+        5
+      ]
+    },
+    {
+      "id": "rite-eyes-within",
+      "topicKey": "eyes-within",
+      "term": "Eyes Within",
+      "aliases": [
+        "Mind Influence Rite",
+        "level 2 rite"
+      ],
+      "body": [
+        "Level 2 Mind Influence Rite",
+        "Performing: Action",
+        "Range: Touch",
+        "Duration: Instantaneous",
+        "When an ally's mind or body fails them, you call upon your patron to make them snap out of it—but at what cost? Touch a willing creature and open its mind to your patron, filling its thoughts with darkness. End any Deafened, Mesmerized, Frightened, Incapacitated, Paralyzed, Stunned, or Blinded conditions affecting the creature. The creature then gains the Blinded condition and suffers 5 Madness. As a Bonus Action on its turn, the creature can remove the Blinded condition gained from this Rite. This Rite cannot be performed on yourself."
+      ],
+      "paragraphs": [
+        "Level 2 Mind Influence Rite",
+        "Performing: Action",
+        "Range: Touch",
+        "Duration: Instantaneous",
+        "When an ally's mind or body fails them, you call upon your patron to make them snap out of it—but at what cost? Touch a willing creature and open its mind to your patron, filling its thoughts with darkness. End any Deafened, Mesmerized, Frightened, Incapacitated, Paralyzed, Stunned, or Blinded conditions affecting the creature. The creature then gains the Blinded condition and suffers 5 Madness. As a Bonus Action on its turn, the creature can remove the Blinded condition gained from this Rite. This Rite cannot be performed on yourself."
+      ],
+      "tables": [],
+      "group": "Rites",
+      "sourceId": "book-of-the-deepcaller",
+      "locator": "Level 2 · Mind Influence Rite",
+      "sourcePages": [
+        5
       ]
     },
     {
@@ -362,7 +450,7 @@
         "Performing: Action",
         "Range: 120 feet",
         "Duration: Instantaneous",
-        "You invoke a Patron of forbidden knowledge, flooding the minds of nearby creatures with fragments of truths they were never meant to comprehend. Each creature in a 20-foot-radius Sphere centered on a point within range must make an Intelligence saving throw. On a failed save, a creature takes 8d6 Mind damage, and its thoughts become muddled for 10 rounds. While muddled, it subtracts 1d6 from Attack Rolls, Ability Checks, and Constitution saving throws made to maintain Concentration. At the end of each of its turns, the creature may repeat the Intelligence saving throw, ending the muddled effect on itself on a success. On a successful save, a creature takes half as much damage and suffers no additional effects.",
+        "You invoke a Patron of forbidden knowledge, flooding the minds of nearby creatures with fragments of truths they were never meant to comprehend, you suffer 7 Madness. Each creature in a 20-foot-radius Sphere centered on a point within range must make an Intelligence saving throw. On a failed save, a creature takes 8d6 Mind damage, and its thoughts become muddled for 10 rounds. While muddled, it subtracts 1d6 from Attack Rolls, Ability Checks, and Constitution saving throws made to maintain Concentration. At the end of each of its turns, the creature may repeat the Intelligence saving throw, ending the muddled effect on itself on a success. On a successful save, a creature takes half as much damage and suffers no additional effects.",
         "Using Higher-Level Strain. If this Rite is performed with a Strain above Level 5, the damage increases by 2d6 for each Strain level above 5."
       ],
       "paragraphs": [
@@ -370,7 +458,7 @@
         "Performing: Action",
         "Range: 120 feet",
         "Duration: Instantaneous",
-        "You invoke a Patron of forbidden knowledge, flooding the minds of nearby creatures with fragments of truths they were never meant to comprehend. Each creature in a 20-foot-radius Sphere centered on a point within range must make an Intelligence saving throw. On a failed save, a creature takes 8d6 Mind damage, and its thoughts become muddled for 10 rounds. While muddled, it subtracts 1d6 from Attack Rolls, Ability Checks, and Constitution saving throws made to maintain Concentration. At the end of each of its turns, the creature may repeat the Intelligence saving throw, ending the muddled effect on itself on a success. On a successful save, a creature takes half as much damage and suffers no additional effects.",
+        "You invoke a Patron of forbidden knowledge, flooding the minds of nearby creatures with fragments of truths they were never meant to comprehend, you suffer 7 Madness. Each creature in a 20-foot-radius Sphere centered on a point within range must make an Intelligence saving throw. On a failed save, a creature takes 8d6 Mind damage, and its thoughts become muddled for 10 rounds. While muddled, it subtracts 1d6 from Attack Rolls, Ability Checks, and Constitution saving throws made to maintain Concentration. At the end of each of its turns, the creature may repeat the Intelligence saving throw, ending the muddled effect on itself on a success. On a successful save, a creature takes half as much damage and suffers no additional effects.",
         "Using Higher-Level Strain. If this Rite is performed with a Strain above Level 5, the damage increases by 2d6 for each Strain level above 5."
       ],
       "tables": [],
@@ -378,7 +466,7 @@
       "sourceId": "book-of-the-deepcaller",
       "locator": "Level 5 · Mind Influence Rite",
       "sourcePages": [
-        4
+        6
       ]
     },
     {
@@ -393,14 +481,14 @@
         "Level 1 Detection Rite",
         "Performing: Action",
         "Range: Self",
-        "Duration: Concentration, up to 20 rounds",
+        "Duration: Concentration, up to 60 minutes",
         "For the duration, you sense eldritch presence if any, within 30 feet of you. If you sense such a presence, you can take the Rite Action to learn its direction and approximate distance: Close, Away, or Far. If the presence is Close and was created by a Rite, you also learn the Rite's type."
       ],
       "paragraphs": [
         "Level 1 Detection Rite",
         "Performing: Action",
         "Range: Self",
-        "Duration: Concentration, up to 20 rounds",
+        "Duration: Concentration, up to 60 minutes",
         "For the duration, you sense eldritch presence if any, within 30 feet of you. If you sense such a presence, you can take the Rite Action to learn its direction and approximate distance: Close, Away, or Far. If the presence is Close and was created by a Rite, you also learn the Rite's type."
       ],
       "tables": [],
@@ -408,7 +496,7 @@
       "sourceId": "book-of-the-deepcaller",
       "locator": "Level 1 · Detection Rite",
       "sourcePages": [
-        5
+        7
       ]
     },
     {
@@ -421,9 +509,9 @@
       ],
       "body": [
         "Level 1 Detection Rite",
-        "Performing: Three Actions",
+        "Performing: 10 minutes",
         "Range: Self",
-        "Duration: Concentration, up to 20 rounds",
+        "Duration: Concentration, up to 60 minutes",
         "You call upon a Patron that sees through distance, flesh, and stone. Choose one creature on the same plane of existence as you. The target must make a Wisdom saving throw, modified by how well you know the target and what physical connection you have to it. The target does not know what is watching it, only that something vast and unseen has turned its attention toward it. On a successful save, the target is not affected, and you can't perform this Rite on it again until after a Long Rest. On a failed save, the Patron opens an invisible, intangible eye within 10 feet of the target. For the duration, you can see and hear through the eye as if you were there. The eye moves with the target, remaining within 10 feet of it. If a creature can see the eye, it appears as a pale luminous orb about the size of your fist.",
         "Your Knowledge of the Target Is ... — Save Modifier",
         "Your Knowledge of the Target Is ...",
@@ -447,9 +535,9 @@
       ],
       "paragraphs": [
         "Level 1 Detection Rite",
-        "Performing: Three Actions",
+        "Performing: 10 minutes",
         "Range: Self",
-        "Duration: Concentration, up to 20 rounds",
+        "Duration: Concentration, up to 60 minutes",
         "You call upon a Patron that sees through distance, flesh, and stone. Choose one creature on the same plane of existence as you. The target must make a Wisdom saving throw, modified by how well you know the target and what physical connection you have to it. The target does not know what is watching it, only that something vast and unseen has turned its attention toward it. On a successful save, the target is not affected, and you can't perform this Rite on it again until after a Long Rest. On a failed save, the Patron opens an invisible, intangible eye within 10 feet of the target. For the duration, you can see and hear through the eye as if you were there. The eye moves with the target, remaining within 10 feet of it. If a creature can see the eye, it appears as a pale luminous orb about the size of your fist."
       ],
       "tables": [
@@ -499,7 +587,7 @@
       "sourceId": "book-of-the-deepcaller",
       "locator": "Level 1 · Detection Rite",
       "sourcePages": [
-        5
+        7
       ]
     },
     {
@@ -508,30 +596,30 @@
       "term": "Arms of Hastur",
       "aliases": [
         "Summoning Rite",
-        "level 1 rite"
+        "level 2 rite"
       ],
       "body": [
-        "Level 1 Summoning Rite",
+        "Level 2 Summoning Rite",
         "Performing: Action",
         "Range: Self",
         "Duration: Instantaneous",
-        "You invoke Yog-Sothoth, the Dark Hunger Between the Stars, causing writhing tendrils to erupt from your body and lash out at nearby creatures. Each creature in a 10-foot Emanation originating from you must make a Strength saving throw. On a failed save, a creature takes 2d6 Acid damage and can't take Reactions until the start of its next turn. On a successful save, it takes half as much damage only.",
+        "You invoke Yog-Sothoth, the Dark Hunger Between the Stars, causing writhing tendrils to erupt from your body and lash out at nearby creatures, you suffer 5 Madness. Each creature in a 10-foot Emanation originating from you must make a Strength saving throw. On a failed save, a creature takes 2d6 Acid damage and can't take Reactions or Bonus Actions until the end of its next turn. On a successful save, it takes half as much damage only.",
         "Using Higher-Level Strain. The damage increases by 1d6 for each Strain level above 1."
       ],
       "paragraphs": [
-        "Level 1 Summoning Rite",
+        "Level 2 Summoning Rite",
         "Performing: Action",
         "Range: Self",
         "Duration: Instantaneous",
-        "You invoke Yog-Sothoth, the Dark Hunger Between the Stars, causing writhing tendrils to erupt from your body and lash out at nearby creatures. Each creature in a 10-foot Emanation originating from you must make a Strength saving throw. On a failed save, a creature takes 2d6 Acid damage and can't take Reactions until the start of its next turn. On a successful save, it takes half as much damage only.",
+        "You invoke Yog-Sothoth, the Dark Hunger Between the Stars, causing writhing tendrils to erupt from your body and lash out at nearby creatures, you suffer 5 Madness. Each creature in a 10-foot Emanation originating from you must make a Strength saving throw. On a failed save, a creature takes 2d6 Acid damage and can't take Reactions or Bonus Actions until the end of its next turn. On a successful save, it takes half as much damage only.",
         "Using Higher-Level Strain. The damage increases by 1d6 for each Strain level above 1."
       ],
       "tables": [],
       "group": "Rites",
       "sourceId": "book-of-the-deepcaller",
-      "locator": "Level 1 · Summoning Rite",
+      "locator": "Level 2 · Summoning Rite",
       "sourcePages": [
-        6
+        8
       ]
     },
     {
@@ -547,7 +635,7 @@
         "Performing: Action",
         "Range: 60 feet",
         "Duration: Concentration, up to 10 rounds",
-        "You invoke Yog-Sothoth, the Dark Hunger Between the Stars, causing a massive black tendril to erupt from the ground beneath a creature you can see within range. The target must make a Strength saving throw. On a failed save, the target takes 2d6 Bludgeoning damage and gains the Restrained condition. On a successful save, the target takes half as much damage and suffers no additional effects. At the end of each of its turns, a Restrained creature can repeat the saving throw, ending the condition on itself on a success. The tendril remains in its space for the duration. If the tendril is not currently Restraining a creature, a creature that enters a space within 5 feet of it for the first time on a turn, or starts its turn there, must make the saving throw against this Rite. On a failed save, the creature takes 2d6 Bludgeoning damage and becomes Restrained by the tendril. If a creature dies while Restrained by the tendril, Yog-Sothoth claims its victim. The creature and everything it carries vanish into the void between the stars, and the Rite immediately ends.",
+        "You invoke Yog-Sothoth, the Dark Hunger Between the Stars, causing a massive black tendril to erupt from the ground beneath a creature you can see within range, you suffer 3 Madness. The target must make a Dexterity saving throw. On a failed save, the target takes 2d6 Bludgeoning damage and gains the Restrained condition. On a successful save, the target takes half as much damage and suffers no additional effects. At the end of each of its turns, a Restrained creature can repeat the saving throw, ending the condition on itself on a success. The tendril remains in its space for the duration. If the tendril is not currently Restraining a creature, a creature that enters a space within 5 feet of it for the first time on a turn, or starts its turn there, must make the saving throw against this Rite. On a failed save, the creature takes 2d6 Bludgeoning damage and becomes Restrained by the tendril. If a creature dies while Restrained by the tendril, Yog-Sothoth claims its victim. The creature and everything it carries vanish into the void between the stars, and the Rite immediately ends.",
         "Using Higher-Level Strain. The damage increases by 1d6 for each Strain level above 2."
       ],
       "paragraphs": [
@@ -555,7 +643,7 @@
         "Performing: Action",
         "Range: 60 feet",
         "Duration: Concentration, up to 10 rounds",
-        "You invoke Yog-Sothoth, the Dark Hunger Between the Stars, causing a massive black tendril to erupt from the ground beneath a creature you can see within range. The target must make a Strength saving throw. On a failed save, the target takes 2d6 Bludgeoning damage and gains the Restrained condition. On a successful save, the target takes half as much damage and suffers no additional effects. At the end of each of its turns, a Restrained creature can repeat the saving throw, ending the condition on itself on a success. The tendril remains in its space for the duration. If the tendril is not currently Restraining a creature, a creature that enters a space within 5 feet of it for the first time on a turn, or starts its turn there, must make the saving throw against this Rite. On a failed save, the creature takes 2d6 Bludgeoning damage and becomes Restrained by the tendril. If a creature dies while Restrained by the tendril, Yog-Sothoth claims its victim. The creature and everything it carries vanish into the void between the stars, and the Rite immediately ends.",
+        "You invoke Yog-Sothoth, the Dark Hunger Between the Stars, causing a massive black tendril to erupt from the ground beneath a creature you can see within range, you suffer 3 Madness. The target must make a Dexterity saving throw. On a failed save, the target takes 2d6 Bludgeoning damage and gains the Restrained condition. On a successful save, the target takes half as much damage and suffers no additional effects. At the end of each of its turns, a Restrained creature can repeat the saving throw, ending the condition on itself on a success. The tendril remains in its space for the duration. If the tendril is not currently Restraining a creature, a creature that enters a space within 5 feet of it for the first time on a turn, or starts its turn there, must make the saving throw against this Rite. On a failed save, the creature takes 2d6 Bludgeoning damage and becomes Restrained by the tendril. If a creature dies while Restrained by the tendril, Yog-Sothoth claims its victim. The creature and everything it carries vanish into the void between the stars, and the Rite immediately ends.",
         "Using Higher-Level Strain. The damage increases by 1d6 for each Strain level above 2."
       ],
       "tables": [],
@@ -563,7 +651,7 @@
       "sourceId": "book-of-the-deepcaller",
       "locator": "Level 2 · Summoning Rite",
       "sourcePages": [
-        6
+        8
       ]
     },
     {
@@ -579,21 +667,21 @@
         "Performing: Action",
         "Range: 120 feet",
         "Duration: Concentration, up to 10 rounds",
-        "By your words an unknown realm will appear in a 30-foot Cube within range. The realm appears for a moment and then vanishes. Each creature in the area who can see the realm must succeed on a Wisdom saving throw or suffer 2 Madness, have the Incapacitated condition and a Speed of 0. The condition will remain for the duration or end for an affected creature if it takes any damage or if someone else uses an action to shake the creature out of its stupor."
+        "By your words an unknown realm will appear in a 30-foot Cube within range, suffer 5 Madness. The realm appears for a moment and then vanishes. Each creature within the cube must succeed on a Wisdom saving throw or suffer 6 Madness, suffer 1d8 Mind damage have the Incapacitated condition and a Speed of 0. The condition will remain for the duration or end for an affected creature if it takes any damage or if someone else uses an action to shake the creature out of its stupor."
       ],
       "paragraphs": [
         "Level 3 Summoning Rite",
         "Performing: Action",
         "Range: 120 feet",
         "Duration: Concentration, up to 10 rounds",
-        "By your words an unknown realm will appear in a 30-foot Cube within range. The realm appears for a moment and then vanishes. Each creature in the area who can see the realm must succeed on a Wisdom saving throw or suffer 2 Madness, have the Incapacitated condition and a Speed of 0. The condition will remain for the duration or end for an affected creature if it takes any damage or if someone else uses an action to shake the creature out of its stupor."
+        "By your words an unknown realm will appear in a 30-foot Cube within range, suffer 5 Madness. The realm appears for a moment and then vanishes. Each creature within the cube must succeed on a Wisdom saving throw or suffer 6 Madness, suffer 1d8 Mind damage have the Incapacitated condition and a Speed of 0. The condition will remain for the duration or end for an affected creature if it takes any damage or if someone else uses an action to shake the creature out of its stupor."
       ],
       "tables": [],
       "group": "Rites",
       "sourceId": "book-of-the-deepcaller",
       "locator": "Level 3 · Summoning Rite",
       "sourcePages": [
-        7
+        9
       ]
     },
     {
@@ -609,21 +697,21 @@
         "Performing: Action",
         "Range: 90 feet",
         "Duration: Concentration, up to 10 rounds",
-        "You invoke something vast and nameless beyond the veil, tearing open a brief wound in the world through which writhing limbs of the outer dark reach forth. Squirming black tentacles fill a 20-foot square on ground you can see within range. For the duration, the area is Difficult Terrain. Each creature in the area must make a Strength saving throw. On a failed save, a creature takes 3d6 Bludgeoning damage and has the Restrained condition until the Rite ends. On a successful save, a creature takes half as much damage and isn't Restrained. A creature must also make this save when it enters the area for the first time on a turn or ends its turn there. A creature makes this save only once per turn. A Restrained creature can take an Action to make a Strength (Athletics) check against your Rite save DC, ending the condition on itself on a success."
+        "You invoke something vast and nameless beyond the veil, tearing open a brief wound in the world through which writhing limbs of the outer dark reach forth, suffer 4 Madness. Squirming black tentacles fill a 20-foot square on ground you can see within range. For the duration, the area is Difficult Terrain. Each creature in the area must make a Strength saving throw. On a failed save, a creature takes 3d6 Bludgeoning damage and has the Restrained condition until the Rite ends. On a successful save, a creature takes half as much damage and isn't Restrained. A creature must also make this save when it enters the area for the first time on a turn or ends its turn there. A creature makes this save only once per turn. A Restrained creature can take an Action to make a Strength (Athletics) check against your Rite save DC, ending the condition on itself on a success."
       ],
       "paragraphs": [
         "Level 4 Summoning Rite",
         "Performing: Action",
         "Range: 90 feet",
         "Duration: Concentration, up to 10 rounds",
-        "You invoke something vast and nameless beyond the veil, tearing open a brief wound in the world through which writhing limbs of the outer dark reach forth. Squirming black tentacles fill a 20-foot square on ground you can see within range. For the duration, the area is Difficult Terrain. Each creature in the area must make a Strength saving throw. On a failed save, a creature takes 3d6 Bludgeoning damage and has the Restrained condition until the Rite ends. On a successful save, a creature takes half as much damage and isn't Restrained. A creature must also make this save when it enters the area for the first time on a turn or ends its turn there. A creature makes this save only once per turn. A Restrained creature can take an Action to make a Strength (Athletics) check against your Rite save DC, ending the condition on itself on a success."
+        "You invoke something vast and nameless beyond the veil, tearing open a brief wound in the world through which writhing limbs of the outer dark reach forth, suffer 4 Madness. Squirming black tentacles fill a 20-foot square on ground you can see within range. For the duration, the area is Difficult Terrain. Each creature in the area must make a Strength saving throw. On a failed save, a creature takes 3d6 Bludgeoning damage and has the Restrained condition until the Rite ends. On a successful save, a creature takes half as much damage and isn't Restrained. A creature must also make this save when it enters the area for the first time on a turn or ends its turn there. A creature makes this save only once per turn. A Restrained creature can take an Action to make a Strength (Athletics) check against your Rite save DC, ending the condition on itself on a success."
       ],
       "tables": [],
       "group": "Rites",
       "sourceId": "book-of-the-deepcaller",
       "locator": "Level 4 · Summoning Rite",
       "sourcePages": [
-        7
+        9
       ]
     },
     {
@@ -641,7 +729,7 @@
         "Performing: Action",
         "Range: 90 feet",
         "Duration: Concentration, up to 20 rounds",
-        "You invoke a Patron from beyond the stars, tearing open a fleeting breach in reality and calling forth one of its lesser servants. A Lesser Starborn manifests in an unoccupied space you can see within range. The creature uses the Lesser Starborn stat block. The Lesser Starborn disappears when it drops to 0 Hit Points or when this Rite ends. The Lesser Starborn is friendly to you and your allies. In combat, it shares your Initiative count but takes its turn immediately after yours. The Lesser Starborn obeys your verbal commands (no Action required by you). If you issue no commands, it takes the Dodge Action and uses its movement to avoid danger. A Lesser Starborn is an unnatural creature of the outer dark. Its form varies according to the Patron that answered your call. Some resemble eyeless masses of flesh and tendrils, while others appear as twisted creatures stitched together from impossible anatomy and starlit void.",
+        "You invoke a Patron from beyond the stars, tearing open a fleeting breach in reality and calling forth one of its lesser servants, every creature within 120 ft of the summoning rite suffers 6 Madness. A Lesser Starborn manifests in an unoccupied space you can see within range. The creature uses the Lesser Starborn stat block. The Lesser Starborn disappears when it drops to 0 Hit Points or when this Rite ends. The Lesser Starborn is friendly to you and your allies. In combat, it shares your Initiative count but takes its turn immediately after yours. The Lesser Starborn obeys your verbal commands (no Action required by you). If you issue no commands, it takes the Dodge Action and uses its movement to avoid danger. A Lesser Starborn is an unnatural creature of the outer dark. Its form varies according to the Patron that answered your call. Some resemble eyeless masses of flesh and tendrils, while others appear as twisted creatures stitched together from impossible anatomy and starlit void.",
         "Using Higher-Level Strain. The Lesser Starborn gains 10 Temporary Hit Points for each Strain level above 5."
       ],
       "paragraphs": [
@@ -650,7 +738,7 @@
         "Performing: Action",
         "Range: 90 feet",
         "Duration: Concentration, up to 20 rounds",
-        "You invoke a Patron from beyond the stars, tearing open a fleeting breach in reality and calling forth one of its lesser servants. A Lesser Starborn manifests in an unoccupied space you can see within range. The creature uses the Lesser Starborn stat block. The Lesser Starborn disappears when it drops to 0 Hit Points or when this Rite ends. The Lesser Starborn is friendly to you and your allies. In combat, it shares your Initiative count but takes its turn immediately after yours. The Lesser Starborn obeys your verbal commands (no Action required by you). If you issue no commands, it takes the Dodge Action and uses its movement to avoid danger. A Lesser Starborn is an unnatural creature of the outer dark. Its form varies according to the Patron that answered your call. Some resemble eyeless masses of flesh and tendrils, while others appear as twisted creatures stitched together from impossible anatomy and starlit void.",
+        "You invoke a Patron from beyond the stars, tearing open a fleeting breach in reality and calling forth one of its lesser servants, every creature within 120 ft of the summoning rite suffers 6 Madness. A Lesser Starborn manifests in an unoccupied space you can see within range. The creature uses the Lesser Starborn stat block. The Lesser Starborn disappears when it drops to 0 Hit Points or when this Rite ends. The Lesser Starborn is friendly to you and your allies. In combat, it shares your Initiative count but takes its turn immediately after yours. The Lesser Starborn obeys your verbal commands (no Action required by you). If you issue no commands, it takes the Dodge Action and uses its movement to avoid danger. A Lesser Starborn is an unnatural creature of the outer dark. Its form varies according to the Patron that answered your call. Some resemble eyeless masses of flesh and tendrils, while others appear as twisted creatures stitched together from impossible anatomy and starlit void.",
         "Using Higher-Level Strain. The Lesser Starborn gains 10 Temporary Hit Points for each Strain level above 5."
       ],
       "tables": [],
@@ -658,7 +746,7 @@
       "sourceId": "book-of-the-deepcaller",
       "locator": "Level 6 · Summoning Rite",
       "sourcePages": [
-        8
+        10
       ]
     },
     {
@@ -676,7 +764,7 @@
         "Performing: Action",
         "Range: Touch",
         "Duration: 20 rounds",
-        "You call upon a Patron that will show you what mortal eyes were never meant to witness. For the duration, one willing creature you touch has Truesight with a range of 120 feet. The creature also suffers 4 Madness."
+        "You call upon a Patron that will show you what mortal eyes were never meant to witness. For the duration, one willing creature you touch has Truesight with a range of 120 feet. The creature also suffers 6 Madness."
       ],
       "paragraphs": [
         "Level 6 Detection Rite",
@@ -684,14 +772,14 @@
         "Performing: Action",
         "Range: Touch",
         "Duration: 20 rounds",
-        "You call upon a Patron that will show you what mortal eyes were never meant to witness. For the duration, one willing creature you touch has Truesight with a range of 120 feet. The creature also suffers 4 Madness."
+        "You call upon a Patron that will show you what mortal eyes were never meant to witness. For the duration, one willing creature you touch has Truesight with a range of 120 feet. The creature also suffers 6 Madness."
       ],
       "tables": [],
       "group": "Rites",
       "sourceId": "book-of-the-deepcaller",
       "locator": "Level 6 · Detection Rite",
       "sourcePages": [
-        9
+        11
       ]
     },
     {
@@ -726,7 +814,7 @@
       "sourceId": "book-of-the-deepcaller",
       "locator": "Level 7 · Traversal Rite",
       "sourcePages": [
-        9
+        11
       ]
     },
     {
@@ -744,7 +832,7 @@
         "Performing: Action",
         "Range: 150 feet",
         "Duration: Instantaneous",
-        "You invoke a Patron of unfathomable power, suffer 3 Madness, unleashing a fragment of its eldritch knowledge into the mind of a creature you can see within range. The target must make an Intelligence saving throw. On a failed save, it takes 10d12 Mind damage. For the next 10 rounds, the target can't perform Rites, and its Intelligence, Wisdom, and Charisma modifiers become -5. On a successful save, the target takes half as much damage and suffers no additional effects."
+        "You invoke a Patron of unfathomable power, suffer 6 Madness, unleashing a fragment of its eldritch knowledge into the mind of a creature you can see within range. The target must make an Intelligence saving throw. On a failed save, it takes 10d12 Mind damage. For the next 10 rounds, the target can't perform Rites, and its Intelligence, Wisdom, and Charisma modifiers become -5. On a successful save, the target takes half as much damage and suffers no additional effects."
       ],
       "paragraphs": [
         "Level 8 Mind Influence Rite",
@@ -752,14 +840,14 @@
         "Performing: Action",
         "Range: 150 feet",
         "Duration: Instantaneous",
-        "You invoke a Patron of unfathomable power, suffer 3 Madness, unleashing a fragment of its eldritch knowledge into the mind of a creature you can see within range. The target must make an Intelligence saving throw. On a failed save, it takes 10d12 Mind damage. For the next 10 rounds, the target can't perform Rites, and its Intelligence, Wisdom, and Charisma modifiers become -5. On a successful save, the target takes half as much damage and suffers no additional effects."
+        "You invoke a Patron of unfathomable power, suffer 6 Madness, unleashing a fragment of its eldritch knowledge into the mind of a creature you can see within range. The target must make an Intelligence saving throw. On a failed save, it takes 10d12 Mind damage. For the next 10 rounds, the target can't perform Rites, and its Intelligence, Wisdom, and Charisma modifiers become -5. On a successful save, the target takes half as much damage and suffers no additional effects."
       ],
       "tables": [],
       "group": "Rites",
       "sourceId": "book-of-the-deepcaller",
       "locator": "Level 8 · Mind Influence Rite",
       "sourcePages": [
-        10
+        12
       ]
     },
     {
@@ -792,7 +880,7 @@
       "sourceId": "book-of-the-deepcaller",
       "locator": "Level 9 · Protection Rite",
       "sourcePages": [
-        10
+        12
       ]
     },
     {
@@ -810,7 +898,7 @@
         "Performing: Action",
         "Range: 120 feet",
         "Duration: 5 rounds",
-        "You tear open reality and call forth a true Starborn Horror, a servant of the outer dark that was never meant to enter the mortal world. When the Starborn Horror manifests, each creature within a 30-foot-radius Sphere centered on a point within range must make a Wisdom saving throw. On a failed save, a creature takes 10d10 Mind damage, suffers 10 Madness, and gains the Frightened condition for the duration. On a successful save, a creature takes half as much damage and suffers 5 Madness. Each other creature that can see or hear the Starborn Horror suffers 4 Madness. You suffer 10 Madness when you perform this Rite. The Starborn Horror uses the Starborn Horror stat block. It is not friendly to you or your allies, nor is it inherently hostile to your enemies. The Horror acts according to its own unknowable will. At the start of each of its turns, roll on the Starborn Horror Behavior Table to determine which action it takes. When determining targets, use your Madness die system. The Starborn Horror disappears when the Rite ends."
+        "You tear open reality and call forth a true Starborn Horror, a servant of the outer dark that was never meant to enter the mortal world. When the Starborn Horror manifests, each creature within a 30-foot-radius Sphere centered on a point within range must make a Wisdom saving throw. On a failed save, a creature takes 10d10 Mind damage, suffers 18 Madness, and gains the Frightened condition for the duration. On a successful save, a creature takes half as much damage and suffers 12 Madness. Each other creature that can see or hear the Starborn Horror suffers 10 Madness. You suffer 10 Madness when you perform this Rite. The Starborn Horror uses the Starborn Horror stat block. It is not friendly to you or your allies, nor is it inherently hostile to your enemies. The Horror acts according to its own unknowable will. At the start of each of its turns, roll on the Starborn Horror Behavior Table to determine which action it takes. When determining targets, use your Madness die system. The Starborn Horror disappears when the Rite ends."
       ],
       "paragraphs": [
         "Level 9 Summoning Rite",
@@ -818,14 +906,14 @@
         "Performing: Action",
         "Range: 120 feet",
         "Duration: 5 rounds",
-        "You tear open reality and call forth a true Starborn Horror, a servant of the outer dark that was never meant to enter the mortal world. When the Starborn Horror manifests, each creature within a 30-foot-radius Sphere centered on a point within range must make a Wisdom saving throw. On a failed save, a creature takes 10d10 Mind damage, suffers 10 Madness, and gains the Frightened condition for the duration. On a successful save, a creature takes half as much damage and suffers 5 Madness. Each other creature that can see or hear the Starborn Horror suffers 4 Madness. You suffer 10 Madness when you perform this Rite. The Starborn Horror uses the Starborn Horror stat block. It is not friendly to you or your allies, nor is it inherently hostile to your enemies. The Horror acts according to its own unknowable will. At the start of each of its turns, roll on the Starborn Horror Behavior Table to determine which action it takes. When determining targets, use your Madness die system. The Starborn Horror disappears when the Rite ends."
+        "You tear open reality and call forth a true Starborn Horror, a servant of the outer dark that was never meant to enter the mortal world. When the Starborn Horror manifests, each creature within a 30-foot-radius Sphere centered on a point within range must make a Wisdom saving throw. On a failed save, a creature takes 10d10 Mind damage, suffers 18 Madness, and gains the Frightened condition for the duration. On a successful save, a creature takes half as much damage and suffers 12 Madness. Each other creature that can see or hear the Starborn Horror suffers 10 Madness. You suffer 10 Madness when you perform this Rite. The Starborn Horror uses the Starborn Horror stat block. It is not friendly to you or your allies, nor is it inherently hostile to your enemies. The Horror acts according to its own unknowable will. At the start of each of its turns, roll on the Starborn Horror Behavior Table to determine which action it takes. When determining targets, use your Madness die system. The Starborn Horror disappears when the Rite ends."
       ],
       "tables": [],
       "group": "Rites",
       "sourceId": "book-of-the-deepcaller",
       "locator": "Level 9 · Summoning Rite",
       "sourcePages": [
-        11
+        13
       ]
     },
     {
@@ -907,7 +995,7 @@
         "Performing: Action",
         "Range: Self",
         "Duration: Instantaneous",
-        "You call upon a Patron, letting a fragment of its voice burst from your body as crackling lightning. Each creature in a 5-foot Emanation originating from you must succeed on a Constitution saving throw or take 1d6 Lightning damage. The Rite also makes a thunderous sound can be heard up to 100 feet away.",
+        "You call upon a Patron, letting a fragment of its voice burst from your body as crackling lightning. Each creature in a 15-foot Emanation originating from you must succeed on a Constitution saving throw or take 1d6 Lightning damage.",
         "Whisper Upgrade. The damage increases by 1d6 when you reach levels 5 (2d6), 11 (3d6), and 17 (4d6)."
       ],
       "paragraphs": [
@@ -915,7 +1003,7 @@
         "Performing: Action",
         "Range: Self",
         "Duration: Instantaneous",
-        "You call upon a Patron, letting a fragment of its voice burst from your body as crackling lightning. Each creature in a 5-foot Emanation originating from you must succeed on a Constitution saving throw or take 1d6 Lightning damage. The Rite also makes a thunderous sound can be heard up to 100 feet away.",
+        "You call upon a Patron, letting a fragment of its voice burst from your body as crackling lightning. Each creature in a 15-foot Emanation originating from you must succeed on a Constitution saving throw or take 1d6 Lightning damage.",
         "Whisper Upgrade. The damage increases by 1d6 when you reach levels 5 (2d6), 11 (3d6), and 17 (4d6)."
       ],
       "tables": [],
@@ -940,7 +1028,7 @@
         "Range: 60 feet",
         "Duration: 1 round",
         "You try to temporarily break the mind of one creature you can see within range, opening their minds to the words of your patron through whispers. The target must succeed on an Intelligence saving throw or take 1d6 Mind damage and subtract 1d4 from the next saving throw it makes before the end of your next turn.",
-        "Whisper Upgrade. The damage increases by 1d6 when you reach levels 5 (2d6), 11 (3d6), and 17 (4d6)."
+        "Whisper Upgrade. The damage increases by 1d6 when you reach level 5 (2d6), 11 (3d6), and 17 (4d6)."
       ],
       "paragraphs": [
         "Whisper · Mind Influence Rite",
@@ -948,7 +1036,7 @@
         "Range: 60 feet",
         "Duration: 1 round",
         "You try to temporarily break the mind of one creature you can see within range, opening their minds to the words of your patron through whispers. The target must succeed on an Intelligence saving throw or take 1d6 Mind damage and subtract 1d4 from the next saving throw it makes before the end of your next turn.",
-        "Whisper Upgrade. The damage increases by 1d6 when you reach levels 5 (2d6), 11 (3d6), and 17 (4d6)."
+        "Whisper Upgrade. The damage increases by 1d6 when you reach level 5 (2d6), 11 (3d6), and 17 (4d6)."
       ],
       "tables": [],
       "group": "Whispers",
@@ -1014,6 +1102,36 @@
       "group": "Whispers",
       "sourceId": "whispers",
       "locator": "Whisper · Summoning Rite",
+      "sourcePages": [
+        2
+      ]
+    },
+    {
+      "id": "whisper-shadow-step",
+      "topicKey": "shadow-step",
+      "term": "Shadow Step",
+      "aliases": [
+        "Traversal Rite",
+        "Whisper"
+      ],
+      "body": [
+        "Whisper · Traversal Rite",
+        "Performing: Action",
+        "Range: Self",
+        "Duration: Instantaneous",
+        "Invoking inhuman speed for an instant, you move up to 10 ft. without provoking opportunity of attack. For that instant you become a black mass that moves faster than a normal eye can perceive."
+      ],
+      "paragraphs": [
+        "Whisper · Traversal Rite",
+        "Performing: Action",
+        "Range: Self",
+        "Duration: Instantaneous",
+        "Invoking inhuman speed for an instant, you move up to 10 ft. without provoking opportunity of attack. For that instant you become a black mass that moves faster than a normal eye can perceive."
+      ],
+      "tables": [],
+      "group": "Whispers",
+      "sourceId": "whispers",
+      "locator": "Whisper · Traversal Rite",
       "sourcePages": [
         2
       ]
@@ -1462,12 +1580,14 @@
         "impairments"
       ],
       "body": [
-        "You cannot take actions, Bonus Actions, or Reactions; cannot speak; and lose Concentration. If Incapacitated when",
-        "Initiative is rolled, roll with Disadvantage."
+        "You cannot take actions, Bonus Actions, or Reactions; cannot speak; and lose Concentration. If you are",
+        "Incapacitated when you make an Initiative check, roll with Disadvantage. Becoming Incapacitated does not change a",
+        "recorded total."
       ],
       "paragraphs": [
-        "You cannot take actions, Bonus Actions, or Reactions; cannot speak; and lose Concentration. If Incapacitated when",
-        "Initiative is rolled, roll with Disadvantage."
+        "You cannot take actions, Bonus Actions, or Reactions; cannot speak; and lose Concentration. If you are",
+        "Incapacitated when you make an Initiative check, roll with Disadvantage. Becoming Incapacitated does not change a",
+        "recorded total."
       ],
       "tables": [],
       "group": "Conditions",
@@ -1594,7 +1714,10 @@
         "creature remains Unconscious at 0 Hit Points, gains Dying again if damaged, and regains 1 Hit Point after 1d4 hours if",
         "not healed.",
         "Instant Death. When damage reduces you to 0 Hit Points, you die immediately if the remaining damage equals or",
-        "exceeds your Hit Point maximum."
+        "exceeds your Hit Point maximum.",
+        "Assisted Death Save. A creature within reach and proficient in Blood Nature can use Help to give you Advantage on",
+        "your next Death Saving Throw before its next turn. Resolve the chosen die normally. This does not stabilize you",
+        "automatically."
       ],
       "paragraphs": [
         "Before gaining Dying or dying from Instant Death caused by damage, resolve Not Tonight! if you have it (see Death’s",
@@ -1609,7 +1732,10 @@
         "creature remains Unconscious at 0 Hit Points, gains Dying again if damaged, and regains 1 Hit Point after 1d4 hours if",
         "not healed.",
         "Instant Death. When damage reduces you to 0 Hit Points, you die immediately if the remaining damage equals or",
-        "exceeds your Hit Point maximum."
+        "exceeds your Hit Point maximum.",
+        "Assisted Death Save. A creature within reach and proficient in Blood Nature can use Help to give you Advantage on",
+        "your next Death Saving Throw before its next turn. Resolve the chosen die normally. This does not stabilize you",
+        "automatically."
       ],
       "tables": [],
       "group": "Conditions",
@@ -1628,12 +1754,14 @@
         "hazards & afflictions"
       ],
       "body": [
-        "Each time you gain Exhaustion, its level increases by 1. Subtract twice your level from every D20 Test and reduce",
-        "every Speed by 5 feet per level. You die at level 6. A Long Rest removes 1 level; the condition ends at level 0."
+        "Each time you gain Exhaustion, its level increases by 1. Subtract twice your Exhaustion level from every D20 Test and",
+        "reduce every Speed by 5 feet per level. You die at level 6. A Long Rest removes all levels and Short rest removes 1",
+        "level; the condition ends at level 0."
       ],
       "paragraphs": [
-        "Each time you gain Exhaustion, its level increases by 1. Subtract twice your level from every D20 Test and reduce",
-        "every Speed by 5 feet per level. You die at level 6. A Long Rest removes 1 level; the condition ends at level 0."
+        "Each time you gain Exhaustion, its level increases by 1. Subtract twice your Exhaustion level from every D20 Test and",
+        "reduce every Speed by 5 feet per level. You die at level 6. A Long Rest removes all levels and Short rest removes 1",
+        "level; the condition ends at level 0."
       ],
       "tables": [],
       "group": "Conditions",
@@ -1821,11 +1949,13 @@
       ],
       "body": [
         "A creature is Flanked when two enemies occupy opposite sides or corners of its space, are adjacent to its perimeter,",
-        "and can make melee attacks against it. Each attacker must be no more than one size smaller than the target."
+        "and can make melee attacks against it. Each attacker must be no more than one size smaller than the target. The",
+        "enemies have Advantage on melee attacks against that creature."
       ],
       "paragraphs": [
         "A creature is Flanked when two enemies occupy opposite sides or corners of its space, are adjacent to its perimeter,",
-        "and can make melee attacks against it. Each attacker must be no more than one size smaller than the target."
+        "and can make melee attacks against it. Each attacker must be no more than one size smaller than the target. The",
+        "enemies have Advantage on melee attacks against that creature."
       ],
       "tables": [],
       "group": "Conditions",
@@ -2135,14 +2265,14 @@
       "body": [
         "Mount / Dismount. Mounting or dismounting costs half your speed. You may mount a willing creature within 5 feet that is at least one size larger than you and has suitable anatomy. You cannot mount or dismount while your Speed is 0 or when you lack enough movement.",
         "Mounted Rules. A trained mount shares your Initiative and moves as you direct during your turn. It uses its own Speed and can take only Dash, Disengage, or Dodge. Its action does not replace yours. You cannot use your own movement while mounted except to dismount. You occupy the mount's space for determining your reach, range, and position. Attacks can target either you or the mount, and area effects can affect both.",
-        "Independent Mount: An untrained or unwillingly independent mount keeps its Initiative and chooses its own movement and actions.",
+        "Independent Mount: An independent mount acts on its own Initiative within its side's group and chooses its own movement and actions. Its roll does not set the Hunters' DC.",
         "Opportunity Attacks: When the mount provokes an Opportunity Attack while carrying you, the attacker may target either you or the mount.",
         "Falling Off: If you or the mount are knocked Prone, or the mount is moved against its will, make a DC 10 Dexterity saving throw. On a failure, you fall into an unoccupied space within 5 feet of the mount and become Prone."
       ],
       "paragraphs": [
         "Mount / Dismount. Mounting or dismounting costs half your speed. You may mount a willing creature within 5 feet that is at least one size larger than you and has suitable anatomy. You cannot mount or dismount while your Speed is 0 or when you lack enough movement.",
         "Mounted Rules. A trained mount shares your Initiative and moves as you direct during your turn. It uses its own Speed and can take only Dash, Disengage, or Dodge. Its action does not replace yours. You cannot use your own movement while mounted except to dismount. You occupy the mount's space for determining your reach, range, and position. Attacks can target either you or the mount, and area effects can affect both.",
-        "Independent Mount: An untrained or unwillingly independent mount keeps its Initiative and chooses its own movement and actions.",
+        "Independent Mount: An independent mount acts on its own Initiative within its side's group and chooses its own movement and actions. Its roll does not set the Hunters' DC.",
         "Opportunity Attacks: When the mount provokes an Opportunity Attack while carrying you, the attacker may target either you or the mount.",
         "Falling Off: If you or the mount are knocked Prone, or the mount is moved against its will, make a DC 10 Dexterity saving throw. On a failure, you fall into an unoccupied space within 5 feet of the mount and become Prone."
       ],
@@ -2171,26 +2301,26 @@
         "Lightly obscured — Disadvantage on Perception. Dim light, patchy fog, moderate foliage. Creatures have disadvantage on Wisdom (Perception) checks that rely on sight.",
         "Heavily obscured — Effectively blind. Darkness, opaque fog, dense foliage. A creature in a heavily obscured area effectively suffers from the blinded condition.",
         "The presence or absence of light in an environment creates three categories of illumination.",
-        "Bright light — Normal vision. Bright light lets most creatures see normally. Gloomy days still provide bright light, as do torches, lanterns, fires, and other sources of illumination within a specific radius.",
-        "Dim light — Lightly obscured. Dim light, also called shadows. Creates a lightly obscured area. An area of dim light is usually a boundary between a source of bright light, such as a torch, and surrounding darkness. The soft light of twilight and dawn also counts as dim light. A particularly brilliant full moon might bathe the land in dim light.",
+        "Bright light — Normal vision. Bright light lets most creatures see normally. Twilight still provide bright light, as do torches, lanterns, fires, and other sources of illumination within a specific radius.",
+        "Dim light — Lightly obscured. Dim light, also called shadows. Creates a lightly obscured area. An area of dim light is usually a boundary between a source of bright light, such as a torch, and surrounding darkness.",
         "Darkness — Heavily obscured. Creates a heavily obscured area. Characters face darkness outdoors at night (unless a very moonlit night), within the confines of an unlit catacomb or a subterranean vault, or in an area of magical darkness.",
         "Some creatures have extraordinary senses that allow them to perceive their environment.",
-        "Blindsight — Perceive without sight. Perceive your surroundings without relying on sight, within a certain radius. Creatures without eyes, such as oozes, and creatures with echolocation or heightened senses, such as bats and true dragons, have this sense.",
-        "Darkvision — Limited vision in darkness. A creature with Darkvision can see better in the dark or low light conditions, within a certain radius. Within a specified range, a creature with darkvision can see in darkness as if the darkness were dim light, so areas of darkness are only lightly obscured as far as that creature is concerned. However, the creature can't discern color in darkness, only shades of gray.",
-        "Truesight — See in darkness. And see the truth of the world. A creature with truesight can see everything in its true form, independent of the environment. A creature with truesight can, out to a specific range, see in normal and magical darkness, see invisible creatures and objects, automatically detect visual illusions and succeed on saving throws against them, and perceives the original form of a shape-changer or a creature that is transformed by magic. Furthermore, the creature can see into other planes."
+        "Blindsight — Perceive without sight. Perceive your surroundings without relying on sight, within a certain radius.",
+        "Darkvision — Within its stated range, treat Dim Light as Bright Light and Darkness as Dim Light. In darkness you see only shades of gray and still have Disadvantage on sight-based Perception. Beyond that range use normal vision. Specific effects that block Darkvision take precedence.",
+        "Truesight — See in darkness. And see the truth of the world. A creature with truesight can see everything in its true form, independent of the environment. A creature with truesight can, out to a specific range, see in normal and unnatural darkness, see invisible creatures and objects."
       ],
       "paragraphs": [
         "Effects that obscure vision can prove a significant hindrance to most adventuring tasks.",
         "Lightly obscured — Disadvantage on Perception. Dim light, patchy fog, moderate foliage. Creatures have disadvantage on Wisdom (Perception) checks that rely on sight.",
         "Heavily obscured — Effectively blind. Darkness, opaque fog, dense foliage. A creature in a heavily obscured area effectively suffers from the blinded condition.",
         "The presence or absence of light in an environment creates three categories of illumination.",
-        "Bright light — Normal vision. Bright light lets most creatures see normally. Gloomy days still provide bright light, as do torches, lanterns, fires, and other sources of illumination within a specific radius.",
-        "Dim light — Lightly obscured. Dim light, also called shadows. Creates a lightly obscured area. An area of dim light is usually a boundary between a source of bright light, such as a torch, and surrounding darkness. The soft light of twilight and dawn also counts as dim light. A particularly brilliant full moon might bathe the land in dim light.",
+        "Bright light — Normal vision. Bright light lets most creatures see normally. Twilight still provide bright light, as do torches, lanterns, fires, and other sources of illumination within a specific radius.",
+        "Dim light — Lightly obscured. Dim light, also called shadows. Creates a lightly obscured area. An area of dim light is usually a boundary between a source of bright light, such as a torch, and surrounding darkness.",
         "Darkness — Heavily obscured. Creates a heavily obscured area. Characters face darkness outdoors at night (unless a very moonlit night), within the confines of an unlit catacomb or a subterranean vault, or in an area of magical darkness.",
         "Some creatures have extraordinary senses that allow them to perceive their environment.",
-        "Blindsight — Perceive without sight. Perceive your surroundings without relying on sight, within a certain radius. Creatures without eyes, such as oozes, and creatures with echolocation or heightened senses, such as bats and true dragons, have this sense.",
-        "Darkvision — Limited vision in darkness. A creature with Darkvision can see better in the dark or low light conditions, within a certain radius. Within a specified range, a creature with darkvision can see in darkness as if the darkness were dim light, so areas of darkness are only lightly obscured as far as that creature is concerned. However, the creature can't discern color in darkness, only shades of gray.",
-        "Truesight — See in darkness. And see the truth of the world. A creature with truesight can see everything in its true form, independent of the environment. A creature with truesight can, out to a specific range, see in normal and magical darkness, see invisible creatures and objects, automatically detect visual illusions and succeed on saving throws against them, and perceives the original form of a shape-changer or a creature that is transformed by magic. Furthermore, the creature can see into other planes."
+        "Blindsight — Perceive without sight. Perceive your surroundings without relying on sight, within a certain radius.",
+        "Darkvision — Within its stated range, treat Dim Light as Bright Light and Darkness as Dim Light. In darkness you see only shades of gray and still have Disadvantage on sight-based Perception. Beyond that range use normal vision. Specific effects that block Darkvision take precedence.",
+        "Truesight — See in darkness. And see the truth of the world. A creature with truesight can see everything in its true form, independent of the environment. A creature with truesight can, out to a specific range, see in normal and unnatural darkness, see invisible creatures and objects."
       ],
       "tables": [],
       "group": "Combat",
@@ -2219,6 +2349,8 @@
         "A creature between the attacker and target grants the target Half Cover. A creature sharing the target's space, Grappling it, or Grappled by it grants Three-Quarters Cover.",
         "If an attack misses only because of cover granted by a creature, compare the same attack total against that creature's AC. On a hit, that creature is hit instead. If several creatures are in the line of fire, use the one closest to the attacker.",
         "A creature in the first space directly behind the target does not grant cover. However, if the attack misses the target by 1 or 2 and would hit that creature's AC, it hits that creature instead. A merely adjacent creature is not at risk unless the line crosses its space.",
+        "Unseen attackers and targets: If you can see your target and it cannot see you, attack with Advantage. If only it can see you, attack with Disadvantage. If both or neither can see the other, roll normally unless another modifier applies. If you don't know the target's location, choose a space. You automatically miss if it's wrong. An effect requiring a visible target cannot target a creature you cannot see.",
+        "Cover Features (page 13). Clutter can make ranged weapons difficult to use. Open: there are no opportunities for cover. Normal: creatures beyond 30 feet gain the benefits of half-cover; creatures beyond 100 feet gain the benefits of three-quarters cover. Cluttered: creatures have three-quarters cover against all ranged attacks.",
         "Cover",
         "Cover",
         "Effect",
@@ -2237,7 +2369,9 @@
         "Ranged Attack Rules for Difficult Shots: Trace a straight line from the center of the attacker's space through the center of the target's space and extend it 5 feet beyond the target.",
         "A creature between the attacker and target grants the target Half Cover. A creature sharing the target's space, Grappling it, or Grappled by it grants Three-Quarters Cover.",
         "If an attack misses only because of cover granted by a creature, compare the same attack total against that creature's AC. On a hit, that creature is hit instead. If several creatures are in the line of fire, use the one closest to the attacker.",
-        "A creature in the first space directly behind the target does not grant cover. However, if the attack misses the target by 1 or 2 and would hit that creature's AC, it hits that creature instead. A merely adjacent creature is not at risk unless the line crosses its space."
+        "A creature in the first space directly behind the target does not grant cover. However, if the attack misses the target by 1 or 2 and would hit that creature's AC, it hits that creature instead. A merely adjacent creature is not at risk unless the line crosses its space.",
+        "Unseen attackers and targets: If you can see your target and it cannot see you, attack with Advantage. If only it can see you, attack with Disadvantage. If both or neither can see the other, roll normally unless another modifier applies. If you don't know the target's location, choose a space. You automatically miss if it's wrong. An effect requiring a visible target cannot target a creature you cannot see.",
+        "Cover Features (page 13). Clutter can make ranged weapons difficult to use. Open: there are no opportunities for cover. Normal: creatures beyond 30 feet gain the benefits of half-cover; creatures beyond 100 feet gain the benefits of three-quarters cover. Cluttered: creatures have three-quarters cover against all ranged attacks."
       ],
       "tables": [
         {
@@ -2455,7 +2589,7 @@
       "body": [
         "Guarding an Unsafe Rest. Before resting outside a Safe Zone, choose any number of characters to act as Guards. A Guard remains awake for the entire rest and gains none of its benefits. Their Sleepless Counters continue to increase normally.",
         "The DM rolls once on the Unsafe Rest Check table. If the result is within the listed range, the rest is interrupted. The interruption might be an attack, patrol, flood, collapsing shelter, eldritch disturbance, or another danger appropriate to the location. The DM has to decide before the rest what occurs on a interrupted rest.",
-        "Guards make any checks required to detect the approaching danger. Characters surprised by an interruption roll Initiative with Disadvantage.",
+        "Guards make any checks required to detect the approaching danger. If combat interrupts the rest, use the Hunters' existing totals. Resolve ambush using what the Guards and resting characters detected before the attack.",
         "Unsafe Rest Checks",
         "Guards",
         "Rest Is Interrupted On…",
@@ -2471,7 +2605,7 @@
       "paragraphs": [
         "Guarding an Unsafe Rest. Before resting outside a Safe Zone, choose any number of characters to act as Guards. A Guard remains awake for the entire rest and gains none of its benefits. Their Sleepless Counters continue to increase normally.",
         "The DM rolls once on the Unsafe Rest Check table. If the result is within the listed range, the rest is interrupted. The interruption might be an attack, patrol, flood, collapsing shelter, eldritch disturbance, or another danger appropriate to the location. The DM has to decide before the rest what occurs on a interrupted rest.",
-        "Guards make any checks required to detect the approaching danger. Characters surprised by an interruption roll Initiative with Disadvantage."
+        "Guards make any checks required to detect the approaching danger. If combat interrupts the rest, use the Hunters' existing totals. Resolve ambush using what the Guards and resting characters detected before the attack."
       ],
       "tables": [
         {
@@ -2517,12 +2651,14 @@
         "long rest"
       ],
       "body": [
-        "Interruption: A Short Rest is interrupted if you roll Initiative, take damage, perform a Rite other than a Whisper, or undertake strenuous activity. An interrupted Short Rest grants no benefits.",
-        "Interruption: A Long Rest is interrupted if you roll Initiative, take damage, perform a Rite other than a Whisper, or spend 1 hour walking or performing strenuous activity. If at least 1 hour passed before the interruption, you gain the benefits of an unsafe Short Rest. You may resume the Long Rest after the interruption, but its required duration increases by 1 hour for each interruption."
+        "Interruption: A Short Rest is interrupted if you enter combat or a chase, take damage, perform a Rite other than a Whisper, or undertake strenuous activity. An interrupted Short Rest grants no benefits.",
+        "Interruption: A Long Rest is interrupted if you roll Initiative, take damage, perform a Rite other than a Whisper, or spend 1 hour walking or performing strenuous activity. If at least 1 hour passed before the interruption, you gain the benefits of an unsafe Short Rest. You may resume the Long Rest after the interruption, but its required duration increases by 1 hour for each interruption.",
+        "Initiative after resting. After resolving the benefits of a completed Short or Long Rest, roll and record your new Initiative. An interrupted rest grants no new roll, even if it grants partial benefits. A Guard who stayed awake retains their previous total."
       ],
       "paragraphs": [
-        "Interruption: A Short Rest is interrupted if you roll Initiative, take damage, perform a Rite other than a Whisper, or undertake strenuous activity. An interrupted Short Rest grants no benefits.",
-        "Interruption: A Long Rest is interrupted if you roll Initiative, take damage, perform a Rite other than a Whisper, or spend 1 hour walking or performing strenuous activity. If at least 1 hour passed before the interruption, you gain the benefits of an unsafe Short Rest. You may resume the Long Rest after the interruption, but its required duration increases by 1 hour for each interruption."
+        "Interruption: A Short Rest is interrupted if you enter combat or a chase, take damage, perform a Rite other than a Whisper, or undertake strenuous activity. An interrupted Short Rest grants no benefits.",
+        "Interruption: A Long Rest is interrupted if you roll Initiative, take damage, perform a Rite other than a Whisper, or spend 1 hour walking or performing strenuous activity. If at least 1 hour passed before the interruption, you gain the benefits of an unsafe Short Rest. You may resume the Long Rest after the interruption, but its required duration increases by 1 hour for each interruption.",
+        "Initiative after resting. After resolving the benefits of a completed Short or Long Rest, roll and record your new Initiative. An interrupted rest grants no new roll, even if it grants partial benefits. A Guard who stayed awake retains their previous total."
       ],
       "tables": [],
       "group": "Rest & Transformation",
@@ -2530,6 +2666,263 @@
       "locator": "Rest Interruption",
       "sourcePages": [
         25
+      ]
+    },
+    {
+      "id": "rulebook-initiative",
+      "topicKey": "initiative",
+      "term": "Initiative",
+      "aliases": [
+        "party initiative dc",
+        "initiative dc",
+        "ambush",
+        "opening turn",
+        "enemy groups",
+        "reinforcements",
+        "delay",
+        "surprise"
+      ],
+      "body": [
+        "Outside combat, the DM decides who acts according to the situation. If several Hunters try to act at once, the players decide their order unless the DM calls for Initiative.",
+        "After a rest. At the end of each completed Short or Long Rest, each Hunter who completed it rolls Initiative (Dexterity check with applicable bonuses). Record the totals until replaced. Roll once if you join without a total. The highest participating Hunter total is the party's Initiative DC. Hunters act from highest to lowest and decide ties.",
+        "Ambush. Before enemies roll Initiative, identify each attacker who is unseen by all opposing participants or has successfully ambushed them. If uncertain, compare Dexterity (Stealth) against each observer's Passive Perception. Meeting every DC succeeds. Each qualifying attacker takes one full extra turn, in an order agreed by its side. Determine eligibility once, before anyone acts. Resolve these turns before round 1. No one gains another opening turn by hiding or joining later.",
+        "Enemy groups. Roll Initiative separately for every enemy. Group cooperating enemies together. Each group acts as a block, ranked by its highest total. If any member beats the party DC, that entire group acts before the Hunters. Ties favor the Hunters. Other groups act afterward. Within each group, act highest to lowest. The DM settles enemy ties. Repeat this order each round.",
+        "Reinforcements. Independent factions and later arrivals form separate groups. Roll only newcomers and insert their group by its highest total. If its place has passed, it acts next round.",
+        "A combat begins before any opening turns. Resolve start-of-combat features then. Opening turns are outside round 1 and cannot be delayed. If both sides qualify, the DM alternates qualifying attackers between sides, starting with the side that initiated the encounter. Incapacitated creatures cannot take an opening turn. A creature with no recorded Initiative that needs to act in the regular order rolls once after opening turns.",
+        "Example. Hunters 18, 14, 9. Cultists 19, 7. Beasts 18, 12. The cultists act together first, followed by the Hunters, then the beasts. The beasts tied the party DC.",
+        "Delay. At the start of your turn, before doing anything else, you may Delay without using an action. You may take your delayed turn immediately after another creature finishes its turn. You act in that position for the remainder of this encounter, even if it takes you outside your group's block. Your recorded total and your group's ranking stay unchanged."
+      ],
+      "paragraphs": [
+        "Outside combat, the DM decides who acts according to the situation. If several Hunters try to act at once, the players decide their order unless the DM calls for Initiative.",
+        "After a rest. At the end of each completed Short or Long Rest, each Hunter who completed it rolls Initiative (Dexterity check with applicable bonuses). Record the totals until replaced. Roll once if you join without a total. The highest participating Hunter total is the party's Initiative DC. Hunters act from highest to lowest and decide ties.",
+        "Ambush. Before enemies roll Initiative, identify each attacker who is unseen by all opposing participants or has successfully ambushed them. If uncertain, compare Dexterity (Stealth) against each observer's Passive Perception. Meeting every DC succeeds. Each qualifying attacker takes one full extra turn, in an order agreed by its side. Determine eligibility once, before anyone acts. Resolve these turns before round 1. No one gains another opening turn by hiding or joining later.",
+        "Enemy groups. Roll Initiative separately for every enemy. Group cooperating enemies together. Each group acts as a block, ranked by its highest total. If any member beats the party DC, that entire group acts before the Hunters. Ties favor the Hunters. Other groups act afterward. Within each group, act highest to lowest. The DM settles enemy ties. Repeat this order each round.",
+        "Reinforcements. Independent factions and later arrivals form separate groups. Roll only newcomers and insert their group by its highest total. If its place has passed, it acts next round.",
+        "A combat begins before any opening turns. Resolve start-of-combat features then. Opening turns are outside round 1 and cannot be delayed. If both sides qualify, the DM alternates qualifying attackers between sides, starting with the side that initiated the encounter. Incapacitated creatures cannot take an opening turn. A creature with no recorded Initiative that needs to act in the regular order rolls once after opening turns.",
+        "Example. Hunters 18, 14, 9. Cultists 19, 7. Beasts 18, 12. The cultists act together first, followed by the Hunters, then the beasts. The beasts tied the party DC.",
+        "Delay. At the start of your turn, before doing anything else, you may Delay without using an action. You may take your delayed turn immediately after another creature finishes its turn. You act in that position for the remainder of this encounter, even if it takes you outside your group's block. Your recorded total and your group's ranking stay unchanged."
+      ],
+      "tables": [],
+      "group": "Combat",
+      "sourceId": "core-rulebook",
+      "locator": "Initiative",
+      "sourcePages": [
+        15
+      ]
+    },
+    {
+      "id": "rulebook-chases",
+      "topicKey": "chases",
+      "term": "Chases",
+      "aliases": [
+        "chase",
+        "sprint",
+        "zero point",
+        "chase complications",
+        "distance features",
+        "quarry",
+        "pursuit"
+      ],
+      "body": [
+        "Chase. A chase begins when one group pursues another and exact timing matters. Establish starting positions. Keep any existing encounter order. For a new chase, use recorded Hunter totals and roll for pursuers or quarry in groups as on page 15. Starting a chase grants no opening turns. Chase participants take normal turns, but they do not make Opportunity Attacks against one another. A participant may do any action they wish, most likely either the Sprint or Dash action.",
+        "When a creature tries to take the Sprint action during a chase, the DM rolls on the Chase Complications table, describes the hazard to fit the environment, and resolves it before the creature moves the distance of its Sprint. When a hazard deals damage, the DM determines its type and amount.",
+        "The DM and players track movement together from a zero point. Each player tracks their own Hunter; the DM tracks the NPCs. A chase that began in social interaction or exploration starts from the quarry's original location; one that began in combat starts from the edge of the battlemap the quarry ran off from.",
+        "A quarry can attempt to escape at the end of a round if it is outside every pursuer's sight. It makes a Dexterity (Stealth) check against the highest Passive Perception among the pursuers once the pursuers catch up to them, with Advantage in a crowded, noisy, or heavily obstructed area and Disadvantage in an open or quiet area or if the lead pursuer is proficient in Survival. On a success, the quarry escapes. The chase ends when the quarry escapes, is caught, or can no longer flee.",
+        "Distance Features. Sparse: opponents are unseen beyond 500 ft. Normal: unseen beyond 300 ft. Dense: unseen beyond 100 ft.",
+        "Sprint (Move, Main Action). Immediately move a distance 3x your speed after applying any modifiers. You can't take this action again until the start of your next turn. At the end of every turn you take this action, make a DC 15 Constitution save; on a fail you gain one level of Exhaustion. 1 Exhaustion gained from Sprint is removed after 10 minutes of you doing nothing besides resting (page 16-2)."
+      ],
+      "paragraphs": [
+        "Chase. A chase begins when one group pursues another and exact timing matters. Establish starting positions. Keep any existing encounter order. For a new chase, use recorded Hunter totals and roll for pursuers or quarry in groups as on page 15. Starting a chase grants no opening turns. Chase participants take normal turns, but they do not make Opportunity Attacks against one another. A participant may do any action they wish, most likely either the Sprint or Dash action.",
+        "When a creature tries to take the Sprint action during a chase, the DM rolls on the Chase Complications table, describes the hazard to fit the environment, and resolves it before the creature moves the distance of its Sprint. When a hazard deals damage, the DM determines its type and amount.",
+        "The DM and players track movement together from a zero point. Each player tracks their own Hunter; the DM tracks the NPCs. A chase that began in social interaction or exploration starts from the quarry's original location; one that began in combat starts from the edge of the battlemap the quarry ran off from.",
+        "A quarry can attempt to escape at the end of a round if it is outside every pursuer's sight. It makes a Dexterity (Stealth) check against the highest Passive Perception among the pursuers once the pursuers catch up to them, with Advantage in a crowded, noisy, or heavily obstructed area and Disadvantage in an open or quiet area or if the lead pursuer is proficient in Survival. On a success, the quarry escapes. The chase ends when the quarry escapes, is caught, or can no longer flee.",
+        "Distance Features. Sparse: opponents are unseen beyond 500 ft. Normal: unseen beyond 300 ft. Dense: unseen beyond 100 ft.",
+        "Sprint (Move, Main Action). Immediately move a distance 3x your speed after applying any modifiers. You can't take this action again until the start of your next turn. At the end of every turn you take this action, make a DC 15 Constitution save; on a fail you gain one level of Exhaustion. 1 Exhaustion gained from Sprint is removed after 10 minutes of you doing nothing besides resting (page 16-2)."
+      ],
+      "tables": [],
+      "group": "Combat",
+      "sourceId": "core-rulebook",
+      "locator": "Chases",
+      "sourcePages": [
+        13
+      ]
+    },
+    {
+      "id": "rulebook-delve",
+      "topicKey": "delve",
+      "term": "Delve",
+      "aliases": [
+        "stretch",
+        "stretches",
+        "dungeon",
+        "exploration turn"
+      ],
+      "body": [
+        "Delve. When you enter a dungeon you enter a more intense state than that of regular exploration or investigation. You measure each turn in stretches. One Stretch is 10 minutes of exploration. Six Stretches equal 1 hour. For each hour players must have 10 minutes of rest or gain 1 exhaustion. Each exhaustion can be removed with one 10 minute rest. For each stretch each player states their action, and the DM resolves the round.",
+        "Light sources are timed in Stretches: a Torch burns for 6 Stretches (1 hour); one flask of Oil fuels a Lamp for 36 Stretches (6 hours) and a Hooded or Bullseye Lantern for 24 Stretches (4 hours) (pages 118–120)."
+      ],
+      "paragraphs": [
+        "Delve. When you enter a dungeon you enter a more intense state than that of regular exploration or investigation. You measure each turn in stretches. One Stretch is 10 minutes of exploration. Six Stretches equal 1 hour. For each hour players must have 10 minutes of rest or gain 1 exhaustion. Each exhaustion can be removed with one 10 minute rest. For each stretch each player states their action, and the DM resolves the round.",
+        "Light sources are timed in Stretches: a Torch burns for 6 Stretches (1 hour); one flask of Oil fuels a Lamp for 36 Stretches (6 hours) and a Hooded or Bullseye Lantern for 24 Stretches (4 hours) (pages 118–120)."
+      ],
+      "tables": [],
+      "group": "Rest & Transformation",
+      "sourceId": "core-rulebook",
+      "locator": "Delve",
+      "sourcePages": [
+        13
+      ]
+    },
+    {
+      "id": "rulebook-damage-types",
+      "topicKey": "damage-types",
+      "term": "Damage Types",
+      "aliases": [
+        "acid",
+        "bludgeoning",
+        "cold",
+        "fire",
+        "eldritch power",
+        "lightning",
+        "piercing",
+        "poison",
+        "mind",
+        "slashing",
+        "thunder"
+      ],
+      "body": [
+        "Acid: the corrosive slime of a black tendril or the dissolving enzymes secreted by a deep one. Bludgeoning: blunt force attacks — hammers, falling, constriction, and the like. Cold: the infernal chill radiating from a cold being. Fire: flames from torches or conjured by some rite. Eldritch Power: the pure force of an eldritch being; how it affects different eldritch beings varies. Lightning: a lightning bolt from a rite or an eldritch being. Piercing: puncturing and impaling attacks, including spears and monsters' bites. Mind: mental strains such as the spoken words of an old one. Slashing: swords, axes, and monsters' claws. Thunder: a concussive burst of sound.",
+        "Poison: venomous stings and toxic gas. When taking poison damage make a DC 10 Constitution saving throw or become Poisoned."
+      ],
+      "paragraphs": [
+        "Acid: the corrosive slime of a black tendril or the dissolving enzymes secreted by a deep one. Bludgeoning: blunt force attacks — hammers, falling, constriction, and the like. Cold: the infernal chill radiating from a cold being. Fire: flames from torches or conjured by some rite. Eldritch Power: the pure force of an eldritch being; how it affects different eldritch beings varies. Lightning: a lightning bolt from a rite or an eldritch being. Piercing: puncturing and impaling attacks, including spears and monsters' bites. Mind: mental strains such as the spoken words of an old one. Slashing: swords, axes, and monsters' claws. Thunder: a concussive burst of sound.",
+        "Poison: venomous stings and toxic gas. When taking poison damage make a DC 10 Constitution saving throw or become Poisoned."
+      ],
+      "tables": [],
+      "group": "Combat",
+      "sourceId": "core-rulebook",
+      "locator": "Damage Types",
+      "sourcePages": [
+        20
+      ]
+    },
+    {
+      "id": "players-card-actions",
+      "topicKey": "players-card-actions",
+      "term": "Players Card: Actions",
+      "aliases": [
+        "players card",
+        "quick reference",
+        "abilities",
+        "attacks",
+        "actions",
+        "score to modifier",
+        "difficulty class",
+        "bonus action",
+        "reaction"
+      ],
+      "body": [
+        "Abilities / Attacks / Actions — skills by ability, the score-to-modifier and level-to-proficiency tables, Difficulty Classes, and every Main, Bonus and Reaction option in one line each.",
+        "A table summary of the Core Rulebook. Where the two differ, the Core Rulebook controls."
+      ],
+      "paragraphs": [
+        "Abilities / Attacks / Actions — skills by ability, the score-to-modifier and level-to-proficiency tables, Difficulty Classes, and every Main, Bonus and Reaction option in one line each.",
+        "A table summary of the Core Rulebook. Where the two differ, the Core Rulebook controls."
+      ],
+      "tables": [],
+      "group": "Players Card",
+      "sourceId": "players-card",
+      "locator": "Players Card · page 1",
+      "sourcePages": [
+        1
+      ]
+    },
+    {
+      "id": "players-card-movement-pursuit",
+      "topicKey": "players-card-movement-pursuit",
+      "term": "Players Card: Movement & Pursuit",
+      "aliases": [
+        "players card",
+        "quick reference",
+        "terrain",
+        "vision",
+        "chases",
+        "rest",
+        "stretches",
+        "size"
+      ],
+      "body": [
+        "Terrain / Vision / Chases / Rest — movement costs, size and space, sight and concealment, the chase complications, Stretches and rest.",
+        "A table summary of the Core Rulebook. Where the two differ, the Core Rulebook controls."
+      ],
+      "paragraphs": [
+        "Terrain / Vision / Chases / Rest — movement costs, size and space, sight and concealment, the chase complications, Stretches and rest.",
+        "A table summary of the Core Rulebook. Where the two differ, the Core Rulebook controls."
+      ],
+      "tables": [],
+      "group": "Players Card",
+      "sourceId": "players-card",
+      "locator": "Players Card · page 2",
+      "sourcePages": [
+        2
+      ]
+    },
+    {
+      "id": "players-card-survival-madness",
+      "topicKey": "players-card-survival-madness",
+      "term": "Players Card: Survival & Madness",
+      "aliases": [
+        "players card",
+        "quick reference",
+        "conditions",
+        "death's door",
+        "quirks",
+        "death saves",
+        "sleepless"
+      ],
+      "body": [
+        "Conditions / Death's Door / Quirks — every public condition in short form, death saves, Sleepless and the Insane Quirks.",
+        "A table summary of the Core Rulebook. Where the two differ, the Core Rulebook controls."
+      ],
+      "paragraphs": [
+        "Conditions / Death's Door / Quirks — every public condition in short form, death saves, Sleepless and the Insane Quirks.",
+        "A table summary of the Core Rulebook. Where the two differ, the Core Rulebook controls."
+      ],
+      "tables": [],
+      "group": "Players Card",
+      "sourceId": "players-card",
+      "locator": "Players Card · page 3",
+      "sourcePages": [
+        3
+      ]
+    },
+    {
+      "id": "players-card-arms-blood",
+      "topicKey": "players-card-arms-blood",
+      "term": "Players Card: Arms & Blood",
+      "aliases": [
+        "players card",
+        "quick reference",
+        "weapons",
+        "gear",
+        "transformations",
+        "bloodvials",
+        "mastery"
+      ],
+      "body": [
+        "Weapons / Gear / Transformations — weapon stats and masteries, hunter gear weights, Bloodvials and the Transformation track.",
+        "A table summary of the Core Rulebook. Where the two differ, the Core Rulebook controls."
+      ],
+      "paragraphs": [
+        "Weapons / Gear / Transformations — weapon stats and masteries, hunter gear weights, Bloodvials and the Transformation track.",
+        "A table summary of the Core Rulebook. Where the two differ, the Core Rulebook controls."
+      ],
+      "tables": [],
+      "group": "Players Card",
+      "sourceId": "players-card",
+      "locator": "Players Card · page 4",
+      "sourcePages": [
+        4
       ]
     }
   ],
@@ -2771,6 +3164,20 @@
       ]
     },
     {
+      "id": "astral-rupture",
+      "name": "Astral Rupture",
+      "level": 3,
+      "type": "Evocation Rite",
+      "performing": "Action",
+      "range": "60 feet",
+      "duration": "Instantaneous",
+      "text": "You speak power to unfathomable truths, suffer 4 Madness. You choose a point within range. A violent rapture of eldritch energy fills a 20-foot-radius sphere centered on that point. Each creature in the area must make a Dexterity saving throw. On a failed save, a creature takes 8d6 Eldritch damage. On a successful save, it takes half as much damage.",
+      "upgrade": "Using a Higher-Level Strain. +1d6 damage for each Strain above 3rd level.",
+      "sourcePages": [
+        3
+      ]
+    },
+    {
       "id": "armor-of-the-drowned-star",
       "name": "Armor of the Drowned Star",
       "level": 1,
@@ -2781,7 +3188,7 @@
       "text": "You call upon a Patron of frozen ruin, wreathing your body in otherworldly frost. You gain 5 Temporary Hit Points. If a creature hits you with a melee attack while you have these Temporary Hit Points, that creature takes 5 Cold damage. This Rite ends early if you have no Temporary Hit Points remaining.",
       "upgrade": "Using Higher-Level Strain. The Temporary Hit Points and Cold damage both increase by 5 for each Strain level above 1.",
       "sourcePages": [
-        3
+        4
       ]
     },
     {
@@ -2793,9 +3200,9 @@
       "range": "Self",
       "duration": "10 rounds",
       "text": "You call upon a Patron of fractured sight, causing three illusory duplicates of yourself to appear in your space. Until the Rite ends, the duplicates move with you and mimic your actions, shifting constantly so it is impossible to know which image is real. Each time a creature hits you with an attack roll during the Rite's duration, roll a d6 for each duplicate you have remaining. If any of the d6s roll a 3 or higher, one duplicate is hit instead of you, and that duplicate is destroyed. The duplicates ignore all other damage and effects. The Rite ends early when all three duplicates are destroyed. A creature is unaffected by this Rite if it has the Blinded condition, Blindsight, or Truesight.",
-      "upgrade": "",
+      "upgrade": "Using Higher-Level Strain. Using any higher level strain will allow the range to be changed to Touch. Same effects that would apply to self would apply to the one touched.",
       "sourcePages": [
-        3
+        4
       ]
     },
     {
@@ -2806,10 +3213,10 @@
       "performing": "Bonus Action",
       "range": "Self",
       "duration": "Instantaneous",
-      "text": "Briefly surrounded by silvery mist, you teleport up to 30 feet to an unoccupied space you can see. You try not to fathom where you just passed through, suffer 3 Madness.",
+      "text": "Briefly surrounded by silvery mist, you teleport up to 30 feet to an unoccupied space you can see. You try not to fathom where you just passed through, suffer 6 Madness.",
       "upgrade": "",
       "sourcePages": [
-        3
+        4
       ]
     },
     {
@@ -2820,10 +3227,10 @@
       "performing": "Action",
       "range": "120 feet",
       "duration": "Concentration",
-      "text": "By your words a patron will attach itself onto the mind of one creature you can see within range. The target makes a Wisdom saving throw, taking 3d8 Mind damage on a failed save or half as much damage on a successful one. On a failed save, you also always know the target's location until the spell ends, but only while the two of you are on the same plane of existence. While you have this knowledge, the target can't become hidden from you, and if it has the Invisible condition, it gains no benefit from that condition against you.",
+      "text": "By your words a patron will attach itself onto the mind of one creature you can see within range, you suffer 3 Madness. The target makes a Wisdom saving throw, taking 3d8 Mind damage on a failed save or half as much damage on a successful one. On a failed save, you also always know the target's location until the spell ends, but only while the two of you are on the same plane of existence. While you have this knowledge, the target can't become hidden from you, and if it has the Invisible condition, it gains no benefit from that condition against you.",
       "upgrade": "Using a Higher-Level Strain. The damage increases by 1d8 for each Strain level above 2.",
       "sourcePages": [
-        4
+        5
       ]
     },
     {
@@ -2834,10 +3241,24 @@
       "performing": "Action",
       "range": "60 feet",
       "duration": "Concentration, up to 10 rounds",
-      "text": "You word out forbidden truths gifted by a Patron whose words mortal minds struggle to comprehend. You suffer 2 Madness. Creatures of your choice that you can see within range must make a Wisdom saving throw. A creature currently fighting you or your allies automatically succeeds on this saving throw. On a failed save, a creature becomes captivated by the impossible words and suffers a -10 penalty to Perception checks and Passive Perception until the Rite ends.",
+      "text": "You word out forbidden truths gifted by a Patron whose words mortal minds struggle to comprehend. You suffer 4 Madness. Creatures of your choice that you can see within range must make a Wisdom saving throw. A creature currently fighting you or your allies automatically succeeds on this saving throw. On a failed save, a creature becomes captivated by the impossible words and suffers a –10 penalty to Perception checks and Passive Perception until the Rite ends.",
       "upgrade": "",
       "sourcePages": [
-        4
+        5
+      ]
+    },
+    {
+      "id": "eyes-within",
+      "name": "Eyes Within",
+      "level": 2,
+      "type": "Mind Influence Rite",
+      "performing": "Action",
+      "range": "Touch",
+      "duration": "Instantaneous",
+      "text": "When an ally's mind or body fails them, you call upon your patron to make them snap out of it—but at what cost? Touch a willing creature and open its mind to your patron, filling its thoughts with darkness. End any Deafened, Mesmerized, Frightened, Incapacitated, Paralyzed, Stunned, or Blinded conditions affecting the creature. The creature then gains the Blinded condition and suffers 5 Madness. As a Bonus Action on its turn, the creature can remove the Blinded condition gained from this Rite. This Rite cannot be performed on yourself.",
+      "upgrade": "",
+      "sourcePages": [
+        5
       ]
     },
     {
@@ -2848,10 +3269,10 @@
       "performing": "Action",
       "range": "120 feet",
       "duration": "Instantaneous",
-      "text": "You invoke a Patron of forbidden knowledge, flooding the minds of nearby creatures with fragments of truths they were never meant to comprehend. Each creature in a 20-foot-radius Sphere centered on a point within range must make an Intelligence saving throw. On a failed save, a creature takes 8d6 Mind damage, and its thoughts become muddled for 10 rounds. While muddled, it subtracts 1d6 from Attack Rolls, Ability Checks, and Constitution saving throws made to maintain Concentration. At the end of each of its turns, the creature may repeat the Intelligence saving throw, ending the muddled effect on itself on a success. On a successful save, a creature takes half as much damage and suffers no additional effects.",
+      "text": "You invoke a Patron of forbidden knowledge, flooding the minds of nearby creatures with fragments of truths they were never meant to comprehend, you suffer 7 Madness. Each creature in a 20-foot-radius Sphere centered on a point within range must make an Intelligence saving throw. On a failed save, a creature takes 8d6 Mind damage, and its thoughts become muddled for 10 rounds. While muddled, it subtracts 1d6 from Attack Rolls, Ability Checks, and Constitution saving throws made to maintain Concentration. At the end of each of its turns, the creature may repeat the Intelligence saving throw, ending the muddled effect on itself on a success. On a successful save, a creature takes half as much damage and suffers no additional effects.",
       "upgrade": "Using Higher-Level Strain. If this Rite is performed with a Strain above Level 5, the damage increases by 2d6 for each Strain level above 5.",
       "sourcePages": [
-        4
+        6
       ]
     },
     {
@@ -2861,11 +3282,11 @@
       "type": "Detection Rite",
       "performing": "Action",
       "range": "Self",
-      "duration": "Concentration, up to 20 rounds",
+      "duration": "Concentration, up to 60 minutes",
       "text": "For the duration, you sense eldritch presence if any, within 30 feet of you. If you sense such a presence, you can take the Rite Action to learn its direction and approximate distance: Close, Away, or Far. If the presence is Close and was created by a Rite, you also learn the Rite's type.",
       "upgrade": "",
       "sourcePages": [
-        5
+        7
       ]
     },
     {
@@ -2873,9 +3294,9 @@
       "name": "Eldritch Eye",
       "level": 1,
       "type": "Detection Rite",
-      "performing": "Three Actions",
+      "performing": "10 minutes",
       "range": "Self",
-      "duration": "Concentration, up to 20 rounds",
+      "duration": "Concentration, up to 60 minutes",
       "text": "You call upon a Patron that sees through distance, flesh, and stone. Choose one creature on the same plane of existence as you. The target must make a Wisdom saving throw, modified by how well you know the target and what physical connection you have to it. The target does not know what is watching it, only that something vast and unseen has turned its attention toward it. On a successful save, the target is not affected, and you can't perform this Rite on it again until after a Long Rest. On a failed save, the Patron opens an invisible, intangible eye within 10 feet of the target. For the duration, you can see and hear through the eye as if you were there. The eye moves with the target, remaining within 10 feet of it. If a creature can see the eye, it appears as a pale luminous orb about the size of your fist.",
       "upgrade": "",
       "tables": [
@@ -2922,21 +3343,21 @@
         }
       ],
       "sourcePages": [
-        5
+        7
       ]
     },
     {
       "id": "arms-of-hastur",
       "name": "Arms of Hastur",
-      "level": 1,
+      "level": 2,
       "type": "Summoning Rite",
       "performing": "Action",
       "range": "Self",
       "duration": "Instantaneous",
-      "text": "You invoke Yog-Sothoth, the Dark Hunger Between the Stars, causing writhing tendrils to erupt from your body and lash out at nearby creatures. Each creature in a 10-foot Emanation originating from you must make a Strength saving throw. On a failed save, a creature takes 2d6 Acid damage and can't take Reactions until the start of its next turn. On a successful save, it takes half as much damage only.",
+      "text": "You invoke Yog-Sothoth, the Dark Hunger Between the Stars, causing writhing tendrils to erupt from your body and lash out at nearby creatures, you suffer 5 Madness. Each creature in a 10-foot Emanation originating from you must make a Strength saving throw. On a failed save, a creature takes 2d6 Acid damage and can't take Reactions or Bonus Actions until the end of its next turn. On a successful save, it takes half as much damage only.",
       "upgrade": "Using Higher-Level Strain. The damage increases by 1d6 for each Strain level above 1.",
       "sourcePages": [
-        6
+        8
       ]
     },
     {
@@ -2947,10 +3368,10 @@
       "performing": "Action",
       "range": "60 feet",
       "duration": "Concentration, up to 10 rounds",
-      "text": "You invoke Yog-Sothoth, the Dark Hunger Between the Stars, causing a massive black tendril to erupt from the ground beneath a creature you can see within range. The target must make a Strength saving throw. On a failed save, the target takes 2d6 Bludgeoning damage and gains the Restrained condition. On a successful save, the target takes half as much damage and suffers no additional effects. At the end of each of its turns, a Restrained creature can repeat the saving throw, ending the condition on itself on a success. The tendril remains in its space for the duration. If the tendril is not currently Restraining a creature, a creature that enters a space within 5 feet of it for the first time on a turn, or starts its turn there, must make the saving throw against this Rite. On a failed save, the creature takes 2d6 Bludgeoning damage and becomes Restrained by the tendril. If a creature dies while Restrained by the tendril, Yog-Sothoth claims its victim. The creature and everything it carries vanish into the void between the stars, and the Rite immediately ends.",
+      "text": "You invoke Yog-Sothoth, the Dark Hunger Between the Stars, causing a massive black tendril to erupt from the ground beneath a creature you can see within range, you suffer 3 Madness. The target must make a Dexterity saving throw. On a failed save, the target takes 2d6 Bludgeoning damage and gains the Restrained condition. On a successful save, the target takes half as much damage and suffers no additional effects. At the end of each of its turns, a Restrained creature can repeat the saving throw, ending the condition on itself on a success. The tendril remains in its space for the duration. If the tendril is not currently Restraining a creature, a creature that enters a space within 5 feet of it for the first time on a turn, or starts its turn there, must make the saving throw against this Rite. On a failed save, the creature takes 2d6 Bludgeoning damage and becomes Restrained by the tendril. If a creature dies while Restrained by the tendril, Yog-Sothoth claims its victim. The creature and everything it carries vanish into the void between the stars, and the Rite immediately ends.",
       "upgrade": "Using Higher-Level Strain. The damage increases by 1d6 for each Strain level above 2.",
       "sourcePages": [
-        6
+        8
       ]
     },
     {
@@ -2961,10 +3382,10 @@
       "performing": "Action",
       "range": "120 feet",
       "duration": "Concentration, up to 10 rounds",
-      "text": "By your words an unknown realm will appear in a 30-foot Cube within range. The realm appears for a moment and then vanishes. Each creature in the area who can see the realm must succeed on a Wisdom saving throw or suffer 2 Madness, have the Incapacitated condition and a Speed of 0. The condition will remain for the duration or end for an affected creature if it takes any damage or if someone else uses an action to shake the creature out of its stupor.",
+      "text": "By your words an unknown realm will appear in a 30-foot Cube within range, suffer 5 Madness. The realm appears for a moment and then vanishes. Each creature within the cube must succeed on a Wisdom saving throw or suffer 6 Madness, suffer 1d8 Mind damage have the Incapacitated condition and a Speed of 0. The condition will remain for the duration or end for an affected creature if it takes any damage or if someone else uses an action to shake the creature out of its stupor.",
       "upgrade": "",
       "sourcePages": [
-        7
+        9
       ]
     },
     {
@@ -2975,10 +3396,10 @@
       "performing": "Action",
       "range": "90 feet",
       "duration": "Concentration, up to 10 rounds",
-      "text": "You invoke something vast and nameless beyond the veil, tearing open a brief wound in the world through which writhing limbs of the outer dark reach forth. Squirming black tentacles fill a 20-foot square on ground you can see within range. For the duration, the area is Difficult Terrain. Each creature in the area must make a Strength saving throw. On a failed save, a creature takes 3d6 Bludgeoning damage and has the Restrained condition until the Rite ends. On a successful save, a creature takes half as much damage and isn't Restrained. A creature must also make this save when it enters the area for the first time on a turn or ends its turn there. A creature makes this save only once per turn. A Restrained creature can take an Action to make a Strength (Athletics) check against your Rite save DC, ending the condition on itself on a success.",
+      "text": "You invoke something vast and nameless beyond the veil, tearing open a brief wound in the world through which writhing limbs of the outer dark reach forth, suffer 4 Madness. Squirming black tentacles fill a 20-foot square on ground you can see within range. For the duration, the area is Difficult Terrain. Each creature in the area must make a Strength saving throw. On a failed save, a creature takes 3d6 Bludgeoning damage and has the Restrained condition until the Rite ends. On a successful save, a creature takes half as much damage and isn't Restrained. A creature must also make this save when it enters the area for the first time on a turn or ends its turn there. A creature makes this save only once per turn. A Restrained creature can take an Action to make a Strength (Athletics) check against your Rite save DC, ending the condition on itself on a success.",
       "upgrade": "",
       "sourcePages": [
-        7
+        9
       ]
     },
     {
@@ -2990,10 +3411,10 @@
       "performing": "Action",
       "range": "90 feet",
       "duration": "Concentration, up to 20 rounds",
-      "text": "You invoke a Patron from beyond the stars, tearing open a fleeting breach in reality and calling forth one of its lesser servants. A Lesser Starborn manifests in an unoccupied space you can see within range. The creature uses the Lesser Starborn stat block. The Lesser Starborn disappears when it drops to 0 Hit Points or when this Rite ends. The Lesser Starborn is friendly to you and your allies. In combat, it shares your Initiative count but takes its turn immediately after yours. The Lesser Starborn obeys your verbal commands (no Action required by you). If you issue no commands, it takes the Dodge Action and uses its movement to avoid danger. A Lesser Starborn is an unnatural creature of the outer dark. Its form varies according to the Patron that answered your call. Some resemble eyeless masses of flesh and tendrils, while others appear as twisted creatures stitched together from impossible anatomy and starlit void.",
+      "text": "You invoke a Patron from beyond the stars, tearing open a fleeting breach in reality and calling forth one of its lesser servants, every creature within 120 ft of the summoning rite suffers 6 Madness. A Lesser Starborn manifests in an unoccupied space you can see within range. The creature uses the Lesser Starborn stat block. The Lesser Starborn disappears when it drops to 0 Hit Points or when this Rite ends. The Lesser Starborn is friendly to you and your allies. In combat, it shares your Initiative count but takes its turn immediately after yours. The Lesser Starborn obeys your verbal commands (no Action required by you). If you issue no commands, it takes the Dodge Action and uses its movement to avoid danger. A Lesser Starborn is an unnatural creature of the outer dark. Its form varies according to the Patron that answered your call. Some resemble eyeless masses of flesh and tendrils, while others appear as twisted creatures stitched together from impossible anatomy and starlit void.",
       "upgrade": "Using Higher-Level Strain. The Lesser Starborn gains 10 Temporary Hit Points for each Strain level above 5.",
       "sourcePages": [
-        8
+        10
       ]
     },
     {
@@ -3005,10 +3426,10 @@
       "performing": "Action",
       "range": "Touch",
       "duration": "20 rounds",
-      "text": "You call upon a Patron that will show you what mortal eyes were never meant to witness. For the duration, one willing creature you touch has Truesight with a range of 120 feet. The creature also suffers 4 Madness.",
+      "text": "You call upon a Patron that will show you what mortal eyes were never meant to witness. For the duration, one willing creature you touch has Truesight with a range of 120 feet. The creature also suffers 6 Madness.",
       "upgrade": "",
       "sourcePages": [
-        9
+        11
       ]
     },
     {
@@ -3024,7 +3445,7 @@
       "sourceNote": "The supplied entry ends with an ellipsis and provides no further destination or resolution procedure.",
       "upgrade": "",
       "sourcePages": [
-        9
+        11
       ]
     },
     {
@@ -3036,10 +3457,10 @@
       "performing": "Action",
       "range": "150 feet",
       "duration": "Instantaneous",
-      "text": "You invoke a Patron of unfathomable power, suffer 3 Madness, unleashing a fragment of its eldritch knowledge into the mind of a creature you can see within range. The target must make an Intelligence saving throw. On a failed save, it takes 10d12 Mind damage. For the next 10 rounds, the target can't perform Rites, and its Intelligence, Wisdom, and Charisma modifiers become -5. On a successful save, the target takes half as much damage and suffers no additional effects.",
+      "text": "You invoke a Patron of unfathomable power, suffer 6 Madness, unleashing a fragment of its eldritch knowledge into the mind of a creature you can see within range. The target must make an Intelligence saving throw. On a failed save, it takes 10d12 Mind damage. For the next 10 rounds, the target can't perform Rites, and its Intelligence, Wisdom, and Charisma modifiers become -5. On a successful save, the target takes half as much damage and suffers no additional effects.",
       "upgrade": "",
       "sourcePages": [
-        10
+        12
       ]
     },
     {
@@ -3054,7 +3475,7 @@
       "text": "You call upon a Patron that peers beyond the veil of time and fate. By its guidance, a willing creature you touch is granted fleeting glimpses of the immediate future, allowing it to perceive danger moments before it occurs. For the duration, the target has Advantage on all D20 Tests, and other creatures have Disadvantage on attack rolls against it. This Rite ends early if you perform it again.",
       "upgrade": "",
       "sourcePages": [
-        10
+        12
       ]
     },
     {
@@ -3066,10 +3487,10 @@
       "performing": "Action",
       "range": "120 feet",
       "duration": "5 rounds",
-      "text": "You tear open reality and call forth a true Starborn Horror, a servant of the outer dark that was never meant to enter the mortal world. When the Starborn Horror manifests, each creature within a 30-foot-radius Sphere centered on a point within range must make a Wisdom saving throw. On a failed save, a creature takes 10d10 Mind damage, suffers 10 Madness, and gains the Frightened condition for the duration. On a successful save, a creature takes half as much damage and suffers 5 Madness. Each other creature that can see or hear the Starborn Horror suffers 4 Madness. You suffer 10 Madness when you perform this Rite. The Starborn Horror uses the Starborn Horror stat block. It is not friendly to you or your allies, nor is it inherently hostile to your enemies. The Horror acts according to its own unknowable will. At the start of each of its turns, roll on the Starborn Horror Behavior Table to determine which action it takes. When determining targets, use your Madness die system. The Starborn Horror disappears when the Rite ends.",
+      "text": "You tear open reality and call forth a true Starborn Horror, a servant of the outer dark that was never meant to enter the mortal world. When the Starborn Horror manifests, each creature within a 30-foot-radius Sphere centered on a point within range must make a Wisdom saving throw. On a failed save, a creature takes 10d10 Mind damage, suffers 18 Madness, and gains the Frightened condition for the duration. On a successful save, a creature takes half as much damage and suffers 12 Madness. Each other creature that can see or hear the Starborn Horror suffers 10 Madness. You suffer 10 Madness when you perform this Rite. The Starborn Horror uses the Starborn Horror stat block. It is not friendly to you or your allies, nor is it inherently hostile to your enemies. The Horror acts according to its own unknowable will. At the start of each of its turns, roll on the Starborn Horror Behavior Table to determine which action it takes. When determining targets, use your Madness die system. The Starborn Horror disappears when the Rite ends.",
       "upgrade": "",
       "sourcePages": [
-        11
+        13
       ]
     }
   ],
@@ -3108,7 +3529,7 @@
       "performing": "Action",
       "range": "Self",
       "duration": "Instantaneous",
-      "text": "You call upon a Patron, letting a fragment of its voice burst from your body as crackling lightning. Each creature in a 5-foot Emanation originating from you must succeed on a Constitution saving throw or take 1d6 Lightning damage. The Rite also makes a thunderous sound can be heard up to 100 feet away.",
+      "text": "You call upon a Patron, letting a fragment of its voice burst from your body as crackling lightning. Each creature in a 15-foot Emanation originating from you must succeed on a Constitution saving throw or take 1d6 Lightning damage.",
       "upgrade": "Whisper Upgrade. The damage increases by 1d6 when you reach levels 5 (2d6), 11 (3d6), and 17 (4d6).",
       "sourcePages": [
         1
@@ -3122,7 +3543,7 @@
       "range": "60 feet",
       "duration": "1 round",
       "text": "You try to temporarily break the mind of one creature you can see within range, opening their minds to the words of your patron through whispers. The target must succeed on an Intelligence saving throw or take 1d6 Mind damage and subtract 1d4 from the next saving throw it makes before the end of your next turn.",
-      "upgrade": "Whisper Upgrade. The damage increases by 1d6 when you reach levels 5 (2d6), 11 (3d6), and 17 (4d6).",
+      "upgrade": "Whisper Upgrade. The damage increases by 1d6 when you reach level 5 (2d6), 11 (3d6), and 17 (4d6).",
       "sourcePages": [
         1
       ]
@@ -3148,6 +3569,19 @@
       "range": "30 feet",
       "duration": "Concentration, 10 rounds",
       "text": "A spectral, floating hand not from this world appears at a point you choose within range. The hand lasts for the duration. The hand vanishes if it is ever more than 30 feet away from you or if you perform this rite again. When you perform the rite, you can use the hand to manipulate an object, open an unlocked door or container, stow or retrieve an item from an open container, or pour the contents out of a vial. As a Rite action on your later turns, you can control the hand thus again. As part of that action, you can move the hand up to 30 feet. The hand can't attack, or carry more than 10 pounds.",
+      "upgrade": "",
+      "sourcePages": [
+        2
+      ]
+    },
+    {
+      "id": "shadow-step",
+      "name": "Shadow Step",
+      "type": "Traversal Rite",
+      "performing": "Action",
+      "range": "Self",
+      "duration": "Instantaneous",
+      "text": "Invoking inhuman speed for an instant, you move up to 10 ft. without provoking opportunity of attack. For that instant you become a black mass that moves faster than a normal eye can perceive.",
       "upgrade": "",
       "sourcePages": [
         2

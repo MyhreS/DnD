@@ -21,17 +21,19 @@ const EXPECTED_SOURCE_FILES = [
   "docs/rules/book-of-the-deepcaller.txt",
   "docs/rules/character-sheet.txt",
   "docs/rules/whispers-sheet.txt",
+  "docs/rules/players-card.txt",
 ];
 assert.deepEqual(CODEX_SOURCES.flatMap((source) => source.sourceFiles), EXPECTED_SOURCE_FILES);
-assert.equal(CODEX_SOURCES.length, 4);
+assert.equal(CODEX_SOURCES.length, 5);
 assert.deepEqual(CODEX_SOURCES.map((source) => source.id), [
   "core-rulebook",
   "book-of-the-deepcaller",
   "character-sheet",
   "whispers",
+  "players-card",
 ]);
-assert.equal(CODEX_SOURCES.flatMap((source) => source.downloads).length, 4);
-assert.equal(new Set(Object.values(generated.sourceHashes as Record<string, string>)).size, 4, "current sources must not duplicate one another");
+assert.equal(CODEX_SOURCES.flatMap((source) => source.downloads).length, 5);
+assert.equal(new Set(Object.values(generated.sourceHashes as Record<string, string>)).size, 5, "current sources must not duplicate one another");
 for (const [id, hash] of Object.entries(generated.sourceHashes as Record<string, string>)) {
   assert.match(hash, /^[0-9A-F]{64}$/, `${id} must record a SHA-256 of its transcription`);
 }
@@ -53,13 +55,14 @@ assert.deepEqual(filesUnder("public/source-library"), [
   "public/source-library/book-of-the-deepcaller/book-of-the-deepcaller.txt",
   "public/source-library/character-sheet/character-sheet.txt",
   "public/source-library/core-rulebook/core-rulebook.txt",
+  "public/source-library/players-card/players-card.txt",
   "public/source-library/whispers/whispers.txt",
 ]);
 
 // ------------------------------------------------------------ content ------
 
-assert.equal(generated.rites.length, 21);
-assert.equal(generated.whispers.length, 6);
+assert.equal(generated.rites.length, 23);
+assert.equal(generated.whispers.length, 7);
 assert.equal(generated.characterSheet.sections.length, 6);
 assert.equal(generated.characterSheet.logicalSectionCount, 6);
 assert.equal(generated.rites.filter((entry: { section?: string }) => entry.section === "Hidden Truths").length, 6);
@@ -102,9 +105,9 @@ for (const hidden of ["Lost", "Second Threshold"]) {
   assert.equal(CONDITIONS.some((condition) => condition.name === hidden), false, `${hidden} is DM-only and must not be offered`);
 }
 
-assert.equal(CODEX_ENTRIES.length, 69);
+assert.equal(CODEX_ENTRIES.length, 80);
 assert.equal(new Set(CODEX_ENTRIES.map((entry) => entry.id)).size, CODEX_ENTRIES.length, "Codex entry ids must be unique");
-for (const group of ["Rites", "Whispers", "Character Sheet", "Conditions", "Combat", "Equipment", "Rest & Transformation"]) {
+for (const group of ["Rites", "Whispers", "Character Sheet", "Conditions", "Combat", "Equipment", "Rest & Transformation", "Players Card"]) {
   assert(CODEX_ENTRIES.some((entry) => entry.group === group), `the Codex must carry a ${group} group`);
 }
 
@@ -130,7 +133,7 @@ const blast = searchEntries(CODEX_TOPICS, "eldritch blast")[0];
 assert(blast?.versions[0].body.some((line) => line.includes("ranged rite attack")));
 assert(blast?.versions[0].body.some((line) => line.includes("creates two beams")));
 const whisperEntries = CODEX_ENTRIES.filter((entry) => entry.group === "Whispers");
-assert.equal(whisperEntries.length, 6);
+assert.equal(whisperEntries.length, 7);
 assert(whisperEntries.every((entry) => entry.locator?.startsWith("Whisper · ")));
 assert(whisperEntries.every((entry) => !entry.body.some((line) => /Level 0/i.test(line))), "Whispers must never be labeled Level 0");
 
@@ -171,4 +174,4 @@ function filesUnder(root: string): string[] {
   return output.sort();
 }
 
-console.log(`Current-source Codex tests passed (${CODEX_ENTRIES.length} player entries, 4 current sources, ${checkedWindows} DM-only phrases checked)`);
+console.log(`Current-source Codex tests passed (${CODEX_ENTRIES.length} player entries, 5 current sources, ${checkedWindows} DM-only phrases checked)`);
