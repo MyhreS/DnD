@@ -2,8 +2,6 @@ import {
   FieldValue,
   getFirestore,
   type DocumentData,
-  type DocumentReference,
-  type Transaction,
 } from "firebase-admin/firestore";
 import { logger } from "firebase-functions/v2";
 import { HttpsError, onCall, type CallableRequest } from "firebase-functions/v2/https";
@@ -36,18 +34,16 @@ function millis(value: unknown): number {
   return 0;
 }
 
-function seatRefs(db: FirebaseFirestore.Firestore, uids: string[]): DocumentReference[] {
-  return uids.map((uid) => db.doc(`activeGameSeats/${uid}`));
-}
-
-async function releaseSeats(
-  tx: Transaction,
-  refs: DocumentReference[],
-  gameId: string,
-): Promise<void> {
-  const snapshots = await Promise.all(refs.map((ref) => tx.get(ref)));
-  for (const snapshot of snapshots) {
-    if (snapshot.exists && snapshot.data()?.gameId === gameId) tx.delete(snapshot.ref);
+/** A campaign table points at one session at a time. Seats are per session,
+ * so this is the only limit: a DM may run sessions in other campaigns and
+ * play at other tables meanwhile. Reads only; call before any write. */
+async function assertTableFree(tx: FirebaseFirestore.Transaction, uid: string, worldId: string, gameId: string) {
+  const db = getFirestore();
+  const table = (await tx.get(db.collection("campaignTables").doc(worldId + "." + uid))).data();
+  if (!table?.gameId || table.gameId === gameId) return;
+  const other = (await tx.get(db.doc(`games/${table.gameId}`))).data();
+  if (other && other.status !== "ended") {
+    throw new HttpsError("failed-precondition", "End or discard this campaign’s current session first.");
   }
 }
 
@@ -123,6 +119,7 @@ export const createStandaloneGameSession = onCall(CALLABLE_OPTIONS, async (reque
     if (worldId !== null && !worldName) {
       throw new HttpsError("not-found", "Choose one of your saved campaigns.");
     }
+    if (worldId !== null) await assertTableFree(tx, uid, worldId, gameRef.id);
     const hunterRefs = hunterIds.map((id) => db.doc(`characters/${id}`));
     const hunterSnapshots = await Promise.all(hunterRefs.map((ref) => tx.get(ref)));
     const participants = new Map<string, ParticipantSnapshot>();
@@ -136,26 +133,9 @@ export const createStandaloneGameSession = onCall(CALLABLE_OPTIONS, async (reque
       participants.set(participant.uid, participant);
     }
 
-    const candidates = [...participants.values()];
-    const candidateUids = candidates.map((participant) => participant.uid);
-    const refs = seatRefs(db, [uid, ...candidateUids]);
-    const seatSnapshots = await Promise.all(refs.map((ref) => tx.get(ref)));
-    const dmSeat = seatSnapshots[0];
-    if (dmSeat.exists && dmSeat.data()?.gameId !== gameRef.id) {
-      throw new HttpsError("failed-precondition", "End or discard your current session before creating another one.");
-    }
-    const activeRoster: ParticipantSnapshot[] = [];
+    // Seats are per session: players and the DM may sit at other tables too.
+    const activeRoster = [...participants.values()];
     const inviteRoster: ParticipantSnapshot[] = [];
-    candidates.forEach((participant, index) => {
-      const seat = seatSnapshots[index + 1];
-      if (!seat.exists || seat.data()?.gameId === gameRef.id) {
-        activeRoster.push(participant);
-      } else if (seat.data()?.role === "player") {
-        inviteRoster.push(participant);
-      } else {
-        throw new HttpsError("failed-precondition", `${participant.playerName} is currently running another session.`);
-      }
-    });
     const activeUids = [uid, ...activeRoster.map((participant) => participant.uid)];
 
     if (worldId) setTableSession(tx, uid, worldId, gameRef.id, "lobby", title);
@@ -194,12 +174,6 @@ export const createStandaloneGameSession = onCall(CALLABLE_OPTIONS, async (reque
       endedPhase: null,
       endedLocation: null,
     });
-    seatRefs(db, activeUids).forEach((ref, index) => tx.create(ref, {
-      uid: ref.id,
-      gameId: gameRef.id,
-      role: index === 0 ? "dm" : "player",
-      reservedAt: FieldValue.serverTimestamp(),
-    }));
   });
   return { gameId: gameRef.id };
 });
@@ -229,9 +203,6 @@ export const addStandaloneGameParticipant = onCall(CALLABLE_OPTIONS, async (requ
     if (!recordId(participant.uid) || participant.uid === uid) {
       throw new HttpsError("failed-precondition", "The session creator cannot also join as a player.");
     }
-    const seatRef = db.doc(`activeGameSeats/${participant.uid}`);
-    const seatSnapshot = await tx.get(seatRef);
-
     const current = readRoster(game.participantRoster);
     const others = withoutUid(game.inviteRoster, participant.uid);
     if (invite && current.some(player => player.uid === participant.uid)) {
@@ -239,11 +210,7 @@ export const addStandaloneGameParticipant = onCall(CALLABLE_OPTIONS, async (requ
     }
     const roster = [...current.filter((item) => item.uid !== participant.uid), participant];
     checkRoom(roster.length + others.length);
-    const pending = seatSnapshot.exists && seatSnapshot.data()?.gameId !== gameId;
-    if (pending || invite) {
-      if (pending && seatSnapshot.data()?.role !== "player") {
-        throw new HttpsError("failed-precondition", `${participant.playerName} is currently running another session.`);
-      }
+    if (invite) {
       const invites = [...others, participant];
       tx.update(gameRef, {
         invitedUids: invites.map((item) => item.uid),
@@ -259,12 +226,6 @@ export const addStandaloneGameParticipant = onCall(CALLABLE_OPTIONS, async (requ
       inviteRoster: withoutUid(game.inviteRoster, participant.uid),
       attendeeRoster: attendeeRoster(game, roster),
       seatUids: seats,
-    });
-    tx.set(seatRef, {
-      uid: participant.uid,
-      gameId,
-      role: "player",
-      reservedAt: FieldValue.serverTimestamp(),
     });
     return false;
   });
@@ -289,8 +250,6 @@ export const removeStandaloneGameParticipant = onCall(CALLABLE_OPTIONS, async (r
     if (game.combat?.active === true) throw new HttpsError("failed-precondition", "End the current battle before changing players.");
     if (participantUid === uid) throw new HttpsError("failed-precondition", "The session creator is not a player seat.");
 
-    const seatRef = db.doc(`activeGameSeats/${participantUid}`);
-    const seatSnapshot = await tx.get(seatRef);
     const current = readRoster(game.participantRoster);
     const roster = current.filter((item) => item.uid !== participantUid);
     tx.update(gameRef, {
@@ -300,7 +259,6 @@ export const removeStandaloneGameParticipant = onCall(CALLABLE_OPTIONS, async (r
       inviteRoster: withoutUid(game.inviteRoster, participantUid),
       seatUids: activeSeatUids(game).filter((seatUid) => seatUid !== participantUid),
     });
-    if (seatSnapshot.exists && seatSnapshot.data()?.gameId === gameId) tx.delete(seatRef);
   });
   return { ok: true };
 });
@@ -316,8 +274,7 @@ export const respondToStandaloneGameInvite = onCall(CALLABLE_OPTIONS, async (req
   const db = getFirestore();
   await db.runTransaction(async (tx) => {
     const targetRef = db.doc(`games/${gameId}`);
-    const seatRef = db.doc(`activeGameSeats/${uid}`);
-    const [targetSnapshot, seatSnapshot] = await Promise.all([tx.get(targetRef), tx.get(seatRef)]);
+    const targetSnapshot = await tx.get(targetRef);
     if (!targetSnapshot.exists) throw new HttpsError("not-found", "That session no longer exists.");
     const target = targetSnapshot.data()!;
     const invitation = readRoster(target.inviteRoster).find((participant) => participant.uid === uid);
@@ -344,30 +301,6 @@ export const respondToStandaloneGameInvite = onCall(CALLABLE_OPTIONS, async (req
     }
     checkRoom(withoutUid(target.participantRoster, uid).length + 1);
 
-    const currentGameId = seatSnapshot.exists ? cleanString(seatSnapshot.data()?.gameId, 120) : "";
-    let currentRef: DocumentReference | null = null;
-    let current: DocumentData | null = null;
-    if (currentGameId && currentGameId !== gameId) {
-      if (seatSnapshot.data()?.role !== "player") {
-        throw new HttpsError("failed-precondition", "End or discard the session you are running before joining another one.");
-      }
-      currentRef = db.doc(`games/${currentGameId}`);
-      const currentSnapshot = await tx.get(currentRef);
-      if (currentSnapshot.exists) current = currentSnapshot.data()!;
-      if (current?.combat?.active === true) {
-        throw new HttpsError("failed-precondition", "Finish the current battle before switching sessions.");
-      }
-    }
-
-    if (currentRef && current && current.status !== "ended") {
-      const currentRoster = withoutUid(current.participantRoster, uid);
-      tx.update(currentRef, {
-        participantUids: currentRoster.map((participant) => participant.uid),
-        participantRoster: currentRoster,
-        seatUids: activeSeatUids(current).filter((seatUid) => seatUid !== uid),
-      });
-    }
-
     const targetRoster = [...withoutUid(target.participantRoster, uid), invitation];
     tx.update(targetRef, {
       participantUids: targetRoster.map((participant) => participant.uid),
@@ -376,12 +309,6 @@ export const respondToStandaloneGameInvite = onCall(CALLABLE_OPTIONS, async (req
       inviteRoster: targetInvites,
       attendeeRoster: attendeeRoster(target, targetRoster),
       seatUids: cleanStringList([...activeSeatUids(target), uid]),
-    });
-    tx.set(seatRef, {
-      uid,
-      gameId,
-      role: "player",
-      reservedAt: FieldValue.serverTimestamp(),
     });
   });
   return { ok: true };
@@ -487,9 +414,6 @@ export const finishStandaloneGameSession = onCall(CALLABLE_OPTIONS, async (reque
       throw new HttpsError("failed-precondition", "An unstarted session should be discarded instead.");
     }
 
-    const uids = activeSeatUids(game);
-    const refs = seatRefs(db, uids);
-    await releaseSeats(tx, refs, gameId);
     if (game.worldId) {
       setTableSession(tx, uid, game.worldId, null, null);
       for (const channel of ["screen", "music", "ambience", "effect"]) {
@@ -522,7 +446,7 @@ export const finishStandaloneGameSession = onCall(CALLABLE_OPTIONS, async (reque
   return { ok: true };
 });
 
-/** Reclaim the original seats and restart the clock in one transaction.
+/** Reseat the original party and restart the clock in one transaction.
  * Attendees who left earlier stay in history only. The latest battle stays
  * paused until the DM chooses to continue it or begin a new encounter. */
 export const resumeStandaloneGameSession = onCall(CALLABLE_OPTIONS, async request => {
@@ -545,18 +469,11 @@ export const resumeStandaloneGameSession = onCall(CALLABLE_OPTIONS, async reques
       throw new HttpsError("failed-precondition", "The saved party is incomplete. Start a new session instead.");
     }
     checkRoom(roster.length);
-    const refs = seatRefs(db, ids);
-    const seats = await Promise.all(refs.map(seat => tx.get(seat)));
-    if (seats.some(seat => seat.exists)) {
-      throw new HttpsError("failed-precondition", "Someone at this table is in another session. Finish it before resuming.");
-    }
+    if (typeof game.worldId === "string" && game.worldId) await assertTableFree(tx, uid, game.worldId, id);
     const cards = await Promise.all(roster.map(p => tx.get(db.collection("characters").doc(p.characterId))));
     if (cards.some((card, i) => card.data()?.ownerUid !== roster[i].uid)) {
       throw new HttpsError("failed-precondition", "A Hunter is no longer available. Start a new session instead.");
     }
-    refs.forEach((seat, i) => tx.create(seat, {
-      uid: seat.id, role: i === 0 ? "dm" : "player", gameId: id, reservedAt: FieldValue.serverTimestamp(),
-    }));
     if (game.worldId) setTableSession(tx, uid, game.worldId, id, "active", game.title);
     tx.update(ref, {
       status: "active", clockRunning: true, clockStartedAt: FieldValue.serverTimestamp(),
@@ -583,8 +500,6 @@ export const discardStandaloneGameSession = onCall(CALLABLE_OPTIONS, async (requ
     if (game.status !== "lobby" || game.startedAt) {
       throw new HttpsError("failed-precondition", "A started session must be ended and kept in history.");
     }
-    const refs = seatRefs(db, activeSeatUids(game));
-    await releaseSeats(tx, refs, gameId);
     if (game.worldId) {
       setTableSession(tx, uid, game.worldId, null, null);
       // Private prep lives outside the player-readable game tree.

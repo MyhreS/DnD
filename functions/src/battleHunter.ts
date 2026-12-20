@@ -1,10 +1,10 @@
 import { getFirestore } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { changeHunter, validBattleAction } from "./battleVitals";
-import { readRoster, recordId } from "./sessionRoster";
+import { activeSeatUids, readRoster, recordId } from "./sessionRoster";
 
 // The DM can write combatants, so a character ID on a row alone is not an
-// authorization. Check the server-maintained seat and its owner as well.
+// authorization. Check the server-maintained session seat and its owner as well.
 export const setGameHunterHp = onCall({ region: "europe-west1", maxInstances: 5 }, async request => {
   const uid = request.auth?.uid;
   if (!uid) throw new HttpsError("unauthenticated", "Sign in first.");
@@ -31,12 +31,12 @@ export const setGameHunterHp = onCall({ region: "europe-west1", maxInstances: 5 
     }
     const player = readRoster(game.participantRoster).find(p => p.characterId === characterId);
     if (!player || !recordId(player.uid)) throw new HttpsError("permission-denied", "This Hunter is not in the session.");
-    const [seat, sheet, privateRow, publicRow] = await Promise.all([
-      tx.get(db.collection("activeGameSeats").doc(player.uid)), tx.get(cardRef), tx.get(rowRef), tx.get(viewRef),
+    const [sheet, privateRow, publicRow] = await Promise.all([
+      tx.get(cardRef), tx.get(rowRef), tx.get(viewRef),
     ]);
     const card = sheet.data();
     const row = privateRow.data();
-    if (seat.get("gameId") !== gameId || seat.get("role") !== "player" || !card || card.ownerUid !== player.uid
+    if (!activeSeatUids(game).includes(player.uid) || !card || card.ownerUid !== player.uid
       || !row || row.kind !== "pc" || row.characterId !== characterId || row.defeated || (row.encounterId ?? 0) !== encounterId) {
       throw new HttpsError("permission-denied", "This Hunter is no longer in the battle.");
     }

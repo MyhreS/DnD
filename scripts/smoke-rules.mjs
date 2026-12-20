@@ -49,9 +49,7 @@ if (!useEmulators) {
   if (users.notFound.length || users.users.some(user => !user.emailVerified || user.email !== user.uid + "@dandd-ea955.web.app")) {
     throw new Error("The synthetic accounts have not been provisioned.");
   }
-  const fixtures = await adb.getAll(...actors.flatMap(uid => [
-    adb.doc("characters/smoke-" + uid), adb.doc("activeGameSeats/" + uid),
-  ]), { fieldMask: ["role"] });
+  const fixtures = await adb.getAll(...actors.map(uid => adb.doc("characters/smoke-" + uid)), { fieldMask: ["ownerUid"] });
   if (fixtures.some(doc => doc.exists)) throw new Error("Another game or test is using these accounts.");
 }
 const [dmTok, dm2Tok, plTok] = useEmulators ? [] : await Promise.all(actors.map(uid => aauth.createCustomToken(uid)));
@@ -83,7 +81,6 @@ if (useEmulators) {
   await signInWithCustomToken(pl.auth, plTok);
 }
 const dmUid = dm.auth.currentUser.uid;
-const dm2Uid = dm2.auth.currentUser.uid;
 const plUid = pl.auth.currentUser.uid;
 const plCharId = `smoke-${plUid}`;
 const createStandalone = httpsCallable(dm.functions, "createStandaloneGameSession");
@@ -98,6 +95,7 @@ const claimStandaloneLoot = httpsCallable(pl.functions, "claimStandaloneGameLoot
 const finishStandalone = httpsCallable(dm.functions, "finishStandaloneGameSession");
 const discardStandalone = httpsCallable(dm.functions, "discardStandaloneGameSession");
 const discardStandaloneAsSecondDm = httpsCallable(dm2.functions, "discardStandaloneGameSession");
+const discardStandaloneAsPlayer = httpsCallable(pl.functions, "discardStandaloneGameSession");
 const results = [];
 async function step(label, fn) {
   try { await fn(); results.push(`ok   ${label}`); }
@@ -226,21 +224,34 @@ await step("Invited player cannot control standalone session (negative)", async 
   catch { denied = true; }
   if (!denied) throw new Error("invited player could control the session");
 });
-await step("DM and invited player cannot open second sessions (negative)", async () => {
-  for (const create of [createStandalone, createStandaloneAsPlayer]) {
-    let denied = false;
-    try { await create({ title: "Second Session", dmName: "Busy", hunterIds: [] }); }
-    catch { denied = true; }
-    if (!denied) throw new Error("busy user created a second active session");
-  }
+await step("A seated player can also run a table of their own", async () => {
+  const own = await createStandaloneAsPlayer({ title: "Player's Table", dmName: "Agent Player", hunterIds: [] });
+  const [mine, seated] = await Promise.all([
+    getDoc(doc(pl.db, "games", own.data.gameId)), getDoc(doc(pl.db, "games", standaloneGameId)),
+  ]);
+  if (mine.data()?.dmUid !== plUid) throw new Error("seated-player-could-not-run-a-table");
+  if (!seated.data()?.participantUids?.includes(plUid)) throw new Error("running-a-table-unseated-the-player");
+  await discardStandaloneAsPlayer({ gameId: own.data.gameId });
 });
-await step("Busy player can decline or accept a request to switch sessions", async () => {
+await step("A player sits at two tables at once and keeps both seats", async () => {
   const created = await createStandaloneAsSecondDm({ title: "Other Table", dmName: "Agent DM 2", hunterIds: [] });
   const otherGameId = created.data.gameId;
-  const firstRequest = await addStandaloneParticipantAsSecondDm({ gameId: otherGameId, characterId: plCharId });
-  if (firstRequest.data.pending !== true) throw new Error("busy-player-was-not-sent-a-switch-request");
+  const direct = await addStandaloneParticipantAsSecondDm({ gameId: otherGameId, characterId: plCharId });
+  if (direct.data.pending !== false) throw new Error("seated-player-was-held-back-from-a-second-table");
+  const [first, second] = await Promise.all([
+    getDoc(doc(dm.db, "games", standaloneGameId)), getDoc(doc(dm2.db, "games", otherGameId)),
+  ]);
+  if (!first.data()?.participantUids?.includes(plUid)) throw new Error("player-was-unseated-from-the-first-table");
+  if (!second.data()?.participantUids?.includes(plUid)) throw new Error("player-was-not-seated-at-the-second-table");
+  await discardStandaloneAsSecondDm({ gameId: otherGameId });
+});
+await step("An invited player can decline or accept without leaving their table", async () => {
+  const created = await createStandaloneAsSecondDm({ title: "Other Table", dmName: "Agent DM 2", hunterIds: [] });
+  const otherGameId = created.data.gameId;
+  const firstRequest = await addStandaloneParticipantAsSecondDm({ gameId: otherGameId, characterId: plCharId, invite: true });
+  if (firstRequest.data.pending !== true) throw new Error("invite-was-not-sent");
   const visibleRequests = await getDocs(query(collection(pl.db, "games"), where("invitedUids", "array-contains", plUid)));
-  if (!visibleRequests.docs.some((item) => item.id === otherGameId)) throw new Error("switch-request-not-visible");
+  if (!visibleRequests.docs.some((item) => item.id === otherGameId)) throw new Error("invite-not-visible");
   let sessionDataDenied = false;
   try { await getDocs(collection(pl.db, "games", otherGameId, "battleView")); }
   catch { sessionDataDenied = true; }
@@ -249,19 +260,13 @@ await step("Busy player can decline or accept a request to switch sessions", asy
   const declined = await getDoc(doc(dm2.db, "games", otherGameId));
   if (declined.data()?.invitedUids?.includes(plUid)) throw new Error("declined-request-remained");
 
-  await addStandaloneParticipantAsSecondDm({ gameId: otherGameId, characterId: plCharId });
+  await addStandaloneParticipantAsSecondDm({ gameId: otherGameId, characterId: plCharId, invite: true });
   await respondStandaloneInvite({ gameId: otherGameId, action: "accept" });
-  const [oldAfterSwitch, newAfterSwitch] = await Promise.all([
-    getDoc(doc(dm.db, "games", standaloneGameId)),
-    getDoc(doc(dm2.db, "games", otherGameId)),
+  const [first, second] = await Promise.all([
+    getDoc(doc(dm.db, "games", standaloneGameId)), getDoc(doc(dm2.db, "games", otherGameId)),
   ]);
-  if (oldAfterSwitch.data()?.participantUids?.includes(plUid)) throw new Error("player-remained-in-old-session");
-  if (!newAfterSwitch.data()?.participantUids?.includes(plUid)) throw new Error("player-did-not-join-new-session");
-
-  await addStandaloneParticipant({ gameId: standaloneGameId, characterId: plCharId });
-  await respondStandaloneInvite({ gameId: standaloneGameId, action: "accept" });
-  const returned = await getDoc(doc(dm.db, "games", standaloneGameId));
-  if (!returned.data()?.participantUids?.includes(plUid)) throw new Error("player-could-not-switch-back");
+  if (!first.data()?.participantUids?.includes(plUid)) throw new Error("accepting-left-the-first-table");
+  if (!second.data()?.participantUids?.includes(plUid)) throw new Error("player-did-not-join-new-session");
   await discardStandaloneAsSecondDm({ gameId: otherGameId });
 });
 await step("Session creator cannot add themselves as a player (negative)", async () => {
@@ -327,7 +332,7 @@ await step("DM can remove an active standalone combatant without changing the Hu
     deleteDoc(doc(dm.db, "games", standaloneGameId, "battleView", standaloneMonsterId)),
   ]);
 });
-await step("Ending saves history and releases every seat", async () => {
+await step("Ending saves history", async () => {
   await finishStandalone({ gameId: standaloneGameId, endedPhase: "combat", endedLocation: "wild" });
   const game = await getDoc(doc(pl.db, "games", standaloneGameId));
   if (game.data()?.status !== "ended" || !game.data()?.historySavedAt) throw new Error("history-not-saved");
@@ -336,11 +341,6 @@ await step("Ending saves history and releases every seat", async () => {
   }
   const enemy = await getDoc(doc(pl.db, "games", standaloneGameId, "battleView", standaloneMonsterId));
   if (enemy.exists()) throw new Error("removed-enemy-remained-in-history");
-  const [dmSeat, playerSeat] = await Promise.all([
-    getDoc(doc(dm.db, "activeGameSeats", dmUid)),
-    getDoc(doc(pl.db, "activeGameSeats", plUid)),
-  ]);
-  if (dmSeat.exists() || playerSeat.exists()) throw new Error("active seats were not released");
 });
 await step("Ended history is read-only (negative)", async () => {
   let enemyDenied = false;
@@ -492,9 +492,6 @@ await step("cleanup", async () => {
   }
   await del(`characters/smoke-${dmUid}`);
   await del(`characters/smoke-${plUid}`);
-  await del(`activeGameSeats/${dmUid}`);
-  await del(`activeGameSeats/${dm2Uid}`);
-  await del(`activeGameSeats/${plUid}`);
 });
 
 console.log(results.join("\n"));

@@ -1,7 +1,6 @@
 import { collection, doc, onSnapshot, query, where } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
 import { db, functions } from "@/lib/firebase";
-import type { GameLocation, GamePhase } from "@/types";
 
 export interface CampaignMember {
   tableId: string;
@@ -19,26 +18,6 @@ export interface CampaignMember {
 export type JoinedCampaign = CampaignMember & {
   table?: { gameId: string | null; status: "active" | "lobby" | null; title: string };
 };
-
-export type SwitchRequest = { ok: false; switchFrom: string; title: string; worldName?: string };
-
-/** The session a DM is still running elsewhere, which holds their only seat. */
-export interface SessionConflict {
-  role: "dm";
-  gameId: string;
-  title: string;
-  worldName: string;
-  worldId: string | null;
-  started: boolean;
-  phase: GamePhase;
-  location: GameLocation;
-}
-
-/** Reads the conflict `enterCampaign` attaches to its refusal, if any. */
-export function sessionConflict(error: unknown): SessionConflict | null {
-  const conflict = (error as { details?: { conflict?: SessionConflict } })?.details?.conflict;
-  return conflict?.role === "dm" && typeof conflict.gameId === "string" ? conflict : null;
-}
 
 export const prepareCampaign = httpsCallable<
   { worldId: string; name?: string } | { previousGameId: string }, { tableId: string }
@@ -60,8 +39,7 @@ export const campaignCleanupStatus = httpsCallable<{ worldId: string }, CleanupS
 export const clearCampaignData = httpsCallable<{ worldId: string; kind: string }, { ok: true }>(functions, "clearCampaignData");
 export const joinByCode = httpsCallable<{ code: string; characterId: string }, { tableId: string }>(functions, "joinCampaign");
 export const enterCampaign = httpsCallable<
-  { tableId: string; gameId: string | null; switchFrom?: string; characterId?: string },
-  { ok: true } | SwitchRequest
+  { tableId: string; gameId: string | null; characterId?: string }, { ok: true }
 >(functions, "enterCampaign");
 /** Unbinds a Hunter from a campaign (the member stays), or with `remove`
  * (DM only) removes the player. Without `playerUid` it acts on yourself. */

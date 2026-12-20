@@ -84,16 +84,18 @@ export function HunterWaiting({ play, games, preview }: { play: CampaignPlay; ga
   const status = play.list && !campaign && !play.joining ? "This campaign is unavailable."
     : play.rebinding ? `Bringing ${play.card?.name} to the table…`
       : pending ? "Joining the table…" : "The session hasn’t started yet.";
-  // Every state shares one slim row: the campaign, then its status or a short notice.
-  const heading = <header className="hunter-waiting-heading" aria-live="polite">
+  // The header holds the title and navigation; anything to act on sits in the content.
+  const heading = <header className="hunter-waiting-heading">
     {campaign && <h1>{campaign.name}</h1>}
-    <CampaignEntryNotice play={play} missing={missing} bound={bound?.name} status={<p role="status">{status}</p>} />
     <PreviousSessions sessions={previousSessions(games, campaign, preview)} />
   </header>;
   return (
     <div className="game-page hunter-waiting">
       {/* Players only read the screen during a live session, so it stays dark here. */}
       <ScreenStage gameId={null} heading={heading} actions={campaign && <LeaveCampaign play={play} hunter={bound?.name ?? campaign.hunterName} />}>
+        <div className="campaign-entry" aria-live="polite">
+          <CampaignEntryNotice play={play} missing={missing} bound={bound?.name} status={status} />
+        </div>
         {card && <SelectedHunterSheet characterId={card.id} />}
       </ScreenStage>
     </div>

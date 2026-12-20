@@ -204,12 +204,14 @@ export const startCampaignSession = onCall(options, async request => {
 });
 
 
-/** Only opening the campaign reserves a seat. Idle members don't block any
- * other table. Late arrivals can see a running battle without altering its
- * initiative order, and can participate in the next encounter. */
+/** Opening the campaign seats the player in its live session. Seats are per
+ * session: a player may sit at several tables at once (even with the same
+ * Hunter) and a DM may play at other tables while running their own. Late
+ * arrivals can see a running battle without altering its initiative order,
+ * and can participate in the next encounter. */
 export const enterCampaign = onCall(options, async request => {
   const uid = verified(request);
-  const { tableId, gameId, switchFrom, characterId } = request.data ?? {};
+  const { tableId, gameId, characterId } = request.data ?? {};
   if (typeof tableId !== "string" || !/^[A-Za-z0-9]{20}\.[A-Za-z0-9_-]{1,128}$/.test(tableId)
     || (gameId !== null && !recordId(gameId)) || (characterId != null && !recordId(characterId))) {
     throw new HttpsError("invalid-argument", "Choose a campaign.");
@@ -245,41 +247,6 @@ export const enterCampaign = onCall(options, async request => {
     }
     const participant = participantFrom(id, card);
     if (ref && game && !current) {
-      const seat = db.collection("activeGameSeats").doc(uid);
-      const occupied = (await tx.get(seat)).data();
-      if (occupied && occupied.gameId !== gameId) {
-        if (occupied.role !== "player") {
-          // Name the session so a DM who also plays can end it from here.
-          // `details` lets the app offer that; the message is the fallback.
-          const running = (await tx.get(db.collection("games").doc(occupied.gameId))).data();
-          const title = typeof running?.title === "string" ? running.title : "";
-          const worldName = typeof running?.worldName === "string" ? running.worldName : "";
-          throw new HttpsError("failed-precondition", title
-            ? `You’re still running “${title}”${worldName ? ` in ${worldName}` : ""}.`
-            : "Finish the session you’re running first.", running ? {
-            conflict: {
-              role: "dm", gameId: occupied.gameId, title, worldName,
-              worldId: typeof running.worldId === "string" ? running.worldId : null,
-              started: running.status === "active" || !!running.startedAt,
-              phase: typeof running.phase === "string" ? running.phase : "exploration",
-              location: typeof running.location === "string" ? running.location : "wild",
-            },
-          } : undefined);
-        }
-        const otherRef = db.collection("games").doc(occupied.gameId);
-        const other = (await tx.get(otherRef)).data();
-        if (other && other.status !== "ended") {
-          if (other.combat?.active) throw new HttpsError("failed-precondition", "Finish your current battle before switching sessions.");
-          if (switchFrom !== otherRef.id) {
-            return { ok: false, switchFrom: otherRef.id, title: other.title, worldName: other.worldName ?? "" };
-          }
-          const remaining = withoutUid(other.participantRoster, uid);
-          tx.update(otherRef, {
-            participantRoster: remaining, participantUids: remaining.map(p => p.uid),
-            seatUids: activeSeatUids(other).filter(id => id !== uid),
-          });
-        }
-      }
       const roster = [...withoutUid(game.participantRoster, uid), participant];
       checkRoom(roster.length);
       tx.update(ref, {
@@ -289,7 +256,6 @@ export const enterCampaign = onCall(options, async request => {
         invitedUids: cleanStringList(game.invitedUids).filter(id => id !== uid),
         inviteRoster: withoutUid(game.inviteRoster, uid),
       });
-      tx.set(seat, { uid, role: "player", gameId, reservedAt: FieldValue.serverTimestamp() });
     } else if (ref && game && swap) {
       const roster = [...withoutUid(game.participantRoster, uid), participant];
       tx.update(ref, {
@@ -332,8 +298,6 @@ export const removeFromCampaign = onCall(options, async request => {
       if (!dm) throw new HttpsError("failed-precondition", "Your Hunter stays at the table until this session ends.");
       if (game.combat?.active) throw new HttpsError("failed-precondition", "End the battle first.");
     }
-    const seatRef = db.collection("activeGameSeats").doc(target);
-    const seat = seated ? (await tx.get(seatRef)).data() : undefined;
     if (ref && game && seated) {
       const remaining = withoutUid(game.participantRoster, target);
       tx.update(ref, {
@@ -342,7 +306,6 @@ export const removeFromCampaign = onCall(options, async request => {
         // A lobby forgets them; a live session remembers who attended.
         ...(game.status === "lobby" ? { attendeeRoster: withoutUid(game.attendeeRoster, target) } : {}),
       });
-      if (seat?.gameId === ref.id && seat.role === "player") tx.delete(seatRef);
     }
     if (remove) tx.delete(memberRef);
     else tx.update(memberRef, { characterId: "", hunterName: "" });

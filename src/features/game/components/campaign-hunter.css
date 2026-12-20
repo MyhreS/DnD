@@ -81,22 +81,54 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
-/* A problem reads as one short line, with its small actions on the next. */
-.hunter-waiting-notice { display: flex; flex-direction: column; gap: 2px; max-width: 100%; }
-.hunter-waiting-heading .hunter-waiting-notice p { color: #ffd4c5; }
-.hunter-waiting-heading .hunter-waiting-notice .hunter-waiting-notice-actions { color: var(--ink-dim); }
 .hunter-waiting-heading .previous-sessions { margin-top: 2px; }
-.hunter-waiting-notice :is(button, a) {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--gold);
-  font: 600 inherit/inherit var(--font-body);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
+
+/* What needs attention sits in the content as a calm card, clear of the
+   campaign bar and the sheet's chapter tabs; the quiet status is a pill. */
+.campaign-entry {
+  position: fixed;
+  z-index: 15;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 76px);
+  width: min(460px, calc(100% - 32px));
+  transform: translateX(-50%);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
 }
-.hunter-waiting-notice button:disabled { opacity: .6; cursor: default; }
+.campaign-entry > .campaign-entry-notice { pointer-events: auto; }
+.campaign-entry-status {
+  margin: 0;
+  padding: 6px 14px;
+  border: 1px solid #aa794740;
+  border-radius: 999px;
+  background: #05070bd9;
+  color: var(--ink-dim);
+  font: 14px/1.3 var(--font-body);
+  /* A status is news, not a fixture: it steps aside so the sheet stays clear. */
+  animation: campaign-status-out .4s ease 6s forwards;
+}
+@keyframes campaign-status-out { to { opacity: 0; } }
+.campaign-entry-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  width: 100%;
+  padding: 12px 14px 12px 16px;
+  border: 1px solid #aa794766;
+  border-radius: 8px;
+  background: linear-gradient(#0b0d13f5, #07090ef2);
+  box-shadow: 0 10px 30px #000a;
+}
+.campaign-entry-notice[data-tone="alert"] { border-left: 3px solid #c98a6b; }
+.campaign-entry-notice p { flex: 1 1 180px; margin: 0; color: var(--ink); font: 15px/1.4 var(--font-body); }
+.campaign-entry-notice-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.campaign-entry-notice-actions .btn { width: auto; min-height: 38px; padding: 0 14px; font-size: 14px; }
+@media (min-width: 980px) {
+  /* Desktop: just under the campaign bar, above the Hunter's portrait. */
+  .campaign-entry { top: calc(var(--safe-top) + var(--campaign-bar) + 14px); bottom: auto; }
+}
 .hunter-waiting .campaign-sheet .hunter-save {
   position: absolute;
   z-index: 14;
@@ -141,10 +173,9 @@
     transform: translateY(-50%);
   }
   .hunter-waiting-heading .previous-sessions summary i { display: none; }
-  .hunter-waiting-heading .hunter-waiting-notice { gap: 0; }
-  /* A notice's action line, or a sessions fold on its own row, reaches the
-     tab row's rule; a backed corner keeps the rule behind the text. */
-  .hunter-waiting-heading:is(:has(.hunter-waiting-notice), :has(.previous-sessions)) {
+  /* A sessions fold on its own row reaches the tab row's rule; a backed
+     corner keeps the rule behind the text. */
+  .hunter-waiting-heading:has(.previous-sessions) {
     width: calc(var(--corner-room) + 22px);
     max-width: none;
     margin: calc(-1 * var(--safe-top)) 0 0 -10px;
@@ -159,7 +190,7 @@
      moves up beside Back: "Sessions" (~100px) needs ~226px of corner, from a
      ~1170px bar; "Previous sessions" (~166px) ~290px, from ~1450px. */
   @container campaign-bar (min-width: 1170px) {
-    .hunter-waiting-heading:not(:has(.hunter-waiting-notice)):has(.previous-sessions) {
+    .hunter-waiting-heading:has(.previous-sessions) {
       width: var(--corner-room);
       margin: 0;
       padding: calc(8px + var(--campaign-back)) 0 0;
@@ -176,7 +207,6 @@
       text-align: right;
       pointer-events: none;
     }
-    .hunter-waiting-heading:has(.hunter-waiting-notice) .previous-sessions { top: calc(var(--safe-top) + 8px); inset-inline: 10px; }
     .hunter-waiting-heading .previous-sessions :is(summary, ol) { pointer-events: auto; text-align: left; }
     .hunter-waiting-heading .previous-sessions summary { min-height: var(--campaign-back); }
   }
@@ -189,7 +219,6 @@
   @container campaign-bar (min-width: 1450px) {
     .hunter-waiting-heading .previous-sessions summary i { display: inline; }
   }
-  .hunter-waiting-heading .hunter-waiting-notice p { -webkit-line-clamp: 1; font-size: 13px; }
   .hunter-waiting .screen-toggle { min-height: 40px; padding: 0 12px; font-size: .95rem; }
   /* The docked column is its own dark leaf, so the screen reads against it. */
   .hunter-waiting .screen-stage-panel {
@@ -281,7 +310,6 @@
   }
   .hunter-waiting-heading h1 { font-size: 17px; }
   .hunter-waiting-heading p { font-size: 13px; -webkit-line-clamp: 1; }
-  .hunter-waiting-heading .hunter-waiting-notice p:first-child { -webkit-line-clamp: 2; }
   .hunter-waiting .screen-toggle { min-height: 36px; margin-top: 2px; padding: 0 10px; gap: 6px; font-size: .88rem; }
   .hunter-waiting .campaign-sheet .hunter-save {
     position: fixed;

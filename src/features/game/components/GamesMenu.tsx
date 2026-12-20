@@ -2,7 +2,7 @@ import type { Game } from "@/types";
 import type { CampaignPlay } from "../hooks/useCampaignPlay";
 import { HunterCampaigns } from "./HunterCampaigns";
 import { GameCard } from "./GameCard";
-import { SessionSwitchRequests } from "./GameSessionPanels";
+import { SessionRequests } from "./GameSessionPanels";
 import "./games-menu.css";
 
 export function GamesMenu({
@@ -41,7 +41,7 @@ export function GamesMenu({
         </div>
       </header>
       <HunterCampaigns play={play} hasSessions={!!(invitations.length || campaigns.size)} />
-      <SessionSwitchRequests invitations={invitations} hasCurrentSession={currentGames.length > 0} busy={busy} onRespond={onRespond} />
+      <SessionRequests invitations={invitations} busy={busy} onRespond={onRespond} />
       <nav className="games-menu-list desktop-list" aria-label="Current campaigns">
         {loading ? <p className="games-menu-empty">Loading campaigns…</p> : [...campaigns].map(([key, sessions]) => {
           const first = sessions[0];

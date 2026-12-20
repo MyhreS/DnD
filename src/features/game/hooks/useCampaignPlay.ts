@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
 import {
-  enterCampaign, joinByCode, prepareCampaign, removeFromCampaign, sessionConflict, watchJoinedCampaigns,
-  type JoinedCampaign, type SessionConflict, type SwitchRequest,
+  enterCampaign, joinByCode, prepareCampaign, removeFromCampaign, watchJoinedCampaigns, type JoinedCampaign,
 } from "@/api/campaignAccess";
-import { endConflictingSession } from "@/api/games";
 import { useUrlState } from "@/hooks/common/useUrlState";
 import { usePlayerStore } from "@/features/hunter/store/playerStore";
 import { useJoinHandoff } from "./useJoinHandoff";
@@ -24,22 +22,12 @@ function sampleCampaign(uid: string, card: HunterCard): JoinedCampaign {
   };
 }
 
-type EntryIssue = { error?: string; change?: SwitchRequest; conflict?: SessionConflict; endError?: string; characterId?: string };
+type EntryIssue = { error?: string; characterId?: string };
 
-function refusal(error: unknown): EntryIssue {
-  return { error: message(error), conflict: sessionConflict(error) ?? undefined };
-}
-
-/** Preview only: `?previewIssue=error|switch|running` shows the entry notices without a server. */
+/** Preview only: `?previewIssue=error` shows the entry notice without a server. */
 function previewIssue(): EntryIssue | undefined {
-  const kind = new URLSearchParams(location.search).get("previewIssue");
-  return kind === "error" ? { error: "Finish the session you’re running first." }
-    : kind === "switch" ? { change: { ok: false, switchFrom: "preview", title: "The Hollow Feast", worldName: "Ember Vale" } }
-      : kind === "running" ? {
-        error: "You’re still running “Session Dec 18, 2026” in My test game.",
-        conflict: { role: "dm", gameId: "preview", title: "Session Dec 18, 2026", worldName: "My test game",
-          worldId: "preview-world", started: true, phase: "exploration", location: "wild" },
-      } : undefined;
+  return new URLSearchParams(location.search).get("previewIssue") === "error"
+    ? { error: "That session has finished." } : undefined;
 }
 
 export function useCampaignPlay(uid: string | undefined, preview: boolean, games: Game[], sessionLink: string | null) {
@@ -114,10 +102,10 @@ export function useCampaignPlay(uid: string | undefined, preview: boolean, games
     if ((!gameId || seated) && !rebind) return;
     let active = true;
     const characterId = rebind ? wanted : undefined;
-    void enterCampaign({ tableId: key, gameId, characterId }).then(({ data }) => {
-      if (active) setResult(data.ok ? undefined : { id, change: data, characterId });
+    void enterCampaign({ tableId: key, gameId, characterId }).then(() => {
+      if (active) setResult(undefined);
     }).catch(error => {
-      if (active) setResult({ id, ...refusal(error), characterId });
+      if (active) setResult({ id, error: message(error), characterId });
     });
     return () => { active = false; };
   }, [uid, key, id, gameId, seated, preview, rebind, wanted]);
@@ -149,30 +137,14 @@ export function useCampaignPlay(uid: string | undefined, preview: boolean, games
 
   // A confirmation belongs to the exact session that prompted it. Never
   // carry it into a new session or a second visit to the same campaign.
-  async function confirmEntry(characterId?: string, switchFrom?: string) {
+  async function confirmEntry(characterId?: string) {
     if (!uid || !key || gameId === undefined || joining || preview) return;
     setJoining(true);
     try {
-      const { data } = await enterCampaign({ tableId: key, gameId, characterId, switchFrom });
-      setResult(data.ok ? undefined : { id, change: data, characterId });
-    } catch (reason) {
-      setResult({ id, ...refusal(reason) });
-    } finally {
-      setJoining(false);
-    }
-  }
-
-  // Ending the DM's other session frees their seat; a new attempt then joins here.
-  async function endConflict() {
-    const conflict = result?.conflict;
-    if (!conflict || joining || preview) return;
-    setJoining(true);
-    try {
-      await endConflictingSession(conflict);
+      await enterCampaign({ tableId: key, gameId, characterId });
       setResult(undefined);
-      setAttempt(value => value + 1);
     } catch (reason) {
-      setResult({ ...result, endError: reason instanceof Error ? reason.message : "Couldn’t end that session." });
+      setResult({ id, error: message(reason) });
     } finally {
       setJoining(false);
     }
@@ -231,7 +203,7 @@ export function useCampaignPlay(uid: string | undefined, preview: boolean, games
     rows: list?.filter(row => row.tableId !== found && (!before || before.includes(row.tableId))), gameId, choose, join, joining, error, failure,
     // `found` stays set from the accepted code until the page turns.
     found: found ? { tableId: found, campaign: joined, ...handoff } : null,
-    issue, endConflict, switchTable: () => confirmEntry(issue?.characterId, issue?.change?.switchFrom),
+    issue,
     replaceMissingHunter: () => confirmEntry(card?.id),
     keepBound: () => { if (campaign?.characterId) usePlayerStore.getState().select(campaign.characterId); },
     clearError: () => { setError(""); setRemoved(""); },

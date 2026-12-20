@@ -315,13 +315,6 @@ service cloud.firestore {
       allow list, write: if false;
     }
 
-    // One deterministic reservation per user, maintained by the server.
-    match /activeGameSeats/{uid} {
-      allow get: if isUser() && request.auth.uid == uid;
-      allow list: if false;
-      allow write: if false;
-    }
-
     // /characters/{id}
     // Any signed-in user can view character sheets. You write your own; the DM of
     // the campaign a hunter is currently in can manage it (confirm death/recover).

@@ -93,10 +93,10 @@ try {
   await owner.goto(`${BASE}/play/hunter/games?preview=user.player&game=invite`, { waitUntil: "domcontentloaded" });
   const desktopRequest = owner.getByRole("region", { name: "Session requests" });
   await desktopRequest.getByText("The Ashen Cathedral", { exact: true }).waitFor();
-  await desktopRequest.getByText("Second DM invited you. Accepting will leave your current session.", { exact: true }).waitFor();
+  await desktopRequest.getByText("Second DM invited you.", { exact: true }).waitFor();
   await assertHunterLobby(owner);
   await assertNoHorizontalOverflow(owner, "Desktop session request");
-  await owner.screenshot({ path: "screenshots/session-switch-request-desktop.png", fullPage: true });
+  await owner.screenshot({ path: "screenshots/session-request-desktop.png", fullPage: true });
   await assertRoomForInvitations(owner, desktopRequest);
   await desktopRequest.getByRole("button", { name: "Decline", exact: true }).click();
   await desktopRequest.waitFor({ state: "detached" });
@@ -365,10 +365,10 @@ try {
   watch(player, errors);
   await player.goto(`${BASE}/play/hunter/games?preview=user.player&game=invite`, { waitUntil: "domcontentloaded" });
   const mobileRequest = player.getByRole("region", { name: "Session requests" });
-  await mobileRequest.getByRole("button", { name: "Join and switch", exact: true }).waitFor();
+  await mobileRequest.getByRole("button", { name: "Join", exact: true }).waitFor();
   await assertNoHorizontalOverflow(player, "Mobile session request");
-  await player.screenshot({ path: "screenshots/session-switch-request-mobile.png", fullPage: true });
-  await mobileRequest.getByRole("button", { name: "Join and switch", exact: true }).click();
+  await player.screenshot({ path: "screenshots/session-request-mobile.png", fullPage: true });
+  await mobileRequest.getByRole("button", { name: "Join", exact: true }).click();
   await player.getByRole("heading", { name: "The Ashen Cathedral", exact: true }).waitFor();
   await mobileRequest.waitFor({ state: "detached" });
   await player.goto(`${BASE}/play/hunter/games?preview=user.player`, { waitUntil: "domcontentloaded" });

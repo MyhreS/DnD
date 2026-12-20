@@ -562,8 +562,6 @@ try {
   await Promise.allSettled([
     db.recursiveDelete(db.doc(`games/${gameId}`)),
     db.doc(`characters/${characterId}`).delete(),
-    db.doc(`activeGameSeats/${dmUid}`).delete(),
-    db.doc(`activeGameSeats/${playerUid}`).delete(),
     db.recursiveDelete(db.doc(`users/${dmUid}`)),
     db.recursiveDelete(db.doc(`users/${playerUid}`)),
     auth.deleteUser(dmUid),
