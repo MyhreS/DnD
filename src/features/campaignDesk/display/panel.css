@@ -82,10 +82,15 @@
   overscroll-behavior: contain;
   scrollbar-color: var(--gold-dim) transparent;
   scrollbar-width: thin;
+  --pad-top: 14px;
   padding: 14px var(--inset);
+  padding-top: var(--pad-top);
 }
 .desk-console-body > * { flex-shrink: 0; }
 .desk-console-body > .desk-mixer { border-top: 1px solid var(--border); }
+/* When a short screen can't hold every section, the body scrolls and each
+   section keeps its heading in view while its controls pass under it. */
+.desk-console-body > * > .desk-display-heading { position: sticky; top: calc(-1 * var(--pad-top)); z-index: 2; background: #0d1118; }
 .desk-console-notice { color: #ffc4aa; padding: 8px var(--inset); }
 .desk-console .desk-playback-head { gap: 4px 8px; }
 .desk-console .desk-playback-head small { font-size: .88rem; }
@@ -152,7 +157,7 @@
 }
 @media (min-width: 980px) and (max-height: 880px) {
   .desk-console .game-text-button, .desk-fold, .desk-control-sections button { min-height: 36px; }
-  .desk-console-body { gap: 8px; padding-block: 9px; }
+  .desk-console-body { gap: 8px; padding-block: 9px; --pad-top: 9px; }
   .desk-console.desk-panel { --button: 32px; }
   .desk-console .desk-playback { padding-block: 4px 2px; }
   .desk-console-body:has(.desk-overview .desk-playback) { gap: 5px; padding-block-end: 3px; }
@@ -180,7 +185,7 @@
   .desk-fold { min-width: 60px; margin-left: 5px; gap: 4px; justify-content: center; font-size: .94rem; }
   .desk-fold b { display: grid; place-items: center; width: 16px; line-height: 16px; transform: rotate(90deg); }
   .desk-console > header { grid-template-columns: minmax(0, 1fr) auto; }
-  .desk-console-body { padding-block: 9px; gap: 8px; }
+  .desk-console-body { padding-block: 9px; gap: 8px; --pad-top: 9px; }
   .desk-console .desk-overview { display: flex; flex-direction: column; }
   .desk-console .desk-overview .desk-display-heading { min-height: 32px; }
   .desk-write .desk-share { grid-template-rows: 1fr auto; }

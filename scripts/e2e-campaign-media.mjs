@@ -108,10 +108,16 @@ async function run(engine) {
     assert.equal(await tv.locator("audio,video").count(), 1);
     assert.equal(await tracks(), 1);
     await shot("video-and-audio");
-    assert.ok(await page.locator(".desk-console-body").evaluate(el =>
-      el.querySelectorAll(".desk-playback[data-active=true]").length === 2 &&
-      el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1),
-      "Audio and video controls must fit in the open panel on a laptop");
+    // Battle and other sections may scroll below; both live transports must be
+    // fully in view without scrolling, and nothing may overflow sideways.
+    assert.ok(await page.locator(".desk-console-body").evaluate(el => {
+      const box = el.getBoundingClientRect();
+      const rows = [...el.querySelectorAll(".desk-playback[data-active=true]")];
+      return el.scrollTop === 0 && rows.length === 2 && el.scrollWidth <= el.clientWidth + 1 && rows.every(row => {
+        const r = row.getBoundingClientRect();
+        return r.top >= box.top - 1 && r.bottom <= box.bottom + 1;
+      });
+    }), "Audio and video controls must fit in the open panel on a laptop");
     await click("Clear screen");
     assert.equal(await tv.locator("video").count(), 0);
     await playing();

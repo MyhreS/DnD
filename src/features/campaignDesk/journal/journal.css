@@ -112,6 +112,9 @@
 .cj-index .btn:hover { border-color: var(--gold); }
 .cj-find { display: grid; grid-template-columns: minmax(104px, 1fr) minmax(0, 1.25fr); gap: 8px; }
 .cj-find select.input { min-width: 0; min-height: 44px; }
+/* A tighter chevron gutter than the realm default, so the longest type
+   ("Locations") still fits beside the sort buttons in the narrow index. */
+.cj-find select.realm-select.realm-select { padding-inline: 10px 28px; background-position: right 10px center, 0 0; }
 .cj-order {
   display: flex;
   background: var(--veil);
@@ -313,7 +316,7 @@
     .cj-index h1 { font-size: 1.4rem; }
     .cj-index .btn { padding-inline: 7px; }
     .cj-find { column-gap: 4px; }
-    .cj-find select.input { padding-left: 6px; }
+    .cj-find select.realm-select.realm-select { padding-inline: 6px 24px; background-position: right 7px center, 0 0; }
     .cj-order button { font-size: .83rem; padding-inline: 2px; }
   }
   .cj-kinds label { gap: 4px; }
