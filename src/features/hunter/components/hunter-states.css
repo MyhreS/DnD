@@ -1,0 +1,16 @@
+/* Loading / error / empty on the Hunters page take the roster panel's place:
+   the right half beside the figure on desktop, under the header on phones. */
+.realm-body > .state-panel.hunter-state {
+  margin: 8vh 0 0 auto;
+  width: min(460px, 100%);
+}
+@media (max-width: 979px) {
+  .realm-body > .state-panel.hunter-state { margin: clamp(16px, 8dvh, 72px) auto 0; }
+  /* A painted figure stands above the panel, as it does above the roster. */
+  body:has(.artwork-panel[data-active] .hunter-render[data-painted]) .realm-body > .state-panel.hunter-state {
+    margin-top: calc(var(--roster-height) + 38px + min(14px, env(safe-area-inset-top)));
+  }
+}
+
+.roster-heading { margin-bottom: 12px; }
+.roster-heading > * { margin: 0; }

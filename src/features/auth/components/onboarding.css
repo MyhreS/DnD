@@ -1,0 +1,28 @@
+.onboarding-panel { width: min(420px, 100%); }
+.onboarding-form {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  margin-top: 6px;
+  text-align: left;
+}
+.onboarding-field { display: grid; gap: 6px; }
+.onboarding-field > span {
+  color: var(--gold);
+  font: 600 12px var(--font-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.onboarding-field small { color: var(--ink-faint); font: italic 13px var(--font-body); letter-spacing: 0; text-transform: none; }
+.onboarding-field .input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  color: var(--ink);
+  background: #05070bcc;
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  font: 1.08rem var(--font-body);
+}
+.onboarding-field .input:focus-visible { outline: 1px solid var(--gold); outline-offset: 1px; }
+.onboarding-form .btn-primary { margin-top: 4px; }

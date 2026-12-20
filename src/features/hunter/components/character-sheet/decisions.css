@@ -113,7 +113,27 @@
   .character-sheet-upgrade-choice-page:has(> .appsheet-choice) { grid-template-columns: repeat(2, minmax(0,1fr)); column-gap: 24px; }
   .character-sheet-upgrade-choice-page:has(> .appsheet-choice) > p { grid-column: 1/-1; }
   .choice-and-rule { grid-template-columns: minmax(0, 38%) minmax(0,1fr); gap: 5%; }
-  .choice-and-rule > .sheet-choices .sheet-choice-options { max-height: min(42dvh, 525px); }
+  .choice-and-rule > .sheet-choices .sheet-choice-options { max-height: min(56dvh, 560px); }
+  /* Before anything is chosen the right column explains the choice. */
+  .choice-hint {
+    align-content: center;
+    justify-items: center;
+    min-height: min(42dvh, 380px);
+    padding: 24px clamp(16px, 3vw, 40px);
+    text-align: center;
+    text-wrap: balance;
+    color: var(--app-muted);
+    background: radial-gradient(ellipse at center, #c5925012, transparent 70%);
+    border: 1px solid #d6b47926;
+    border-image: none;
+  }
+  .choice-hint > b { font-family: var(--font-display); }
+}
+@container creation-step (max-width: 679px) {
+  .choice-hint { display: none; }
+  .choice-and-rule:not(:has(.character-sheet-upgrade-detail:not(.choice-hint))) > .sheet-choices .sheet-choice-options {
+    max-height: clamp(220px, 52dvh, 560px);
+  }
 }
 @container creation-step (min-width: 795px) {
   .character-sheet-guided-skill-list,

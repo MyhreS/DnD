@@ -127,16 +127,19 @@
   .character-sheet-page-heading::before,
   .character-sheet-page-heading::after { display: none; }
   .character-sheet-page-header .character-sheet-back { padding: 3px; }
-  .character-sheet-page-header .character-sheet-back svg { width: 20px; height: 20px; }
 }
 @media (max-width: 430px) {
   .character-sheet-page-header { grid-template-columns: 44px minmax(0,1fr) 44px; }
   .character-sheet-page-header .character-sheet-back { justify-content: center; }
   .character-sheet-page-header .character-sheet-back span { display: none; }
-  .character-sheet-page-header .character-sheet-back svg { width: 25px; height: 25px; }
+  .character-sheet-page-header .character-sheet-back .back-chevron { font-size: 28px; }
   .character-sheet-page-heading h2 { font-size: clamp(17px, 5vw, 21px); }
 }
 @media (max-height: 450px) {
   .character-sheet-page-header { padding-block: 3px; }
   .character-sheet-page-content { padding-block: 5px 10px; }
 }
+
+/* Frame back control: "‹ Back" in the display face (see CharacterSheetBackButton). */
+.character-sheet-back { gap: .3em; color: var(--gold); font: 600 15px/1.2 var(--font-display); }
+.character-sheet-back .back-chevron { font: inherit; font-style: normal; }

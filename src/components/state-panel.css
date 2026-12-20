@@ -1,0 +1,140 @@
+/* Loading, empty, error and first-run states in the realm look: a veiled
+   panel with a gold hairline frame and corner ticks, centred copy. */
+.state-panel {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: min(460px, 100%);
+  margin-inline: auto;
+  padding: clamp(26px, 4.5vw, 46px) clamp(20px, 4vw, 40px);
+  text-align: center;
+  text-wrap: balance;
+  color: var(--ink);
+  background: linear-gradient(125deg, #07090dd9, #05070bb8 65%, #080a0ed4);
+  backdrop-filter: blur(3px);
+  border: 1px solid transparent;
+  border-image: linear-gradient(90deg, #684327, #eac98c 23%, #896238 48%, #eac98c 77%, #684327) 1;
+  box-shadow: inset 0 0 0 4px #06080b61, inset 0 0 0 5px #c69e5422, 0 18px 60px #0007;
+  text-shadow: 0 1px 3px #000;
+}
+.state-panel::before,
+.state-panel::after {
+  content: "";
+  position: absolute;
+  top: 9px;
+  width: 9px;
+  height: 9px;
+  border: 1px solid #c79a5c;
+  rotate: 45deg;
+  background: #6e1f17;
+}
+.state-panel::before { left: 9px; }
+.state-panel::after { right: 9px; }
+.state-panel > * { margin: 0; }
+.state-emblem { filter: drop-shadow(0 2px 6px #000); }
+.state-eyebrow {
+  color: var(--gold);
+  font: 600 12px var(--font-display);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+.state-title {
+  color: #ffe8bb;
+  font: 600 clamp(1.55rem, 2.6vw, 2.2rem) / 1.1 var(--font-display);
+  text-shadow: 0 2px 4px #000, 0 0 25px #d38d4936;
+  overflow-wrap: anywhere;
+}
+.state-panel p:not(.state-eyebrow) {
+  max-width: 36ch;
+  color: var(--ink-dim);
+  font: 1.08rem / 1.45 var(--font-body);
+}
+.state-actions {
+  display: grid;
+  gap: 10px;
+  width: min(280px, 100%);
+  margin-top: 8px;
+}
+.state-actions .btn { width: 100%; }
+/* Realm buttons here too: these panels also render outside the `.realm` chrome. */
+.state-panel .btn {
+  min-height: 46px;
+  border-radius: 2px;
+  font: 600 15px var(--font-display);
+}
+.state-panel .btn-primary {
+  color: #fff1d8;
+  background: linear-gradient(110deg, #42151ae6, #802824ed, #441315ea);
+  border: 1px solid #af8252;
+  box-shadow: inset 0 0 0 3px #190d1199;
+}
+.state-panel .btn-primary:hover:not(:disabled) { filter: brightness(1.24); }
+.state-panel .btn-primary:disabled { opacity: 0.55; }
+.state-panel .btn-ghost { color: var(--gold); background: var(--veil); border: 1px solid var(--border-strong); }
+
+/* Busy: the book-opening kindling line in place of the emblem. */
+.state-kindle {
+  position: relative;
+  display: block;
+  width: min(60%, 220px);
+  height: 1px;
+  margin-block: 14px 6px;
+  background: linear-gradient(90deg, transparent, #9a6e39, #ffefba, #9a6e39, transparent);
+  box-shadow: 0 0 21px #db8127;
+}
+.state-kindle::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border: 1px solid #f5d297;
+  background: #912717;
+  box-shadow: 0 0 16px #e37c2f99;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .state-kindle { animation: state-kindle 1.45s ease-in-out infinite alternate; }
+  @keyframes state-kindle { from { opacity: .35; transform: scaleX(.56); } to { opacity: 1; transform: scaleX(1); } }
+}
+
+.state-alert {
+  width: 100%;
+  padding: 8px 12px;
+  color: #ffd9cf;
+  background: #3a0f0fb3;
+  border: 1px solid #b4473a99;
+  font: 1rem / 1.35 var(--font-body);
+}
+
+/* States shown outside the app chrome (onboarding, a crashed render) sit on
+   the same painted citadel as the opening splash. */
+.state-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: max(24px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background:
+    radial-gradient(ellipse at 50% 45%, #262332d6, #06080de8 67%, #040406 95%),
+    url("/world/citadel.webp") 68% 34% / cover,
+    var(--bg);
+  box-shadow: inset 0 0 0 7px #07080b, inset 0 0 0 8px #b68a4859, inset 0 0 0 11px #07080b, inset 0 0 0 12px #b68a4833;
+}
+
+/* The opening splash (painted by `.book-opening`) lays itself out here, so it
+   no longer leans on the legacy `.splash` utility. */
+.splash-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 24px;
+  text-align: center;
+}
