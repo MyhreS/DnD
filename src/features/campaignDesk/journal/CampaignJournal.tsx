@@ -1,3 +1,4 @@
+import { useShelf } from "../reference/model";
 import { useState } from "react";
 import type { CampaignScope } from "../types";
 import { JournalDialog, type JournalAction } from "./components/JournalDialog";
@@ -23,6 +24,7 @@ export function CampaignJournal(props: JournalProps) {
 }
 
 function JournalBook({ book, scope, audience, onPresent, prepared, onPrepare }: JournalProps) {
+  const shelf = useShelf();
   const { journal, state, retry } = book;
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<EntryKind>();
@@ -40,6 +42,7 @@ function JournalBook({ book, scope, audience, onPresent, prepared, onPrepare }: 
     journal.start(kind);
   }
 
+  if (shelf.loading) return <p role="status">Opening journal…</p>;
   const startActions = {
     busy: !!state.busy, start, onImport: () => setAction({ type: "import" }),
   };
@@ -69,7 +72,7 @@ function JournalBook({ book, scope, audience, onPresent, prepared, onPrepare }: 
             onExport={() => setAction({
               type: "export", entries: [...state.saved.values()].sort(newestFirst), current: active,
             })} />
-          <JournalEditor key={active.id} entry={active} journal={journal}
+          <JournalEditor notesOnly={!!shelf.data.imports.length} key={active.id} entry={active} journal={journal}
             preview={scope.preview} draft={dirty} conflict={hasConflict(state, active.id)}
             busy={state.busy} audience={audience} onPresent={onPresent}
             saved={prepared.has(active.id)} onPrepare={onPrepare}

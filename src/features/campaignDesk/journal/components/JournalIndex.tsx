@@ -14,7 +14,7 @@ export function JournalWelcome({ start, onImport, busy }: StartProps) {
       <div className="cj-front">
         <Inkwell />
         <h1 className="page-title">Campaign journal</h1>
-        <p>Keep your notes private. Prepare a separate handout whenever you want to share something with the table.</p>
+        <p>Keep your notes private. Use Controls to present a handout.</p>
         <div className="cj-first-actions">
           <button type="button" className="btn btn-primary" disabled={busy} onClick={() => start("note")}>
             <Mark name="plus" /> New entry

@@ -183,3 +183,23 @@ for (const item of examples) {
   assert.ok(item.maxHp > 0 && item.maxHp <= 9999 && item.ac >= 0 && item.ac <= 99);
 }
 console.log("campaign bestiary: ok");
+
+import { profile, move } from "../src/features/campaignDesk/bestiary/lib/profile";
+import { isMap } from "../src/features/campaignDesk/reference/model";
+const reference = profile([
+  "Group · General / Birds", "Insight  0", "Dive. Once per turn, add 2 damage.",
+  "Level  2 · Initiative  +3 · Speed  15 ft.", "AC  14 · HP  4d6+10 (24) · Passive Perception  14",
+  "STR 13 (+1)   DEX 16 (+3)   CON 12 (+1)   INT 4 (-3)   WIS 14 (+2)   CHA 8 (-1)",
+  "Skills  Perception +4", "ACTIONS", "Peck. +5 to hit, 2d4+3 Piercing.", "TRAITS",
+  "Defender. Stand guard.", "LOOT", "Private test clue.",
+].join("\n"));
+assert.equal(reference.attributes.length, 6);
+assert.equal(reference.hp, "4d6+10 (24)");
+assert.deepEqual(reference.rows.map(([section]) => section), ["ACTIONS", "TRAITS"]);
+assert.equal(reference.rows[1][1].length, 2);
+assert.equal(reference.references[0][1][0], "Private test clue.");
+assert.equal(move(reference.rows[0][1][0]).title, "Peck");
+assert.equal(profile("Freeform entry.").rows[0][1][0], "Freeform entry.");
+assert.equal(isMap({ folder: "Maps · Library" }), true);
+assert.equal(isMap({ folder: "Maps" }), true);
+assert.equal(isMap({ folder: "Maple" }), false);

@@ -2,8 +2,8 @@ import type { MediaAudience } from "../display/lib/audience";
 import { useRef, useState } from "react";
 import { Sigil } from "@/components/icons";
 import type { CampaignMedia, CampaignScope, CueChannel } from "../types";
-import { useMediaLibrary } from "./hooks/useMediaLibrary";
 import { useMediaUpload } from "./hooks/useMediaUpload";
+import { isMap, useShelf } from "../reference/model";
 import { mediaAccept } from "./lib/mediaFiles";
 import { MediaChoice } from "./MediaChoice";
 import { MediaIndex, type MediaView } from "./MediaIndex";
@@ -11,7 +11,9 @@ import { MediaMark } from "./MediaMark";
 import { MediaPreview } from "./MediaPreview";
 import "./media.css";
 
-interface Props {
+export interface MediaProps {
+  maps?: boolean;
+  sound?: boolean;
   audience: MediaAudience;
   onPrepare?: (file: CampaignMedia) => void;
   prepared?: ReadonlySet<string>;
@@ -22,15 +24,17 @@ interface Props {
 
 const allFiles = { query: "", folder: "", kind: "all" } as const;
 
-export function MediaLibrary(props: Props) {
+export function MediaLibrary(props: MediaProps) {
   const { scope } = props;
   // Never render even a single frame of the previous DM or campaign.
   return <ScopedLibrary key={JSON.stringify([scope.uid, scope.worldId, scope.preview])} {...props} />;
 }
 
-function ScopedLibrary({ scope, audience, onCue, onPrepare, prepared, preparing }: Props) {
-  const { files, error, retry } = useMediaLibrary(scope);
-  const { upload, transfer, cancel, notice, dismiss } = useMediaUpload(scope);
+function ScopedLibrary({ scope, audience, onCue, onPrepare, prepared, preparing, maps = false, sound = false }: MediaProps) {
+  const { files: all, error, retry } = useShelf().media;
+  const files = all?.filter(f => isMap(f) === maps && (!sound || f.kind === "audio"));
+  const label = maps ? "Maps" : sound ? "Sound" : "Media";
+  const { upload, transfer, cancel, notice, dismiss } = useMediaUpload(scope, maps ? "Maps" : undefined);
   const [dragging, setDragging] = useState(false);
   const [view, setView] = useState<MediaView>({ ...allFiles, byType: false });
   const [current, setCurrent] = useState<string | null>(null);
@@ -49,7 +53,7 @@ function ScopedLibrary({ scope, audience, onCue, onPrepare, prepared, preparing 
   function add(selected: FileList | null) {
     if (transfer || !selected?.length) return;
     changeView(allFiles);
-    void upload(Array.from(selected));
+    void upload(Array.from(selected).filter(f => sound ? f.type.startsWith("audio/") : !maps || /^(image\/|application\/pdf)/.test(f.type)));
   }
 
   function start(file: CampaignMedia, channel: CueChannel) {
@@ -70,7 +74,7 @@ function ScopedLibrary({ scope, audience, onCue, onPrepare, prepared, preparing 
 
   if (!files) return (
     <section className="desk-panel media-cover">
-      <h1>Media</h1>
+      <h1>{label}</h1>
       {error ? <>
         <p role="alert">{error}</p>
         <button type="button" className="btn btn-ghost" onClick={retry}>Try again</button>
@@ -125,13 +129,13 @@ function ScopedLibrary({ scope, audience, onCue, onPrepare, prepared, preparing 
         setDragging(false);
         add(event.dataTransfer.files);
       }}>
-      <input hidden type="file" multiple accept={mediaAccept} ref={picker} aria-label="Choose media files"
+      <input hidden type="file" multiple accept={sound ? "audio/*" : maps ? "image/*,application/pdf" : mediaAccept} ref={picker} aria-label="Choose media files"
         onChange={event => { add(event.target.files); event.target.value = ""; }} />
       {!files.length && !selected ? (
         <section className="desk-panel media-cover">
           <Sigil aria-hidden="true" width={58} height={58} />
-          <h1 className="page-title">Media</h1>
-          <p>Read PDFs here. Choose when to share images, films and sounds with the table.</p>
+          <h1 className="page-title">{label}</h1>
+          <p>{maps ? "Add a map to preview it privately." : sound ? "Add music or sound for the table." : "Choose when to share images, films and sounds with the table."}</p>
           {!transfer && uploadButton}
           {status}
           <p className="media-formats">Drop files here · Up to 250 MiB each<br />
@@ -144,7 +148,7 @@ function ScopedLibrary({ scope, audience, onCue, onPrepare, prepared, preparing 
           <section className="desk-panel media-catalogue" aria-label="Media library">
             <div className="media-bar">
               <div>
-                <h1>Media</h1>
+                <h1>{label}</h1>
                 <p>Open a file to preview it privately.</p>
               </div>
               {uploadButton}

@@ -59,7 +59,7 @@
 .bestiary-welcome h1 { font-size: clamp(2rem, 3vw, 2.8rem); color: var(--beast-highlight); }
 .bestiary-welcome p, .bestiary-absent p { max-width: 34ch; font-size: 1.16rem; }
 .bestiary-welcome .btn { width: min(240px, 100%); margin-top: 6px; }
-.bestiary-title, .bestiary-actions, .bestiary-pages, .bestiary-examples {
+.bestiary-title, .bestiary-actions, .bestiary-examples {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -75,7 +75,7 @@
 .bestiary-actions > p, .bestiary-record .bestiary-actions button:first-child { margin-right: auto; }
 
 /* Index and personal copy picker */
-.bestiary-index, .bestiary-copy, .bestiary-record, .bestiary-fields, .bestiary-tactics, .bestiary-notes {
+.bestiary-index, .bestiary-copy, .bestiary-record, .bestiary-fields, .bestiary-tactics {
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -156,18 +156,12 @@
 .bestiary-vitals svg { width: 25px; fill: none; stroke: currentColor; stroke-width: 1.55px; }
 .bestiary-vitals dd { font: 600 clamp(1.6rem, 3.8dvh, 2.5rem)/1.14 var(--font-display); font-variant-numeric: tabular-nums; }
 .bestiary-visibility { color: var(--ink-dim); font-style: italic; }
-.bestiary-notes { flex: 1; gap: 6px; }
-.bestiary-leaf { flex: 1; min-height: 0; }
-.bestiary-prose h3, .bestiary-tactics > label {
+.bestiary-tactics > label {
   font: 600 1.02rem/1.32 var(--font-display);
   color: var(--gold);
   break-after: avoid;
   margin-bottom: 5px;
 }
-.bestiary-prose h3 span { color: var(--ink-dim); font: italic 1rem var(--font-body); margin-left: 7px; }
-.bestiary-prose p { font-size: 1.14rem; white-space: pre-wrap; line-height: 1.4; orphans: 1; widows: 1; }
-.bestiary-prose p + h3 { margin-top: var(--beast-gap); }
-.bestiary-pages { justify-content: space-between; color: var(--ink-dim); }
 .bestiary-status { grid-column: 1/-1; color: var(--gold); text-align: center; }
 
 /* Draft */
@@ -212,9 +206,6 @@
     padding-left: clamp(24px, 3vw, 48px);
   }
   .bestiary-back { display: none; }
-  .bestiary-leaf { overflow: clip; }
-  .bestiary-prose { height: 100%; column-count: 1; column-gap: 0; column-fill: auto; }
-  .bestiary-prose > * { padding-right: 8px; }
   .bestiary-form, .bestiary-book, .bestiary-copy { --beast-gap: clamp(8px, 3.4dvh - 10px, 26px); }
   .bestiary-record .bestiary-actions { flex-wrap: nowrap; }
   .bestiary-index .bestiary-title h1 { font-size: clamp(1.4rem, 2.25vw, 2.1rem); }
@@ -224,7 +215,6 @@
   .bestiary-filters button { min-height: 32px; }
   .bestiary-vitals div { display: flex; align-items: center; justify-content: center; gap: 10px; }
   .bestiary-vitals dd { font-size: 1.45rem; }
-  .bestiary-prose p { font-size: 1.03rem; line-height: 1.28; }
   .bestiary-fields .input, .bestiary-search .input { padding-block: 7px; }
   .bestiary-reveal label { font-size: 1rem; }
 }
@@ -236,19 +226,17 @@
   .bestiary-record .bestiary-mark { width: 58px; }
   .bestiary-record .bestiary-long-name { font-size: 1.08rem; }
   .bestiary-vitals, .bestiary-title .btn { padding-block: 6px; }
-  .bestiary-prose h3 { margin-bottom: 2px; font-size: .92rem; }
 }
 @media (width < 980px) {
   :is(.bestiary-form, .bestiary-book, .bestiary-copy) input.input { min-height: 44px; }
   .bestiary-book:not([data-reading]) .bestiary-record, .bestiary-book[data-reading] .bestiary-index,
-  .bestiary-absent, .bestiary-pages { display: none; }
+  .bestiary-absent { display: none; }
   .bestiary-back { align-self: flex-start; }
   .bestiary-form .bestiary-title { display: block; }
   .bestiary-examples { margin-top: 12px; }
   .bestiary-form .bestiary-note textarea { min-height: 6rem; }
   .bestiary-tactics textarea { min-height: 12rem; }
   .bestiary-visibility { font-size: 1rem; }
-  .bestiary-prose { transform: none !important; }
   .bestiary-record .bestiary-actions { justify-content: space-between; gap: 6px 12px; }
   .bestiary-record .bestiary-actions button:first-child { margin-right: 0; }
   .bestiary-actions .btn { padding-inline: 12px; }

@@ -68,7 +68,7 @@ async function run(browser) {
     const chapter = name => button(nav, name).click();
     await page.goto(BASE + "/play/dm?preview=admin.dm&world=preview-world&session=preview-game&game=history");
     await button(page, "Collapse controls").waitFor({ timeout: 60_000 });
-    assert.deepEqual(await nav.getByRole("button").allTextContents(), ["Sessions", "Journal", "Bestiary", "Battles", "Media"]);
+    assert.deepEqual(await nav.getByRole("button").allTextContents(), ["Sessions", "Journal", "Battles", "Bestiary", "Items", "Maps", "Media"]);
     assert.equal(await page.getByTestId("session-battle-screen").count(), 0);
     await chapter("Battles");
     await page.getByTestId("session-battle-screen").waitFor();

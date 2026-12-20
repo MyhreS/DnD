@@ -26,11 +26,14 @@ import { mediaAudience } from "./display/lib/audience";
 import { lobbyLooks } from "./display/lib/hall";
 import { useTableDisplay } from "./display/useTableDisplay";
 import { CampaignJournal } from "./journal/CampaignJournal";
-import { MediaLibrary } from "./media/MediaLibrary";
+import { ReferenceContext } from "./reference/model";
+import { useReferences } from "./hooks/useReferences";
+import { Library } from "./reference/Library";
+import { MediaChapters } from "./reference/MediaChapters";
 import type { CampaignMedia, CampaignScope, CueChannel, PublicBattle } from "./types";
 import "./sessions.css";
 
-const chapters = ["Sessions", "Journal", "Bestiary", "Battles", "Media"] as const;
+const chapters = ["Sessions", "Journal", "Battles", "Bestiary", "Items", "Maps", "Media"] as const;
 type Chapter = typeof chapters[number];
 
 interface Props {
@@ -69,7 +72,8 @@ export function CampaignDesk(props: Props) {
   const main = useRef<HTMLElement>(null);
   const session = openSession ?? selected;
   const prep = useSessionPrep(scope, session?.id);
-  const book = useJournal(scope, !!openSession || visited.has("Journal") || visited.has("Battles"));
+  const shelf = useReferences(scope, !!openSession || visited.size > 0);
+  const book = useJournal(scope, !!openSession || visited.has("Journal") || visited.has("Battles"), shelf.imported);
   const materials = session && session.status !== "ended" ? prep.items : null;
   const active = props.sessions.find(session => session.status !== "ended");
   const liveId = !scope.preview && active?.status === "active" ? active.id : undefined;
@@ -117,6 +121,7 @@ export function CampaignDesk(props: Props) {
         {panel.collapsed && <RestoreControls panel={panel} />}
         <CampaignCode code={props.world.joinCode} roster={props.roster} />
       </RealmHeader>
+      <ReferenceContext.Provider value={{ ...shelf, audience: audience.screen, show: file => cue(file, "screen") }}>
       <main ref={main} aria-label={props.world.name} className="campaign-chapter">
         {props.creator ? (
           <div className="desk-session desk-panel" hidden={chapter !== "Sessions"}>
@@ -139,11 +144,10 @@ export function CampaignDesk(props: Props) {
         {visited.has("Bestiary") && <div className="desk-leaf" hidden={chapter !== "Bestiary"}>
           <Bestiary scope={scope} library={library} onAdd={props.onAdd} />
         </div>}
-        {visited.has("Media") && <div className="desk-leaf" hidden={chapter !== "Media"}>
-          <MediaLibrary preparing={prep.busy} scope={scope} audience={audience} onCue={cue}
+        {visited.has("Items") && <div className="desk-leaf" hidden={chapter !== "Items"}><Library /></div>}
+        <MediaChapters chapter={chapter} visited={visited} preparing={prep.busy} scope={scope} audience={audience} onCue={cue}
             prepared={new Set(prep.items?.filter(item => item.kind === "media").map(item => item.id))}
             onPrepare={materials ? file => void prep.save([...materials, { kind: "media", id: file.id }]) : undefined} />
-        </div>}
         {visited.has("Battles") && <div className="desk-leaf" hidden={chapter !== "Battles"}>
           <BattlesChapter game={selected} history={session} preview={scope.preview} catalogue={props.catalogue} enemies={library.templates}
             onSessions={() => { if (selected) props.onOpen(selected.id); turn("Sessions"); }} onBestiary={() => turn("Bestiary")}
@@ -151,6 +155,7 @@ export function CampaignDesk(props: Props) {
             setup={props.setup} renderBattle={props.renderBattle} onPrepare={review} />
         </div>}
       </main>
+      </ReferenceContext.Provider>
       <PresentationPanel display={display} panel={panel} live={!!liveId} pausePreview={pausePreview}
         onChapter={turn} battle={battle} commands={props.commands}
         players={<CampaignParty roster={props.roster} cards={props.cards} active={active} />} />

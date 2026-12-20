@@ -4,6 +4,7 @@ import type { Journal } from "../store/journal";
 import { Mark } from "./JournalArt";
 
 interface EditorProps {
+  notesOnly?: boolean;
   entry: JournalEntry;
   journal: Journal;
   draft: boolean;
@@ -18,7 +19,7 @@ interface EditorProps {
 }
 
 export function JournalEditor({
-  entry, journal, draft, conflict, preview, busy, onRemove, audience, onPresent, saved, onPrepare,
+  notesOnly, entry, journal, draft, conflict, preview, busy, onRemove, audience, onPresent, saved, onPrepare,
 }: EditorProps) {
   const group = useId();
   const [publicPage, setPublicPage] = useState(false);
@@ -110,10 +111,10 @@ export function JournalEditor({
           <button type="button" aria-pressed={!publicPage} onClick={() => setPublicPage(false)}>
             <Mark name="lock" /> Private notes
           </button>
-          <button type="button" aria-pressed={publicPage} onClick={() => setPublicPage(true)}>
+          {!notesOnly && <button type="button" aria-pressed={publicPage} onClick={() => setPublicPage(true)}>
             <Mark name="handout" /> Player handout
             {entry.handout.trim() && <span className="cj-dot" aria-label="Has text" role="img" />}
-          </button>
+          </button>}
         </div>
         <div className="cj-writing" hidden={publicPage}>
           <textarea ref={notes} aria-label="Private notes" placeholder={kinds[entry.kind].prompt}

@@ -1,9 +1,16 @@
 import type { EnemyTemplate } from "@/types";
 import { visibleStats } from "../lib/enemies";
-import { useNotePages } from "../hooks/useNotePages";
+import { useShelf } from "../../reference/model";
+import { Artwork } from "../../reference/Artwork";
+import { profile } from "../lib/profile";
+import { StatBody } from "./StatBody";
+import "../profile.css";
 import { BeastMark } from "./BeastMark";
 
-function VitalStats({ enemy }: { enemy: EnemyTemplate }) {
+function VitalStats({ enemy, sheet }: { enemy: EnemyTemplate; sheet: ReturnType<typeof profile> }) {
+  const roll = sheet.group.startsWith("General /") && sheet.hp.match(/^(\d+d\d+(?:[+-]\d+)?) \((\d+)\)$/i);
+  const average = enemy.maxHp;
+  const formula = roll && Number(roll[2]) === average ? roll[1] : "";
   return (
     <dl className="bestiary-vitals">
       <div>
@@ -14,7 +21,7 @@ function VitalStats({ enemy }: { enemy: EnemyTemplate }) {
           </svg>
           Max HP
         </dt>
-        <dd>{enemy.maxHp ?? "?"}</dd>
+        <dd>{formula ? <><span>{formula}</span> ({average})</> : average ?? (sheet.hp || "?")}</dd>
       </div>
       <div>
         <dt>
@@ -23,7 +30,7 @@ function VitalStats({ enemy }: { enemy: EnemyTemplate }) {
           </svg>
           AC
         </dt>
-        <dd>{enemy.ac ?? "—"}</dd>
+        <dd>{sheet.ac.includes("/") || enemy.ac == null ? sheet.ac || "—" : enemy.ac}</dd>
       </div>
       <div>
         <dt>
@@ -32,32 +39,9 @@ function VitalStats({ enemy }: { enemy: EnemyTemplate }) {
           </svg>
           Initiative
         </dt>
-        <dd>{enemy.initiative}</dd>
+        <dd>{/^[A-Z]/.test(sheet.initiative) ? sheet.initiative : enemy.initiative > 0 ? "+" + enemy.initiative : enemy.initiative}</dd>
       </div>
     </dl>
-  );
-}
-
-function EnemyNotes({ note, tactics }: { note: string | null; tactics?: string }) {
-  const { body, pages, index, setIndex } = useNotePages(note, tactics);
-  return (
-    <div className="bestiary-notes">
-      <div className="bestiary-leaf">
-        <div ref={body} className="bestiary-prose" style={{ transform: `translateX(-${index * 100}%)` }}>
-          <h3>Battle note <span>DM only</span></h3>
-          <p>{note || "No battle note."}</p>
-          <h3>DM tactics <span>Bestiary only</span></h3>
-          <p>{tactics || "No tactics recorded."}</p>
-        </div>
-      </div>
-      {pages > 1 && (
-        <nav className="bestiary-pages" aria-label="Enemy note pages">
-          <button type="button" className="game-text-button" disabled={!index} onClick={() => setIndex(index - 1)}>‹ Previous</button>
-          <span aria-live="polite">Page {index + 1} of {pages}</span>
-          <button type="button" className="game-text-button" disabled={index + 1 >= pages} onClick={() => setIndex(index + 1)}>Next ›</button>
-        </nav>
-      )}
-    </div>
   );
 }
 
@@ -72,16 +56,31 @@ export function EnemyRecord({ enemy, tactics, busy, adding, onBack, onEdit, onDu
   onArchive: () => void;
   onAdd?: () => void;
 }) {
+  const shelf = useShelf();
+  const link = shelf.data.links[enemy.id];
+  const sheet = profile(tactics, enemy.note);
   return (
     <article className="bestiary-record" aria-labelledby="bestiary-name">
       <button className="game-text-button bestiary-back" type="button" onClick={onBack}>‹ Back to enemies</button>
-      <header>
-        <BeastMark />
-        <h2 id="bestiary-name" className={enemy.name.length > 30 ? "bestiary-long-name" : undefined}>{enemy.name}</h2>
-      </header>
-      <VitalStats enemy={enemy} />
+      <div className="beast-top">
+        {link?.images.length ? <Artwork ids={link.images} compact /> : null}
+        <div className="beast-head">
+          <header>
+            {!link?.images.length && <BeastMark />}
+            <div><small>{sheet.group}</small><h2 id="bestiary-name">{enemy.name}</h2></div>
+          </header>
+          <VitalStats enemy={enemy} sheet={sheet} />
+          <div className="beast-measures">
+            {sheet.metrics.map(([key,value],i) => <span key={i}><b>{key}</b> {value}</span>)}
+          </div>
+          {!!sheet.attributes.length && <dl className="beast-scores">
+            {sheet.attributes.map(([key,value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}
+          </dl>}
+        </div>
+      </div>
+      {shelf.error && <button type="button" className="game-text-button" onClick={shelf.retry}>Retry artwork</button>}
+      <StatBody sheet={sheet} bio={link?.bio} />
       <p className="bestiary-visibility">{enemy.archived ? "Archived. Restore to use in new battles." : visibleStats(enemy)}</p>
-      <EnemyNotes note={enemy.note} tactics={tactics} />
       <footer className="bestiary-actions">
         <button className="game-text-button" type="button" onClick={onArchive} disabled={busy}>{enemy.archived ? "Restore" : "Archive"}</button>
         <button className="game-text-button" type="button" onClick={onDuplicate} disabled={busy}>Duplicate</button>

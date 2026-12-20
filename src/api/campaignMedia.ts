@@ -125,7 +125,7 @@ async function removeObject(object: StorageReference) {
 }
 
 export async function uploadCampaignMedia(
-  scope: CampaignScope, file: File, signal: AbortSignal, progress: (percent: number | null) => void,
+  scope: CampaignScope, file: File, signal: AbortSignal, progress: (percent: number | null) => void, folder?: string,
 ) {
   signal.throwIfAborted();
   // Some file pickers only supply an extension. Still check both ends of
@@ -133,7 +133,7 @@ export async function uploadCampaignMedia(
   const contentType = (!file.type || file.type === "application/octet-stream") && /\.pdf$/i.test(file.name)
     ? "application/pdf" : file.type;
   const kind = mediaKind(contentType, file.size);
-  const fields = { title: fileTitle(file), kind, contentType, size: file.size };
+  const fields = { ...(folder ? { folder } : {}), title: fileTitle(file), kind, contentType, size: file.size };
   await checkMediaHeader(file, contentType);
   signal.throwIfAborted();
   if (scope.preview) {
