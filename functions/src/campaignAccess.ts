@@ -231,10 +231,13 @@ export const enterCampaign = onCall(options, async request => {
     }
     const current = readRoster(game?.participantRoster).find(p => p.uid === uid);
     const id = characterId ?? current?.characterId ?? member.characterId;
-    if (current && current.characterId !== id) {
+    if (!id) throw new HttpsError("failed-precondition", "Choose a Hunter to bring into this campaign.");
+    // A waiting lobby may swap to the Hunter the player chose; a live session keeps its Hunter.
+    const swap = !!current && current.characterId !== id;
+    if (swap && (!characterId || game?.status !== "lobby")) {
       throw new HttpsError("failed-precondition", "Keep the same Hunter until this session ends.");
     }
-    if (current && member.characterId === id) return { ok: true };
+    if (current && !swap && member.characterId === id) return { ok: true };
     const card = (await tx.get(db.collection("characters").doc(id))).data();
     if (characterId && card?.ownerUid !== uid) throw new HttpsError("permission-denied", "Choose one of your own Hunters.");
     if (!card || card.ownerUid !== uid) {
@@ -274,8 +277,62 @@ export const enterCampaign = onCall(options, async request => {
         inviteRoster: withoutUid(game.inviteRoster, uid),
       });
       tx.set(seat, { uid, role: "player", gameId, reservedAt: FieldValue.serverTimestamp() });
+    } else if (ref && game && swap) {
+      const roster = [...withoutUid(game.participantRoster, uid), participant];
+      tx.update(ref, {
+        participantRoster: roster, participantUids: roster.map(p => p.uid),
+        attendeeRoster: attendeeRoster(game, roster),
+      });
     }
     tx.update(memberRef, { characterId: id, hunterName: participant.name, playerName: participant.playerName });
     return { ok: true };
   });
+});
+
+/** Takes a Hunter out of a campaign. A player may unbind their own Hunter
+ * and stays a member, so they can bring any Hunter back later; their live
+ * session keeps its Hunter until it ends. The campaign's DM may unbind any
+ * player's Hunter or remove the player entirely, also from a live session
+ * between battles. */
+export const removeFromCampaign = onCall(options, async request => {
+  const uid = verified(request);
+  const { tableId, playerUid, remove } = request.data ?? {};
+  if (typeof tableId !== "string" || !/^[A-Za-z0-9]{20}\.[A-Za-z0-9_-]{1,128}$/.test(tableId)
+    || (playerUid != null && !recordId(playerUid)) || (remove != null && typeof remove !== "boolean")) {
+    throw new HttpsError("invalid-argument", "Choose a campaign.");
+  }
+  const target = playerUid ?? uid;
+  const dm = tableId.slice(tableId.indexOf(".") + 1) === uid;
+  if ((target !== uid || remove) && !dm) throw new HttpsError("permission-denied", "Only the campaign DM can do that.");
+  const db = getFirestore();
+  await db.runTransaction(async tx => {
+    const memberRef = db.collection("campaignMembers").doc(tableId + "." + target);
+    const member = (await tx.get(memberRef)).data();
+    if (!member || member.uid !== target || member.dmUid === target || tableKey(member.dmUid, member.worldId) !== tableId) {
+      throw new HttpsError("not-found", "That player hasn’t joined this campaign.");
+    }
+    const table = (await tx.get(db.collection("campaignTables").doc(tableId))).data();
+    const ref = table?.gameId ? db.collection("games").doc(table.gameId) : null;
+    const game = ref ? (await tx.get(ref)).data() : null;
+    const seated = !!game && game.status !== "ended" && readRoster(game.participantRoster).some(p => p.uid === target);
+    if (seated && game.status !== "lobby") {
+      if (!dm) throw new HttpsError("failed-precondition", "Your Hunter stays at the table until this session ends.");
+      if (game.combat?.active) throw new HttpsError("failed-precondition", "End the battle first.");
+    }
+    const seatRef = db.collection("activeGameSeats").doc(target);
+    const seat = seated ? (await tx.get(seatRef)).data() : undefined;
+    if (ref && game && seated) {
+      const remaining = withoutUid(game.participantRoster, target);
+      tx.update(ref, {
+        participantRoster: remaining, participantUids: remaining.map(p => p.uid),
+        seatUids: activeSeatUids(game).filter(id => id !== target),
+        // A lobby forgets them; a live session remembers who attended.
+        ...(game.status === "lobby" ? { attendeeRoster: withoutUid(game.attendeeRoster, target) } : {}),
+      });
+      if (seat?.gameId === ref.id && seat.role === "player") tx.delete(seatRef);
+    }
+    if (remove) tx.delete(memberRef);
+    else tx.update(memberRef, { characterId: "", hunterName: "" });
+  });
+  return { ok: true };
 });

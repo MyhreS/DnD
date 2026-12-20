@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  enterCampaign, joinByCode, prepareCampaign, watchJoinedCampaigns,
+  enterCampaign, joinByCode, prepareCampaign, removeFromCampaign, watchJoinedCampaigns,
   type JoinedCampaign, type SwitchRequest,
 } from "@/api/campaignAccess";
 import { useUrlState } from "@/hooks/common/useUrlState";
@@ -48,6 +48,27 @@ export function useCampaignPlay(uid: string | undefined, preview: boolean, games
   const campaign = key && uid ? list?.find(row => row.tableId === key) : undefined;
   const gameId = campaign?.table?.gameId;
   const seated = !!gameId && !!uid && games.some(game => game.id === gameId && game.participantUids.includes(uid));
+  const own = card?.ownerUid === uid ? card : null;
+  // The Hunter chosen in the main menu is the one brought into the campaign.
+  // A live session keeps the Hunter it started with until it ends.
+  const wanted = own && campaign && campaign.characterId !== own.id ? own.id : undefined;
+  const live = seated && games.some(game => game.id === gameId && game.status === "active");
+  // After leaving, the emptied membership must not pull the Hunter straight back in.
+  const [held, setHeld] = useState<string | null>(null);
+  const rebind = !!wanted && !live && held !== key;
+  // A campaign that disappears while open: the DM removed this player.
+  const [seen, setSeen] = useState<{ key: string; name: string; characterId: string } | null>(null);
+  const [removed, setRemoved] = useState("");
+  if (campaign && (seen?.key !== campaign.tableId || seen.characterId !== campaign.characterId)) {
+    // The DM took this Hunter out while the campaign was open: wait for the player to choose.
+    if (seen?.key === campaign.tableId && seen.characterId && !campaign.characterId) setHeld(campaign.tableId);
+    setSeen({ key: campaign.tableId, name: campaign.name, characterId: campaign.characterId });
+  }
+  const gone = !!key && !preview && !!records && !campaign && seen?.key === key ? seen.name : "";
+  if (gone && removed !== `You’re no longer in ${gone}.`) setRemoved(`You’re no longer in ${gone}.`);
+  useEffect(() => {
+    if (gone) open(null);
+  }, [gone, open]);
 
   useEffect(() => {
     if (!uid || preview) return;
@@ -75,17 +96,19 @@ export function useCampaignPlay(uid: string | undefined, preview: boolean, games
   }, [uid, previous, attempt]);
 
   const [result, setResult] = useState<{ id: string; error?: string; change?: SwitchRequest; characterId?: string }>();
-  const id = JSON.stringify([uid, key, gameId, attempt]);
+  const id = JSON.stringify([uid, key, gameId, attempt, wanted]);
   useEffect(() => {
-    if (!uid || !key || !gameId || seated || preview) return;
+    if (!uid || !key || gameId === undefined || preview) return;
+    if ((!gameId || seated) && !rebind) return;
     let active = true;
-    void enterCampaign({ tableId: key, gameId }).then(({ data }) => {
-      if (active) setResult(data.ok ? undefined : { id, change: data });
+    const characterId = rebind ? wanted : undefined;
+    void enterCampaign({ tableId: key, gameId, characterId }).then(({ data }) => {
+      if (active) setResult(data.ok ? undefined : { id, change: data, characterId });
     }).catch(error => {
-      if (active) setResult({ id, error: message(error) });
+      if (active) setResult({ id, error: message(error), characterId });
     });
     return () => { active = false; };
-  }, [uid, key, id, gameId, seated, preview]);
+  }, [uid, key, id, gameId, seated, preview, rebind, wanted]);
 
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState("");
@@ -104,6 +127,9 @@ export function useCampaignPlay(uid: string | undefined, preview: boolean, games
   }
   function choose(tableId: string) {
     setError("");
+    setHeld(null);
+    setSeen(null);
+    setRemoved("");
     setResult(undefined);
     open(tableId);
   }
@@ -122,6 +148,21 @@ export function useCampaignPlay(uid: string | undefined, preview: boolean, games
     } finally {
       setJoining(false);
     }
+  }
+
+  /** Takes this player's Hunter out of the open campaign, then returns to the list. */
+  async function leave() {
+    if (!key) return;
+    if (!preview) {
+      setHeld(key);
+      try {
+        await removeFromCampaign({ tableId: key });
+      } catch (reason) {
+        setHeld(null);
+        throw new Error(message(reason), { cause: reason });
+      }
+    }
+    open(null);
   }
 
   async function join(code: string) {
@@ -150,9 +191,13 @@ export function useCampaignPlay(uid: string | undefined, preview: boolean, games
     }
   }
 
-  const issue = preview ? previewIssue() : result?.id === id && !seated ? result : undefined;
+  const issue = preview ? previewIssue() : result?.id === id && (!seated || rebind) ? result : undefined;
   return {
-    card: card?.ownerUid === uid ? card : null,
+    card: own,
+    // Waiting for the chosen Hunter to replace the one bound to this campaign.
+    rebinding: rebind && !issue,
+    // The campaign holds another Hunter: the live session's, or one the swap failed for.
+    other: wanted && (live || issue?.error) ? { live, chosen: own!.name } : null,
     key: uid ? key : null, list, campaign,
     // The lobby's list, without the campaign being joined (shown as "found").
     rows: list?.filter(row => row.tableId !== found && (!before || before.includes(row.tableId))), gameId, choose, join, joining, error, failure,
@@ -160,7 +205,9 @@ export function useCampaignPlay(uid: string | undefined, preview: boolean, games
     found: found ? { tableId: found, campaign: joined, ...handoff } : null,
     issue, switchTable: () => confirmEntry(issue?.characterId, issue?.change?.switchFrom),
     replaceMissingHunter: () => confirmEntry(card?.id),
-    clearError: () => setError(""),
+    keepBound: () => { if (campaign?.characterId) usePlayerStore.getState().select(campaign.characterId); },
+    clearError: () => { setError(""); setRemoved(""); },
+    leave, removed,
     retry: () => { setFailure(""); setAttempt(value => value + 1); },
   };
 }
