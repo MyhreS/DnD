@@ -72,28 +72,31 @@ export function HunterWaiting({ play }: { play: CampaignPlay }) {
   const card = cards.find(item => item.id === campaign?.characterId && item.ownerUid === campaign?.uid);
   const missing = !!campaign && loaded && !card;
   const pending = !campaign?.table || campaign.table.status === "active";
+  const notice = play.failure ? <ConnectionError play={play} />
+    : issue?.change ? <div className="table-error">
+      <p>You’re playing {issue.change.title}. Leave that session to join this one?</p>
+      <button className="btn btn-primary" disabled={play.joining} onClick={play.switchTable}>Switch session</button>
+    </div>
+      : missing ? <div className="table-error">
+        <p>{issue?.error || "This Hunter is unavailable."} <Link to="/play/hunter">Choose a Hunter</Link></p>
+        {play.card && play.card.id !== campaign.characterId &&
+          <button className="btn btn-primary" disabled={play.joining} onClick={play.replaceMissingHunter}>
+            Play as {play.card.name}
+          </button>}
+      </div>
+        : issue?.error ? <ConnectionError play={play} /> : null;
+  const status = play.list && !campaign && !play.joining ? "This campaign is unavailable."
+    : pending ? "Joining the table…" : "The session hasn’t started yet.";
+  // Like the editor, the campaign and its state sit in one slim row above the hunter.
+  const heading = <header className="hunter-waiting-heading" aria-live="polite">
+    {campaign && <h1>{campaign.name}</h1>}
+    {!notice && <p role="status">{status}</p>}
+  </header>;
   return (
     <div className={"game-page hunter-waiting" + (play.arriving ? " is-arriving" : "")}>
-      <header className="hunter-waiting-heading" aria-live="polite">
-        {campaign && <h1>{campaign.name}</h1>}
-        {play.failure ? <ConnectionError play={play} />
-          : issue?.change ? <div className="table-error">
-            <p>You’re playing {issue.change.title}. Leave that session to join this one?</p>
-            <button className="btn btn-primary" disabled={play.joining} onClick={play.switchTable}>Switch session</button>
-          </div>
-            : missing ? <div className="table-error">
-              <p>{issue?.error || "This Hunter is unavailable."} <Link to="/play/hunter">Choose a Hunter</Link></p>
-              {play.card && play.card.id !== campaign.characterId &&
-                <button className="btn btn-primary" disabled={play.joining} onClick={play.replaceMissingHunter}>
-                  Play as {play.card.name}
-                </button>}
-            </div>
-              : issue?.error ? <ConnectionError play={play} />
-              : play.list && !campaign && !play.joining ? <p>This campaign is unavailable.</p>
-                : <p role="status">{pending ? "Joining the table…" : "The session hasn’t started yet."}</p>}
-      </header>
+      {notice && <div className="hunter-waiting-notice">{notice}</div>}
       {/* Players only read the screen during a live session, so it stays dark here. */}
-      <ScreenStage gameId={null}>
+      <ScreenStage gameId={null} heading={heading}>
         {card && <SelectedHunterSheet characterId={card.id} />}
       </ScreenStage>
     </div>
