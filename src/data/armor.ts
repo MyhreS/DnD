@@ -40,7 +40,7 @@ export const ARMOR: ArmorPiece[] = [
     weightLb: 7,
     priceGp: 100,
     special:
-      "Blood-Slick Coat. The first time you're hit by a melee attack after rolling initiative, reduce the damage by your Proficiency Bonus.",
+      "Blood-Slick Coat. The first time in each combat that a melee attack hits you, reduce its damage by your Proficiency Bonus.",
   },
   {
     id: "reinforced-hunter-leather-vest",
@@ -73,7 +73,7 @@ export const ARMOR: ArmorPiece[] = [
     weightLb: 11,
     priceGp: 200,
     special:
-      "Blood-Slick Coat. The first time you're hit by a melee attack after rolling initiative, reduce the damage by your Proficiency Bonus.",
+      "Blood-Slick Coat. The first time in each combat that a melee attack hits you, reduce its damage by your Proficiency Bonus.",
   },
 
   // --- Add-on Armor (max five) ---

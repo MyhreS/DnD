@@ -12,7 +12,7 @@ import { breakdownFor } from "../../lib/calculationBreakdowns";
 import { ExplainValue } from "./CharacterSheetExplain";
 
 const SLEEPLESS_NOTE = "1 per hour outside a rest; Short Rest −6; Long Rest → 0. At 24 you gain Sleepless and 1d4 Madness, again at 30, 36, 42 and every further 6. Ends below 24.";
-const EXHAUSTION_NOTE = "Subtract twice your level from every D20 Test and reduce every Speed by 5 ft per level. You die at level 6. A Long Rest removes 1.";
+const EXHAUSTION_NOTE = "Subtract twice your level from every D20 Test and reduce every Speed by 5 ft per level. You die at level 6. A Short Rest removes 1 and a Long Rest removes 1 (the conditions table says a Long Rest removes all; ask your DM).";
 
 /** Recovery. core-rulebook.txt [page 25] (Short and Long Rest benefits) and
  * [page 21] (Sleepless Counters, Exhaustion). */

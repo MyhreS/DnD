@@ -6,7 +6,7 @@ export const PHASES: { id: GamePhase; label: string; hint: string }[] = [
   {
     id: "short_rest",
     label: "Short Rest",
-    hint: "1 hour: remove 1 Transformation Level, reduce Sleepless Counters by 6, and regain Short Rest features. In a Safe Zone you may also spend up to your Proficiency Bonus in Hit Point Dice (roll + CON, minimum 1).",
+    hint: "1 hour: remove 1 Transformation Level and 1 Exhaustion, reduce Sleepless Counters by 6, and regain Short Rest features. In a Safe Zone you may also spend up to your Proficiency Bonus in Hit Point Dice (roll + CON, minimum 1).",
   },
   {
     id: "long_rest",

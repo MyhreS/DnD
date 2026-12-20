@@ -665,7 +665,9 @@ export interface HunterCard {
    * ([page 25]). */
   sleeplessCounter?: number;
   /** Exhaustion level. core-rulebook.txt [page 25], Long Rest benefits:
-   * "Reduce Exhaustion by 1." */
+   * "Reduce Exhaustion by 1." [page 21] (V4.0) adds that a Short Rest removes
+   * 1 level and says a Long Rest removes all; the app keeps −1 on a Long Rest
+   * until the conflict is settled (docs/rules/CHANGES-V4.0.md, Q1). */
   exhaustion?: number;
   /** Rolled Insane Quirk id, from the d100 Insane Quirk Table at
    * core-rulebook.txt [page 24]. Unset until a Quirk is rolled. */
