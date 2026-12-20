@@ -68,11 +68,13 @@ export async function testTableBattle(page, tv, chapter, browser) {
   await hunter.getByText("6 / 13 Madness").waitFor();
   await button(panel, "Remove Madness").click();
   await hunter.getByText("5 / 13 Madness").waitFor();
-  await panel.locator("summary").click();
-  await button(panel, "Blinded").click();
+  await panel.getByLabel("Add condition to Eileen the Crow").selectOption("blinded");
+  await panel.getByText("Blinded added to Eileen the Crow.").waitFor();
+  await panel.getByText(/You cannot see/).waitFor();
   await hunter.getByText(/Blinded/).waitFor();
-  await button(panel, "Blinded").click();
-  await panel.locator("summary").click();
+  await button(panel, "Remove Blinded from Eileen the Crow").click();
+  await panel.getByText("Blinded removed from Eileen the Crow.").waitFor();
+  await hunter.getByText(/Blinded/).waitFor({ state: "detached" });
   await enemy.getByText("51 / 80 HP").waitFor();
   if (browser.name() === "chromium") await page.screenshot({ path: "screenshots/desk-hunter-turn.png" });
   await button(page, "More options for Cleric Beast").click();

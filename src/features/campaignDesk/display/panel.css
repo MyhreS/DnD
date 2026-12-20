@@ -222,3 +222,7 @@
   .desk-fold b { transform: none; }
   .desk-control-sections button { font-size: .78rem; }
 }
+@media (min-width: 980px) {
+  .desk-rail .desk-rail-end { margin-top: 6px; border-top: 1px solid var(--border-strong); width: 100%; color: #e7a08c; }
+  .desk-rail .desk-rail-end:hover { color: #ffc2b0; background: #b2413a26; }
+}

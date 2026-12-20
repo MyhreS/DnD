@@ -176,11 +176,11 @@ try {
   assert.doesNotMatch(await hunter.locator("body").innerText(), /Never publish|canary|Private shoreline|vs\. Aster/);
   await click(peer.getByRole("navigation", { name: "Campaign chapters" }), "Battles");
   await peer.getByLabel("Battle options").click();
-  await click(peer, "End battle");
+  await click(peer.locator(".battle-popover:popover-open"), "End battle");
   const oldFight = peer.getByRole("alertdialog", { name: "End battle?" });
   await oldFight.waitFor();
   await dm.getByLabel("Battle options").click();
-  await choose("End battle");
+  await click(dm.locator(".battle-popover:popover-open"), "End battle");
   await click(dm.getByRole("alertdialog"), "End battle");
   await oldFight.waitFor({ state: "detached" });
   await choose("New battle");

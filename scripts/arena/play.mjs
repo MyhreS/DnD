@@ -342,7 +342,7 @@ async function battle(dm, hunter) {
   assert.ok(await controls.evaluateAll(rows => rows.length === 3 && rows.every(el =>
     el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().height >= 44)), "Combat controls must fit their cards");
   await click(dm, "Damage Cable Leech");
-  await dm.getByLabel("Add condition to Cable Leech").selectOption({ label: "Blinded" });
+  await dm.getByTestId("session-battle-screen").getByLabel("Add condition to Cable Leech").selectOption({ label: "Blinded" });
   await click(dm, "Next turn");
   // The DM and the hunter hear about the same transaction independently.
   for (const page of [dm, hunter]) {
@@ -363,7 +363,7 @@ async function battle(dm, hunter) {
   await shot(dm, "battle-dm");
   await shot(hunter, "battle-hunter");
   await dm.getByLabel("Battle options").click();
-  await click(dm, "End battle");
+  await click(dm.locator(".battle-popover:popover-open"), "End battle");
   await click(dm.getByRole("alertdialog"), "End battle");
   await hunter.getByText("Live session", { exact: true }).waitFor();
   await dm.getByText("No ongoing battle", { exact: true }).waitFor();

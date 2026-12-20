@@ -7,7 +7,9 @@ import { validBattleAction, type BattleAction } from "../../../../functions/src/
 
 /** Private desk actions are bound to a single row and turn, never a list
  * position. A re-sort or a late write cannot transfer an edit to someone else. */
-export function battleCommands(game: Game | null, uid: string, combatants: Combatant[], busy: boolean, cards: HunterCard[]) {
+export function battleCommands(
+  game: Game | null, uid: string, combatants: Combatant[], busy: boolean, cards: HunterCard[], end?: () => void,
+) {
   if (!game || game.dmUid !== uid || game.status !== "active" || !game.combat?.active) return null;
   const gameId = game.id;
   const combat = game.combat;
@@ -26,10 +28,12 @@ export function battleCommands(game: Game | null, uid: string, combatants: Comba
 
   return {
     busy,
+    /** Asks to end the battle; the caller confirms before anything is saved. */
+    end,
     previous: async () => !busy && useCombatStore.getState().previousTurn(gameId, game, rows),
     next: async () => !busy && useCombatStore.getState().nextTurn(gameId, game, rows),
     target: {
-      key, name: row.name, monster, conditions: row.conditions, defeated: !!row.defeated,
+      key, name: row.name, monster, conditions: row.conditions, conditionSince: row.conditionSince ?? {}, defeated: !!row.defeated,
       hpHidden: monster && !row.revealHp,
       vitals: combatVitals(row, cards),
       madness: card && hunterMadness(card),

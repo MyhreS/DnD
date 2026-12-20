@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CONDITIONS, conditionName } from "@/data/conditions";
+import { QuickConditions } from "./QuickConditions";
 import { HunterInsignia } from "@/features/hunter/components/appsheet/HunterInsignia";
 import type { BattleCommands } from "../../lib/battleCommands";
 import type { PublicBattle } from "../../types";
@@ -24,6 +24,8 @@ export function QuickBattle({ battle, commands, showing, onShow, onOpen }: Props
           : <span>No ongoing battle</span>}
       </div>
       {battle && commands && <Turn key={commands.target.key + ":" + battle.round} commands={commands} battle={battle} />}
+      {battle && commands?.end && <button type="button" className="desk-battle-end" disabled={commands.busy}
+        onClick={commands.end}>End battle</button>}
     </section>
   );
 }
@@ -33,7 +35,7 @@ function Turn({ commands, battle }: { commands: BattleCommands; battle: PublicBa
   const [failed, setFailed] = useState(false);
   const [amount, setAmount] = useState("");
   const { target } = commands;
-  const { name, vitals, madness, monster, defeated, conditions } = target;
+  const { name, vitals, madness, monster, defeated } = target;
   const { currentHp, maxHp, damageTaken, tempHp, ac } = vitals;
   const disabled = pending || commands.busy;
   const points = Number(amount || "1");
@@ -42,17 +44,19 @@ function Turn({ commands, battle }: { commands: BattleCommands; battle: PublicBa
   const known = currentHp !== null && maxHp !== null;
   const canEdit = monster || (!!madness && !defeated);
   const locked = disabled || !canEdit || !valid;
-  const extra = conditions.filter(id => !CONDITIONS.some(condition => condition.id === id));
 
   async function apply(work: () => Promise<boolean>, reset = false) {
-    if (disabled) return;
+    if (disabled) return false;
     setFailed(false);
     setPending(true);
     try {
-      if (!await work()) setFailed(true);
+      const ok = await work();
+      if (!ok) setFailed(true);
       else if (reset) setAmount("");
+      return ok;
     } catch {
       setFailed(true);
+      return false;
     } finally {
       setPending(false);
     }
@@ -116,18 +120,7 @@ function Turn({ commands, battle }: { commands: BattleCommands; battle: PublicBa
         {madness?.insane && <span>Insane</span>}
         {canEdit && down && <span>{monster ? "Defeated" : "Dying"}</span>}
       </div>
-      <details className="desk-battle-conditions">
-        <summary>Conditions <span>{conditions.map(conditionName).join(" · ") || "None"}</span></summary>
-        <div>
-          {[...extra, ...CONDITIONS.map(c => c.id)].map(id => {
-            const active = conditions.includes(id);
-            return <button key={id} type="button" aria-pressed={active} disabled={disabled}
-              onClick={() => void apply(() => target.toggle(id))}>
-              {active && <span aria-hidden="true">✓ </span>}{conditionName(id)}
-            </button>;
-          })}
-        </div>
-      </details>
+      <QuickConditions target={target} round={battle.round} disabled={disabled} apply={apply} />
       {failed && <p role="alert">Couldn’t save. Check the current turn and try again.</p>}
     </div>
   );

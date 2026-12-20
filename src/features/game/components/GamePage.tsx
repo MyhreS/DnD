@@ -568,7 +568,7 @@ export function GamePage({ world }: { world?: SavedWorld }) {
       onOpen={(id) => { setError(null); setSelectedId(id); }}
       onCreate={() => { setError(null); setCreating(true); }}
       battle={publicBattle(selected, combatants, characters ?? [])}
-      commands={battleCommands(selected, user.uid, combatants, combatBusy || busy, characters ?? [])}
+      commands={battleCommands(selected, user.uid, combatants, combatBusy || busy, characters ?? [], () => openDialog({ kind: "end-battle" }))}
       actions={{
         busy: busy || combatBusy, onStart: beginSession, onDiscard: () => openDialog({ kind: "discard-session" }),
         onResume: activeGame ? undefined : resumeSession, onEnd: () => openDialog({ kind: "finish-session" }),

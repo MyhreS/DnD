@@ -20,7 +20,7 @@ const icons: Record<Section, ReactNode> = {
 };
 
 /** On desktop a collapsed Controls panel folds into this rail on the right edge. */
-export function ControlRail({ panel }: { panel: ReturnType<typeof useControlPanel> }) {
+export function ControlRail({ panel, onEndBattle }: { panel: ReturnType<typeof useControlPanel>; onEndBattle?: () => void }) {
   const { rail, toggle, expand, section } = panel;
   return (
     <nav className="desk-rail" aria-label="Controls rail">
@@ -34,6 +34,12 @@ export function ControlRail({ panel }: { panel: ReturnType<typeof useControlPane
           <svg width="22" height="22" viewBox="0 0 24 24" {...stroke} aria-hidden="true">{icons[item]}</svg>
         </button>
       ))}
+      {onEndBattle && <button type="button" className="desk-rail-end" onClick={onEndBattle}
+        aria-label="End battle" title="End battle">
+        <svg width="22" height="22" viewBox="0 0 24 24" {...stroke} aria-hidden="true">
+          <path d="M4 4l9.5 9.5M20 4l-9.5 9.5M3.5 15.5l5 5M20.5 15.5l-5 5M6 18l3-3M18 18l-3-3" />
+        </svg>
+      </button>}
     </nav>
   );
 }
