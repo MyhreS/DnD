@@ -1,6 +1,7 @@
 import { collection, doc, onSnapshot, query, where } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
 import { db, functions } from "@/lib/firebase";
+import type { GameLocation, GamePhase } from "@/types";
 
 export interface CampaignMember {
   tableId: string;
@@ -19,7 +20,25 @@ export type JoinedCampaign = CampaignMember & {
   table?: { gameId: string | null; status: "active" | "lobby" | null; title: string };
 };
 
-export type SwitchRequest = { ok: false; switchFrom: string; title: string };
+export type SwitchRequest = { ok: false; switchFrom: string; title: string; worldName?: string };
+
+/** The session a DM is still running elsewhere, which holds their only seat. */
+export interface SessionConflict {
+  role: "dm";
+  gameId: string;
+  title: string;
+  worldName: string;
+  worldId: string | null;
+  started: boolean;
+  phase: GamePhase;
+  location: GameLocation;
+}
+
+/** Reads the conflict `enterCampaign` attaches to its refusal, if any. */
+export function sessionConflict(error: unknown): SessionConflict | null {
+  const conflict = (error as { details?: { conflict?: SessionConflict } })?.details?.conflict;
+  return conflict?.role === "dm" && typeof conflict.gameId === "string" ? conflict : null;
+}
 
 export const prepareCampaign = httpsCallable<
   { worldId: string; name?: string } | { previousGameId: string }, { tableId: string }

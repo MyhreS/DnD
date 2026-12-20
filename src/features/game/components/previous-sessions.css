@@ -13,6 +13,7 @@
   list-style: none;
   cursor: pointer;
 }
+.previous-sessions summary i { font-style: normal; }
 .previous-sessions summary::-webkit-details-marker { display: none; }
 .previous-sessions summary::after { content: "›"; font-size: 15px; transition: transform .16s ease; }
 .previous-sessions[open] summary::after { transform: rotate(90deg); }

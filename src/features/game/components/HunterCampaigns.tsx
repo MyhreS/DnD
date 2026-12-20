@@ -1,11 +1,11 @@
-import { useRef, useState, type ChangeEvent, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { useRef, useState, type ChangeEvent } from "react";
 import { SelectedHunterSheet } from "@/features/hunter/components/LiveHunterSheet";
 import { usePlayerStore } from "@/features/hunter/store/playerStore";
 import type { CampaignPlay } from "../hooks/useCampaignPlay";
 import type { Game } from "@/types";
 import { editCampaignCode } from "../lib/campaignCode";
 import { previousSessions } from "../lib/previousSessions";
+import { CampaignEntryNotice } from "./CampaignEntryNotice";
 import { JoinFound } from "./JoinFound";
 import { LeaveCampaign } from "./LeaveCampaign";
 import { PreviousSessions } from "./PreviousSessions";
@@ -72,13 +72,8 @@ function ConnectionError({ play }: { play: CampaignPlay }) {
   </div>;
 }
 
-/** One short line under the campaign name: what went wrong and a small inline action. */
-function Notice({ children, action }: { children: ReactNode; action?: ReactNode }) {
-  return <p role="alert" className="hunter-waiting-notice">{children}{action && <> {action}</>}</p>;
-}
-
 export function HunterWaiting({ play, games, preview }: { play: CampaignPlay; games: Game[]; preview: boolean }) {
-  const { campaign, issue } = play;
+  const { campaign } = play;
   const cards = usePlayerStore(state => state.characters);
   const loaded = usePlayerStore(state => state.status === "loaded");
   const bound = cards.find(item => item.id === campaign?.characterId && item.ownerUid === campaign?.uid);
@@ -86,32 +81,13 @@ export function HunterWaiting({ play, games, preview }: { play: CampaignPlay; ga
   const card = play.rebinding ? undefined : bound;
   const missing = !!campaign && loaded && !bound && !play.rebinding;
   const pending = !campaign?.table || campaign.table.status === "active";
-  const retry = <button type="button" onClick={play.retry}>Try again</button>;
-  const notice = play.failure ? <Notice action={retry}>{play.failure}</Notice>
-    : issue?.change ? <Notice action={<button type="button" disabled={play.joining} onClick={play.switchTable}>Switch session</button>}>
-      You’re playing {issue.change.title}.
-    </Notice>
-      : play.other && campaign ? <Notice action={<>
-        <button type="button" disabled={play.joining} onClick={play.replaceMissingHunter}>Play as {play.other.chosen}</button>
-        {bound && <> · <button type="button" onClick={play.keepBound}>Keep {bound.name}</button></>}
-      </>}>
-        {campaign.hunterName} is in this campaign. {issue?.error}
-      </Notice>
-      : missing ? <Notice action={<>
-        <Link to="/play/hunter">Choose a Hunter</Link>
-        {play.card && play.card.id !== campaign.characterId && <> · <button type="button" disabled={play.joining}
-          onClick={play.replaceMissingHunter}>Play as {play.card.name}</button></>}
-      </>}>
-        {issue?.error || (campaign.characterId ? "This Hunter is unavailable." : "Choose a Hunter to bring into this campaign.")}
-      </Notice>
-        : issue?.error ? <Notice action={retry}>{issue.error}</Notice> : null;
   const status = play.list && !campaign && !play.joining ? "This campaign is unavailable."
     : play.rebinding ? `Bringing ${play.card?.name} to the table…`
       : pending ? "Joining the table…" : "The session hasn’t started yet.";
   // Every state shares one slim row: the campaign, then its status or a short notice.
   const heading = <header className="hunter-waiting-heading" aria-live="polite">
     {campaign && <h1>{campaign.name}</h1>}
-    {notice ?? <p role="status">{status}</p>}
+    <CampaignEntryNotice play={play} missing={missing} bound={bound?.name} status={<p role="status">{status}</p>} />
     <PreviousSessions sessions={previousSessions(games, campaign, preview)} />
   </header>;
   return (
