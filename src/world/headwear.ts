@@ -164,8 +164,9 @@ export function headwear(cut: Tailor, fit: Costume, id: string, head: Joint, nec
       },
     });
     if (hood) {
+      const edge = joint("Hood", head, 0, 126, -15);
       loft(
-        skull,
+        [head, edge],
         [
           [6, 0, 4, 9, 5],
           [18, 0, 23, 36, 6],
@@ -218,8 +219,9 @@ export function headwear(cut: Tailor, fit: Costume, id: string, head: Joint, nec
     if (id === "bloodbound" || mage || id === "scout") {
       const length = mage ? 155 : id === "scout" ? 190 : 111;
       const volume = mage ? 71 : 55;
+      const ends = joint("Hair", head, 0, 88, -24);
       loft(
-        skull,
+        [head, ends],
         [
           [top, 0, 7, 12, 0],
           [top + 8, 0, 29, 30, 0],

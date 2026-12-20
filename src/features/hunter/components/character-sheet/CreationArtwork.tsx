@@ -11,7 +11,7 @@ export function CreationArtwork({ model }: { model: AppSheetModel }) {
   const { card, klass } = useCharacterAutomation();
   const look = portraitLook(card);
   const figure = look?.id ?? "warden";
-  useHunterScene(figure);
+  useHunterScene(figure, card.id);
   return (
     <aside className="creation-stage" aria-label="Hunter portrait">
       <TurnHunter key={figure} />

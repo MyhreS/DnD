@@ -125,7 +125,7 @@ export function createWorld(canvas: HTMLCanvasElement) {
       wake();
     },
     rotate: stage.rotate,
-    visit(appearanceId: string, editing: boolean, closeUp = false) {
+    visit(appearanceId: string, editing: boolean, closeUp = false, hunterId?: string) {
       if (appearanceId !== selected?.id) {
         selected = hunterLooks.find(look => look.id === appearanceId);
         resetAction(selected?.actions?.length ?? 0);
@@ -133,7 +133,7 @@ export function createWorld(canvas: HTMLCanvasElement) {
       framing = portraitFrame(appearanceId);
       editor = editing;
       detail = closeUp;
-      stage.show(appearanceId);
+      stage.show(appearanceId, hunterId);
       refresh();
     },
     dispose() {

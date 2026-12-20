@@ -58,7 +58,8 @@ export function frostthorn({ joint, loft }: Tailor, head: Joint, neck: Joint) {
     const u = i/38;
     hair.push([96+291*u, 6*Math.sin(i*.35), 44+29*Math.sin(3.4*u)-11*u, 32+24*u,-21-53*u]);
   }
-  loft([head,neck], hair, {
+  const ends = joint("Hair", neck, 0, 205, -52);
+  loft([head, neck, ends], hair, {
     layer: "hair", folds: .13, sides: 104,
     shape(p,a,i) {
       p.x += 8*Math.sin(i*.44+6*a);

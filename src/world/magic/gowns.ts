@@ -64,7 +64,10 @@ export function gown({ loft, joint }: Tailor, fit: Costume, oracle: boolean, bod
     const u = i/29;
     sash.push([belt+u*434, 43+u*(oracle ? 23 : 55)+6*Math.sin(8*u), 12+16*u, 10, depth-3+53*u]);
   }
-  loft(cloth, sash, { sides: 44, folds: .074, detail: 1, shape(p,a,i) {
+  // The sash rides the skirt, but the loose third can lift independently.
+  const [pinY, pinX, , , pinZ] = sash[Math.floor(sash.length * 2 / 3)];
+  const end = joint("Sash", tail, pinX, pinY, pinZ);
+  loft([mantle, skirt, end], sash, { sides: 44, folds: .074, detail: 1, shape(p,a,i) {
     p.y -= (i/29)**3 * (38 + 26*Math.sin(a));
     p.z += 4*Math.cos(a*3);
   } });
@@ -92,7 +95,7 @@ export function gown({ loft, joint }: Tailor, fit: Costume, oracle: boolean, bod
   return { skirt, tail };
 }
 
-export function capes(loft: Tailor["loft"], arm: Joint[], s: number, oracle: boolean) {
+export function capes({ loft, joint }: Pick<Tailor, "loft" | "joint">, arm: Joint[], s: number, oracle: boolean) {
   const [collar, shoulder] = arm;
   const panels: Ring[] = oracle ? [
     [184,58,14,24], [191,79,26,59], [199,85,32,70], [222,88,33,77],
@@ -104,7 +107,8 @@ export function capes(loft: Tailor["loft"], arm: Joint[], s: number, oracle: boo
     [367,119,39,92], [382,121,43,93], [389,124,44,93],
   ];
   for (const panel of panels) panel[1] *= s;
-  loft([collar, shoulder], panels, {
+  const capelet = joint(s < 0 ? "RightCapelet" : "LeftCapelet", shoulder, s * 100, 278);
+  loft([collar, shoulder, capelet], panels, {
     sides: 96, folds: oracle ? .047 : .03,
     shape(p,a,i) {
       const edge = Math.sin(a)*s;

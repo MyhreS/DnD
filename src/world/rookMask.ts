@@ -24,14 +24,15 @@ const beak = [
   [156, 2, 114, 109], [162, 0.6, 113, 112],
 ];
 
-export function rookMask({ loft }: Tailor, head: Joint) {
+export function rookMask({ loft, joint }: Tailor, head: Joint) {
   const skull = [head];
   const opening = hood.map(([, r, hole]) => Math.asin(hole / r));
   const cowl: Ring[] = hood.map(([y, r, , front, back], i) => {
     const depth = (front + back) / (1 + Math.cos(opening[i]));
     return [y, -2, r, depth, depth - back];
   });
-  loft(skull, cowl, {
+  const edge = joint("Hood", head, 0, 127, -15);
+  loft([head, edge], cowl, {
     sides: 130,
     aperture: row => opening[row],
     layer: "face",

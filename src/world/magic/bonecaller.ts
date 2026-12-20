@@ -11,7 +11,8 @@ export function boneHood({ loft, joint }: Tailor, head: Joint, neck: Joint) {
     [124,0,58,71,6], [152,0,65,78,6], [169,0,79,87,5],
     [181,0,81,89,5], [199,0,67,83,4], [232,0,59,84],
   ];
-  loft([head,neck], opening, {
+  const edge = joint("Hood", neck, 0, 180, -16);
+  loft([head, neck, edge], opening, {
     aperture: i => [.02,.04,.17,.4,.68,.71,.73,.74,.71,.69][i],
     folds: .062, sides: 108,
   });

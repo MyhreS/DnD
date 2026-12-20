@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import type { sceneRotation } from "../useHunterScene";
 import { quality } from "../quality";
 import type { createWorld } from "../scene";
@@ -9,9 +9,14 @@ export function useHunterCanvas(
   active: boolean,
   detail: boolean,
   rotation: typeof sceneRotation,
+  hunterId?: string,
 ) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const world = useRef<ReturnType<typeof createWorld> | null>(null);
+  const visit = useEffectEvent(() => {
+    world.current?.visit(model, editing, detail, hunterId);
+    world.current?.rotate(rotation.getState().turn);
+  });
   useEffect(() => {
     let cancelled = false;
     const node = canvas.current!;
@@ -28,8 +33,7 @@ export function useHunterCanvas(
           return;
         world.current = createWorld(node);
         world.current.activate(node.dataset.active === "true");
-        world.current.visit(node.dataset.hunter!, node.dataset.editing === "true", !!node.dataset.detail);
-        world.current.rotate(rotation.getState().turn);
+        visit();
       })
       .catch(() => {
         /* The portrait remains available without WebGL. */
@@ -44,9 +48,8 @@ export function useHunterCanvas(
     // During a page fold the same hunter can be painted on two leaves.
     // Only a different costume should return to its frontal pose.
     if (rotation.getState().turnFor !== model) rotation.setState({ turnFor: model, turn: 0, action: 0 });
-    world.current?.visit(model, editing, detail);
-    world.current?.rotate(rotation.getState().turn);
-  }, [model, editing, detail, rotation]);
+    visit();
+  }, [model, editing, detail, rotation, hunterId]);
   useEffect(() => {
     const actor = world.current;
     actor?.activate(active);

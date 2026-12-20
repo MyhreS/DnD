@@ -20,15 +20,16 @@ function Artwork({ place, active }: { place: Room; active: boolean }) {
   );
 }
 
-type Props = { room: Room; model?: string | null; onReady: (value: boolean) => void };
+type Props = { room: Room; model?: string | null; hunterId?: string; onReady: (value: boolean) => void };
 
-export function ArtworkWorld({ room, model, onReady }: Props) {
+export function ArtworkWorld({ room, model, hunterId, onReady }: Props) {
   const { stage, leaf, ink, id, sheet, from, moving, direction, depth, liveGames } = useFolio(room, onReady);
   const selected = model && hunterArt(model) ? model : "warden";
   // Closing a party member's sheet restores the player's own selection.
   // Keep the departing figure with the name on that page until it folds.
-  const [settledHunter, setSettledHunter] = useState(selected);
-  if (!moving && settledHunter !== selected) setSettledHunter(selected);
+  const [settledHunter, setSettledHunter] = useState({ model: selected, hunterId });
+  if (!moving && (settledHunter.model !== selected || settledHunter.hunterId !== hunterId))
+    setSettledHunter({ model: selected, hunterId });
   return (
     <div
       className="artwork-world"
@@ -48,7 +49,7 @@ export function ArtworkWorld({ room, model, onReady }: Props) {
       {paintings.map((place) => {
         const active = place === room || place === from.room;
         const front = moving && place === from.room;
-        const hunter = front ? settledHunter : selected;
+        const hunter = front ? settledHunter.model : selected;
         const hall = place === "chapel" || place === "sheet";
         // Warm the selected rig while the player is on the title page.
         // Keep it paused behind the sheet and Live games so the return
@@ -72,7 +73,8 @@ export function ArtworkWorld({ room, model, onReady }: Props) {
                 {active && (
                   <div className="artwork-portrait" style={{ backgroundImage: `url(${hunterArt(hunter)})` }} />
                 )}
-                <HunterCanvas active={active} model={hunter} editing={place === "sheet"} />
+                <HunterCanvas active={active} model={hunter} editing={place === "sheet"}
+                  hunterId={front ? settledHunter.hunterId : hunterId} />
               </>
             )}
             {front && <div data-ink={direction} ref={ink} inert />}

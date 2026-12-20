@@ -54,14 +54,16 @@ export function checkActions(look: typeof hunterLooks[number], rig: ReturnType<t
       mesh.updateMatrixWorld(true);
       return mesh.skeleton.bones.flatMap(b => b.matrixWorld.elements);
     };
-    const still = pose();
     for (const age of [-1, 0, .7, 2.25, 4.5, 21]) {
+      rig.animate(6 + age);
+      const idle = pose();
       for (const slot of [0, 1, 2]) {
         rig.animate(6 + age, age, slot);
-        assert.deepEqual(pose(), still, id + " moved without a spell");
+        assert.deepEqual(pose(), idle, id + " responded to a mage action");
         mesh.traverse(child => assert(child === mesh || child instanceof Bone, id + " attached an unexpected model"));
       }
     }
+    rig.animate(0);
     return;
   }
   assert(actions && actions.length === 3);

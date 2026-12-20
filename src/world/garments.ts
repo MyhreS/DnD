@@ -102,10 +102,11 @@ export function dress(cut: Tailor, fit: Costume, id: string, body: Joint[]) {
 
   // Rolled collar, cowl and folded layers over the shoulder.
   const collar = blood ? 112 : 140;
+  const scarf = scout ? [chest, joint("Scarf", chest, 0, 169, 45)] : [chest];
   if (raised) raisedCollar(cut, chest, id);
   else if (beast) beastCoat(cut, fit, chest, spine, id === "greyfang", belt);
   else loft(
-    [chest],
+    scarf,
     [
       [collar, 0, 49, 51],
       [collar + 7, 0, 55, 57],
@@ -125,13 +126,14 @@ export function dress(cut: Tailor, fit: Costume, id: string, body: Joint[]) {
     },
   );
   if (hood || mage || id === "brute") {
+    const capelet = joint("Capelet", chest, 0, 193, -17);
     const mantleWidth = id === "tidereader" ? 170 : brute ? 215 : mage ? 149 : 169;
     const layers = hood ? 3 : 2;
     for (let i = 0; i < layers; i++) {
       const r = mantleWidth - i * 10;
       const y = (id === "tidereader" ? 326 : id === "rook" ? 343 : brute ? 250 : hood ? 287 : 237) - 32 * i;
       loft(
-        [chest],
+        [chest, capelet],
         [
           [brute ? 99 : raised ? 151 : 143, 0, 57, 54, -7],
           [raised ? 176 : 159, 0, r * 0.74, depth * 0.84, -20],

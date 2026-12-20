@@ -44,27 +44,17 @@ export function gesture(mesh: T.SkinnedMesh) {
   const right = hand(skeleton, -1), left = hand(skeleton, 1);
   const inverse = new T.Matrix4();
   const head = skeleton.getBoneByName("Head")!, chest = skeleton.getBoneByName("Chest")!;
-  const lock = skeleton.getBoneByName("Forelock");
-  const braids = skeleton.bones.filter(b => b.name.endsWith("Braid"));
-  const curls = skeleton.bones.filter(b => b.name.endsWith("Curl"));
   const drops = skeleton.bones.filter(b => b.name.endsWith("Earring"));
-  const veil = skeleton.getBoneByName("VeilHem");
   const jaw = skeleton.getBoneByName("Jaw");
-  const plaits = skeleton.bones.filter(b => b.name.endsWith("Plait"));
   return {
     right, left,
     idle(t: number) {
-      // Idle hair and jewellery settle into the authored motion on a cast.
-      if (lock) lock.rotation.set(.036 * Math.sin(t * 2.8), 0, .05 * Math.sin(t * 2.3));
-      braids.forEach((b, i) => b.rotation.set(0, 0, .034 * Math.sin(t * 2.3 + i)));
-      curls.forEach((b, i) => b.rotation.set(.06 * Math.cos(2*t+i), 0, .046 * Math.sin(2.1*t+i)));
+      // Wind has already posed the hair and veil, before the cast blends in.
       drops.forEach((b, i) => b.rotation.set(
         -head.rotation.x - chest.rotation.x + .042 * Math.sin(t*3.1), 0,
         -.62 * head.rotation.z + .079 * Math.sin(t*3.2+i),
       ));
-      if (veil) veil.rotation.set(.026 * Math.sin(2.3*t), 0, .04 * Math.sin(1.25*t));
       if (jaw) jaw.rotation.x = .018;
-      plaits.forEach((b, i) => b.rotation.set(-.02*Math.cos(t*2.37+i), 0, (i ? 1 : -1)*.028*Math.sin(2.2*t+i)));
     },
     follow() {
       mesh.updateMatrixWorld(true);
