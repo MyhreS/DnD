@@ -1,4 +1,4 @@
-/* Only injected into the private GM screen pop-up. It mirrors the desk's realm palette. */
+/* Only injected into the private DM screen pop-up. It mirrors the desk's realm palette. */
 :root {
   --bg: #080b10;
   --ink: #f4ead9;

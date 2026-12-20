@@ -18,7 +18,7 @@ function ItemPage({ item }: { item: Item }) {
     {!!item.facts.length && <dl>{item.facts.map(([term, detail], i) =>
       <div key={i}><dt>{term}</dt><dd>{detail}</dd></div>)}</dl>}
     {item.rules.map((line, i) => <p key={i}>{line}</p>)}
-    {item.notes.length > 0 && <details><summary>GM notes &amp; references</summary>
+    {item.notes.length > 0 && <details><summary>DM notes &amp; references</summary>
       {item.notes.map((line, i) => <p key={i}>{line}</p>)}</details>}
     <small>{item.source}</small>
   </div>;
@@ -64,7 +64,7 @@ export function Library({ album }: { album?: string }) {
     {loading ? <p role="status">Opening library…</p> : error ? <>
       <p role="alert">Couldn’t open this campaign’s library.</p>
       <button type="button" className="btn btn-primary" onClick={retry}>Try again</button>
-    </> : <p>No items in this campaign yet. Items imported from your campaign notes appear here, ready to read or add to your GM screen.</p>}
+    </> : <p>No items in this campaign yet. Items imported from your campaign notes appear here, ready to read or add to your DM screen.</p>}
   </section>;
   return <section className={"desk-panel ref-library" + (album ? " albums" : "")} data-reading={reading && !!row}>
     <aside>

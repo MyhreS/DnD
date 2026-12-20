@@ -13,9 +13,9 @@ export function CharacterSheetArmorRules() {
   const baseArmorAc = armorClassFor(card).baseArmorAc;
   const str = card.abilities?.str ?? 0;
   const strengthAdvisory = baseArmorAc >= 17 && str < 15
-    ? "Heavy armor of 17 AC or more requires 15 Strength. Yours is below that — check with your GM."
+    ? "Heavy armor of 17 AC or more requires 15 Strength. Yours is below that — check with your DM."
     : baseArmorAc >= 16 && str < 13
-      ? "Heavy armor of 16 AC requires 13 Strength. Yours is below that — check with your GM."
+      ? "Heavy armor of 16 AC requires 13 Strength. Yours is below that — check with your DM."
       : "";
 
   return <section className="character-sheet-armor-rules" aria-label="Armor rules">

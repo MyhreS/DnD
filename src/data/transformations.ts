@@ -103,7 +103,7 @@ const TRANSFORMATION_EFFECTS: TransformationEffect[] = [
     id: LOST,
     name: "Lost",
     madnessOnGain: 0,
-    text: "Ask your GM.",
+    text: "Ask your DM.",
   },
 ];
 

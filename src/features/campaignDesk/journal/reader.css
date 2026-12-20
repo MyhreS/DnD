@@ -1,4 +1,4 @@
-/* Formatted private notes. Shared by the desk journal and the GM screen pop-up, so it uses only realm tokens. */
+/* Formatted private notes. Shared by the desk journal and the DM screen pop-up, so it uses only realm tokens. */
 .jr{container-type:inline-size;display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;background:#080b10d9;color:var(--ink);white-space:normal;font:17px/1.45 var(--font-body);overflow-wrap:anywhere}
 .reading>.jr{height:100%}
 .jr nav{display:flex;gap:5px;padding:7px;flex-wrap:wrap;align-items:center;border-block:1px solid var(--border-strong);background:#b78c4014;max-height:28%;overflow:auto}

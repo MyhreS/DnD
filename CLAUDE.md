@@ -29,7 +29,7 @@ The signed-in main menu offers exactly four destinations — **Hunters**, **Game
   combat, loot and trades. The full-bleed `/status` board is the table screen.
 - **Codex** (`/codex`, `/codex/documents`) — a searchable view and download
   library for the four player-facing beta sources: the **Core Rulebook**, the Book
-  of the Deepcaller, the character sheet and the Whispers sheet. (The GM-only
+  of the Deepcaller, the character sheet and the Whispers sheet. (The DM-only
   hidden-condition sheet is a fifth document in `docs/rules/` and is deliberately
   NOT a Codex source — see "Updating game content".)
 - **Profile** (`/profile`) — account and settings.
@@ -409,9 +409,9 @@ by reading them, not from memory or from older app data:
 | `book-of-the-deepcaller.txt` | The Rites |
 | `character-sheet.txt` | The printable character sheet's fields and layout |
 | `whispers-sheet.txt` | The 6 Whisper rites |
-| `hidden-condition-sheet.txt` | **GM-ONLY** — Hidden Second Threshold, Old One Vessel, Lost |
+| `hidden-condition-sheet.txt` | **DM-ONLY** — Hidden Second Threshold, Old One Vessel, Lost |
 
-**`hidden-condition-sheet.txt` is GM-only and must stay that way.** Its content
+**`hidden-condition-sheet.txt` is DM-only and must stay that way.** Its content
 must never reach public app UI, public API responses, the Codex, or build
 output — this repository and Firebase Hosting bundles are public. Never copy
 its text into `src/`, `public/`, generated data, or player-facing docs.

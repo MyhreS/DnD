@@ -35,7 +35,7 @@ assert.equal(lines[0].name, "Dagger");
 assert.equal(lines[0].priceGp, 5, "catalog price should prefill");
 assert.equal(lines[0].id, "line-1");
 
-// "Varies" items (Book, Map) start at 0 so the GM must type a price.
+// "Varies" items (Book, Map) start at 0 so the DM must type a price.
 assert.equal(ITEM_BY_ID["book"].priceGp, "varies");
 assert.equal(catalogPrice(ITEM_BY_ID["book"]), 0);
 
@@ -45,7 +45,7 @@ assert.equal(lines[1].id, "line-2");
 lines = removeLine(lines, "line-1");
 assert.equal(nextLineId(lines), "line-3", "ids never reuse a removed line's id");
 
-// --- The GM overrides prices; a custom line has no itemId ---
+// --- The DM overrides prices; a custom line has no itemId ---
 lines = stockCustomItem(lines, "  Whispering Locket  ", 420);
 const custom = lines[lines.length - 1];
 assert.equal(custom.name, "Whispering Locket", "custom names are trimmed");

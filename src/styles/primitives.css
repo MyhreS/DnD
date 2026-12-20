@@ -1,6 +1,6 @@
 /* ---------- Shared realm primitives ----------
    Used through src/components/RealmSelect.tsx and RealmCheckbox.tsx (or the
-   bare class names in plain markup). Also inlined into the GM screen pop-up
+   bare class names in plain markup). Also inlined into the DM screen pop-up
    (campaignDesk/board/dress.ts), so it may only use the realm tokens. Empty/loading/error states live in
    src/components/StatePanel.tsx. */
 

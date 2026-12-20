@@ -59,8 +59,8 @@ export function nextLineId(lines: ShopLine[]): string {
   return `line-${highest + 1}`;
 }
 
-/** The GM's price for a catalog item defaults to the catalogue's own price;
- * items the price list prints as "Varies" (Book, Map) start at 0 so the GM
+/** The DM's price for a catalog item defaults to the catalogue's own price;
+ * items the price list prints as "Varies" (Book, Map) start at 0 so the DM
  * has to type a number before the shop opens. */
 export function catalogPrice(item: Item): number {
   return typeof item.priceGp === "number" ? item.priceGp : 0;

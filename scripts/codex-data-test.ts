@@ -74,7 +74,7 @@ assert.deepEqual(
 );
 
 /** The three public conditions tables at core-rulebook.txt pages 21–23. The
- * GM-only `Lost` and `Second Threshold` pointers are deliberately excluded. */
+ * DM-only `Lost` and `Second Threshold` pointers are deliberately excluded. */
 const BETA_CONDITIONS = [
   "Blinded", "Deafened", "Mesmerized", "Frightened", "Incapacitated", "Paralyzed", "Restrained", "Stunned", "Unconscious",
   "Dying", "Exhaustion", "Poisoned", "Sleepless", "Suffocating", "Underwater",
@@ -99,7 +99,7 @@ for (const marker of TABLE_MARKERS) {
 }
 assert(CONDITIONS.some((condition) => condition.id === "poisoned"), "the enemy library relies on a real `poisoned` condition id");
 for (const hidden of ["Lost", "Second Threshold"]) {
-  assert.equal(CONDITIONS.some((condition) => condition.name === hidden), false, `${hidden} is GM-only and must not be offered`);
+  assert.equal(CONDITIONS.some((condition) => condition.name === hidden), false, `${hidden} is DM-only and must not be offered`);
 }
 
 assert.equal(CODEX_ENTRIES.length, 69);
@@ -142,23 +142,23 @@ for (const removed of ["Blood Frenzy", "Old One Vessel", "Greater Dreadblood"]) 
   assert.equal(searchEntries(CODEX_TOPICS, removed).length, 0, `retired source content returned: ${removed}`);
 }
 
-// -------------------------------------------------------- GM-only guard ----
+// -------------------------------------------------------- DM-only guard ----
 
 assert.equal(CODEX_SOURCE_BY_ID.has("hidden-condition-sheet"), false, "the hidden source must not be public");
 assert.equal(CODEX_ENTRIES.some((entry) => entry.sourceId === "hidden-condition-sheet"), false, "hidden rules must not be searchable");
-assert.equal(generatedRaw.includes("hidden-condition-sheet"), false, "the generated index must not reference the GM-only sheet");
+assert.equal(generatedRaw.includes("hidden-condition-sheet"), false, "the generated index must not reference the DM-only sheet");
 
 const hidden = readFileSync("docs/rules/hidden-condition-sheet.txt", "utf8").replaceAll("\r\n", "\n");
 const hiddenWords = hidden.split(/\s+/).filter(Boolean);
 let checkedWindows = 0;
 for (let index = 0; index + 6 <= hiddenWords.length; index += 1) {
   const phrase = hiddenWords.slice(index, index + 6).join(" ");
-  assert.equal(generatedRaw.includes(phrase), false, `GM-only wording leaked into the Codex: "${phrase}"`);
+  assert.equal(generatedRaw.includes(phrase), false, `DM-only wording leaked into the Codex: "${phrase}"`);
   checkedWindows += 1;
 }
 for (const line of hidden.split("\n").map((value) => value.trim())) {
   if (line.length < 30) continue;
-  assert.equal(generatedRaw.includes(line), false, `GM-only line leaked into the Codex: "${line.slice(0, 60)}…"`);
+  assert.equal(generatedRaw.includes(line), false, `DM-only line leaked into the Codex: "${line.slice(0, 60)}…"`);
 }
 
 function filesUnder(root: string): string[] {
@@ -171,4 +171,4 @@ function filesUnder(root: string): string[] {
   return output.sort();
 }
 
-console.log(`Current-source Codex tests passed (${CODEX_ENTRIES.length} player entries, 4 current sources, ${checkedWindows} GM-only phrases checked)`);
+console.log(`Current-source Codex tests passed (${CODEX_ENTRIES.length} player entries, 4 current sources, ${checkedWindows} DM-only phrases checked)`);
