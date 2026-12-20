@@ -288,18 +288,32 @@ needs no new, renamed or removed boxes.**
 
 ## 7. Migration of stored data
 
-`scripts/migrate-v4-characters.ts` brings stored data up to V4.0. It is
-idempotent: a second run reports 0 changes.
+`scripts/migrate-v4-characters.ts` (`bun run migrate:v4-characters`) brings
+stored characters up to V4.0. A bare run is a dry run. Writing needs
+`--apply --backup=<export>`, and the backup must cover every document written.
+The script is idempotent: a second run reports 0 changes. It was tested first
+on the Firestore emulator with a copy of the data, and is unit-tested in
+`scripts/migrate-v4-characters-test.ts`, which is part of `bun run check`.
 
-| What | Rule | Done |
-|---|---|---|
-| Deepcaller `sheet.strainMax` | Set to the V4.0 Strains column for the character's level (L2) | Yes |
-| Deepcaller `sheet.strainCur` | If it was at or above the old maximum (full), raise it to the new maximum; otherwise add the increase, capped at the new maximum. Strains have no upper limit in the app, so a value above the maximum is left as is | Yes |
-| Hunter Leather Coat, Alert, Silver Bullets and other changed texts | Stored characters reference these by id; the text comes from `src/data` | Nothing to migrate |
-| Arms of Hastur (L1 → L2) | Rites are not stored per character | Nothing to migrate |
-| Removed options | V4.0 removes no class, subclass, feat, item, background or whisper. Removed rules (Initiative Swap, Disarm, the old chase‑Dash limit) are not stored on characters | Nothing to migrate |
+| What | Rule |
+|---|---|
+| Deepcaller `sheet.strainMax` (stored copy of the derived allowance) | Refreshed to the V4.0 Strains column (L2). Zealots use the same table |
+| Deepcaller `sheet.strainCur` | Raised by the increase only if it was exactly the old allowance (a full pool), the stored allowance still showed the old value, and the player had not set it by hand. A spent pool is left alone; the next rest refills it to the new allowance |
+| `sheet.features1`, `sheet.special` (stored copies of derived text) | Refreshed with the V4.0 wording (Braced Mind, Frenzied But Sane, Blood-Slick Coat …) unless the player pinned them |
+| Text pinned by a player | Only the exact V3 Blood-Slick Coat sentence is replaced; the player's own words stay |
+| Alert, Silver Bullets, items, Rites, Whispers | Stored by id; the text comes from `src/data` and the Codex. Arms of Hastur moving to Level 2 needs no data change |
+| Removed options | V4.0 removes no class, subclass, feat, item, background, Rite or Whisper. Removed rules (Initiative Swap, Disarm, the old chase‑Dash limit) are not stored on characters |
 
-The results of the run are in the migration PR.
+**Production run (2026-12-21)**: 9 characters read, 6 written, 3 unchanged.
+
+- Deepcaller (Zealot) 5: Strain allowance 3 → 4; Braced Mind text refreshed. Current Strains 2 left as is (not a full pool).
+- Deepcaller 5: Strain allowance 3 → 4; Braced Mind text refreshed. Current Strains 4 was set by hand and is left as is.
+- Stalker 5: Blood-Slick Coat text refreshed.
+- Bloodbound 3 and Bloodbound 1: Frenzied But Sane text refreshed with Sane Body.
+- Scout 5: pinned armor text, so only the Blood-Slick Coat sentence was replaced.
+
+A rerun right after reported 0 changes. The backup was taken outside the
+repository, which is public, and is never committed.
 
 ## 8. Open questions for Christoffer
 
