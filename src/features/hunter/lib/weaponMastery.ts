@@ -79,6 +79,18 @@ export function masterySummary(card: HunterCard): { text: string; open: number; 
   return { text: `${list.length ? list.join(", ") : "None chosen yet"} · ${chosen.length} of ${count}`, open, allowance };
 }
 
+/** The badge beside "Proficient ✓": "Mastery: Slow ✓" or "No mastery". */
+export function masteryBadge(mastered: boolean, property: string | null): string {
+  return mastered && property ? `Mastery: ${property} ✓` : "No mastery";
+}
+
+/** Mastered or not, for a weapon on an item row or page (by catalog id or name). */
+export function weaponMasteryTag(card: HunterCard, name: string, facts: Pick<WeaponFacts, "mastery">): { mastered: boolean; property: string | null; label: string } {
+  const property = facts.mastery && facts.mastery !== "—" ? facts.mastery : null;
+  const mastered = !!property && (card.sheetAutomation?.weaponMasteries ?? []).includes(name);
+  return { mastered, property, label: masteryBadge(mastered, property) };
+}
+
 export interface MasteryStatus {
   /** The weapon's mastery property ("Slow"), or null when it has none. */
   property: string | null;

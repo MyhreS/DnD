@@ -255,14 +255,17 @@ li[data-proficient] .weapon-tick { color: #b8dca0; }
 .attack-ammo-effect small { color: var(--app-muted); }
 
 /* Weapon Mastery: always stated, on every weapon and at the top. */
-.character-app-sheet .sheet-explain-value.attack-mastery { display: block; padding: 0; min-height: 0; text-align: left; text-decoration: none; }
-.attack-mastery span { color: var(--app-muted); font-size: max(15px, .9em); text-decoration: underline dotted #d9b47166 1px; text-underline-offset: .2em; }
-.attack-mastery span[data-mastered] { color: #e2d3bc; }
-.attack-mastery span[data-mastered] b { color: #b8dca0; }
 .attacks-page .attacks-mastery { margin: -12px 0 0; }
 .attacks-mastery[data-none] { cursor: default; color: var(--app-muted); }
 .attacks-mastery[data-open] { border-color: #f0c483; }
 .attacks-mastery .attacks-mastery-open { color: #f0c483; font-weight: 600; margin-left: auto; white-space: nowrap; }
-.weapon-mastery-mark { flex-shrink: 0; padding: 1px 8px; border-radius: 999px; font-size: max(13px, .78em); white-space: nowrap; color: var(--app-muted); border: 1px solid #9d7a4d55; }
-.weapon-mastery-mark[data-mastered] { color: #b8dca0; border-color: #b8dca099; background: #b8dca014; }
 .weapon-training-group li > span.weapon-marks { display: flex; flex-wrap: wrap; justify-content: end; gap: 4px; }
+/* Proficient and Mastery: the same pill, side by side. "No mastery" is
+   muted rather than red — not having one is normal. */
+.attack-badges { display: flex; flex-wrap: wrap; justify-content: end; align-items: center; gap: 4px 6px; flex: 0 1 auto; }
+.attack-training span[data-mastery]:not([data-trained]),
+.weapon-mark[data-mastery]:not([data-proficient]) { color: var(--app-muted); border-color: #9d7a4d66; background: none; }
+.item-detail-badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+.attack-card > header { flex-wrap: wrap; }
+.attack-card > header > .attack-badges { display: flex; order: 3; flex-basis: 100%; justify-content: start; }
+.character-app-sheet .attack-badges > .sheet-explain-value.attack-training { display: inline-flex; width: auto; margin: 0; padding: 0; }

@@ -279,4 +279,12 @@ console.log("hunter attacks: ok");
   // The Weapon Master feat adds one kind, even for a class without the feature.
   assert.equal(masteryAllowance({ ...caller, feats: ["Weapon Master"] }).count, 1, "Weapon Master feat: one kind");
   assert.equal(weaponMasteryStatus(caller, "Dagger", WEAPON_FACTS["dagger"]).mastered, false);
+  // The badge beside "Proficient ✓", on cards, item rows and the training list.
+  const { masteryBadge } = await import("../src/features/hunter/lib/weaponMastery");
+  const { weaponTag } = await import("../src/features/hunter/lib/weaponTrainingList");
+  assert.equal(masteryBadge(true, "Slow"), "Mastery: Slow ✓");
+  assert.equal(masteryBadge(false, "Nick"), "No mastery");
+  assert.deepEqual(weaponTag(scoutM, "hunter-rifle")?.mastery, { mastered: true, property: "Slow", label: "Mastery: Slow ✓" });
+  assert.equal(weaponTag(scoutM, "dagger")?.mastery.label, "No mastery");
+  assert.equal(weaponTag(scoutM, "rope"), null, "not a weapon");
 }

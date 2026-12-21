@@ -1,6 +1,7 @@
 import type { OfferUndo } from "../../hooks/useAttackUndo";
 import type { WeaponAttack } from "../../lib/hunterAttacks";
 import { AttackSupplies } from "./AttackSupplies";
+import { masteryBadge } from "../../lib/weaponMastery";
 import { useCharacterAutomation } from "../papersheet/characterAutomationContext";
 import { itemPage } from "../appsheet/inventoryPages";
 import { ExplainValue } from "./CharacterSheetExplain";
@@ -24,9 +25,16 @@ export function AttackCard({ attack, focused, offerUndo }: { attack: WeaponAttac
         <b>{attack.name}{attack.qty > 1 && <small> × {attack.qty}</small>}</b>
         <small>{[attack.held && "In hand", attack.kind, attack.ability && `uses ${attack.ability}`].filter(Boolean).join(" · ")}</small>
       </span>
-      {attack.training && <ExplainValue className="attack-training" breakdown={attack.training}>
-        <span data-trained={attack.proficient || undefined}>{attack.proficient ? "Proficient ✓" : "Not proficient"}</span>
-      </ExplainValue>}
+      <span className="attack-badges">
+        {attack.training && <ExplainValue className="attack-training" breakdown={attack.training}>
+          <span data-trained={attack.proficient || undefined}>{attack.proficient ? "Proficient ✓" : "Not proficient"}</span>
+        </ExplainValue>}
+        {attack.masteryStatus && <ExplainValue className="attack-training" breakdown={attack.masteryStatus.breakdown}>
+          <span data-testid="attack-mastery" data-mastery data-trained={attack.masteryStatus.mastered || undefined}>
+            {masteryBadge(attack.masteryStatus.mastered, attack.masteryStatus.property)}
+          </span>
+        </ExplainValue>}
+      </span>
       {details && <button type="button" className="attack-details" onClick={() => navigation.pushPage(details)} aria-label={`${attack.name}: item details`}>Details ›</button>}
     </header>
     <div className="attack-rolls">
@@ -48,13 +56,7 @@ export function AttackCard({ attack, focused, offerUndo }: { attack: WeaponAttac
     {attack.properties.length > 0 && <p className="attack-properties">{attack.properties.join(" · ")}</p>}
     {!attack.proficient && <p className="attack-warning">Not proficient: no Proficiency Bonus to hit. Tap the badge for why.</p>}
     {attack.heavy && <p className="attack-warning">Heavy: below 13 in its ability, attacks have Disadvantage.</p>}
-    {attack.masteryStatus && <ExplainValue className="attack-mastery" breakdown={attack.masteryStatus.breakdown}>
-      <span data-testid="attack-mastery" data-mastered={attack.masteryStatus.mastered || undefined}>
-        {attack.masteryStatus.mastered
-          ? <><b>Mastery: {attack.masteryStatus.property} ✓</b> {attack.masteryStatus.effect}</>
-          : <>{attack.masteryStatus.property ? `No mastery (${attack.masteryStatus.property} not chosen)` : "No mastery property"}</>}
-      </span>
-    </ExplainValue>}
+    {attack.masteryStatus?.mastered && <p className="attack-mastery"><b>{attack.masteryStatus.property}:</b> {attack.masteryStatus.effect}</p>}
     {attack.riders.length > 0 && <div className="attack-riders" aria-label="Extra damage you can add">
       {attack.riders.map((rider) => <ExplainValue key={rider.label} className="attack-rider" breakdown={rider.breakdown}>
         <strong>{rider.value}</strong><small>{rider.label}</small>

@@ -122,7 +122,7 @@ assert.deepEqual(weaponProficiency(zealot, WEAPON_FACTS.pistol), { proficient: t
 assert.deepEqual(weaponProficiency(featDeepcaller, WEAPON_FACTS.longsword), { proficient: true, why: "Martial Weapon Training feat" });
 assert.equal(weaponProficiency(featDeepcaller, WEAPON_FACTS.dagger).why, "Deepcaller class", "the class reason wins when both apply");
 assert.equal(weaponKind(WEAPON_FACTS["hunter-rifle"]), "Martial Ranged");
-assert.deepEqual(weaponTag(deepcaller, "pistol"), { kind: "Martial Ranged", proficient: false });
+assert.deepEqual(weaponTag(deepcaller, "pistol"), { kind: "Martial Ranged", proficient: false, mastery: { mastered: false, property: "Vex", label: "No mastery" } });
 assert.equal(weaponTag(deepcaller, "rope"), null);
 
 // The all-weapons page: four groups, every weapon once, carried ones flagged.

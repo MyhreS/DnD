@@ -29,7 +29,7 @@ export function ShopBuyList({ lines, hunter, fresh, coins, disabled }: {
         const qty = basket[line.id] ?? 0;
         return <PlayerShopRow key={line.id} name={line.name} price={`${line.priceGp} GP`} qty={qty} max={MAX_LINE_QTY}
           badge={fresh.has(line.id) ? <span className="player-shop-badge">New</span> : undefined}
-          meta={(meta || weapon) && <>{meta}{weapon && <>{meta && " · "}<WeaponMark proficient={weapon.proficient} /></>}</>}
+          meta={(meta || weapon) && <>{meta}{weapon && <>{meta && " · "}<WeaponMark proficient={weapon.proficient} mastery={weapon.mastery} /></>}</>}
           short={qty === 0 && coins < line.priceGp} disabled={disabled} onQty={(next) => setQty("buy", line.id, next)} />;
       })}
     </ul>

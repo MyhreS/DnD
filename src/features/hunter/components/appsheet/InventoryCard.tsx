@@ -21,7 +21,7 @@ export function InventoryCard({ line }: { line: InventoryLine }) {
       <ItemEngraving name={item.name} category={item.category} purity={purity} />
       <span><b>{title}{readOnly && !worn && <span className="inventory-count"> × {qty}</span>}</b>
         <small>{item.unique && "Unique · "}{weapon ? weapon.kind : item.carry} · {Math.round(item.weightLb * qty * 10) / 10} lb
-          {weapon && <> · <WeaponMark proficient={weapon.proficient} /></>}</small>
+          {weapon && <> · <WeaponMark proficient={weapon.proficient} mastery={weapon.mastery} /></>}</small>
         {!!where.length && <small className="inventory-place">{where.join(" · ")}</small>}
       </span>
       <span aria-hidden="true">›</span>

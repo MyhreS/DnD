@@ -1,2 +1,3 @@
 .inventory-trained { font-style: normal; color: #f09a83; white-space: nowrap; }
 .inventory-trained[data-trained] { color: #b8dca0; }
+.inventory-trained[data-mastery]:not([data-trained]) { color: var(--app-muted, #b9a88f); }
