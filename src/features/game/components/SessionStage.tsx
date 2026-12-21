@@ -5,6 +5,7 @@ import { useCompactEquipment } from "@/features/hunter/hooks/useCompactEquipment
 import { useSessionScreenFeed } from "../hooks/useSessionScreenFeed";
 import { useSessionScreenNudge } from "../hooks/useSessionScreenNudge";
 import { useSessionPanel } from "../hooks/useSessionPanel";
+import { useShopFocus } from "../hooks/useShopFocus";
 import { SessionPanel } from "./SessionPanel";
 import { SessionRail } from "./SessionRail";
 import "./session-stage.css";
@@ -32,6 +33,7 @@ export function SessionStage({ game, hunter, live: online = true, heading, actio
   const body = useRef<HTMLDivElement>(null);
   const panel = useSessionPanel(body, !!session);
   const compact = useCompactEquipment();
+  useShopFocus(panel, compact);
   const gameId = session && online ? session.id : null;
   const table = useSessionScreenFeed(gameId);
   const fresh = useSessionScreenNudge(gameId, table.feed, table.ready, panel.screen);

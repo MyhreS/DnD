@@ -52,17 +52,3 @@ export function sameOffer(line: DocumentData, offer: DocumentData) {
   return line.name === offer.name && (line.itemId ?? null) === (offer.itemId ?? null)
     && priceInGold(line.priceGp) === offer.priceGp && (line.note ?? "") === (offer.note ?? "");
 }
-
-/** Different purities occupy separate stacks. A new catalogue vial is
- * Tainted by default. Leave all other inventory entries intact. */
-export function receiveItem(existing: unknown, itemId: string): DocumentData[] {
-  const inventory: DocumentData[] = Array.isArray(existing) ? [...existing] : [];
-  const index = inventory.findIndex(entry => entry?.itemId === itemId
-    && (itemId !== "blood-vial" || (entry.purity ?? "tainted") === "tainted"));
-  if (index < 0) inventory.push({ itemId, qty: 1 });
-  else {
-    const stack = inventory[index];
-    inventory[index] = { ...stack, qty: Math.max(0, Number(stack.qty) || 0) + 1 };
-  }
-  return inventory;
-}

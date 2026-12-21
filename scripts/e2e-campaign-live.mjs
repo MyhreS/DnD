@@ -139,21 +139,88 @@ async function checkOneShop(dm, hunter) {
   await ware("Gilded Lantern").getByText("12 GP").waitFor();
   await ware("Rope").waitFor();
   await hunter.screenshot({ path: "screenshots/campaign-live-one-shop-player.png" });
-  await ware("Gilded Lantern").getByRole("button", { name: "Ask to buy" }).click();
-  await ware("Gilded Lantern").getByText(/Asked · waiting/).waitFor();
+  const basket = playerShop.getByRole("region", { name: "Your basket" });
+  const mine = name => playerShop.getByRole("status", { name });
+  const shot = (page, name) => page.screenshot({ path: `screenshots/campaign-live-shop-${name}.png` });
+  await click(ware("Gilded Lantern"), "Add Gilded Lantern");
+  await click(basket, "Ask to buy · 12 GP");
+  await mine("Your purchase").getByText(/waiting/).waitFor();
   // The DM approves it in the same Shop tab: gold and the item change hands.
   const requests = controls.getByRole("region", { name: "Purchase requests" });
-  await requests.getByText(/wants Gilded Lantern for 12 GP/).waitFor();
+  const request = name => requests.getByRole("article", { name });
+  await request("Aster buys").getByText("Gilded Lantern").waitFor();
   await dm.screenshot({ path: "screenshots/campaign-live-one-shop-dm.png" });
   await dm.setViewportSize({ width: 393, height: 852 });
   await requests.scrollIntoViewIfNeeded();
   await dm.screenshot({ path: "screenshots/campaign-live-one-shop-dm-phone.png" });
   await dm.setViewportSize({ width: 1280, height: 844 });
-  await click(requests, "Approve");
-  await ware("Gilded Lantern").getByText(/Bought ✓/).waitFor();
-  const aster = (await db.doc("characters/live-test").get()).data();
+  await click(request("Aster buys"), "Approve · 12 GP");
+  await mine("Your purchase").getByText(/Bought ✓/).waitFor();
+  let aster = (await db.doc("characters/live-test").get()).data();
   assert.equal(aster.coins, 38);
   assert.ok(aster.customItems.some(item => item.name === "Gilded Lantern"), "The custom ware lands with the hunter");
+  await click(mine("Your purchase"), "Got it");
+  // A basket of two wares (Rope ×2 + a lantern) at the hunter's own price:
+  // the DM counters, the hunter accepts, gold and items move once.
+  await click(ware("Rope"), "Add Rope");
+  await click(ware("Rope"), "One more Rope");
+  await click(ware("Gilded Lantern"), "Add Gilded Lantern");
+  await basket.getByText("Total 14 GP").waitFor();
+  await basket.getByLabel("Offered price in GP").fill("10");
+  await shot(hunter, "basket-player");
+  await click(basket, "Ask to buy · 10 GP");
+  await mine("Your purchase").getByText(/you offer 10 GP/).waitFor();
+  await request("Aster buys").getByText("Rope ×2").waitFor();
+  await request("Aster buys").getByText(/Offers/).waitFor();
+  await requests.screenshot({ path: "screenshots/campaign-live-shop-basket-dm.png" });
+  await click(request("Aster buys"), "Counter");
+  await request("Aster buys").getByLabel("Counter price in GP").fill("12");
+  await click(request("Aster buys"), "Send counter");
+  await request("Aster buys").getByText(/You countered/).waitFor();
+  await requests.screenshot({ path: "screenshots/campaign-live-shop-counter-dm.png" });
+  await mine("Your purchase").getByText(/counters: 12 GP/).waitFor();
+  await shot(hunter, "counter-player");
+  await click(mine("Your purchase"), "Accept 12 GP");
+  await mine("Your purchase").getByText(/Bought ✓/).waitFor();
+  await request("Aster buys").waitFor({ state: "detached" });
+  aster = (await db.doc("characters/live-test").get()).data();
+  assert.equal(aster.coins, 26, "the countered price is paid");
+  assert.equal(aster.inventory.find(entry => entry.itemId === "rope").qty, 2, "both ropes land");
+  assert.equal(aster.customItems.filter(item => item.name === "Gilded Lantern").length, 2);
+  await click(mine("Your purchase"), "Got it");
+  // Selling: the hunter offers their spare coat at 60, the DM counters 45.
+  await playerShop.getByRole("tab", { name: "Sell" }).click();
+  const selling = playerShop.getByRole("region", { name: "Items to sell" });
+  await click(ware("Hunter Leather Coat"), "Add Hunter Leather Coat");
+  await selling.getByText("Value 50 GP").waitFor();
+  await selling.getByLabel("Asking price in GP").fill("60");
+  await shot(hunter, "sell-player");
+  await click(selling, "Ask to sell · 60 GP");
+  await request("Aster sells").getByText("Sell", { exact: true }).waitFor();
+  await dm.setViewportSize({ width: 393, height: 852 });
+  await requests.scrollIntoViewIfNeeded();
+  await shot(dm, "sell-dm-phone");
+  await dm.setViewportSize({ width: 1280, height: 844 });
+  await requests.screenshot({ path: "screenshots/campaign-live-shop-sell-dm.png" });
+  await click(request("Aster sells"), "Counter");
+  await request("Aster sells").getByLabel("Counter price in GP").fill("45");
+  await click(request("Aster sells"), "Send counter");
+  await click(mine("Your sale"), "Accept 45 GP");
+  await mine("Your sale").getByText(/Sold ✓/).waitFor();
+  aster = (await db.doc("characters/live-test").get()).data();
+  assert.equal(aster.coins, 71, "the sale pays the hunter");
+  assert.ok(!aster.inventory.some(entry => entry.itemId === "hunter-leather-coat"), "the sold coat is gone");
+  await click(mine("Your sale"), "Got it");
+  // Cancelling a request takes it off the DM's queue and moves nothing.
+  await playerShop.getByRole("tab", { name: "Buy" }).click();
+  await click(ware("Rope"), "Add Rope");
+  await click(basket, "Ask to buy · 1 GP");
+  await request("Aster buys").waitFor();
+  await click(mine("Your purchase"), "Cancel request");
+  await mine("Your purchase").getByText(/cancelled/).waitFor();
+  await requests.waitFor({ state: "detached" });
+  assert.equal((await db.doc("characters/live-test").get()).get("coins"), 71, "cancelling moves no gold");
+  await click(mine("Your purchase"), "Got it");
   // Closing in Controls closes it for the player and clears the screen.
   await click(controls, "Close shop");
   await playerShop.getByText("The shop is closed").waitFor();
@@ -184,7 +251,7 @@ try {
     abilities: { str: 12, dex: 16, con: 14, int: 10, wis: 14, cha: 10 },
     baseAbilities: { str: 12, dex: 16, con: 14, int: 10, wis: 14, cha: 10 },
     skillProficiencies: [], mainArmorId: null, addonArmorIds: [], studdedAddonIds: [], extraArmorIds: [],
-    currentHp: 24, coins: 50, sheet: { name: "Aster", class: "Hunter Warden", level: "3", hpCur: "24", hpMax: "28", ac: "15" },
+    currentHp: 24, coins: 50, inventory: [{ itemId: "hunter-leather-coat", qty: 1 }], sheet: { name: "Aster", class: "Hunter Warden", level: "3", hpCur: "24", hpMax: "28", ac: "15" },
     createdAt: Date.now(), updatedAt: Date.now(),
   });
   [dm, hunter] = await Promise.all([actor("storyteller", 1280), actor("wanderer", 390)]);

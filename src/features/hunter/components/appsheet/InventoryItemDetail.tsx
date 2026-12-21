@@ -11,6 +11,7 @@ import { weaponFactsFor } from "../../lib/trainedWeapons";
 import { ItemEngraving } from "./ItemEngraving";
 import { InventoryItemWeapon } from "./InventoryItemWeapon";
 import { ItemStat } from "./InventoryItemParts";
+import { AskToSellButton } from "@/features/game/components/AskToSellButton";
 import "./item-placement.css";
 
 const CARRY_NOTE: Record<string, string> = {
@@ -47,6 +48,7 @@ export function InventoryItemDetail({ id }: { id: string }) {
       </div>
     </header>
     <InventoryPlacement item={item} qty={qty} />
+    {!readOnly && <AskToSellButton characterId={card.id} itemId={item.id} purity={purity} />}
 
     <div className="item-reading">
       {facts && facts.damage !== "—" && <InventoryItemWeapon name={item.name} facts={facts} custom={custom ? { attackBonus: custom.attackBonus, damage: custom.damage } : undefined} />}

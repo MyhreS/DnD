@@ -1,10 +1,15 @@
 import { collection, onSnapshot, type Timestamp } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
 import { db, functions } from "@/lib/firebase";
-import type { ShopLine, ShopRequest } from "@/types";
+import { normalizeShopRequest } from "@/features/play/lib/shopTrade";
+import type { BloodvialPurity, ShopLine, ShopRequest } from "@/types";
 
-const requestFn = httpsCallable<{ gameId: string; lineId: string; characterId: string; offer: ShopLine }, { requestId: string }>(functions, "requestShopPurchase");
-const resolveFn = httpsCallable<{ gameId: string; requestId: string; approve: boolean }, { ok: boolean }>(functions, "resolveShopPurchase");
+type BuyLine = { lineId: string; qty: number; offer: ShopLine };
+type SellLine = { itemId: string; purity?: BloodvialPurity; name: string; priceGp: number; qty: number };
+
+const requestFn = httpsCallable<{ gameId: string; characterId: string; kind: "buy" | "sell"; lines: BuyLine[] | SellLine[]; offerGp: number | null }, { requestId: string }>(functions, "requestShopPurchase");
+const resolveFn = httpsCallable<{ gameId: string; requestId: string; action: "approve" | "decline" | "counter"; lineIds?: string[]; counterGp?: number }, { ok: boolean }>(functions, "resolveShopPurchase");
+const answerFn = httpsCallable<{ gameId: string; requestId: string; action: "accept" | "withdraw" }, { ok: boolean }>(functions, "answerShopRequest");
 
 function ms(value: unknown): number {
   if (typeof value === "number") return value;
@@ -14,32 +19,27 @@ function ms(value: unknown): number {
 
 export function subscribeShopRequests(gameId: string, onValue: (requests: ShopRequest[]) => void): () => void {
   return onSnapshot(collection(db, "games", gameId, "shopRequests"), (snapshot) => {
-    onValue(snapshot.docs.map((doc) => {
-      const data = doc.data();
-      return {
-        id: doc.id,
-        uid: String(data.uid ?? ""),
-        characterId: String(data.characterId ?? ""),
-        characterName: String(data.characterName ?? "Hunter"),
-        lineId: String(data.lineId ?? ""),
-        lineName: String(data.lineName ?? "Item"),
-        itemId: typeof data.itemId === "string" ? data.itemId : null,
-        ...(typeof data.note === "string" ? { note: data.note } : {}),
-        priceGp: Number(data.priceGp) || 0,
-        status: data.status === "approved" || data.status === "declined" ? data.status : "pending",
-        createdAt: ms(data.createdAt),
-        resolvedAt: data.resolvedAt ? ms(data.resolvedAt) : null,
-      } satisfies ShopRequest;
-    }).sort((a, b) => b.createdAt - a.createdAt));
+    onValue(snapshot.docs.map((doc) => normalizeShopRequest(doc.id, doc.data(), ms)).sort((a, b) => b.createdAt - a.createdAt));
   }, () => onValue([]));
 }
 
-/** A player asks to buy a shop line; the DM must approve it. */
-export async function requestShopPurchase(gameId: string, offer: ShopLine, characterId: string): Promise<void> {
-  await requestFn({ gameId, lineId: offer.id, characterId, offer });
+/** A player asks to buy a basket of shop lines, optionally naming a price. */
+export async function requestShopBasket(gameId: string, characterId: string, basket: { line: ShopLine; qty: number }[], offerGp: number | null): Promise<void> {
+  await requestFn({ gameId, characterId, kind: "buy", offerGp, lines: basket.map(({ line, qty }) => ({ lineId: line.id, qty, offer: line })) });
 }
 
-/** The DM approves (gold → item) or declines a request. */
-export async function resolveShopPurchase(gameId: string, requestId: string, approve: boolean): Promise<void> {
-  await resolveFn({ gameId, requestId, approve });
+/** A player asks to sell items they carry, at their asking price. */
+export async function requestShopSale(gameId: string, characterId: string, lines: SellLine[], offerGp: number | null): Promise<void> {
+  await requestFn({ gameId, characterId, kind: "sell", lines, offerGp });
+}
+
+/** The DM approves (all or the picked lines), declines, or counters a request. */
+export async function resolveShopRequest(gameId: string, requestId: string, answer:
+  { action: "approve"; lineIds?: string[] } | { action: "decline" } | { action: "counter"; counterGp: number }): Promise<void> {
+  await resolveFn({ gameId, requestId, ...answer });
+}
+
+/** The player accepts the DM's counter, or withdraws their request. */
+export async function answerShopRequest(gameId: string, requestId: string, action: "accept" | "withdraw"): Promise<void> {
+  await answerFn({ gameId, requestId, action });
 }

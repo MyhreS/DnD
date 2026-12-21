@@ -26,11 +26,10 @@ export {
   removeStandaloneGameParticipant,
   respondToStandaloneGameInvite,
   setSessionShop,
-  requestShopPurchase,
-  resolveShopPurchase,
   markGameHunterDead,
   recoverGameHunter,
 } from "./gameSessions";
+export { answerShopRequest, requestShopPurchase, resolveShopPurchase } from "./shopRequests";
 export {
   claimWorkshopAccess,
   createWorkshopTicket,

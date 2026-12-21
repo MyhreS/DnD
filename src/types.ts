@@ -263,19 +263,40 @@ export interface ShopState {
   lines: ShopLine[];
 }
 
-/** A player's request to buy one shop line, waiting for the DM. Lives at
- * /games/{gameId}/shopRequests/{id}; written only by Cloud Functions. */
+/** One line of a shop request. `priceGp` is per unit: the shop's asking price
+ * when buying, the item's suggested value when selling. */
+export interface ShopRequestLine {
+  lineId: string;
+  lineName: string;
+  itemId: string | null;
+  note?: string;
+  /** Bloodvial sales only: the purity of the vials sold. */
+  purity?: BloodvialPurity;
+  priceGp: number;
+  qty: number;
+}
+
+export type ShopRequestStatus = "pending" | "countered" | "approved" | "declined" | "withdrawn";
+
+/** A player's basket to buy, or items to sell, waiting for the DM. Lives at
+ * /games/{gameId}/shopRequests/{id}; written only by Cloud Functions. The
+ * player may name their own price (`offerGp`); the DM may counter it. */
 export interface ShopRequest {
   id: string;
   uid: string;
   characterId: string;
   characterName: string;
-  lineId: string;
-  lineName: string;
-  itemId: string | null;
-  note?: string;
-  priceGp: number;
-  status: "pending" | "approved" | "declined";
+  kind: "buy" | "sell";
+  lines: ShopRequestLine[];
+  /** The lines at list price (buy) or suggested value (sell). */
+  listGp: number;
+  offerGp: number | null;
+  counterGp: number | null;
+  /** Gold that changed hands, once approved. */
+  paidGp: number | null;
+  /** Lines the DM approved, when only part of the request was. */
+  soldLineIds: string[] | null;
+  status: ShopRequestStatus;
   createdAt: number;
   resolvedAt: number | null;
 }

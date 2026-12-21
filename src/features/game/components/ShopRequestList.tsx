@@ -1,51 +1,38 @@
 import { useState } from "react";
-import { resolveShopPurchase } from "@/api/shopRequests";
+import { resolveShopRequest } from "@/api/shopRequests";
+import { isOpen } from "@/features/play/lib/shopTrade";
 import type { Game, ShopRequest } from "@/types";
-import { matchesShopRequest } from "@/features/play/lib/shop";
+import { ShopRequestCard, type DmAnswer } from "./ShopRequestCard";
 
-function blockedReason(game: Game, request: ShopRequest) {
-  if (!game.shop?.open) return "Reopen the shop to approve this purchase.";
-  if (!game.shop.lines.some(line => matchesShopRequest(line, request))) return "The offer changed. Decline this request so the hunter can ask again.";
-  if (!game.participantRoster.some(row => row.uid === request.uid && row.characterId === request.characterId)) return "This hunter has left the table.";
-  return null;
-}
-
-/** The DM's queue of purchase requests: approve takes the gold and gives the
- * item; decline just answers. */
+/** The DM's queue of shop requests — baskets to buy and items to sell. */
 export function ShopRequestList({ game, requests }: { game: Game; requests: ShopRequest[] }) {
   const gameId = game.id;
-  const pending = requests.filter((request) => request.status === "pending");
+  const open = requests.filter(isOpen);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
-  if (pending.length === 0) return null;
+  if (open.length === 0) return null;
+  const waiting = open.filter(request => request.status === "pending").length;
 
-  async function answer(requestId: string, approve: boolean) {
+  async function answer(requestId: string, reply: DmAnswer) {
     setBusy(requestId);
     setError("");
     try {
-      await resolveShopPurchase(gameId, requestId, approve);
+      await resolveShopRequest(gameId, requestId, reply);
+      return true;
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not answer the request.");
+      return false;
     } finally {
       setBusy(null);
     }
   }
 
   return <div className="shop-requests" role="region" aria-label="Purchase requests">
-    <p className="shop-requests-title"><span aria-hidden="true">!</span>{pending.length} purchase request{pending.length === 1 ? "" : "s"} waiting</p>
+    <p className="shop-requests-title"><span aria-hidden="true">!</span>
+      {waiting > 0 ? `${waiting} shop request${waiting === 1 ? "" : "s"} waiting` : "Waiting on hunters"}
+    </p>
     {error && <p className="game-alert" role="alert">{error}</p>}
-    {pending.map((request) => {
-      const reason = blockedReason(game, request);
-      return <article key={request.id}>
-        <span>
-          <b>{request.characterName}</b> wants <b>{request.lineName}</b> for {request.priceGp} GP
-          {reason && <small>{reason}</small>}
-        </span>
-        <div>
-          <button type="button" className="btn btn-primary" data-haptic="success" disabled={!!reason || busy !== null} onClick={() => void answer(request.id, true)}>Approve</button>
-          <button type="button" className="btn btn-ghost" data-haptic disabled={busy !== null} onClick={() => void answer(request.id, false)}>Decline</button>
-        </div>
-      </article>;
-    })}
+    {open.map((request) => <ShopRequestCard key={request.id} game={game} request={request} busy={busy !== null}
+      onAnswer={reply => answer(request.id, reply)} />)}
   </div>;
 }
