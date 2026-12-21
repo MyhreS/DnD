@@ -437,13 +437,17 @@
 .session-screen[data-expanded]:modal {
   position: fixed;
   inset: 0;
-  width: min(90vw, 1000px, (100dvh - 140px) * 16 / 9);
-  height: fit-content;
-  max-height: 90dvh;
+  /* Nearly the whole window, clear of the notch and home indicator. */
+  width: calc(96vw - env(safe-area-inset-left) - env(safe-area-inset-right));
+  height: calc(94dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  max-height: none;
   margin: auto;
-  overflow: auto;
+  overflow: hidden;
   overscroll-behavior: contain;
 }
+/* Expanded, the stage takes all the room under the bar; what it shows scales to it. */
+.session-screen[data-expanded] .session-screen-mirror { height: 100%; }
+.session-screen[data-expanded] .session-screen-frame { flex: 1 1 auto; min-height: 0; max-height: none; aspect-ratio: auto; }
 .session-screen::backdrop { background: #000a; }
 @media (prefers-reduced-motion: no-preference) {
   .session-screen .session-screen-mirror { animation: session-screen-in .24s ease-out; }

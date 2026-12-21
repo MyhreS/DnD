@@ -23,7 +23,9 @@ async function expanded(page, tile, name) {
   assert.ok(Math.abs(box.y + box.height / 2 - view.height / 2) <= 2, `Centred down at ${name}: ${JSON.stringify(box)}`);
   assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= view.width && box.y + box.height <= view.height,
     `Inside the window at ${name}`);
-  assert.ok(box.width <= view.width * .92 + 1 && box.height <= view.height * .92 + 1, `Fits the window at ${name}`);
+  // Nearly the whole window (96% × 94%), with a margin left for the backdrop.
+  assert.ok(box.width <= view.width * .96 + 1 && box.height <= view.height * .94 + 1, `Fits the window at ${name}`);
+  assert.ok(box.width >= view.width * .9 && box.height >= view.height * .85, `Fills most of the window at ${name}`);
   assert.ok(await tile.evaluate(node => node.contains(document.activeElement)), "Focus moves into the screen");
   await page.screenshot({ path: `screenshots/session-screen-lobby-${name}-expanded.png` });
   await page.keyboard.press("Escape");
