@@ -110,7 +110,7 @@ function LiveSections({ panel, compact, game, hunter, tile, live, fresh }: {
     </section>}
     <section className="session-section" data-section="shop" aria-labelledby="session-shop-title">
       <header className="session-section-head"><h3 id="session-shop-title">Shop</h3></header>
-      <PlayerShopPanel game={game} characterId={hunter?.id} coins={hunter?.coins ?? 0} live={live}
+      <PlayerShopPanel game={game} hunter={hunter} live={live}
         closed={<div className="session-empty">
           <SessionIcon section="shop" size={28} />
           <p>The shop is closed</p>

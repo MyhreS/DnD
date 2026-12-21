@@ -437,9 +437,22 @@ dialog.game-dialog-backdrop .game-dialog footer { flex-wrap: wrap; }
 .shop-requests { display: grid; gap: 10px; margin-top: 4px; padding: 14px; border-left: 2px solid var(--gold); background: color-mix(in srgb, var(--gold) 10%, transparent); }
 .shop-requests-title { display: flex; align-items: center; gap: 10px; margin: 0; font-weight: 700; }
 .shop-requests-title span { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 2px; background: var(--gold); color: #12100c; }
-.shop-requests article { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.shop-requests article { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
 .shop-requests article > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .shop-requests .btn { width: auto; min-height: 44px; }
+.shop-request header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.shop-request-kind { padding: 2px 7px; border: 1px solid var(--gold); border-radius: 2px; color: var(--gold); font: 700 .68rem/1.2 var(--font-body); letter-spacing: .14em; text-transform: uppercase; }
+.shop-request.is-sell .shop-request-kind { border-color: #8fc49a; color: #8fc49a; }
+.shop-request-lines { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.shop-request-lines li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; }
+.shop-request-lines label { display: flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; }
+.shop-request-lines input { width: 18px; height: 18px; accent-color: var(--gold); }
+.shop-request-gp { flex: none; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+.shop-request-price { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; color: var(--ink-dim); }
+.shop-request-price b { color: var(--ink); }
+.shop-request-price .is-offer b { color: var(--gold); }
+.shop-request-price .is-counter { flex-basis: 100%; font-style: italic; }
+.shop-request-counter .input { flex: 1 1 90px; min-width: 0; min-height: 44px; }
 
 /* Live session and battle: the page header's "‹ Campaigns" is the only Back,
    set like the campaign hunter's (campaign-hunter.css). */

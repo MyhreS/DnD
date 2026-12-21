@@ -163,3 +163,116 @@ assert.equal(adjustGold(12, 12.5), 13.5);
   assert.deepEqual(shopOffers({ ...shop, open: false }, wares), [], "A closed shop leaves the screen");
   assert.equal(customWare("  Bone Charm ").name, "Bone Charm");
 }
+
+// Baskets, sales and negotiated prices (client and server share the arithmetic).
+{
+  const client = await import("../src/features/play/lib/shopTrade");
+  const server = await import("../functions/src/shopTrade");
+  const { setQty, basketLines, lineTotal, agreedPrice, parseOffer, sellValue, sellables, sellLines, normalizeShopRequest, currentRequest, MAX_REQUEST_LINES } = client;
+  const wares = [
+    { id: "line-1", itemId: "rope", name: "Rope", priceGp: 4 },
+    { id: "line-2", name: "Gilded Lantern", priceGp: 12 },
+    { id: "line-3", itemId: "dagger", name: "Dagger", priceGp: 2.5 },
+  ];
+  // --- A basket holds several wares, with quantities ---
+  let basket = setQty({}, "line-1", 2);
+  basket = setQty(basket, "line-2", 1);
+  basket = setQty(basket, "line-3", 99);
+  assert.equal(basket["line-3"], client.MAX_LINE_QTY, "quantities are capped");
+  basket = setQty(basket, "line-3", 0);
+  assert.ok(!("line-3" in basket), "a zero quantity leaves the basket");
+  let full = {};
+  for (let i = 0; i < MAX_REQUEST_LINES + 3; i += 1) full = setQty(full, `l${i}`, 1);
+  assert.equal(Object.keys(full).length, MAX_REQUEST_LINES, "a basket holds at most the request's line cap");
+  const picked = basketLines({ ...basket, "line-gone": 3 }, wares);
+  assert.deepEqual(picked.map(({ line, qty }) => [line.id, qty]), [["line-1", 2], ["line-2", 1]], "lines that left the shop drop out");
+  assert.equal(lineTotal(picked.map(({ line, qty }) => ({ priceGp: line.priceGp, qty }))), 20);
+
+  // --- Offers: blank means list price; junk is refused ---
+  assert.equal(parseOffer(""), null);
+  assert.equal(parseOffer(" 15 gp "), 15);
+  assert.equal(parseOffer("12,5"), 12.5);
+  for (const junk of ["-3", "abc", "1.234", "100001"]) assert.equal(parseOffer(junk), undefined, junk);
+
+  // --- The agreed price: list, offer, part of a basket ---
+  const lines = [
+    { lineId: "line-1", lineName: "Rope", itemId: "rope", priceGp: 4, qty: 2 },
+    { lineId: "line-2", lineName: "Gilded Lantern", itemId: null, priceGp: 12, qty: 1 },
+  ];
+  const req = (offerGp: number | null) => ({ lines, offerGp });
+  assert.equal(agreedPrice(req(null), null), 20, "no offer: the list total");
+  assert.equal(agreedPrice(req(15), null), 15, "the whole basket at the offer");
+  assert.equal(agreedPrice(req(null), ["line-2"]), 12, "part of a basket at list");
+  assert.equal(agreedPrice(req(15), ["line-2"]), 9, "an offer is shared out by list value");
+  for (const [offer, sold] of [[null, null], [15, null], [null, ["line-2"]], [15, ["line-2"]], [7, ["line-1"]]] as const) {
+    assert.equal(server.agreedPrice(lines, sold as string[] | null, offer), agreedPrice(req(offer), sold as string[] | null), "client and server agree");
+  }
+
+  // --- Sell values: half the list price; unpriced items start at 0 ---
+  assert.equal(sellValue({ priceGp: 4 }), 2);
+  assert.equal(sellValue({ priceGp: 5 }), 2.5);
+  assert.equal(sellValue({ priceGp: "varies" }), 0);
+  assert.equal(sellValue({}), 0);
+
+  // --- What a Hunter can sell: the pack, worn armour (counted once) and storage ---
+  const card = {
+    inventory: [{ itemId: "rope", qty: 2 }, { itemId: "hunter-leather-coat", qty: 1 }, { itemId: "blood-vial", qty: 3, purity: "pure" as const }],
+    mainArmorId: "hunter-leather-coat", addonArmorIds: [], extraArmorIds: ["hunter-leather-vest"], equippedStorageIds: ["backpack"], customItems: [],
+  };
+  const sale = sellables(card);
+  const row = (key: string) => sale.find(entry => entry.key === key)!;
+  assert.equal(row("rope").qty, 2);
+  assert.equal(row("rope").unitGp, 2);
+  assert.equal(row("hunter-leather-coat").qty, 1, "a worn coat kept in the pack counts once");
+  assert.equal(row("hunter-leather-coat").worn, true);
+  assert.equal(row("hunter-leather-coat").unitGp, 50);
+  assert.equal(row("hunter-leather-vest").qty, 1, "worn armour not in the pack can be sold");
+  assert.equal(row("backpack").worn, true);
+  assert.equal(row("blood-vial~pure").purity, "pure");
+  assert.deepEqual(sellLines({ rope: 5, "blood-vial~pure": 1 }, sale), [
+    { itemId: "blood-vial", purity: "pure", name: row("blood-vial~pure").name, priceGp: 0, qty: 1 },
+    { itemId: "rope", name: "Rope", priceGp: 2, qty: 2 },
+  ].sort((a, b) => sale.findIndex(r => r.itemId === a.itemId) - sale.findIndex(r => r.itemId === b.itemId)), "a sale never asks for more than is carried");
+  for (const entry of sale) assert.equal(server.ownedCount(card, entry.itemId, entry.purity), entry.qty, `server counts ${entry.key} the same`);
+
+  // --- Selling takes items off the Hunter: pack first, then off the body ---
+  const sold = server.removeSold({ ...card, slotAssignments: { rope: ["hand", "hip"], dagger: ["storage:backpack:0"] } }, [
+    { lineId: "rope", lineName: "Rope", itemId: "rope", priceGp: 2, qty: 1 },
+    { lineId: "hunter-leather-coat", lineName: "Coat", itemId: "hunter-leather-coat", priceGp: 50, qty: 1 },
+    { lineId: "backpack", lineName: "Backpack", itemId: "backpack", priceGp: 10, qty: 1 },
+  ]);
+  assert.deepEqual(sold.inventory, [{ itemId: "rope", qty: 1 }, { itemId: "blood-vial", qty: 3, purity: "pure" }]);
+  assert.equal(sold.mainArmorId, null, "the sold coat is taken off");
+  assert.deepEqual(sold.extraArmorIds, ["hunter-leather-vest"]);
+  assert.deepEqual(sold.equippedStorageIds, [], "the sold backpack is taken off");
+  assert.deepEqual(sold.slotAssignments, { rope: ["hand"] }, "placed copies shrink with the stack; the backpack's contents come loose");
+  const twoCoats = { ...card, inventory: [{ itemId: "hunter-leather-coat", qty: 2 }] };
+  const spare = server.removeSold(twoCoats, [{ lineId: "c", lineName: "Coat", itemId: "hunter-leather-coat", priceGp: 50, qty: 1 }]);
+  assert.equal(spare.mainArmorId, "hunter-leather-coat", "selling a spare keeps the worn coat on");
+  assert.deepEqual(spare.inventory, [{ itemId: "hunter-leather-coat", qty: 1 }]);
+  assert.throws(() => server.removeSold(card, [{ lineId: "rope", lineName: "Rope", itemId: "rope", priceGp: 2, qty: 3 }]), server.TradeError);
+  assert.throws(() => server.removeSold(card, [{ lineId: "x", lineName: "Lantern", itemId: null, priceGp: 2, qty: 1 }]), server.TradeError);
+
+  // --- Buying adds whole quantities; purities stay separate stacks ---
+  assert.deepEqual(server.receiveItem([{ itemId: "rope", qty: 1 }], "rope", 2), [{ itemId: "rope", qty: 3 }]);
+  assert.deepEqual(server.receiveItem([{ itemId: "blood-vial", qty: 1, purity: "pure" }], "blood-vial", 2),
+    [{ itemId: "blood-vial", qty: 1, purity: "pure" }, { itemId: "blood-vial", qty: 2 }]);
+  assert.equal(server.sameLines(lines, [...lines].reverse()), true, "a double tap is recognised in any order");
+  assert.equal(server.sameLines(lines, [{ ...lines[0], qty: 3 }, lines[1]]), false);
+
+  // --- Stored requests: legacy single-line requests still read ---
+  const ms = (value: unknown) => Number(value) || 0;
+  const legacy = normalizeShopRequest("old", { uid: "u", characterId: "c", lineId: "line-1", lineName: "Rope", itemId: "rope", priceGp: 4, status: "pending", createdAt: 5 }, ms);
+  assert.equal(legacy.kind, "buy");
+  assert.deepEqual(legacy.lines, [{ lineId: "line-1", lineName: "Rope", itemId: "rope", priceGp: 4, qty: 1 }]);
+  assert.equal(legacy.listGp, 4);
+  assert.equal(legacy.offerGp, null);
+  const countered = normalizeShopRequest("new", { kind: "sell", lines, listGp: 20, offerGp: 25, counterGp: 18, status: "countered", createdAt: 9 }, ms);
+  assert.equal(countered.status, "countered");
+  assert.equal(countered.counterGp, 18);
+  const answered = { ...legacy, id: "a", status: "approved" as const };
+  assert.equal(currentRequest([countered, answered], "sell")?.id, "new");
+  assert.equal(currentRequest([answered, { ...legacy, id: "b" }], "buy")?.id, "b", "an open request wins over an answered one");
+  assert.equal(currentRequest([answered], "sell"), undefined);
+  console.log("shop trade ok — baskets, offers, counters, sales, legacy requests");
+}

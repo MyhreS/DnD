@@ -685,7 +685,7 @@ export function GamePage({ world, onDelete }: {
                     </div>
                     <button className="btn btn-ghost" type="button" onClick={() => setOpenSheet(ownCard)}>Open sheet</button>
                   </section>}
-                  {selected.status === "active" && <PlayerShopPanel game={selected} characterId={ownParticipant?.characterId} coins={ownCard?.coins ?? 0} live={!preview} />}
+                  {selected.status === "active" && <PlayerShopPanel game={selected} hunter={ownCard} live={!preview} />}
                   {selected.campaignId === null && selected.status === "active" && !preview && <SessionLootFeed game={selected} characterId={ownParticipant?.characterId} isDm={false} threats={canAdd && !combatActive ? combatants : []} />}
                 </>
               )}

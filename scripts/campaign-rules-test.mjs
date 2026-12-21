@@ -383,6 +383,71 @@ async function run() {
   ]);
   const pendingPurchase = await buy(player);
   assert.notEqual(pendingPurchase.requestId, sale.requestId, "a new purchase is allowed after approval");
+  // Baskets, offers, counters, sales and cancelling. The hunter has 21.5 GP.
+  const hunterCard = () => fixtures.doc("characters/sample").get().then(snap => snap.data());
+  const requestDoc = id => fixtures.doc(`${game}/shopRequests/${id}`).get().then(snap => snap.data());
+  const lantern = { id: "line-2", name: "Lantern", priceGp: 10 };
+  const basket = (who, lines, offerGp = null) => who.call("requestShopPurchase", { gameId, characterId: "sample", kind: "buy", offerGp,
+    lines: lines.map(([ware, qty]) => ({ lineId: ware.id, qty, offer: ware })) });
+  const sell = (who, lines, offerGp = null) => who.call("requestShopPurchase", { gameId, characterId: "sample", kind: "sell", lines, offerGp });
+  const dmAnswer = (requestId, answer) => dm.call("resolveShopPurchase", { gameId, requestId, ...answer });
+  const playerAnswer = (who, requestId, action) => who.call("answerShopRequest", { gameId, requestId, action });
+  await assert.rejects(basket(player, [[offer, 2]]), reject("failed-precondition"), "one open purchase per hunter");
+  await assert.rejects(playerAnswer(other, pendingPurchase.requestId, "withdraw"), reject("permission-denied"));
+  await playerAnswer(player, pendingPurchase.requestId, "withdraw");
+  assert.equal((await requestDoc(pendingPurchase.requestId)).status, "withdrawn");
+  await assert.rejects(dmAnswer(pendingPurchase.requestId, { action: "approve" }), reject("failed-precondition"), "a cancelled request cannot be approved");
+  assert.equal((await hunterCard()).coins, 21.5, "cancelling moves no gold");
+  await stock(dm, [offer, lantern]);
+  await assert.rejects(basket(player, [[lantern, 3]]), reject("failed-precondition"), "30 GP is more than the purse");
+  await assert.rejects(basket(player, [[offer, 1], [offer, 2]]), reject("invalid-argument"), "a line is listed once");
+  await assert.rejects(basket(player, [[offer, 21]]), reject("failed-precondition"), "quantities are capped");
+  // A two-line basket at an offer; the DM counters and the player accepts.
+  const haggle = await basket(player, [[offer, 2], [lantern, 1]], 12);
+  assert.deepEqual(await basket(player, [[offer, 2], [lantern, 1]], 12), haggle, "a repeat tap reuses the basket");
+  const asked = await requestDoc(haggle.requestId);
+  assert.equal(asked.listGp, 17);
+  assert.equal(asked.offerGp, 12);
+  await assert.rejects(player.call("resolveShopPurchase", { gameId, requestId: haggle.requestId, action: "counter", counterGp: 1 }), reject("permission-denied"));
+  await assert.rejects(dmAnswer(haggle.requestId, { action: "counter", counterGp: -1 }), reject("invalid-argument"));
+  await dmAnswer(haggle.requestId, { action: "counter", counterGp: 15 });
+  assert.equal((await requestDoc(haggle.requestId)).status, "countered");
+  await assert.rejects(dmAnswer(haggle.requestId, { action: "approve" }), reject("failed-precondition"), "the DM waits for the hunter after countering");
+  await assert.rejects(playerAnswer(other, haggle.requestId, "accept"), reject("permission-denied"));
+  await playerAnswer(player, haggle.requestId, "accept");
+  let after = await hunterCard();
+  assert.equal(after.coins, 6.5, "the countered price is paid");
+  assert.equal(after.inventory.find(entry => entry.itemId === "blood-vial" && !entry.purity).qty, 3, "both vials land on the tainted stack");
+  assert.ok(after.customItems.some(item => item.name === "Lantern"));
+  assert.equal((await requestDoc(haggle.requestId)).paidGp, 15);
+  // A sale: two pure vials, asked at 14, countered at 12, accepted.
+  await assert.rejects(sell(player, [{ itemId: "blood-vial", purity: "pure", qty: 3, name: "Pure vial", priceGp: 5 }]), reject("failed-precondition"), "cannot sell more than carried");
+  const sale2 = await sell(player, [{ itemId: "blood-vial", purity: "pure", qty: 2, name: "Pure vial", priceGp: 5 }], 14);
+  assert.equal((await requestDoc(sale2.requestId)).kind, "sell");
+  await dmAnswer(sale2.requestId, { action: "counter", counterGp: 12 });
+  await playerAnswer(player, sale2.requestId, "accept");
+  after = await hunterCard();
+  assert.equal(after.coins, 18.5, "the sale pays the hunter");
+  assert.ok(!after.inventory.some(entry => entry.purity === "pure"), "the sold vials are gone");
+  // The DM approves only part of a basket; the offer is shared out by list value.
+  const part = await basket(player, [[offer, 1], [lantern, 1]], 9);
+  await assert.rejects(dmAnswer(part.requestId, { action: "approve", lineIds: [] }), reject("invalid-argument"));
+  await dmAnswer(part.requestId, { action: "approve", lineIds: ["line-2"] });
+  assert.deepEqual((await requestDoc(part.requestId)).soldLineIds, ["line-2"]);
+  assert.equal((await hunterCard()).coins, 11.83);
+  // Cancel and approve at once: exactly one wins, atomically.
+  const race = await basket(player, [[offer, 1]]);
+  const outcomes = await Promise.allSettled([dmAnswer(race.requestId, { action: "approve" }), playerAnswer(player, race.requestId, "withdraw")]);
+  assert.equal(outcomes.filter(outcome => outcome.status === "fulfilled").length, 1, "exactly one of cancel and approve wins");
+  const settled = await requestDoc(race.requestId);
+  assert.equal((await hunterCard()).coins, settled.status === "approved" ? 8.33 : 11.83, "gold matches whichever won");
+  // The DM can end a negotiation; nothing changes hands.
+  const ended = await basket(player, [[offer, 1]], 1);
+  await dmAnswer(ended.requestId, { action: "counter", counterGp: 3 });
+  await dmAnswer(ended.requestId, { action: "decline" });
+  await assert.rejects(playerAnswer(player, ended.requestId, "accept"), reject("failed-precondition"));
+  await fixtures.doc("characters/sample").update({ coins: card.coins, inventory: card.inventory });
+  await stock(dm);
   const archive = dm.at(game + "/battles/0");
   const projection = dm.at(game + "/battleView/foe");
   const row = { kind: "monster", name: "Foe", encounterId: 1, note: null, revealHp: false, revealStats: false };
