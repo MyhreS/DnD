@@ -18,11 +18,16 @@ interface Props {
   setup: ReactNode;
   rest: ReactNode;
   renderBattle: ((back: () => void) => ReactNode) | null;
+  busy: boolean;
+  onStartTable: () => void;
+  onBattle: () => void;
 }
 
 type View = "Initiative" | "Encounters" | "Battle history" | "Live battle";
 
-export function BattlesChapter({ game, history, preview, onSessions, setup, rest, renderBattle, ...props }: Props) {
+export function BattlesChapter({
+  game, history, preview, onSessions, setup, rest, renderBattle, busy, onStartTable, onBattle, ...props
+}: Props) {
   const current = renderBattle ? game?.id + ":" + game?.combat?.encounterId : null;
   const [last, setLast] = useState(current);
   const [view, setView] = useState<View>(current ? "Live battle" : "Encounters");
@@ -31,6 +36,10 @@ export function BattlesChapter({ game, history, preview, onSessions, setup, rest
     setLast(current);
     setView(current ? "Live battle" : "Encounters");
   }
+  const fighting = game?.status === "active" && !!game.combat?.active;
+  // A dismissed battle comes back through the session; an open one is a tab away.
+  const goToBattle = () => renderBattle ? setView("Live battle") : onBattle();
+  const table = { busy, onStartTable, onGoToBattle: goToBattle };
   return (
     <div className="cs-battles">
       <nav className="cs-battle-tabs" aria-label="Battle chapters">
@@ -44,9 +53,17 @@ export function BattlesChapter({ game, history, preview, onSessions, setup, rest
           </button>
         ) : setup}
       </nav>
-      <div className="cs-planner rest-view" hidden={view !== "Initiative"}>{rest}</div>
+      <div className="cs-planner rest-view" hidden={view !== "Initiative"}>
+        <aside className="cs-battle-pointer desk-panel">
+          <p>{fighting ? <><strong>Battle in progress.</strong> Rest rolls set the turn order of the running fight.</>
+            : <><strong>No battle running.</strong> Battles start from an encounter.</>}</p>
+          {fighting ? <button type="button" className="btn btn-primary" onClick={goToBattle}>Go to battle</button>
+            : <button type="button" className="btn btn-ghost" onClick={() => setView("Encounters")}>Choose an encounter</button>}
+        </aside>
+        {rest}
+      </div>
       <div className="cs-planner" hidden={view !== "Encounters"}>
-        <EncounterPlanner game={game} {...props} />
+        <EncounterPlanner game={game} table={table} {...props} />
       </div>
       {view === "Live battle" && renderBattle && (
         <div className="desk-session desk-panel">{renderBattle(onSessions)}</div>

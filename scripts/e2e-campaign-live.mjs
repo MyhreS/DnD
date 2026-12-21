@@ -167,7 +167,7 @@ try {
   await choose("Edit");
   await dm.getByLabel("Opponent for enemy 1").selectOption({ label: "Aster" });
   await choose("Save encounter");
-  await choose("Review battle");
+  await choose("Start battle with Private shoreline");
   const dialog = dm.getByRole("dialog");
   await click(dialog, "Start battle");
   await dm.locator(".battle-target").waitFor();

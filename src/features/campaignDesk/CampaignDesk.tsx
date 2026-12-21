@@ -55,6 +55,10 @@ interface Props {
   library: EnemyLibrary;
   catalogue: ReturnType<typeof useEncounterPlans>;
   onPrepare: (planId: string) => void;
+  /** Start the waiting session, or open and start a new one. */
+  onStartTable: () => void;
+  /** Bring back a running battle the DM stepped away from. */
+  onBattle: () => void;
   onAdd?: (template: EnemyTemplate) => Promise<boolean>;
   onOpen: (id: string | null) => void;
   onCreate: () => void;
@@ -157,7 +161,8 @@ export function CampaignDesk(props: Props) {
           <BattlesChapter game={selected} history={session} preview={scope.preview} catalogue={props.catalogue} enemies={library.templates}
             onSessions={() => { if (selected) props.onOpen(selected.id); turn("Sessions"); }} onBestiary={() => turn("Bestiary")}
             rest={<RestInitiative game={selected} cards={hunters} rolls={rolls} set={setRolls} scope={scope} saved={book.state.saved} show={show} audience={audience.screen} />}
-            setup={props.setup} renderBattle={props.renderBattle} onPrepare={review} />
+            setup={props.setup} renderBattle={props.renderBattle} onPrepare={review}
+            busy={props.actions.busy} onStartTable={props.onStartTable} onBattle={props.onBattle} />
         </div>}
       </main>
 

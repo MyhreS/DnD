@@ -6,6 +6,7 @@ import type { EnemyTemplate, Game } from "@/types";
 import type { useEncounterPlans } from "./hooks/useEncounterPlans";
 import { maxOpponents, resolveMatchups, validEncounter, type EncounterDraft, type EncounterPlan } from "./lib/encounters";
 import { RealmSelect } from "@/components/RealmSelect";
+import { EncounterStart, type TableActions } from "./EncounterStart";
 
 interface Props {
   game: Game | null;
@@ -13,9 +14,10 @@ interface Props {
   enemies: EnemyTemplate[];
   onPrepare: (planId: string) => void;
   onBestiary: () => void;
+  table: TableActions;
 }
 
-export function EncounterPlanner({ game, catalogue, enemies, onPrepare, onBestiary }: Props) {
+export function EncounterPlanner({ game, catalogue, enemies, onPrepare, onBestiary, table }: Props) {
   const { plans, save, busy, error, retry, clear } = catalogue;
   const [editing, setEditing] = useState<{ original: EncounterPlan | null; draft: EncounterDraft } | null>(null);
   const [id, setId] = useState<string>();
@@ -31,7 +33,6 @@ export function EncounterPlanner({ game, catalogue, enemies, onPrepare, onBestia
   const party = (game?.participantRoster ?? []).filter(pc => pc.characterId);
   const rows = resolveMatchups(active?.slots ?? [], enemies, party);
   const missing = rows.some(row => !row.enemy);
-  const ready = game?.status === "active" && !game.combat?.active;
   const canSave = editing && validEncounter(editing.draft) && !missing;
 
   function choose(plan: EncounterPlan | null) {
@@ -96,9 +97,6 @@ export function EncounterPlanner({ game, catalogue, enemies, onPrepare, onBestia
               <DeskChoice key={plan.id} title={plan.title} art={<BattleEmblem />} caption={count} detail={detail}
                 aria-label={"Open " + plan.title} aria-description={count + " · " + detail}
                 aria-current={selected ? "true" : undefined} onClick={() => choose(plan)}>
-                {ready && <button type="button" disabled={busy || foes.includes(undefined)}
-                  aria-label={"Review battle, " + plan.title} title="Review the lineup before starting"
-                  onClick={() => { setId(plan.id); onPrepare(plan.id); }}>Review</button>}
                 <button type="button" disabled={busy} aria-label={selected ? "Edit" : "Edit " + plan.title}
                   aria-description={plan.title} onClick={() => open(plan)}>Edit</button>
                 <button type="button" disabled={busy} aria-label={selected ? "Delete" : "Delete " + plan.title}
@@ -148,9 +146,7 @@ export function EncounterPlanner({ game, catalogue, enemies, onPrepare, onBestia
             onChange={event => change({ notes: event.target.value })} disabled={busy} placeholder="Timing, reinforcements, terrain…" /></label>
             : active.notes && <p className="cs-plan-notes desktop-list">{active.notes}</p>}
           {missing ? <p role="alert">Restore archived enemies or remove them from this plan.</p>
-            : editing && !party.length ? <p>Open a session with Hunters to assign individual matchups.</p>
-            : !editing && !ready && <p>{game?.combat?.active
-              ? "Finish the current battle to use this encounter." : "Start or resume a session to use this encounter."}</p>}
+            : editing && !party.length && <p>Open a session with Hunters to assign individual matchups.</p>}
           {(editing || detail) && error && <p role="alert">{error}</p>}
           <footer>
             {editing ? <>
@@ -161,10 +157,10 @@ export function EncounterPlanner({ game, catalogue, enemies, onPrepare, onBestia
             </> : current && <>
               <button className="game-text-button cs-detail-action" type="button" disabled={busy} onClick={() => setDeleting(current)}>Delete</button>
               <button className="btn btn-ghost cs-detail-action" type="button" disabled={busy} onClick={() => open(current)}>Edit</button>
-              {ready && <button className="btn btn-primary" disabled={busy || missing} type="button"
-                onClick={() => onPrepare(current.id)}>Review battle</button>}
             </>}
           </footer>
+          {!editing && current && <EncounterStart game={game} title={current.title} blocked={busy || missing}
+            onStart={() => onPrepare(current.id)} {...table} />}
         </section>
       ) : <section className="cs-plan-empty">
         <BattleEmblem />
