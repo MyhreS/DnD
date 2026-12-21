@@ -9,6 +9,8 @@ import { InventoryPlacement } from "./InventoryPlacement";
 import { useCharacterAutomation } from "../papersheet/characterAutomationContext";
 import { weaponFactsFor } from "../../lib/trainedWeapons";
 import { ItemEngraving } from "./ItemEngraving";
+import { weaponTag } from "../../lib/weaponTrainingList";
+import "../character-sheet/attacks.css";
 import { InventoryItemWeapon } from "./InventoryItemWeapon";
 import { ItemStat } from "./InventoryItemParts";
 import { AskToSellButton } from "@/features/game/components/AskToSellButton";
@@ -27,6 +29,7 @@ export function InventoryItemDetail({ id }: { id: string }) {
   const { item, qty, purity, where } = line;
   const facts = weaponFactsFor(card, item.id);
   const custom = (card.customItems ?? []).find((entry) => entry.id === item.id);
+  const weapon = facts && facts.category !== "Unarmed" ? weaponTag(card, item.id) : null;
   const armor = armorFor(card, item.id);
   const storage = STORAGE_BY_ITEM_ID[item.id];
   const blood = purity ? BLOODVIAL_PURITY_BY_ID[purity] : undefined;
@@ -45,6 +48,10 @@ export function InventoryItemDetail({ id }: { id: string }) {
           {!line.worn && <strong>{qty} carried</strong>}
           {(readOnly || line.worn || storage) && where.map((entry) => <strong key={entry} className="is-equipped">{entry}</strong>)}
         </span>
+        {weapon && <span className="item-detail-badges" data-testid="item-weapon-badges">
+          <span className="weapon-mark" data-proficient={weapon.proficient || undefined}>{weapon.proficient ? "Proficient ✓" : "Not proficient"}</span>
+          <span className="weapon-mark" data-mastery data-proficient={weapon.mastery.mastered || undefined}>{weapon.mastery.label}</span>
+        </span>}
       </div>
     </header>
     <InventoryPlacement item={item} qty={qty} />

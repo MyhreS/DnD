@@ -29,7 +29,7 @@ export function PackChapter({ open }: { open: OpenSheet }) {
         return <button key={id} type="button" onClick={() => open("inventory", id)}>
           <ItemEngraving name={item.name} category={item.category} purity={purity} />
           <span>{title}<small>{weapon?.kind ?? item.category} · {Math.round(item.weightLb * qty * 10) / 10} lb
-            {weapon && <> · <WeaponMark proficient={weapon.proficient} /></>}</small></span>
+            {weapon && <> · <WeaponMark proficient={weapon.proficient} mastery={weapon.mastery} /></>}</small></span>
           <strong>× {qty}</strong>
         </button>;
       })}

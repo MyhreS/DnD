@@ -181,3 +181,91 @@ li[data-proficient] .weapon-tick { color: #b8dca0; }
 }
 .attack-training span[data-trained] { color: #b8dca0; border-color: #b8dca099; background: #b8dca014; }
 .attack-card > header > span:first-child { flex: 1 1 auto; }
+
+/* Quick actions: Fire spends a round from the pack, Throw sends a weapon out
+   of it until it is picked up. */
+.attack-supplies { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid #c89e5f33; background: #00000026; }
+.attack-supplies[data-empty] { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; border-color: #f09a8366; }
+.attack-supplies p { display: flex; align-items: baseline; gap: 8px; margin: 0; min-width: 0; }
+.attack-supplies[data-empty] b { color: #f09a83; font-weight: 600; }
+.attack-supplies[data-empty] small { color: var(--app-muted); }
+.attack-ammo-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.attack-ammo-line > p { flex: 1 1 auto; }
+.attack-ammo-line > p small { color: var(--app-muted); font: 600 max(13px, .8em) var(--font-display); letter-spacing: .04em; text-transform: uppercase; }
+.attack-ammo-line > p strong { color: #ffe2ac; font: 600 1.6em/1 var(--font-display); }
+.attack-ammo-line[data-empty] > p strong { color: #f09a83; }
+.attack-ammo-line > p em { color: #f0c483; font-style: normal; font-size: max(14px, .86em); }
+.attack-ammo-line .appsheet-stepper { flex: none; }
+.character-app-sheet :is(.attack-fire, .attack-pickup, .attack-supply-add) {
+  flex: none;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid #e2b56b;
+  border-radius: 2px;
+  background: #e2b56b1f;
+  color: #ffe2ac;
+  font: 600 1em var(--font-display);
+  cursor: pointer;
+}
+.attack-fire small { color: #e2d3bc; font: 500 max(13px, .8em) var(--font-body); }
+.character-app-sheet .attack-fire:disabled { border-color: #f09a8366; background: none; color: #f09a83; cursor: default; }
+.character-app-sheet .attack-pickup { border-color: #b8dca099; background: #b8dca014; color: #d7efc8; }
+.character-app-sheet :is(.attack-fire, .attack-pickup, .attack-supply-add):not(:disabled):is(:hover, :focus-visible) { background: #e2b56b33; color: #fff3d8; }
+.attack-thrown-note { margin: 0; color: #f0c483; font-size: max(14px, .86em); }
+
+.attacks-thrown ul { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.attacks-thrown li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 2px; border-bottom: 1px solid #9d7a4d33; }
+.attacks-thrown li b { color: #fbe4bf; }
+.attacks-thrown li small { color: var(--app-muted); }
+.attacks-thrown-actions { display: flex; gap: 6px; }
+
+.attacks-undo {
+  position: sticky;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid #e2b56b;
+  border-radius: 3px;
+  background: #1c1510f2;
+  box-shadow: 0 8px 24px #000a;
+  color: #fbe4bf;
+}
+.character-app-sheet .attacks-undo button { min-height: 40px; padding: 4px 16px; border: 1px solid #e2b56b; border-radius: 2px; background: #e2b56b26; color: #ffe2ac; font: 600 1em var(--font-display); cursor: pointer; }
+
+/* Which ammunition is loaded, when the pack holds more than one kind. */
+.attack-ammo-choice { display: flex; flex-wrap: wrap; gap: 6px; }
+.character-app-sheet .attack-ammo-choice button {
+  display: inline-flex; align-items: baseline; gap: 6px; min-height: 40px; padding: 4px 12px;
+  border: 1px solid #c89e5f55; border-radius: 999px; background: none; color: #e2d3bc; font: 500 max(15px, .9em) var(--font-body); cursor: pointer;
+}
+.attack-ammo-choice button b { color: #ffe2ac; }
+.character-app-sheet .attack-ammo-choice button[aria-checked="true"] { border-color: #e2b56b; background: #e2b56b26; color: #fff3d8; box-shadow: inset 0 0 0 1px #e2b56b; }
+.attack-supplies .attack-ammo-effect { display: block; } .attack-ammo-effect { margin: 0; color: #e2d3bc; font-size: max(14px, .88em); }
+.attack-ammo-effect b { color: #b8dca0; font-weight: 700; white-space: nowrap; }
+.attack-ammo-damage { display: block; margin-top: 2px; color: #e2d3bc; font-size: max(14px, .85em); }
+.attack-ammo-damage b { color: #b8dca0; white-space: nowrap; }
+.attack-ammo-effect small { color: var(--app-muted); }
+
+/* Weapon Mastery: always stated, on every weapon and at the top. */
+.attacks-page .attacks-mastery { margin: -12px 0 0; }
+.attacks-mastery[data-none] { cursor: default; color: var(--app-muted); }
+.attacks-mastery[data-open] { border-color: #f0c483; }
+.attacks-mastery .attacks-mastery-open { color: #f0c483; font-weight: 600; margin-left: auto; white-space: nowrap; }
+.weapon-training-group li > span.weapon-marks { display: flex; flex-wrap: wrap; justify-content: end; gap: 4px; }
+/* Proficient and Mastery: the same pill, side by side. "No mastery" is
+   muted rather than red — not having one is normal. */
+.attack-badges { display: flex; flex-wrap: wrap; justify-content: end; align-items: center; gap: 4px 6px; flex: 0 1 auto; }
+.attack-training span[data-mastery]:not([data-trained]),
+.weapon-mark[data-mastery]:not([data-proficient]) { color: var(--app-muted); border-color: #9d7a4d66; background: none; }
+.item-detail-badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+.attack-card > header { flex-wrap: wrap; }
+.attack-card > header > .attack-badges { display: flex; order: 3; flex-basis: 100%; justify-content: start; }
+.character-app-sheet .attack-badges > .sheet-explain-value.attack-training { display: inline-flex; width: auto; margin: 0; padding: 0; }

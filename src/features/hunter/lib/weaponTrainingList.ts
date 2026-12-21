@@ -6,6 +6,8 @@ import { resolvePack } from "@/lib/inventory";
 import type { HunterCard } from "@/types";
 import { weaponFactsFor } from "./trainedWeapons";
 import { weaponKind, weaponProficiency } from "./weaponTraining";
+import { weaponMasteryTag } from "./weaponMastery";
+import { itemFor } from "@/lib/customItems";
 
 export interface WeaponTrainingRow { id: string; name: string; proficient: boolean; why: string; carried: boolean }
 export interface WeaponTrainingGroup {
@@ -37,7 +39,8 @@ export function weaponTrainingList(card: HunterCard): WeaponTrainingGroup[] {
 
 /** For an item row: "Martial Ranged" and whether this hunter is proficient,
  * or null when the item is not a weapon. */
-export function weaponTag(card: HunterCard, itemId: string): { kind: string; proficient: boolean } | null {
+export function weaponTag(card: HunterCard, itemId: string): { kind: string; proficient: boolean; mastery: { mastered: boolean; label: string } } | null {
   const facts = weaponFactsFor(card, itemId);
-  return facts ? { kind: weaponKind(facts), proficient: weaponProficiency(card, facts).proficient } : null;
+  const name = itemFor(card, itemId)?.name ?? ITEM_BY_ID[itemId]?.name ?? itemId;
+  return facts ? { kind: weaponKind(facts), proficient: weaponProficiency(card, facts).proficient, mastery: weaponMasteryTag(card, name, facts) } : null;
 }

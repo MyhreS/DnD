@@ -117,6 +117,22 @@ export type CarrySignificance = "Insignificant" | "Significant" | "Oversized";
 /** Where an item slot sits on the body. */
 export type SlotLocation = "hand" | "back" | "chest" | "hip" | "ankle";
 
+/** Extra damage a special round adds (Silver Bullets: +4d6 Acid against a
+ * Dreadblood or a creature weak to Silver). */
+export interface AmmoDamage {
+  /** "4d6". */
+  dice: string;
+  damageType: string;
+  /** Only against these targets; absent when it always applies. */
+  against?: string;
+  /** Short label for the card, e.g. "Dreadblood / silver-weak". */
+  againstShort?: string;
+  /** How it combines with the hit, e.g. "instead of doubling the damage". */
+  note?: string;
+  /** Where the rule is written. */
+  source: string;
+}
+
 export interface Item {
   id: string;
   name: string;
@@ -131,6 +147,9 @@ export interface Item {
   unique?: boolean;
   /** Pinned slot location, e.g. Hunter Rifle = "Significant Item (back)". */
   slotLocation?: SlotLocation;
+  /** Ammunition only: extra damage this round deals when fired, added to the
+   * weapon's damage on the Attacks page while it is loaded. */
+  ammoDamage?: AmmoDamage;
 }
 
 /** A named item found during play that is not part of the app catalog.
@@ -710,6 +729,13 @@ export interface HunterCard {
   customItems?: CustomItem[];
   /** Recently dropped lines, recoverable for 15 minutes (see DroppedItem). */
   droppedItems?: DroppedItem[];
+  /** Thrown weapons lying where they landed, by item id → count. They left
+   * `inventory` (and its weight) when thrown; "Pick up" on the Attacks page
+   * puts them back. */
+  thrownWeapons?: Record<string, number>;
+  /** The ammunition last chosen for each Ammunition weapon, weapon item id →
+   * ammo item id (Bullets vs Silver Bullets). */
+  loadedAmmo?: Record<string, string>;
   /** WORN storage items (sack/backpack/bandolier/tool belt/…), by catalog item
    * id. A worn storage item leaves `inventory` (like worn armor); its weight
    * still counts. Missing on legacy docs → nothing equipped. */

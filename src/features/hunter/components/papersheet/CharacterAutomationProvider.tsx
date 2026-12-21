@@ -2,13 +2,12 @@ import type { ReactNode } from "react";
 import { BACKGROUNDS } from "@/data/backgrounds";
 import { ALWAYS_PREPARED_ZEALOT_IDS } from "@/data/characterOptions";
 import { getClass } from "@/data/classes";
-import { ITEMS } from "@/data/items";
 import { SKILLS } from "@/data/skills";
-import { WEAPON_FACTS } from "@/data/weapons";
 import { ABILITY_KEYS } from "@/lib/ability-keys";
-import { isWeaponProficient } from "@/lib/character";
 import { equipmentPatch, resizeAssignments, slotStateWithout, type EquipmentChange, type SlotReplacement } from "../../lib/equipmentChanges";
 import { mergeInventory } from "../../lib/mergeInventory";
+import { pickUpWeapon, throwWeapon, withLoadedAmmo } from "../../lib/attackSupplies";
+import { masteryAllowance } from "../../lib/weaponMastery";
 import { startingKit } from "@/lib/startingEquipment";
 import { BLOODVIAL_ITEM_ID, EMPTY_VIAL_ITEM_ID, bloodvialPurityOf } from "@/data/bloodvial";
 import type {
@@ -159,31 +158,11 @@ export function CharacterAutomationProvider({
       : klass?.id === "warden"
         ? (card.level >= 2 ? 2 : 0) + (card.level >= 9 ? 2 : 0)
         : 0;
-  const masteryFeature = klass?.features?.find(
-    (feature) => feature.name === "Weapon Mastery" && feature.level <= card.level,
-  );
-  const masteryWord = masteryFeature?.text.match(/mastery properties of (two|three|four|five|six)/i)?.[1]?.toLowerCase();
-  const masteryFromTable = Number(
-    klass?.progression.find((row) => row.level === card.level)?.extras["Weapon Mastery"] ?? 0,
-  );
-  const masteryCount = masteryFromTable || (masteryWord
-    ? ({ two: 2, three: 3, four: 4, five: 5, six: 6 }[masteryWord] ?? 0)
-    : 0);
-  // Mastery options are derived from the weapons table rather than listed by
-  // hand, and gated on the class's own proficiency sentence — core-rulebook.txt
-  // [page 63] grants mastery over "weapons of your choice with which you have
-  // proficiency". Reading that sentence rather than keying on a class id keeps
-  // the Stalker's Finesse-or-Light carve-out and the Deepcaller's Simple-only
-  // line correct without a special case for either. A "Melee weapons" mastery
-  // feature narrows the result further ([page 87]).
-  const masteryWeapons = ITEMS.filter((item) => {
-    if (item.category !== "Weapon") return false;
-    const facts = WEAPON_FACTS[item.id];
-    if (!facts) return false;
-    if (klass && !isWeaponProficient(klass.weaponProficiencies, facts)) return false;
-    if (/Melee weapons/i.test(masteryFeature?.text ?? "")) return facts.attack === "Melee";
-    return true;
-  });
+  // Weapon Mastery: class feature + Weapon Master feat (see weaponMastery.ts).
+  const mastery = masteryAllowance(card);
+  const masteryFeature = mastery.feature;
+  const masteryCount = mastery.count;
+  const masteryWeapons = mastery.weapons;
   // Zealot Whispers — core-rulebook.txt [page 76]: one additional prepared
   // Whisper from level 3.
   const whisperLimit = (
@@ -376,6 +355,20 @@ export function CharacterAutomationProvider({
     commit({ inventory, slotAssignments });
   }
 
+  function throwOne(id: string, count = 1) {
+    const patch = throwWeapon(card, id, count);
+    if (patch) commit(patch);
+  }
+
+  function pickUp(id: string, count = 1, slots?: Array<SlotAssignment | null>) {
+    const patch = pickUpWeapon(card, id, count, slots);
+    if (patch) commit(patch);
+  }
+
+  function loadAmmo(weaponId: string, ammoId: string) {
+    if (card.loadedAmmo?.[weaponId] !== ammoId) commit({ loadedAmmo: withLoadedAmmo(card, weaponId, ammoId) });
+  }
+
   /** Bloodvial purity, core-rulebook.txt [page 123]: move one purity line's
    * vials to another purity (merging into that line if it exists). */
   function setBloodvialPurity(from: BloodvialPurity, to: BloodvialPurity) {
@@ -509,6 +502,9 @@ export function CharacterAutomationProvider({
     setBonus,
     switchMode,
     changeQty,
+    throwWeapon: throwOne,
+    pickUpWeapon: pickUp,
+    loadAmmo,
     setBloodvialPurity,
     spendBloodvial,
     equip: change => commit(equipmentPatch(card, change)),

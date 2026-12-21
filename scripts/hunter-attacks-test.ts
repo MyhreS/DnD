@@ -2,7 +2,7 @@
 // attacks / save DCs, and class dice at the hunter's level.
 import { strict as assert } from "node:assert";
 import { emptySheetCard } from "../src/lib/character";
-import { doubledDice, weaponAttacks, withModifier } from "../src/features/hunter/lib/hunterAttacks";
+import { damageSummary, doubledDice, weaponAttacks, withModifier } from "../src/features/hunter/lib/hunterAttacks";
 import { performerMadness, riteAttacks } from "../src/features/hunter/lib/riteAttacks";
 import { classDice } from "../src/features/hunter/lib/classDice";
 import { classDieUses, featureSection } from "../src/features/hunter/lib/classDieUses";
@@ -10,6 +10,9 @@ import { CLASS_DIE_RULES } from "../src/data/classDieUses";
 import { CLASSES } from "../src/data/classes";
 import { weaponDamageBonuses } from "../src/features/hunter/lib/weaponDamageBonuses";
 import { attackAction } from "../src/features/hunter/lib/attackAction";
+import { ammoKind, ammoSupply, loadedStack, withLoadedAmmo, pickUpWeapon, throwWeapon, thrownList } from "../src/features/hunter/lib/attackSupplies";
+import { WEAPON_FACTS } from "../src/data/weapons";
+import { totalCarriedWeight } from "../src/lib/inventory";
 import { getClass } from "../src/data/classes";
 import type { HunterCard } from "../src/types";
 
@@ -191,4 +194,97 @@ assert.equal(riteAttacks(hunter({ classId: "scout" })).length, 0, "non-casters h
 assert.equal(performerMadness("You speak power to unfathomable truths, suffer 4 Madness."), 4);
 assert.equal(performerMadness("The creature then gains the Blinded condition and suffers 5 Madness."), undefined, "Madness dealt to a target is not the performer's cost");
 
+// --- Quick actions: Fire spends matching ammunition, Throw moves a weapon out
+// of the pack until it is picked up. ---
+assert.equal(ammoKind(WEAPON_FACTS["hunter-rifle"]), "Bullet");
+assert.equal(ammoKind(WEAPON_FACTS["pistol"]), "Bullet");
+assert.equal(ammoKind(WEAPON_FACTS["dagger"]), undefined, "a dagger fires nothing");
+const gunner = hunter({ classId: "scout", inventory: [{ itemId: "hunter-rifle", qty: 1 }, { itemId: "silver-bullets", qty: 3 }, { itemId: "bullets", qty: 11 }, { itemId: "rope", qty: 1 }] });
+assert.deepEqual(ammoSupply(gunner, WEAPON_FACTS["hunter-rifle"])?.stacks.map(({ id, count }) => [id, count]), [["bullets", 11], ["silver-bullets", 3]],
+  "the rifle fires Bullets and Silver Bullets, regular first; rope is not ammunition");
+assert.equal(byName(gunner, "Hunter Rifle").supply?.stacks[0].count, 11);
+const rifleSupply = ammoSupply(gunner, WEAPON_FACTS["hunter-rifle"])!;
+assert.equal(loadedStack(gunner, "hunter-rifle", rifleSupply)?.id, "bullets", "regular Bullets are loaded by default");
+assert.equal(rifleSupply.stacks[0].damage, undefined, "plain Bullets add nothing");
+assert.equal(rifleSupply.stacks[1].damage?.dice, "4d6", "Silver Bullets carry their extra damage as data");
+const silver = { ...gunner, loadedAmmo: withLoadedAmmo(gunner, "hunter-rifle", "silver-bullets") };
+assert.equal(loadedStack(silver, "hunter-rifle", rifleSupply)?.id, "silver-bullets", "the chosen ammunition is remembered per weapon");
+assert.equal(loadedStack(silver, "pistol", rifleSupply)?.id, "bullets", "another weapon keeps its own choice");
+// Standard vs Silver: the damage line follows the loaded round.
+const standardRifle = byName(gunner, "Hunter Rifle");
+assert.equal(damageSummary(standardRifle), "1d10 + 2 Piercing", "Bullets: the weapon's damage only");
+assert.equal(standardRifle.ammoDamage, undefined);
+assert.ok(!standardRifle.damage.breakdown?.lines.some((line) => /Silver/.test(line.label)));
+const silverRifle = byName(silver, "Hunter Rifle");
+assert.equal(silverRifle.damage.text, "1d10 + 2", "the weapon's own roll is unchanged");
+assert.equal(damageSummary(silverRifle), "1d10 + 2 Piercing · vs Dreadblood / silver-weak: +4d6 Acid", "Silver Bullets add 4d6 Acid against Dreadbloods and the silver-weak");
+const silverLine = silverRifle.damage.breakdown?.lines.find((line) => /Silver Bullets/.test(line.label));
+assert.equal(silverLine?.value, "+4d6 Acid", "the breakdown lists the silver damage");
+assert.match(silverLine?.label ?? "", /Dreadblood.*instead of doubling the damage.*p\. 123/, "with when it applies and its source");
+const twoGuns = { ...silver, inventory: [...silver.inventory, { itemId: "pistol", qty: 1 }] };
+assert.equal(damageSummary(byName(twoGuns, "Pistol")), "1d10 + 2 Piercing", "the pistol still has Bullets loaded");
+const silverSpent = { ...silver, inventory: silver.inventory.filter((entry) => entry.itemId !== "silver-bullets") };
+assert.equal(loadedStack(silverSpent, "hunter-rifle", ammoSupply(silverSpent, WEAPON_FACTS["hunter-rifle"])!)?.id, "bullets", "out of the chosen kind, it falls back to what is left");
+const empty = hunter({ classId: "scout", inventory: [{ itemId: "pistol", qty: 1 }] });
+const emptySupply = byName(empty, "Pistol").supply;
+assert.equal(emptySupply?.stacks.length, 0, "no bullets in the pack");
+assert.equal(emptySupply?.defaultId, "bullets", "the add button adds plain Bullets");
+assert.equal(byName(gunner, "Hunter Rifle").throwable, false, "a rifle is not thrown");
+
+const knives = hunter({ classId: "stalker", inventory: [{ itemId: "dagger", qty: 2 }, { itemId: "javelin", qty: 1 }], slotAssignments: { dagger: ["hand", null], javelin: ["hand"] } });
+assert.equal(byName(knives, "Dagger").throwable, true);
+const thrownOnce = { ...knives, ...throwWeapon(knives, "dagger")! };
+assert.equal(byName(thrownOnce, "Dagger").qty, 1, "throwing removes one dagger from the pack");
+assert.equal(byName(thrownOnce, "Dagger").thrown, 1, "and remembers it was thrown");
+assert.ok(totalCarriedWeight(thrownOnce) < totalCarriedWeight(knives), "the thrown dagger no longer weighs on the hunter");
+const lastJavelin = { ...thrownOnce, ...throwWeapon(thrownOnce, "javelin")! };
+assert.ok(!weaponAttacks(lastJavelin).some((attack) => attack.name === "Javelin"), "the only javelin, thrown, leaves the weapon list");
+assert.equal(lastJavelin.slotAssignments?.javelin, undefined, "and leaves the hand");
+assert.deepEqual(thrownList(lastJavelin).map(({ id, qty }) => [id, qty]), [["dagger", 1], ["javelin", 1]], "both wait to be picked up");
+const undone = { ...lastJavelin, ...pickUpWeapon(lastJavelin, "javelin", 1, ["hand"])! };
+assert.deepEqual(undone.slotAssignments?.javelin, ["hand"], "Undo puts the javelin back in the hand");
+assert.equal(byName(undone, "Javelin").held, true);
+assert.equal(throwWeapon({ ...knives, inventory: [] }, "dagger"), null, "nothing to throw");
+const allBack = { ...undone, ...pickUpWeapon(undone, "dagger", 5)! };
+assert.equal(byName(allBack, "Dagger").qty, 2, "picking up returns no more than were thrown");
+assert.deepEqual(allBack.thrownWeapons, {}, "nothing left on the floor");
+assert.equal(pickUpWeapon(allBack, "dagger"), null);
+
 console.log("hunter attacks: ok");
+
+// --- Weapon Mastery, stated on every weapon ---
+{
+  const { masteryAllowance, masterySummary, weaponMasteryStatus } = await import("../src/features/hunter/lib/weaponMastery");
+  const scoutM = hunter({ classId: "scout", level: 3, inventory: [{ itemId: "hunter-rifle", qty: 1 }, { itemId: "dagger", qty: 1 }],
+    sheetAutomation: { version: 3, classSkills: [], weaponMasteries: ["Hunter Rifle"] } });
+  assert.equal(masteryAllowance(scoutM).count, 2, "Scout Weapon Mastery: two kinds (page 63)");
+  assert.equal(masterySummary(scoutM).text, "Hunter Rifle (Slow) · 1 of 2");
+  assert.equal(masterySummary(scoutM).open, 1, "one choice left to make");
+  const rifleM = byName(scoutM, "Hunter Rifle").masteryStatus!;
+  assert.equal(rifleM.mastered, true);
+  assert.equal(rifleM.property, "Slow");
+  assert.equal(rifleM.breakdown.total, "Slow ✓");
+  assert.ok(rifleM.breakdown.lines.some((line) => /Scout Weapon Mastery \(level 1\)/.test(line.label) && line.value === "2 kinds"));
+  assert.ok(rifleM.breakdown.lines.some((line) => line.value === "1 of 2"), "slots used");
+  const daggerM = byName(scoutM, "Dagger").masteryStatus!;
+  assert.equal(daggerM.mastered, false, "a weapon not chosen has no mastery");
+  assert.equal(daggerM.property, "Nick");
+  assert.equal(daggerM.breakdown.total, "No mastery");
+  assert.equal(byName(scoutM, "Unarmed Strike").masteryStatus, undefined, "no mastery row for an Unarmed Strike");
+  // Classes without it, or not yet.
+  const caller = hunter({ classId: "deepcaller", level: 5 });
+  assert.equal(masterySummary(caller).text, "Your class has no Weapon Mastery");
+  assert.equal(masterySummary(hunter({ classId: "stalker", level: 1 })).text, "Stalker gains Weapon Mastery at level 2");
+  assert.equal(masteryAllowance(hunter({ classId: "brute", level: 4 })).count, 4, "Brute: the table's Weapon Mastery column");
+  // The Weapon Master feat adds one kind, even for a class without the feature.
+  assert.equal(masteryAllowance({ ...caller, feats: ["Weapon Master"] }).count, 1, "Weapon Master feat: one kind");
+  assert.equal(weaponMasteryStatus(caller, "Dagger", WEAPON_FACTS["dagger"]).mastered, false);
+  // The badge beside "Proficient ✓", on cards, item rows and the training list.
+  const { masteryBadge } = await import("../src/features/hunter/lib/weaponMastery");
+  const { weaponTag } = await import("../src/features/hunter/lib/weaponTrainingList");
+  assert.equal(masteryBadge(true, "Slow"), "Mastery: Slow ✓");
+  assert.equal(masteryBadge(false, "Nick"), "No mastery");
+  assert.deepEqual(weaponTag(scoutM, "hunter-rifle")?.mastery, { mastered: true, property: "Slow", label: "Mastery: Slow ✓" });
+  assert.equal(weaponTag(scoutM, "dagger")?.mastery.label, "No mastery");
+  assert.equal(weaponTag(scoutM, "rope"), null, "not a weapon");
+}
