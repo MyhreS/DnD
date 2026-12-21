@@ -384,6 +384,10 @@
   .cj-editor-actions [role="status"] { font-size: .95rem; }
   .cj-handout .cj-margin { flex-wrap: wrap; gap: 4px; }
   .cj-title { min-width: 0; }
+  /* A narrow editor (the DM screen open beside it, a small laptop): give the
+   * title its own row so the actions cannot squeeze it to nothing. */
+  .cj-heading { flex-wrap: wrap; justify-content: flex-end; }
+  .cj-heading .cj-title { flex: 1 0 100%; }
 }
 @container writing (width < 360px) {
   .cj-editor-actions .cj-session-save { flex-basis: 100%; }

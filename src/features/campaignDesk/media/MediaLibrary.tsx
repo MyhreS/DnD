@@ -139,7 +139,8 @@ function ScopedLibrary({ scope, audience, onCue, onPrepare, prepared, preparing,
           {!transfer && uploadButton}
           {status}
           <p className="media-formats">Drop files here · Up to 250 MiB each<br />
-            PDF, JPEG, PNG, WebP, GIF, MP3, WAV, M4A, Ogg, MP4, MOV and WebM
+            {maps ? "PDF, JPEG, PNG, WebP and GIF" : sound ? "MP3, WAV, M4A, Ogg and WebM"
+              : "PDF, JPEG, PNG, WebP, GIF, MP3, WAV, M4A, Ogg, MP4, MOV and WebM"}
           </p>
           {scope.preview && <p className="media-temporary">Preview files disappear on reload.</p>}
         </section>
