@@ -19,6 +19,21 @@
   gap: 4px 14px;
 }
 .prep-heading { margin-top: -8px; }
+.prep-route-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 14px; margin-left: auto; }
+.prep-session-button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid;
+  border-radius: var(--radius-sm, 4px);
+  font: 600 .95rem/1 var(--font-display);
+  letter-spacing: .06em;
+  cursor: pointer;
+}
+.prep-session-button:disabled { opacity: .45; cursor: default; }
+.prep-session-button.is-end { border-color: #b2413a88; color: #f0b3a3; background: #b2413a1a; }
+.prep-session-button.is-end:hover:enabled { background: #b2413a33; color: #ffd0c2; }
+.prep-session-button.is-start { border-color: var(--gold); color: #1a1208; background: var(--gold); }
+.prep-session-button.is-start:hover:enabled { filter: brightness(1.08); }
 .prep-heading :is(.prep-title, .game-session-hero) {
   margin: 0;
   padding-block: 8px clamp(14px, 2.4dvh, 24px);

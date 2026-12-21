@@ -31,16 +31,22 @@ export function SessionHeading({ game, actions, back, preview }: {
     <div className="prep-heading">
       <div className="prep-route">
         <button className="game-text-button" type="button" onClick={back}>‹ Sessions</button>
-        {lobby && <button className="game-text-button" type="button" disabled={actions.busy}
-          onClick={actions.onDiscard}>Discard session</button>}
-        {live && <button className="game-text-button" type="button" onClick={() => setShop(true)}
-          aria-live="polite" aria-label={shopLabel}>
-          {shopLabel}
-        </button>}
+        <div className="prep-route-actions">
+          {lobby && <button className="game-text-button" type="button" disabled={actions.busy}
+            onClick={actions.onDiscard}>Discard session</button>}
+          {lobby && <button type="button" className="prep-session-button is-start" disabled={actions.busy}
+            onClick={actions.onStart}>Start session</button>}
+          {live && <button className="game-text-button" type="button" onClick={() => setShop(true)}
+            aria-live="polite" aria-label={shopLabel}>
+            {shopLabel}
+          </button>}
+          {live && <button type="button" className="prep-session-button is-end" disabled={actions.busy}
+            onClick={actions.onEnd}>End session</button>}
+        </div>
       </div>
       {live ? (
         <GameSessionHeader game={game} isDm disabled={actions.busy} canCreateItem={game.campaignId === null}
-          onCreateItem={actions.onItem} onManageEnemies={actions.onEnemies} onEndSession={actions.onEnd} />
+          onCreateItem={actions.onItem} onManageEnemies={actions.onEnemies} />
       ) : (
         <header className="prep-title">
           <div>
@@ -49,7 +55,7 @@ export function SessionHeading({ game, actions, back, preview }: {
             {lobby ? <p>{game.participantRoster.length} at the table</p>
               : <p>{(game.attendeeRoster ?? game.participantRoster).length} attended · {new Date(game.endedAt || game.createdAt).toLocaleDateString()}</p>}
           </div>
-          {lobby ? <button type="button" className="btn btn-primary" disabled={actions.busy} onClick={actions.onStart}>Start session</button>
+          {lobby ? null
             : actions.onResume ? <button type="button" className="btn btn-primary" disabled={actions.busy}
                 onClick={actions.onResume}>Resume session</button>
             : <p>Finish the current session to resume this one.</p>}

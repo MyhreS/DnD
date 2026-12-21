@@ -375,7 +375,6 @@ async function battle(dm, hunter) {
   assert.equal(await hunter.getByText("A threat appears").count(), 0);
   assert.equal(await hunter.evaluate(() => window.scrollY), 0);
   await chapter(dm, "Sessions");
-  await dm.getByLabel("Session options").click();
   await click(dm, "End session");
   await click(dm.getByRole("alertdialog"), "End session");
   await hunter.getByText("The session hasn’t started yet.").waitFor();
