@@ -25,6 +25,7 @@
     "token": "doppler run -- bun scripts/mint-test-token.mjs",
     "e2e": "node scripts/e2e-character-automation.mjs && node scripts/e2e-game-page.mjs && node scripts/e2e-confirmations.mjs && node scripts/e2e-codex.mjs && node scripts/e2e-app-audit.mjs && bun run e2e:campaign-desk && bun run e2e:workshop && npm run e2e:battle",
     "e2e:session-screen-battle": "node scripts/e2e-session-screen-battle.mjs",
+    "e2e:session-screen-lobby": "node scripts/e2e-session-screen-lobby.mjs",
     "e2e:audit": "node scripts/e2e-app-audit.mjs",
     "e2e:codex": "node scripts/e2e-codex.mjs",
     "e2e:character-automation": "node scripts/e2e-character-automation.mjs",

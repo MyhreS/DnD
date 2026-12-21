@@ -5,6 +5,7 @@ import type { PublicBattle } from "@/features/campaignDesk/types";
 import type { Game, HunterCard } from "@/types";
 import type { SessionScreenFeed } from "../hooks/useSessionScreenFeed";
 import type { SessionPanelState } from "../hooks/useSessionPanel";
+import { SessionScreenLobby } from "./SessionScreenLobby";
 import { SessionScreenMirror } from "./SessionScreenMirror";
 import { PlayerShopPanel } from "./PlayerShopPanel";
 import { PlayersCardGuide } from "./PlayersCardGuide";
@@ -32,6 +33,7 @@ export function SessionPanel({ panel, body, compact, game, dm, hunter, gameId, t
   const { sheet, screen, expanded, collapsed } = panel;
   const tile = game && screen && <div className="session-screen" data-expanded={expanded ? "" : undefined}>
     <SessionScreenMirror gameId={gameId} table={table} active={screen} battle={battle}
+      lobby={<SessionScreenLobby game={game} />}
       expanded={expanded} onExpand={panel.toggleExpanded} onClose={panel.toggleScreen} />
   </div>;
   return (
