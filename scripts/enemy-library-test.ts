@@ -9,8 +9,8 @@ const template: EnemyTemplate = {
   ac: 13,
   maxHp: 80,
   note: "Howl",
-  revealHp: false,
-  revealStats: false,
+  hideHp: false,
+  hideStats: false,
   archived: false,
   createdAt: 1,
   updatedAt: 1,
@@ -22,8 +22,8 @@ assert.deepEqual(templateStats(template), {
   ac: 13,
   maxHp: 80,
   note: "Howl",
-  revealHp: false,
-  revealStats: false,
+  hideHp: false,
+  hideStats: false,
 });
 
 const damaged: Combatant = {
@@ -38,8 +38,8 @@ const damaged: Combatant = {
   conditions: ["poisoned"],
   conditionSince: { poisoned: 2 },
   note: "Changed",
-  revealHp: true,
-  revealStats: true,
+  hideHp: true,
+  hideStats: true,
   enemyTemplateId: template.id,
   baseStats: templateStats(template),
   createdAt: 1,

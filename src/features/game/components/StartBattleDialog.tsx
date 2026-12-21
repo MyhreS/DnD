@@ -49,7 +49,7 @@ export function StartBattleDialog({
   async function start() {
     if (!canStart) return;
     setError(null);
-    const opponents = rows.map(row => ({ template: row.enemy!, targetId: row.target ? row.targetId : null }));
+    const opponents = rows.map(row => ({ template: row.enemy!, targetId: row.target ? row.targetId : null, hidden: row.hidden }));
     if (!await onStart(opponents, quick)) setError(useCombatStore.getState().error ?? "Check the party and try again.");
   }
 
@@ -108,11 +108,12 @@ export function StartBattleDialog({
               <div className="cs-battle-lineup">
                 {hunterCount > 0 && <p>{participants.filter(pc => pc.characterId).map(pc => pc.name).join(" · ") || "Hunters ready"}</p>}
                 {staged.map(row => <p key={row.id}><strong>{row.name}</strong><small>Prepared</small></p>)}
-                {rows.map(({ enemy, target, targetId }, index) => {
+                {rows.map(({ enemy, target, targetId, hidden }, index) => {
                   const extra = index - slots.length;
                   return <div key={index}>
                     <span><strong>{enemy?.name ?? "Unavailable enemy"}</strong>
-                      <small>{targetId && !target ? "Absent Hunter · faces the party" : "vs. " + (target ?? "Whole party")}</small>
+                      <small>{targetId && !target ? "Absent Hunter · faces the party" : "vs. " + (target ?? "Whole party")}
+                        {hidden && " · stats hidden"}</small>
                     </span>
                     {extra >= 0 && <button type="button" aria-label={`Remove enemy ${index + 1}`} disabled={busy}
                       onClick={() => setExtras(extras.filter((_, i) => i !== extra))}>−</button>}

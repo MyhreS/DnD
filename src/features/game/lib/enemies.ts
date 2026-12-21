@@ -7,8 +7,8 @@ export function templateStats(template: EnemyTemplate): EnemyStats {
     ac: template.ac,
     maxHp: template.maxHp,
     note: template.note,
-    revealHp: template.revealHp,
-    revealStats: template.revealStats,
+    hideHp: template.hideHp,
+    hideStats: template.hideStats,
   };
 }
 
@@ -20,8 +20,8 @@ export function combatantBaseStats(combatant: Combatant): EnemyStats {
     ac: combatant.ac ?? null,
     maxHp: combatant.maxHp == null ? null : Math.max(1, combatant.maxHp),
     note: combatant.note ?? null,
-    revealHp: combatant.revealHp === true,
-    revealStats: combatant.revealStats === true,
+    hideHp: combatant.hideHp === true,
+    hideStats: combatant.hideStats === true,
   };
 }
 

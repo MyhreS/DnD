@@ -66,6 +66,8 @@
 .cs-lineup li span { max-width: 46%; text-align: right; }
 .cs-lineup li .input { width: min(44%, 210px); }
 .cs-lineup li button { font-size: 1.6rem; width: 40px; }
+.cs-lineup li .cs-hide-stats { flex: none; font-size: .95rem; color: var(--ink-dim); white-space: nowrap; }
+.cs-lineup li .cs-stats-hidden { display: block; margin-top: 2px; font: .85rem/1.2 var(--font-body); color: var(--gold); }
 .cs-lineup footer { justify-content: flex-end; flex-wrap: wrap; }
 .cs-lineup footer .btn { width: auto; }
 .cs-lineup .cs-plan-notes { white-space: pre-wrap; max-height: 28%; border-left: 2px solid var(--gold-dim); padding: 6px 14px; }

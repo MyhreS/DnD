@@ -15,8 +15,8 @@ function draft(enemy?: Partial<EnemyStats>, tactics?: string) {
     ac: enemy?.ac == null ? "" : String(enemy.ac),
     initiative: String(enemy?.initiative ?? 10),
     note: enemy?.note ?? "",
-    revealHp: enemy?.revealHp ?? false,
-    revealStats: enemy?.revealStats ?? false,
+    hideHp: enemy?.hideHp ?? false,
+    hideStats: enemy?.hideStats ?? false,
     tactics: tactics ?? "",
   };
 }
@@ -69,8 +69,8 @@ export function EnemyForm({ choice, library, onSaved, onCancel }: {
       initiative: Number(fields.initiative),
       ac: fields.ac === "" ? null : Number(fields.ac),
       note: fields.note.trim() || null,
-      revealHp: fields.revealHp,
-      revealStats: fields.revealStats,
+      hideHp: fields.hideHp,
+      hideStats: fields.hideStats,
     };
     const tactics = fields.tactics.trim() || null;
     if (choice.kind === "edit") {
@@ -126,13 +126,13 @@ export function EnemyForm({ choice, library, onSaved, onCancel }: {
             onChange={(event) => change({ note: event.target.value })} />
         </div>
         <div className="bestiary-reveal">
-          <RealmCheckbox disabled={busy} checked={fields.revealHp}
-            onChange={(event) => change({ revealHp: event.target.checked })}>
-            {fields.maxHp === "" ? "Show damage tally to players" : "Show exact HP to players"}
+          <RealmCheckbox disabled={busy} checked={fields.hideHp}
+            onChange={(event) => change({ hideHp: event.target.checked })}>
+            {fields.maxHp === "" ? "Hide damage tally from players" : "Hide HP from players"}
           </RealmCheckbox>
-          <RealmCheckbox disabled={busy} checked={fields.revealStats}
-            onChange={(event) => change({ revealStats: event.target.checked })}>
-            Show AC to players
+          <RealmCheckbox disabled={busy} checked={fields.hideStats}
+            onChange={(event) => change({ hideStats: event.target.checked })}>
+            Hide AC from players
           </RealmCheckbox>
         </div>
       </div>

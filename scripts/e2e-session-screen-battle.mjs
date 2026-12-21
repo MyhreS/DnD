@@ -20,12 +20,11 @@ async function seed(page, { houndHp = 8, beastHp = 41, beastProne = false } = {}
     // A player's store holds sanitized rows, as the battleView projection does.
     const rows = [
       { ...combatants.find(c => c.name === "Cleric Beast"), maxHp: hiddenHp, currentHp: beastHp, tempHp: 0,
-        revealHp: false, revealStats: false, defeated: false,
+        hideHp: true, hideStats: true, defeated: false,
         conditions: beastProne ? ["poisoned", "prone"] : ["poisoned"], conditionSince: { poisoned: 1, prone: 2 } },
       { ...eileen, conditions: ["frightened"], conditionSince: { frightened: 2 } },
       { id: "e2e-hound", kind: "monster", name: "Grave Hound", characterId: null, initiative: 14, ac: 12, maxHp: 18,
-        currentHp: houndHp, tempHp: 0, conditions: [], conditionSince: {}, note: "Bites ankles", revealHp: true,
-        revealStats: false, createdAt: now },
+        currentHp: houndHp, tempHp: 0, conditions: [], conditionSince: {}, note: "Bites ankles", createdAt: now },
       { ...gascoigne, conditions: [] },
     ];
     useCombatStore.setState({ combatants: publicView ? rows.map(playerRow) : rows });
@@ -35,11 +34,11 @@ async function seed(page, { houndHp = 8, beastHp = 41, beastProne = false } = {}
 async function checkPublic(root, label) {
   const text = await root.innerText();
   for (const want of ["Now acting", "Up next", "Cleric Beast", "Grave Hound", "Eileen the Crow", "Gascoigne",
-    "Poisoned", "Frightened", "HP hidden", "Bloodied", "8 / 18 HP"]) {
+    "Poisoned", "Frightened", "HP hidden", "Bloodied", "8 / 18 HP", "12 AC"]) {
     assert.ok(text.toLowerCase().includes(want.toLowerCase()), `${label}: missing ${want}`);
   }
   const html = await root.innerHTML();
-  assert.doesNotMatch(html, new RegExp(`\\b${hiddenHp}\\b|\\b41 / |Bites ankles|Claws|prev-monster-1`), `${label}: hidden enemy data leaked`);
+  assert.doesNotMatch(html, new RegExp(`\\b${hiddenHp}\\b|\\b41 / |\\b14 AC|Bites ankles|Claws|prev-monster-1`), `${label}: hidden enemy data leaked`);
 }
 
 const { BASE, newContext, close } = await previewFixture(5233);

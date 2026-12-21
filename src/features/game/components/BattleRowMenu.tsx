@@ -25,7 +25,9 @@ export function BattleRowMenu({
   const kill = useCharactersStore(state => state.killCharacter);
   const [dialog, setDialog] = useState<"death" | "plan" | null>(null);
   const [maxHpDraft, setMaxHpDraft] = useState("");
-  const { name, id, revealHp, revealStats } = combatant;
+  const { name, id } = combatant;
+  const hideHp = combatant.hideHp === true;
+  const hideStats = combatant.hideStats === true;
   const monster = combatant.kind === "monster";
   const unknown = vitals.maxHp === null;
 
@@ -64,10 +66,10 @@ export function BattleRowMenu({
             <button type="button" disabled={disabled || dead} onClick={() => { close(); onAddDamage(5); }}>Add 5 damage</button>
             <button type="button" disabled={disabled} aria-label={`Opponent and notes for ${name}`}
               onClick={() => { close(); setDialog("plan"); }}>Opponent &amp; notes…</button>
-            <button type="button" disabled={disabled} aria-pressed={!!revealHp}
-              onClick={() => { close(); void patch(game.id, id, { revealHp: !revealHp }); }}>{revealHp ? "Hide HP" : "Show HP"}</button>
-            <button type="button" disabled={disabled} aria-pressed={!!revealStats}
-              onClick={() => { close(); void patch(game.id, id, { revealStats: !revealStats }); }}>{revealStats ? "Hide AC" : "Show AC"}</button>
+            <button type="button" disabled={disabled} aria-pressed={hideHp}
+              onClick={() => { close(); void patch(game.id, id, { hideHp: !hideHp }); }}>{hideHp ? "Show HP" : "Hide HP"}</button>
+            <button type="button" disabled={disabled} aria-pressed={hideStats}
+              onClick={() => { close(); void patch(game.id, id, { hideStats: !hideStats }); }}>{hideStats ? "Show AC" : "Hide AC"}</button>
             <button type="button" disabled={disabled} onClick={() => { close(); void reset(game.id, id); }}>Reset stats</button>
             <button data-haptic="warning" type="button" className="battle-danger"
               aria-label={dead ? `Revive ${name}` : `Kill ${name}`} disabled={disabled}

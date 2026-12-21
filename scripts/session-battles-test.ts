@@ -81,9 +81,9 @@ const { battleCommands } = await import("../src/features/campaignDesk/lib/battle
 
 const enemy: EnemyTemplate = {
   id: "beast", name: "Moon Beast", archived: false, ac: 14, maxHp: 30, initiative: 30,
-  note: "Secret weakness", revealHp: false, revealStats: true, createdAt: 40, updatedAt: 40,
+  note: "Secret weakness", hideHp: true, hideStats: false, createdAt: 40, updatedAt: 40,
 };
-const hound = { ...enemy, id: "hound", name: "Hound", initiative: 7, revealStats: false };
+const hound = { ...enemy, id: "hound", name: "Hound", initiative: 7, hideHp: false, hideStats: true };
 const hunter = { characterId: "hunter", name: "Aster", dexMod: 2 };
 const guest = { ...hunter, characterId: "guest", name: "Mira" };
 const pc = (id: string) => ({ characterId: id });
@@ -116,16 +116,24 @@ const stagedView = () => list(ref(root, "games/staging/battleView")).docs.map(do
 assert.equal(stagedView().length, 0, "Private staging cannot be read by the party");
 const stagedRequest: BattleRequest = {
   mode: "start", encounter: emptyEncounter(), combatantIds: staged.map(row => row.id), pcs: [hunter],
-  enemies: [hound], opponents: [{ template: hound, targetId: "hunter" }, { template: hound, targetId: null }],
+  enemies: [hound], opponents: [{ template: hound, targetId: "hunter" }, { template: hound, targetId: null, hidden: true }],
   quickEnemies: [{ name: "Shade", initiative: 15, maxHp: 23, ac: 16 }],
 };
 await assert.rejects(api.startBattle("staging", { ...stagedRequest, opponents: [{ template: hound, targetId: "absent" }] }), BattleError);
 await api.startBattle("staging", stagedRequest);
 assert.deepEqual(stagedView().map(row => row?.name).sort(), ["Aster", "Hound 1", "Hound 2", "Shade", "Unannounced adversary"]);
 const shade = stagedView().find(row => row?.name === "Shade")!;
-assert.equal(shade.currentHp, null);
-assert.equal(shade.maxHp, null);
-assert.equal(shade.ac, null);
+// The plan hid the second Hound's stats; the first keeps its public HP.
+const [hound1, hound2] = ["Hound 1", "Hound 2"].map(name => stagedView().find(row => row?.name === name)!);
+assert.equal(hound1.currentHp, 30);
+assert.equal(hound1.ac, null, "The bestiary hid the Hound's AC");
+assert.equal(hound2.currentHp, null);
+assert.equal(hound2.maxHp, null);
+assert.equal(hound2.hideHp, true);
+// A battle-only enemy shows its HP and AC by default.
+assert.equal(shade.currentHp, 23);
+assert.equal(shade.maxHp, 23);
+assert.equal(shade.ac, 16);
 assert.equal(shade.initiative, 15);
 const privateShade = list(ref(root, "games/staging/combatants")).docs.map(row => row.data()).find(row => row?.name === "Shade")!;
 assert.equal(privateShade.currentHp, 23);
@@ -156,7 +164,7 @@ for (const row of collections("battleView")) {
 }
 await assert.rejects(api.startBattle("table", first), BattleError);
 const beforeDamage = rows()[0];
-await api.patchCombatant("table", beforeDamage, { currentHp: 3, revealHp: true });
+await api.patchCombatant("table", beforeDamage, { currentHp: 3, hideHp: false });
 assert.equal(rows(true)[0].currentHp, 3);
 await assert.rejects(api.patchCombatant("table", beforeDamage, { currentHp: 1 }), BattleError);
 assert.equal(rows()[0].currentHp, 3);

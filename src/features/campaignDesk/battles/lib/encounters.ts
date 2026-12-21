@@ -1,9 +1,10 @@
 import type { EnemyTemplate, GameParticipant } from "@/types";
 
-export interface Matchup { enemyId: string; targetId: string | null }
+/** `hidden` hides this foe's HP and AC from players for the battle. */
+export interface Matchup { enemyId: string; targetId: string | null; hidden?: boolean }
 export interface EncounterDraft { title: string; notes: string; slots: Matchup[] }
 export interface EncounterPlan extends EncounterDraft { id: string; revision: number; updatedAt: number }
-export interface Opponent { template: EnemyTemplate; targetId: string | null }
+export interface Opponent { template: EnemyTemplate; targetId: string | null; hidden?: boolean }
 
 const validId = (id: unknown) => typeof id === "string" && /^[\w-]{1,128}$/.test(id);
 export const maxOpponents = 40;
@@ -14,7 +15,8 @@ export function validEncounter(value: unknown): value is EncounterDraft {
   return typeof draft.title === "string" && !!draft.title.trim() && draft.title.length <= 100 &&
     typeof draft.notes === "string" && draft.notes.length <= 4000 &&
     Array.isArray(draft.slots) && draft.slots.length > 0 && draft.slots.length <= maxOpponents &&
-    draft.slots.every(slot => slot && validId(slot.enemyId) && (slot.targetId === null || validId(slot.targetId)));
+    draft.slots.every(slot => slot && validId(slot.enemyId) && (slot.targetId === null || validId(slot.targetId))
+      && (slot.hidden === undefined || typeof slot.hidden === "boolean"));
 }
 
 /** Plans reference the bestiary, so an update made during preparation
@@ -22,9 +24,10 @@ export function validEncounter(value: unknown): value is EncounterDraft {
 export function resolveMatchups(slots: Matchup[], enemies: EnemyTemplate[], party: GameParticipant[]) {
   const active = new Map(enemies.filter(row => !row.archived).map(row => [row.id, row]));
   const targets = new Map(party.filter(pc => pc.characterId).map(pc => [pc.characterId, pc.name]));
-  return slots.map(({ enemyId, targetId }) => ({
+  return slots.map(({ enemyId, targetId, hidden }) => ({
     enemy: active.get(enemyId),
     target: targetId ? targets.get(targetId) : undefined,
     targetId,
+    hidden: hidden === true,
   }));
 }

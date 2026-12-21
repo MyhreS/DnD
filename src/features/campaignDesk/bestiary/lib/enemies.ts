@@ -29,13 +29,12 @@ export function duplicateName(name: string, templates: EnemyTemplate[]) {
   }
 }
 
-export function visibleStats({ maxHp, revealHp, revealStats }: EnemyStats) {
+export function visibleStats({ maxHp, hideHp, hideStats }: EnemyStats) {
   const health = maxHp == null ? "the damage tally" : "exact HP";
-  if (revealHp && revealStats) return `Players see ${health} and AC.`;
-  if (revealHp) return `Players see ${health}.`;
-  if (revealStats) return "Players see AC.";
-  if (maxHp == null) return "Damage is tallied privately. AC is hidden.";
-  return "Exact HP and AC are hidden by default.";
+  if (hideHp && hideStats) return maxHp == null ? "Damage is tallied privately. AC is hidden." : "HP and AC are hidden from players.";
+  if (hideHp) return maxHp == null ? "Players see AC. Damage is tallied privately." : "Players see AC. HP is hidden.";
+  if (hideStats) return `Players see ${health}. AC is hidden.`;
+  return `Players see ${health} and AC.`;
 }
 
 // Optional starting points. Choosing one only changes the unsaved draft.

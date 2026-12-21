@@ -221,19 +221,23 @@ service cloud.firestore {
           function validEnemy() {
             let data = request.resource.data;
             let required = [
-              "name", "initiative", "ac", "maxHp", "note", "revealHp",
-              "revealStats", "archived", "createdAt", "updatedAt"
+              "name", "initiative", "ac", "maxHp", "note", "archived", "createdAt", "updatedAt"
             ];
+            // hideHp/hideStats opt an enemy out of the public stats. The legacy
+            // revealHp/revealStats opt-in flags are ignored but still accepted.
+            let visibility = ["hideHp", "hideStats", "revealHp", "revealStats"];
             let tactics = data.get("tactics", null);
             return data.keys().hasAll(required)
-              && data.keys().hasOnly(required.concat(["tactics"]))
+              && data.keys().hasOnly(required.concat(["tactics"]).concat(visibility))
+              && data.get("hideHp", false) is bool && data.get("hideStats", false) is bool
+              && data.get("revealHp", false) is bool && data.get("revealStats", false) is bool
               && data.name is string && data.name.size() <= 80 && data.name.matches(".*\\S.*")
               && data.initiative is int && data.initiative >= -99 && data.initiative <= 99
               && (data.ac == null || (data.ac is int && data.ac >= 0 && data.ac <= 99))
               && (data.maxHp == null || (data.maxHp is int && data.maxHp >= 1 && data.maxHp <= 9999))
               && (data.note == null || (data.note is string && data.note.size() <= 240))
               && (tactics == null || (tactics is string && tactics.size() <= 12000))
-              && data.revealHp is bool && data.revealStats is bool && data.archived is bool
+              && data.archived is bool
               && data.createdAt is timestamp && data.updatedAt == request.time;
           }
 
@@ -552,8 +556,8 @@ service cloud.firestore {
         allow update, delete: if false;
       }
 
-      // Private combat model. Monster HP, AC and notes must never be returned
-      // to a player's browser unless the DM explicitly publishes them below.
+      // Private combat model. Monster notes never reach a player's browser;
+      // HP and AC are published below unless the DM hides them per enemy.
       match /combatants/{cid} {
         allow read: if isGameDM(gameId);
         allow create, update: if isGameOpen(gameId) && isGameDM(gameId);
@@ -571,12 +575,14 @@ service cloud.firestore {
             && row.keys().hasOnly([
               "kind", "encounterId", "name", "characterId", "initiative", "ac",
               "maxHp", "currentHp", "damageTaken", "tempHp", "defeated",
-              "conditions", "conditionSince", "note", "revealHp", "revealStats", "createdAt"
+              "conditions", "conditionSince", "note", "hideHp", "hideStats",
+              "revealHp", "revealStats", "createdAt"
             ])
             && row.get("note", null) == null
+            // Enemy HP and AC are public unless the DM hid them for that enemy.
             && (row.kind == "pc" || (row.kind == "monster"
-              && (row.get("revealStats", false) == true || row.get("ac", null) == null)
-              && (row.get("revealHp", false) == true
+              && (row.get("hideStats", false) != true || row.get("ac", null) == null)
+              && (row.get("hideHp", false) != true
                 || (row.get("maxHp", null) == null && row.get("currentHp", null) == null
                   && row.get("damageTaken", null) == null && row.get("tempHp", null) == null))));
         }

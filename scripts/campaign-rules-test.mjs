@@ -7,7 +7,7 @@ import { getFirestore as adminDb } from "firebase-admin/firestore";
 import { initializeApp } from "firebase/app";
 import { connectAuthEmulator, getAuth, signInWithEmailAndPassword } from "firebase/auth";
 import {
-  addDoc, collection, connectFirestoreEmulator, deleteDoc, doc, getDocFromServer, getDocsFromServer,
+  addDoc, collection, connectFirestoreEmulator, deleteDoc, deleteField, doc, getDocFromServer, getDocsFromServer,
   getFirestore, serverTimestamp, setDoc, updateDoc, writeBatch,
 } from "firebase/firestore";
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
@@ -77,6 +77,9 @@ async function run() {
   await updateDoc(monster, { tactics: "x".repeat(12000), updatedAt: serverTimestamp() });
   await denied(updateDoc(monster, { tactics: "x".repeat(12001), updatedAt: serverTimestamp() }));
   await denied(updateDoc(monster, { note: "x".repeat(241), updatedAt: serverTimestamp() }));
+  // Visibility: hide flags opt an enemy out; legacy reveal flags may be dropped.
+  await updateDoc(monster, { hideHp: true, hideStats: false, revealHp: deleteField(), revealStats: deleteField(), updatedAt: serverTimestamp() });
+  await denied(updateDoc(monster, { hideHp: "yes", updatedAt: serverTimestamp() }));
   await updateDoc(monster, { archived: true, updatedAt: serverTimestamp() });
   await denied(updateDoc(monster, { maxHp: 0, updatedAt: serverTimestamp() }));
   await denied(deleteDoc(monster));
@@ -450,7 +453,7 @@ async function run() {
   await stock(dm);
   const archive = dm.at(game + "/battles/0");
   const projection = dm.at(game + "/battleView/foe");
-  const row = { kind: "monster", name: "Foe", encounterId: 1, note: null, revealHp: false, revealStats: false };
+  const row = { kind: "monster", name: "Foe", encounterId: 1, note: null, hideHp: true, hideStats: true };
   await denied(setDoc(projection, { ...row, encounterId: 0 }));
   const saved = { combat, combatants: [{ name: "Foe", note: "DM note" }], archivedAt: serverTimestamp() };
   await denied(setDoc(archive, saved));
@@ -466,8 +469,13 @@ async function run() {
     { baseStats: {} }, { encounterId: 2 }, { tactics: "Private" }]) {
     await denied(updateDoc(projection, update));
   }
-  await updateDoc(projection, { currentHp: 12, revealHp: true });
+  await updateDoc(projection, { currentHp: 12, hideHp: false });
   assert.equal((await player.get(projection.path)).get("currentHp"), 12);
+  // Stats are public by default: an enemy without hide flags may publish AC.
+  await updateDoc(projection, { ac: 15, hideStats: deleteField() });
+  assert.equal((await player.get(projection.path)).get("ac"), 15);
+  await denied(updateDoc(projection, { hideStats: true }));
+  await denied(updateDoc(projection, { hideHp: true }));
   assert.equal((await dm.get(archive.path)).data().combat.round, 3);
   await denied(player.get(archive.path));
   await denied(updateDoc(archive, { combatants: [] }));

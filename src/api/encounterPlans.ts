@@ -40,7 +40,7 @@ export async function writePlan(scope: CampaignScope, current: EncounterPlan | n
     if (draft) {
       tx.set(ref, {
         title: draft.title.trim(), notes: draft.notes,
-        slots: draft.slots.map(({ enemyId, targetId }) => ({ enemyId, targetId })),
+        slots: draft.slots.map(({ enemyId, targetId, hidden }) => ({ enemyId, targetId, ...(hidden && { hidden: true }) })),
         revision: (current?.revision ?? 0) + 1, updatedAt: serverTimestamp(),
       });
     } else if (current) tx.delete(ref);

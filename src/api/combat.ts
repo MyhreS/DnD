@@ -49,8 +49,8 @@ function fromDoc(id: string, data: DocumentData): Combatant {
     conditions,
     conditionSince,
     note: typeof data.note === "string" ? data.note : null,
-    revealHp: data.revealHp === true,
-    revealStats: data.revealStats === true,
+    hideHp: data.hideHp === true,
+    hideStats: data.hideStats === true,
     enemyTemplateId: typeof data.enemyTemplateId === "string" ? data.enemyTemplateId : null,
     targetId: typeof data.targetId === "string" ? data.targetId : null,
     baseStats: data.baseStats ? {
@@ -60,8 +60,8 @@ function fromDoc(id: string, data: DocumentData): Combatant {
       maxHp: typeof (data.baseStats.maxHp ?? data.maxHp) === "number"
         ? Math.max(1, data.baseStats.maxHp ?? data.maxHp) : null,
       note: typeof data.baseStats.note === "string" ? data.baseStats.note : null,
-      revealHp: data.baseStats.revealHp === true,
-      revealStats: data.baseStats.revealStats === true,
+      hideHp: data.baseStats.hideHp === true,
+      hideStats: data.baseStats.hideStats === true,
     } : null,
     damageTaken: typeof data.damageTaken === "number" ? data.damageTaken : null,
     tempHp: typeof data.tempHp === "number" ? data.tempHp : null,

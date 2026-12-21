@@ -1,6 +1,7 @@
 import {
   addDoc,
   collection,
+  deleteField,
   doc,
   onSnapshot,
   serverTimestamp,
@@ -33,8 +34,8 @@ function fromDoc(id: string, data: DocumentData): EnemyTemplate {
     ac: typeof data.ac === "number" ? data.ac : null,
     maxHp: typeof data.maxHp === "number" ? Math.max(1, data.maxHp) : null,
     note: typeof data.note === "string" ? data.note : null,
-    revealHp: data.revealHp === true,
-    revealStats: data.revealStats === true,
+    hideHp: data.hideHp === true,
+    hideStats: data.hideStats === true,
     archived: data.archived === true,
     createdAt: ms(data.createdAt),
     updatedAt: ms(data.updatedAt),
@@ -107,6 +108,9 @@ export async function updateEnemyTemplate(
   if (!id || id.includes("/")) throw new Error("Invalid enemy.");
   await updateDoc(doc(enemiesCol(uid, worldId), id), {
     ...patch,
+    // Old opt-in flags mean nothing under the visible-by-default model.
+    revealHp: deleteField(),
+    revealStats: deleteField(),
     // A partial edit from the existing session dialog must leave tactics alone.
     ...(tactics !== undefined ? { tactics } : {}),
     updatedAt: serverTimestamp(),

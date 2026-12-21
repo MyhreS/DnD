@@ -154,7 +154,7 @@ export function previewGame(): import("@/types").Game {
 export function previewCombatants(): import("@/types").Combatant[] {
   const now = Date.now();
   return [
-    { id: "prev-monster-1", kind: "monster", name: "Cleric Beast", characterId: null, initiative: 19, ac: 14, maxHp: 80, currentHp: 52, tempHp: 10, conditions: ["poisoned"], conditionSince: { poisoned: 1 }, note: "Claws +6 to hit, 2d8+3 slashing; howl frightens on hit", createdAt: now },
+    { id: "prev-monster-1", kind: "monster", name: "Cleric Beast", characterId: null, initiative: 19, ac: 14, maxHp: 80, currentHp: 52, tempHp: 10, conditions: ["poisoned"], conditionSince: { poisoned: 1 }, note: "Claws +6 to hit, 2d8+3 slashing; howl frightens on hit", hideHp: true, hideStats: true, createdAt: now },
     { id: "prev-pc-1", kind: "pc", name: "Eileen the Crow", characterId: "preview-uid-char", initiative: 17, ac: null, maxHp: null, currentHp: null, conditions: ["frightened"], conditionSince: { frightened: 1 }, createdAt: now },
     { id: "prev-pc-2", kind: "pc", name: "Gascoigne", characterId: "preview-p2-char", initiative: 12, ac: null, maxHp: null, currentHp: null, conditions: ["prone"], conditionSince: { prone: 2 }, createdAt: now },
   ];
@@ -163,9 +163,9 @@ export function previewCombatants(): import("@/types").Combatant[] {
 export function previewEnemyTemplates(): import("@/types").EnemyTemplate[] {
   const now = Date.now();
   return [
-    { id: "preview-cleric-beast", name: "Cleric Beast", initiative: 19, ac: 14, maxHp: 80, note: "Claws +6 to hit; howl frightens on hit", revealHp: false, revealStats: false, archived: false, createdAt: now, updatedAt: now },
-    { id: "preview-grave-hound", name: "Grave Hound", initiative: 14, ac: 12, maxHp: 18, note: "Fast and territorial", revealHp: false, revealStats: false, archived: false, createdAt: now, updatedAt: now },
-    { id: "preview-old-huntsman", name: "Old Huntsman", initiative: 11, ac: 13, maxHp: 24, note: null, revealHp: false, revealStats: false, archived: true, createdAt: now, updatedAt: now },
+    { id: "preview-cleric-beast", name: "Cleric Beast", initiative: 19, ac: 14, maxHp: 80, note: "Claws +6 to hit; howl frightens on hit", hideHp: true, hideStats: true, archived: false, createdAt: now, updatedAt: now },
+    { id: "preview-grave-hound", name: "Grave Hound", initiative: 14, ac: 12, maxHp: 18, note: "Fast and territorial", hideHp: false, hideStats: false, archived: false, createdAt: now, updatedAt: now },
+    { id: "preview-old-huntsman", name: "Old Huntsman", initiative: 11, ac: 13, maxHp: 24, note: null, hideHp: false, hideStats: false, archived: true, createdAt: now, updatedAt: now },
   ];
 }
 
