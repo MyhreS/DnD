@@ -4,7 +4,8 @@ import { createPortal } from "react-dom";
 import type { CampaignScope, PublicBattle } from "../types";
 import { ShopGrid } from "./components/Shop";
 import { ReadyScreen } from "./components/ReadyScreen";
-import { Battle, Handout } from "./components/SessionScreenViews";
+import { Battle } from "./components/BattleScreen";
+import { Handout } from "./components/SessionScreenViews";
 import { useSessionScreenController } from "./hooks/useDisplaySession";
 import { autoplay } from "./lib/session";
 

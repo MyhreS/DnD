@@ -1,6 +1,7 @@
 import type { RefObject } from "react";
 import { Chevron } from "@/features/campaignDesk/display/components/ControlRail";
 import { SessionNotesLeaf } from "@/features/hunter/components/appsheet/SessionNotesLeaf";
+import type { PublicBattle } from "@/features/campaignDesk/types";
 import type { Game, HunterCard } from "@/types";
 import type { SessionScreenFeed } from "../hooks/useSessionScreenFeed";
 import type { SessionPanelState } from "../hooks/useSessionPanel";
@@ -12,14 +13,16 @@ import { SessionIcon } from "./SessionRail";
  * its fold arrow, then the session screen (desktop), the shop and the
  * session notes stacked in one scrolling column. On phones the column slides
  * up as a sheet and the screen floats under the top bar. */
-export function SessionPanel({ panel, body, compact, game, hunter, gameId, table, live, fresh }: {
+export function SessionPanel({ panel, body, compact, game, hunter, gameId, table, live, fresh, battle = null }: {
   panel: SessionPanelState; body: RefObject<HTMLDivElement | null>; compact: boolean; game: Game; hunter?: HunterCard;
   gameId: string | null; table: SessionScreenFeed; live: boolean; fresh: boolean;
+  /** The public battle, for the session screen tile. */
+  battle?: PublicBattle | null;
 }) {
   const { sheet, screen, expanded, collapsed } = panel;
   const dm = game.dmName || "the DM";
   const tile = screen && <div className="session-screen" data-expanded={expanded ? "" : undefined}>
-    <SessionScreenMirror gameId={gameId} table={table} active={screen}
+    <SessionScreenMirror gameId={gameId} table={table} active={screen} battle={battle}
       expanded={expanded} onExpand={panel.toggleExpanded} onClose={panel.toggleScreen} />
   </div>;
   return (

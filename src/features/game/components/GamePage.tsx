@@ -587,6 +587,7 @@ export function GamePage({ world, onDelete }: {
     const live = selected?.status === "active" ? selected : null;
     return <>
       <HunterWaiting play={play} games={games} preview={preview} session={live}
+        screenBattle={live ? publicBattle(live, combatants, characters ?? []) : null}
         alert={live ? error || charactersError || combatError || "" : ""}
         loot={live && live.campaignId === null && !preview ? <SessionLootFeed game={live} characterId={ownParticipant?.characterId}
           isDm={false} threats={canAdd && !combatActive ? combatants : []} /> : null} />

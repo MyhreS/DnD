@@ -1,0 +1,54 @@
+/* The player's session-screen tile: the same public battle, sized for a
+   side panel. The TV-only scene chrome (painting, fixed frame) is left out. */
+.table-battle.is-compact {
+  --gold: #f4cf8b;
+  --rule: #d9ad6769;
+  --display: var(--font-display, Cinzel, Georgia, serif);
+  display: grid;
+  height: 100%;
+  min-height: 0;
+  padding: 10px 12px 8px;
+  gap: 0;
+  color: #fff4df;
+  font: 500 15px/1.2 var(--font-body, Georgia, serif);
+  background: linear-gradient(100deg, #03070ce8, #0c1019 56%, #06080dd9);
+}
+.table-battle.is-compact h1 { display: none; }
+.table-battle.is-compact header { margin-bottom: 8px; }
+.table-battle.is-compact .table-acting span { font-size: 10px; }
+.table-battle.is-compact .table-acting .table-round { font-size: 12px; }
+.table-battle.is-compact .table-acting .table-now strong { font-size: 18px; }
+.table-battle.is-compact .table-next strong { font-size: 14px; }
+.table-battle.is-compact .table-now .table-portrait { width: 40px; }
+.table-battle.is-compact .table-next .table-portrait { width: 26px; }
+.table-battle.is-compact .table-order { font-size: 14px; overflow: hidden; }
+.table-battle.is-compact .table-order section { overflow: auto; }
+.table-battle.is-compact .table-order-heading { font-size: 10px; }
+.table-battle.is-compact .table-turn { min-height: 0; padding-block: 6px; }
+.table-battle.is-compact .table-vitals { font-size: 12px; }
+.table-battle.is-compact .table-chips, .table-battle.is-compact .table-now .table-chips { font-size: 11px; }
+/* AC and the Madness bar are secondary in the tile; the expanded screen keeps them. */
+@container table-battle (width < 610px) {
+  .table-battle.is-compact .table-ac, .table-battle.is-compact .table-madness i { display: none; }
+}
+/* Round on its own line, then who acts and who is next side by side. */
+.table-battle.is-compact .table-acting { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); row-gap: 4px; }
+.table-battle.is-compact .table-acting .table-round { grid-column: 1 / -1; margin: 0; }
+.table-battle.is-compact .table-acting .table-round::before,
+.table-battle.is-compact .table-acting .table-round::after { display: block; }
+/* The expanded tile has room for TV-like sizes. */
+@container table-battle (width >= 700px) {
+  .table-battle.is-compact { padding: 3cqh 3cqw; }
+  .table-battle.is-compact .table-acting span { font-size: 13px; }
+  .table-battle.is-compact .table-acting .table-round { font-size: 16px; }
+  .table-battle.is-compact .table-acting .table-now strong { font-size: 30px; }
+  .table-battle.is-compact .table-next strong { font-size: 20px; }
+  .table-battle.is-compact .table-now .table-portrait { width: 64px; }
+  .table-battle.is-compact .table-next .table-portrait { width: 40px; }
+  .table-battle.is-compact .table-order { font-size: clamp(15px, min(2.4cqw, 24cqh / var(--turns)), 24px); }
+  .table-battle.is-compact .table-order-heading { font-size: 12px; }
+  .table-battle.is-compact .table-turn { padding-block: 10px; }
+  .table-battle.is-compact .table-vitals { font-size: .75em; }
+  .table-battle.is-compact .table-chips { font-size: .72em; }
+  .table-battle.is-compact .table-now .table-chips { font-size: 15px; }
+}

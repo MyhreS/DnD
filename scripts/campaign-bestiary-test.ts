@@ -145,11 +145,12 @@ const game = {
 };
 const display = publicBattle(game, [{ ...monster, ac: 15, revealHp: false, tempHp: 12 }], []);
 assert.deepEqual(display?.rows, [{
-  name: stats.name, initiative: stats.initiative, ac: 15, conditions: [],
+  id: monster.id, kind: "monster", name: stats.name, initiative: stats.initiative, ac: 15, conditions: [], defeated: false,
 }], "Revealing only AC keeps both notes and the damage tally off the session screen");
 const tally = publicBattle(game, [{ ...monster, ac: 15, revealStats: false, damageTaken: 12 }], []);
 assert.deepEqual(tally?.rows, [{
-  name: stats.name, initiative: stats.initiative, health: { current: null, max: null, damage: 12, temp: 0 }, conditions: [],
+  id: monster.id, kind: "monster", name: stats.name, initiative: stats.initiative,
+  health: { current: null, max: null, damage: 12, temp: 0 }, wound: "hurt", conditions: [], defeated: false,
 }], "Revealing the tally keeps AC and both notes off the session screen");
 assert.equal(east.tactics.get(id), secret);
 assert.equal(east.tactics.has(other), false);
