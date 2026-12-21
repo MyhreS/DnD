@@ -116,7 +116,7 @@ async function run(browser) {
     const popup = context.waitForEvent("page");
     await click("Open session screen");
     const sessionScreen = await popup;
-    await click("Overview");
+    await click("Session screen");
     await fit("display");
     await click("Show battle on session screen");
     await sessionScreen.getByText("Ash Hound 2", { exact: true }).first().waitFor();

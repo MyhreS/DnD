@@ -124,7 +124,7 @@ async function run(engine) {
     await playing();
     assert.equal((await sessionScreen.locator("body > :not(.session-screen-controls)").allInnerTexts()).join("").trim(), "3DE-393");
     await sessionScreen.locator(".table-ready").waitFor();
-    await click("Overview");
+    await click("Session screen");
     await click("Stop audio");
     assert.equal(await tracks(), 0);
     await sessionScreen.locator(".table-ready").waitFor();

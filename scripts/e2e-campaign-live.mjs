@@ -156,7 +156,7 @@ try {
   await choose("Players");
   await wait("View Aster character sheet");
   assert.equal(await dm.getByText("Marlowe").count(), 0);
-  await choose("Overview");
+  await choose("Session screen");
   assert.deepEqual((await older.get()).data(), original);
   assert.equal(await hunter.getByRole("searchbox", { name: "Search campaigns" }).count(), 0);
   assert.equal(await hunter.getByRole("button", { name: "Show previous campaigns" }).count(), 0);
@@ -170,7 +170,7 @@ try {
   assert.equal(await hunter.getByLabel("Table message").count(), 0);
   await choose("Players");
   await dm.getByRole("list", { name: "Joined players" }).getByText("In session", { exact: true }).waitFor();
-  await choose("Overview");
+  await choose("Session screen");
   await chapter("Battles");
   await wait("Start battle");
   await choose("Edit");

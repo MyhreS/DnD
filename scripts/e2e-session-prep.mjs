@@ -127,7 +127,7 @@ async function sessionPrep(engine) {
     assert.equal(await panel.isVisible(), false);
     await click("Presentation controls");
     assert.equal(await text.inputValue(), "Secret draft");
-    await click("Overview", panel);
+    await click("Session screen", panel);
     await click("Sessions", nav);
     await fit("live");
     assert.equal(context.pages().length, 1, "Saving, switching chapters and editing never present anything");
@@ -191,7 +191,7 @@ async function sessionPrep(engine) {
     await click("Handout", panel);
     assert.equal(await text.inputValue(), "Secret draft");
     assert.equal(await audio.count(), 0);
-    await click("Overview", panel);
+    await click("Session screen", panel);
     assert.equal(await page.evaluate(() => window.__loopTracks.size), 1);
     assert.doesNotMatch(await sessionScreen.content(), /hidden passage|Silver bell|Private-cue|Hidden-storm|draft|preview-world/);
     await sessionScreen.close();

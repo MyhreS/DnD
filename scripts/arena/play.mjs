@@ -174,7 +174,7 @@ async function join(dm, hunter) {
   await dm.getByRole("dialog", { name: "Character sheet" }).waitFor();
   await shot(dm, "sheet-dm");
   await dm.keyboard.press("Escape");
-  await click(dm, "Overview");
+  await click(dm, "Session screen");
   await resize(dm, 1280, 720);
   const key = new URL(hunter.url()).searchParams.get("campaign");
   assert.ok(key && !key.includes(code.replace("-", "")));
@@ -244,7 +244,7 @@ async function join(dm, hunter) {
   assert.equal(await button(dm, "Chat").count(), 0);
   assert.equal(await dm.locator(".desk-overview").count(), 0);
   await shot(dm, "players");
-  await click(dm, "Overview");
+  await click(dm, "Session screen");
   await chapter(dm, "Sessions");
   console.log("Code entry, waiting, roster, saved membership, Players and automatic start passed.");
 }
@@ -410,7 +410,7 @@ async function battle(dm, hunter) {
   await click(dm, "Open session screen");
   const sessionScreen = await opened;
   await sessionScreen.locator(".hall-hunter").waitFor();
-  await click(dm, "Overview");
+  await click(dm, "Session screen");
   await click(dm, "Show battle on session screen");
   await sessionScreen.locator(".table-battle").waitFor();
   await chapter(dm, "Sessions");

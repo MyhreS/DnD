@@ -40,13 +40,13 @@ export async function remote(dm, hunter, context, shot) {
   // The session screen is off until the player turns it on from the session panel.
   await click(hunter, "Session screen");
   await button(player, "Enable sound").waitFor();
-  await click(dm, "Overview");
+  await click(dm, "Session screen");
   await click(dm, "Stop audio");
   const message = "A second lamp appears over the water.";
   await click(dm, "Handout");
   await dm.getByLabel("Handout text").fill(message);
   await click(dm, "Show handout");
-  await click(dm, "Overview");
+  await click(dm, "Session screen");
   await player.getByText(message).waitFor();
   assert.equal(context.pages().length, 2, "Sharing remotely must not open a session screen");
   await shot(hunter, "remote-handout");
@@ -77,7 +77,7 @@ export async function remote(dm, hunter, context, shot) {
   assert.equal(await map.count(), 1);
   assert.doesNotMatch(await player.innerHTML(), /Six men breathing|Night crossing|DM guide|Lantern Quay|Ferry chart|Water beneath|users\/|firebasestorage/i);
   console.log("Remote handout, clear, private session prep, expanded artwork, late connection and optional sound passed.");
-  await click(dm, "Overview");
+  await click(dm, "Session screen");
   await click(dm, "Pause audio");
   await hunter.waitForFunction(() => document.querySelector(".session-screen-mirror audio")?.paused);
   await dm.getByLabel("Seek audio").fill("2");
@@ -141,7 +141,7 @@ export async function remote(dm, hunter, context, shot) {
   });
   await still();
   await checkPicture(hunter, shot, ".session-screen-mirror video", "remote-still");
-  await click(dm, "Overview");
+  await click(dm, "Session screen");
   await click(dm, "Pause audio");
   await dm.getByLabel("Seek audio").fill("2");
   await hunter.getByRole("link", { name: "Campaigns", exact: true }).click();
@@ -160,7 +160,7 @@ export async function remote(dm, hunter, context, shot) {
   await player.locator("video").waitFor({ state: "detached" });
   await alive();
   await sessionScreen.locator(".table-ready").waitFor();
-  await click(dm, "Overview");
+  await click(dm, "Session screen");
   await click(dm, "Stop audio");
   await player.locator("audio").waitFor({ state: "detached" });
   await sessionScreen.close();
