@@ -9,9 +9,9 @@ import { SessionPanel } from "./SessionPanel";
 import { SessionRail } from "./SessionRail";
 import "./session-stage.css";
 
-/** The player's view and the session panel beside it: during a live session
- * the optional session screen, the shop and notes, and always the Players
- * Card. On desktop the panel docks
+/** The player's view and the session panel beside it: the optional session
+ * screen, the shop and notes (disabled until a session starts), the Players
+ * Card and the Rules. On desktop the panel docks
  * on the right with its rail; on phones the rail sits in the top bar and the
  * panel slides up as a sheet. */
 export function SessionStage({ game, hunter, live: online = true, heading, actions, battle = null, children }: {
@@ -44,7 +44,7 @@ export function SessionStage({ game, hunter, live: online = true, heading, actio
       </div>
       <div className="session-stage-main">{children}</div>
       <SessionRail panel={panel} compact={compact} live={!!session} fresh={fresh} playing={playing} shopOpen={!!session?.shop?.open} />
-      <SessionPanel panel={panel} body={body} compact={compact} game={session} hunter={hunter} gameId={gameId} table={table}
+      <SessionPanel panel={panel} body={body} compact={compact} game={session} dm={game?.dmName} hunter={hunter} gameId={gameId} table={table}
         live={online} fresh={fresh} battle={battle} />
     </div>
   );

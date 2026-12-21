@@ -335,7 +335,7 @@
   .hunter-waiting .session-stage-bar .hunter-waiting-heading { max-width: 100%; }
   .hunter-waiting-heading h1 { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   @media (max-width: 399px) {
-    .hunter-waiting .session-stage[data-live] .previous-sessions summary i { display: none; }
+    .hunter-waiting .previous-sessions summary i { display: none; }
   }
   .hunter-waiting-heading p { font-size: 13px; -webkit-line-clamp: 1; }
   /* The rail's entries sit in the bar's corner, under Leave campaign. */

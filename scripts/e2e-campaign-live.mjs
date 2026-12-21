@@ -76,6 +76,25 @@ async function checkPlayersCard(page) {
   await panel.getByRole("button", { name: "Close", exact: true }).click();
   await rules.waitFor({ state: "hidden" });
 }
+// Before a session starts the screen, shop and notes keep their bar entries
+// and sections, disabled under a "Session has not started" veil.
+async function checkIdleSections(page) {
+  const rail = page.getByRole("navigation", { name: "Session panel" });
+  const panel = page.locator("#session-panel");
+  for (const [section, name] of [["screen", "Session screen"], ["shop", "Shop"], ["notes", "Session notes"]]) {
+    await rail.getByRole("button", { name: `${name} (session has not started)`, exact: true }).click();
+    const box = page.locator(`[data-section="${section}"][data-idle]`);
+    await box.getByText("Session has not started", { exact: true }).waitFor();
+    assert.equal(await box.locator(".session-idle-body[inert]").count(), 1, `${name} must be inert before the session`);
+    await panel.getByRole("button", { name: "Close", exact: true }).click();
+    await box.waitFor({ state: "hidden" });
+  }
+  assert.equal(await panel.locator(".session-panel-head h2").textContent(), "Session", "The panel keeps its Session title");
+}
+async function checkLiveSections(page) {
+  assert.equal(await page.locator("#session-panel [data-idle]").count(), 0, "A live session enables every section");
+  assert.equal(await page.getByRole("navigation", { name: "Session panel" }).getByRole("button", { name: "Shop", exact: true }).count(), 1);
+}
 try {
   // A sparse pre-sheet character without a mirrored id or ability map used
   // to abort the subscription, making every other hunter disappear as well.
@@ -188,7 +207,8 @@ try {
   await hunter.getByLabel("Campaign code").fill(code.toLowerCase());
   await click(hunter, "Join campaign");
   await hunter.getByText("The session hasn’t started yet.").waitFor();
-  // Outside a session the panel holds only the Players Card.
+  // Outside a session the live sections show as not started; the Players Card works.
+  await checkIdleSections(hunter);
   await checkPlayersCard(hunter);
   await dm.getByText("1 at the table").waitFor();
   await choose("Players");
@@ -206,6 +226,8 @@ try {
   await hunter.getByRole("navigation", { name: "Session panel" })
     .or(hunter.getByRole("complementary", { name: "Session", exact: true })).waitFor();
   assert.equal(await hunter.getByLabel("Table message").count(), 0);
+  await hunter.locator("#session-panel [data-idle]").first().waitFor({ state: "detached" });
+  await checkLiveSections(hunter);
   await checkPlayersCard(hunter);
   await choose("Players");
   await dm.getByRole("list", { name: "Joined players" }).getByText("In session", { exact: true }).waitFor();
@@ -245,6 +267,8 @@ try {
   await choose("End session");
   await click(dm.getByRole("alertdialog"), "End session");
   await wait("Resume session");
+  // Ending the session disables the hunter's live sections again, without a reload.
+  await hunter.locator('#session-panel [data-section="shop"][data-idle]').waitFor({ state: "attached" });
   await unsent.waitFor({ state: "detached" });
   await dm.reload();
   await choose("Resume session");
