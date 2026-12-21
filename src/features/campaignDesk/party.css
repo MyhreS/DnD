@@ -16,7 +16,7 @@
 .desk-party p { color: var(--ink-dim); margin: 5px 0; }
 .desk-party ul { margin: 16px 0 0; padding: 0; list-style: none; }
 .desk-party li { border-top: 1px solid var(--border-strong); }
-.desk-party li button {
+.desk-party li > button {
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr) auto;
   gap: 10px;
@@ -31,7 +31,7 @@
   text-align: left;
   overflow-wrap: anywhere;
 }
-.desk-party li button:hover { background: #d4ae6014; }
+.desk-party li > button:hover { background: #d4ae6014; }
 .desk-party li img { object-fit: contain; width: 48px; height: 70px; }
 .desk-party li strong { color: var(--ink); }
 .desk-party li :is(small, em) { display: block; margin-top: 4px; font: 1rem/1.25 var(--font-body); color: var(--ink-dim); }

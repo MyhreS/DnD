@@ -1,25 +1,5 @@
-.desk-party li .party-member-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 18px;
-  padding: 0 0 10px 58px;
-}
-.desk-party li .party-member-actions button {
-  display: inline;
-  width: auto;
-  min-height: 32px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink-dim);
-  font: 500 .9rem/1 var(--font-body);
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-.desk-party li .party-member-actions button:hover { background: none; color: var(--ink); }
-.desk-party li .party-member-actions .is-danger { color: #e9a395; }
-.desk-party li .party-member-actions button:disabled { opacity: .6; cursor: default; }
-.desk-party li .party-member-actions p { flex-basis: 100%; margin: 0; color: #ffd4c5; }
+/* The Remove button reuses the hunter picker's Edit style (`.hunter-choices`).
+ * Party rows are only ruled between, so it keeps just the dividing edge. */
+.desk-party li.hunter-choice .hunter-choices button { border: 0; border-left: 1px solid var(--border-strong); }
+.desk-party li.hunter-choice .hunter-choices button:disabled { opacity: .6; cursor: default; }
+.desk-party li .party-member-error { grid-column: 1 / -1; margin: 0 0 10px; color: #ffd4c5; }

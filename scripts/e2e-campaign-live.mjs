@@ -160,7 +160,7 @@ try {
   await hunter.getByText("Live session", { exact: true }).waitFor();
   assert.equal(await hunter.getByLabel("Table message").count(), 0);
   await choose("Players");
-  await dm.getByText("1 joined · 1 in this session").waitFor();
+  await dm.getByRole("list", { name: "Joined players" }).getByText("In session", { exact: true }).waitFor();
   await choose("Display");
   await chapter("Battles");
   await wait("Start battle");

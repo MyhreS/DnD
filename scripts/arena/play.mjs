@@ -236,7 +236,7 @@ async function join(dm, hunter) {
   assert.equal(await hunter.getByLabel("Table message").count(), 0);
   await shot(hunter, "live-hunter");
   await click(dm, "Players");
-  await dm.getByText("1 joined · 1 in this session").waitFor();
+  await dm.getByRole("list", { name: "Joined players" }).getByText("In session", { exact: true }).waitFor();
   await chapter(dm, "Journal");
   await click(dm, "Collapse controls");
   await click(dm, "Presentation controls");

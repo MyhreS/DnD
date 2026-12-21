@@ -214,7 +214,7 @@ async function run(browser) {
     await button(dock, "Players").click();
     assert.equal(await dock.locator(".desk-overview").count(), 0);
     const party = dock.getByRole("region", { name: "Players" });
-    await party.getByText("2 joined · 2 in this session").waitFor();
+    await party.getByText("In session", { exact: true }).nth(1).waitFor();
     await button(party, "View Eileen the Crow character sheet").click();
     await page.getByRole("dialog").waitFor();
     await page.keyboard.press("Escape");
