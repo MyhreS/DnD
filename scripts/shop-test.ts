@@ -137,3 +137,29 @@ assert.equal(adjustGold(15, 100), 30);
 assert.equal(adjustGold(1.01, 50), 1.52);
 assert.equal(adjustGold(100, -100), 0);
 assert.equal(adjustGold(12, 12.5), 13.5);
+
+// One shop: the Controls picker's wares, drafts and session-screen tiles.
+{
+  const { shopWares, draftFromShop, stockWare, customWare, shopFromDraft, shopOffers } = await import("../src/features/campaignDesk/display/lib/shopWares");
+  const ref = (id: string, name: string, price: string) => ({ id, name, category: "Gear", type: "", aliases: "", price,
+    weight: "2 lb", carry: "Significant", facts: [] as [string, string][], rules: [], notes: [], source: "", images: ["art-" + id] });
+  const wares = shopWares([ref("r1", "rope", "Buy 3 GP"), ref("r2", "Gilded Lantern", "Ask")]);
+  const rope = wares.find(w => w.name === "rope")!;
+  assert.equal(rope.itemId, "rope", "A reference ware the app knows keeps its catalogue id");
+  assert.equal(rope.listGp, 3, "The reference list price wins");
+  assert.equal(rope.art, "art-r1");
+  const lantern = wares.find(w => w.name === "Gilded Lantern")!;
+  assert.equal(lantern.itemId, undefined);
+  assert.equal(lantern.listGp, undefined);
+  let draft = stockWare(stockWare([], rope), lantern);
+  assert.equal(stockWare(draft, rope).length, 2, "A ware is stocked once");
+  assert.equal(shopFromDraft(draft, ""), null, "An unpriced ware blocks opening");
+  draft = draft.map(line => line.key === lantern.key ? { ...line, price: "12" } : line);
+  const shop = shopFromDraft(draft, " Grey Market ")!;
+  assert.deepEqual(shop, { open: true, name: "Grey Market", lines: [
+    { id: "line-1", itemId: "rope", name: "rope", priceGp: 3 }, { id: "line-2", name: "Gilded Lantern", priceGp: 12 }] });
+  assert.deepEqual(draftFromShop(shop, wares).map(line => line.price), ["", "12"], "Only changed prices show as typed");
+  assert.deepEqual(shopOffers(shop, wares)[0], { name: "rope", cost: "3 GP", weight: "2 lb", carry: "Significant", art: "art-r1" });
+  assert.deepEqual(shopOffers({ ...shop, open: false }, wares), [], "A closed shop leaves the screen");
+  assert.equal(customWare("  Bone Charm ").name, "Bone Charm");
+}

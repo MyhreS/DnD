@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
+import { gzipSync } from "node:zlib";
 import { chromium } from "playwright";
 import { previewFixture, requireEmulators } from "./preview-fixture.mjs";
 
@@ -95,6 +96,82 @@ async function checkLiveSections(page) {
   assert.equal(await page.locator("#session-panel [data-idle]").count(), 0, "A live session enables every section");
   assert.equal(await page.getByRole("navigation", { name: "Session panel" }).getByRole("button", { name: "Shop", exact: true }).count(), 1);
 }
+// The DM's reference catalogue, as the workshop's Shop picker reads it.
+const ware = (id, name, price) => ({ id, name, category: "Gear", type: "Adventuring gear", aliases: "", price,
+  weight: "1 lb", carry: "Significant", facts: [], rules: [], notes: [], source: "Test", images: [] });
+async function seedCatalogue(uid) {
+  const worlds = await db.collection(`users/${uid}/worlds`).get();
+  assert.equal(worlds.size, 1);
+  const items = [ware("ref-rope", "Rope", "Buy 1 GP"), ware("ref-lantern", "Gilded Lantern", "Buy 12 GP")];
+  await worlds.docs[0].ref.update({
+    referenceCatalogue: gzipSync(JSON.stringify({ items, albums: [], links: {}, imports: [] })),
+  });
+}
+// One shop: the DM opens it in Controls → Shop, the session screen and the
+// player's Shop both show it, a purchase is asked for and approved, and
+// closing it (in Controls or from the session heading) closes it everywhere.
+async function checkOneShop(dm, hunter) {
+  const controls = dm.getByRole("complementary", { name: "Presentation controls" });
+  const sections = controls.getByRole("group", { name: "Control sections" });
+  const playerShop = hunter.locator('#session-panel [data-section="shop"]');
+  const ware = name => playerShop.locator(".player-shop-item").filter({ hasText: name });
+  // The session heading's shop entry only jumps to Controls → Shop.
+  await click(dm, "Shop & loot");
+  assert.equal(await dm.getByRole("dialog").count(), 0, "There is no second shop dialog");
+  await controls.getByRole("heading", { name: /Select items for the store/ }).waitFor();
+  assert.equal(await sections.getByRole("button", { name: "Shop", exact: true }).getAttribute("aria-pressed"), "true");
+  await click(controls, "Add items");
+  await controls.getByLabel("Search shop items").fill("gilded");
+  await controls.getByRole("button", { name: /Gilded Lantern/ }).click();
+  await controls.getByLabel("Search shop items").fill("rope");
+  await controls.getByRole("button", { name: /^\+\s*Rope/ }).click();
+  await click(controls, "Done selecting");
+  await controls.getByLabel("Shop name").fill("The Grey Market");
+  const [screen] = await Promise.all([dm.context().waitForEvent("page"), click(controls, "Open shop")]);
+  await button(controls, "Close shop").waitFor();
+  // The session screen shows the wares.
+  await screen.locator(".shop-cell").filter({ hasText: "Gilded Lantern" }).getByText("12 GP").waitFor();
+  await screen.locator(".shop-cell").filter({ hasText: "Rope" }).waitFor();
+  await screen.screenshot({ path: "screenshots/campaign-live-one-shop-screen.png" });
+  // The hunter sees the same shop and asks to buy the lantern.
+  await click(hunter.getByRole("navigation", { name: "Session panel" }), "Shop");
+  await playerShop.getByRole("heading", { name: "The Grey Market" }).waitFor();
+  await ware("Gilded Lantern").getByText("12 GP").waitFor();
+  await ware("Rope").waitFor();
+  await hunter.screenshot({ path: "screenshots/campaign-live-one-shop-player.png" });
+  await ware("Gilded Lantern").getByRole("button", { name: "Ask to buy" }).click();
+  await ware("Gilded Lantern").getByText(/Asked · waiting/).waitFor();
+  // The DM approves it in the same Shop tab: gold and the item change hands.
+  const requests = controls.getByRole("region", { name: "Purchase requests" });
+  await requests.getByText(/wants Gilded Lantern for 12 GP/).waitFor();
+  await dm.screenshot({ path: "screenshots/campaign-live-one-shop-dm.png" });
+  await dm.setViewportSize({ width: 393, height: 852 });
+  await requests.scrollIntoViewIfNeeded();
+  await dm.screenshot({ path: "screenshots/campaign-live-one-shop-dm-phone.png" });
+  await dm.setViewportSize({ width: 1280, height: 844 });
+  await click(requests, "Approve");
+  await ware("Gilded Lantern").getByText(/Bought ✓/).waitFor();
+  const aster = (await db.doc("characters/live-test").get()).data();
+  assert.equal(aster.coins, 38);
+  assert.ok(aster.customItems.some(item => item.name === "Gilded Lantern"), "The custom ware lands with the hunter");
+  // Closing in Controls closes it for the player and clears the screen.
+  await click(controls, "Close shop");
+  await playerShop.getByText("The shop is closed").waitFor();
+  await screen.locator(".shop-grid").waitFor({ state: "detached" });
+  // Reopen; a change from anywhere else (here: the stored shop) closes it everywhere too.
+  await click(controls, "Open shop");
+  await ware("Rope").waitFor();
+  await screen.locator(".shop-grid").waitFor();
+  const gameId = new URL(dm.url()).searchParams.get("session");
+  await db.doc("games/" + gameId).update({ "shop.open": false });
+  await playerShop.getByText("The shop is closed").waitFor();
+  await screen.locator(".shop-grid").waitFor({ state: "detached" });
+  await button(controls, "Close shop").waitFor({ state: "detached" });
+  await screen.close();
+  await click(sections, "Session screen");
+  await click(hunter.locator("#session-panel"), "Close");
+  await playerShop.waitFor({ state: "hidden" });
+}
 try {
   // A sparse pre-sheet character without a mirrored id or ability map used
   // to abort the subscription, making every other hunter disappear as well.
@@ -107,7 +184,7 @@ try {
     abilities: { str: 12, dex: 16, con: 14, int: 10, wis: 14, cha: 10 },
     baseAbilities: { str: 12, dex: 16, con: 14, int: 10, wis: 14, cha: 10 },
     skillProficiencies: [], mainArmorId: null, addonArmorIds: [], studdedAddonIds: [], extraArmorIds: [],
-    currentHp: 24, sheet: { name: "Aster", class: "Hunter Warden", level: "3", hpCur: "24", hpMax: "28", ac: "15" },
+    currentHp: 24, coins: 50, sheet: { name: "Aster", class: "Hunter Warden", level: "3", hpCur: "24", hpMax: "28", ac: "15" },
     createdAt: Date.now(), updatedAt: Date.now(),
   });
   [dm, hunter] = await Promise.all([actor("storyteller", 1280), actor("wanderer", 390)]);
@@ -121,6 +198,7 @@ try {
   await dm.getByLabel("New campaign").fill("The Sunken City");
   await choose("Create campaign");
   await wait("New session");
+  await seedCatalogue("storyteller");
   await chapter("Media");
   await dm.getByLabel("Choose media files").setInputFiles({
     name: "DM reference.pdf", mimeType: "application/pdf", buffer: await dm.pdf(),
@@ -237,6 +315,7 @@ try {
   assert.equal(await tile.getByText("The session screen is dark").count(), 0);
   await hunter.waitForTimeout(400);
   await hunter.screenshot({ path: "screenshots/campaign-live-screen-hall.png" });
+  await checkOneShop(dm, hunter);
   await choose("Players");
   await dm.getByRole("list", { name: "Joined players" }).getByText("In session", { exact: true }).waitFor();
   await choose("Session screen");

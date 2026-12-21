@@ -148,7 +148,7 @@ export function CampaignDesk(props: Props) {
         ) : openSession ? (
           <div className="desk-leaf" hidden={chapter !== "Sessions"}>
             <SessionPrep key={openSession.id} {...{ scope, prep, book, audience, review }} game={openSession} error={props.error}
-              actions={props.actions} catalogue={props.catalogue} cue={cue} show={show}
+              actions={props.actions} catalogue={props.catalogue} cue={cue} show={show} openShop={() => panel.expand("Shop")}
               back={() => props.onOpen(null)} browse={source => turn(source === "entry" ? "Journal" : source === "media" ? "Media" : "Battles")} />
           </div>
         ) : chapter === "Sessions" && <Sessions {...props} />}
@@ -179,6 +179,7 @@ export function CampaignDesk(props: Props) {
       </main>
 
       <PresentationPanel sessionScreen={sessionScreen} panel={panel} added={added.title} live={!!liveId} pausePreview={pausePreview}
+        game={active?.status === "active" ? active : undefined} preview={scope.preview}
         onChapter={turn} battle={battle} commands={props.commands}
         players={<CampaignParty roster={props.roster} cards={props.cards} active={active} />} />
       {panel.collapsed && <ControlRail panel={panel} added={!!added.title} onEndBattle={props.commands?.end} />}
