@@ -50,15 +50,20 @@ function DocumentView({ book, close }: { book: Choice; close: () => void }) {
     </dialog>, document.body);
 }
 
-export function CardButton() {
+/** The Players Card PDF, as a quiet link for a section heading. */
+export function PlayersCardPdf() {
   const [open, setOpen] = useState(false);
   return <>
-    <button className="rule-quick" type="button" onClick={() => setOpen(true)}>Open Players Card · PDF</button>
+    <button className="rule-pdf-link" type="button" onClick={() => setOpen(true)} aria-haspopup="dialog"
+      aria-label="Open the Players Card PDF" title="Open the Players Card PDF">PDF <span aria-hidden="true">↗</span></button>
     {open && <DocumentView book={books[0]} close={() => setOpen(false)} />}
   </>;
 }
 
-export function Rules({ scope, extras }: { scope?: CampaignScope; extras?: Choice[] }) {
+/** The rules library: a search across the shared books, then the books
+ * themselves. `card={false}` leaves out the Players Card cover, for screens
+ * that already show the card on its own. */
+export function Rules({ scope, extras, card = true }: { scope?: CampaignScope; extras?: Choice[]; card?: boolean }) {
   const [book, open] = useState<Choice>();
   const [query, search] = useState("");
   const [index, setIndex] = useState<Index>();
@@ -84,9 +89,9 @@ export function Rules({ scope, extras }: { scope?: CampaignScope; extras?: Choic
   })) : [];
   return <section className="rule-shelf" aria-label="Rules library">
     <div>
-      <button className="rule-cover" type="button" onClick={() => open(books[0])}>
+      {card && <button className="rule-cover" type="button" onClick={() => open(books[0])}>
         <small>Quick reference · 4 pages</small><strong>Players Card</strong><span>Open PDF ↗</span>
-      </button>
+      </button>}
       <input type="search" aria-label="Search shared rules" placeholder="Search all six player PDFs…" value={query}
         onChange={e => search(e.target.value)} />
       {term ? <>

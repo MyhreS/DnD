@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState, type RefObject } from "react";
 
 /** The panel's sections, top to bottom. */
-export type SessionSection = "screen" | "shop" | "notes" | "card";
+export type SessionSection = "screen" | "shop" | "notes" | "card" | "rules";
 
 const screenKey = "cs-session-screen";
 const foldKey = "cs-session-collapsed";
@@ -20,7 +20,7 @@ function write(key: string, value: string) {
  * section the slide-up sheet was opened on. The screen and the fold are
  * remembered on this device; the panel starts open, the screen off.
  * `body` is the panel's scrolling column, scrolled to a chosen section.
- * Outside a live session the panel only holds the Players Card: it starts
+ * Outside a live session the panel only holds the Players Card and Rules: it starts
  * folded and its fold is not remembered. */
 export function useSessionPanel(body: RefObject<HTMLDivElement | null>, live: boolean) {
   const [screen, setScreen] = useState(() => read(screenKey) === "1");

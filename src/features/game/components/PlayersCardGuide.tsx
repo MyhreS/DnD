@@ -1,4 +1,3 @@
-import { CardButton, Rules } from "../../rules/Rules";
 import { useState } from "react";
 import { playersCard, playersCardLegend, type PlayersCardPage } from "@/data/playersCard";
 import "./players-card.css";
@@ -28,11 +27,6 @@ export function PlayersCardGuide() {
   const pages = filtered(query);
   return (
     <div className="players-card">
-      <CardButton />
-      <details className="players-card-page rule-session">
-        <summary>Rules · Search all books</summary>
-        <Rules />
-      </details>
       <input type="search" className="players-card-filter" value={query} placeholder="Filter the card, e.g. grapple"
         aria-label="Filter the Players Card" onChange={event => setQuery(event.currentTarget.value)} />
       {pages.map(page => (

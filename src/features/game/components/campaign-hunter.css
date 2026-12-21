@@ -327,10 +327,12 @@
     padding: calc(var(--safe-top) + 6px) max(12px, env(safe-area-inset-right)) 14px max(12px, env(safe-area-inset-left));
     background: linear-gradient(#04050af2, #04050ae0 62%, #04050a8c 84%, transparent);
   }
+  /* The rail's row under the title: the bar's shade reaches under its labels. */
+  .hunter-waiting .session-stage-bar { padding-bottom: 46px; }
   .hunter-waiting-heading h1 { font-size: 17px; }
-  /* Keep the title and Previous sessions clear of the rail's entries beside them. */
-  .hunter-waiting .session-stage-bar .hunter-waiting-heading { max-width: calc(100% - 60px); }
-  .hunter-waiting .session-stage[data-live] .session-stage-bar .hunter-waiting-heading { max-width: calc(100% - 4 * 48px - 14px); }
+  /* The title takes the bar's full width; the rail's entries sit beside
+     Previous sessions below it, so up to five fit without crowding the name. */
+  .hunter-waiting .session-stage-bar .hunter-waiting-heading { max-width: 100%; }
   .hunter-waiting-heading h1 { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   @media (max-width: 399px) {
     .hunter-waiting .session-stage[data-live] .previous-sessions summary i { display: none; }
@@ -340,10 +342,13 @@
   .hunter-waiting .session-rail {
     position: fixed;
     z-index: 14;
-    top: calc(var(--safe-top) + 40px);
+    top: calc(var(--safe-top) + 56px);
     right: max(6px, env(safe-area-inset-right));
+    gap: 0;
     margin: 0;
   }
+  .hunter-waiting .session-rail button { min-width: 46px; }
+  .hunter-waiting .session-screen { top: calc(var(--safe-top) + 122px); }
   .hunter-waiting .campaign-sheet .hunter-save {
     position: fixed;
     top: calc(var(--safe-top) + 44px);
@@ -354,7 +359,7 @@
     --sheet-stage-height: calc(clamp(min(270px, 68dvh), 43dvh, 480px) + env(safe-area-inset-top) + 44px);
   }
   body:has(.hunter-waiting .campaign-sheet) .artwork-panel[data-place="sheet"] {
-    --figure: calc(var(--sheet-stage-height) - var(--safe-top) - 144px);
+    --figure: calc(var(--sheet-stage-height) - var(--safe-top) - 160px);
   }
   /* An expanded screen covers the figure; the figure returns when it shrinks. */
   body:has(.hunter-waiting .session-screen[data-expanded]) .artwork-panel[data-place="sheet"] :is(.hunter-render, .artwork-portrait),

@@ -62,8 +62,19 @@ async function checkPlayersCard(page) {
   await card.locator(".players-card-row").filter({ hasText: "Grapple" }).first().waitFor();
   assert.ok(await card.locator(".players-card-row").count() < 20, "The filter narrows the card");
   await card.getByLabel("Filter the Players Card").fill("");
-  await page.locator("#session-panel").getByRole("button", { name: "Close", exact: true }).click();
+  // The Players Card appears once: one PDF link in its heading, none inside Rules.
+  const panel = page.locator("#session-panel");
+  assert.equal(await panel.getByRole("button", { name: /Players Card PDF|Players Card · PDF/ }).count(), 1);
+  assert.equal(await panel.locator(".rule-cover").count(), 0, "Rules must not repeat the Players Card");
+  await panel.getByRole("button", { name: "Close", exact: true }).click();
   await card.waitFor({ state: "hidden" });
+  // Rules is its own section with its own bar entry.
+  await page.getByRole("navigation", { name: "Session panel" }).getByRole("button", { name: "Rules", exact: true }).click();
+  const rules = page.locator('[data-section="rules"]');
+  await rules.getByRole("searchbox", { name: "Search shared rules" }).waitFor();
+  assert.equal(await rules.getByRole("button", { name: /Core Rulebook/ }).count(), 1, "Rules lists the books");
+  await panel.getByRole("button", { name: "Close", exact: true }).click();
+  await rules.waitFor({ state: "hidden" });
 }
 try {
   // A sparse pre-sheet character without a mirrored id or ability map used

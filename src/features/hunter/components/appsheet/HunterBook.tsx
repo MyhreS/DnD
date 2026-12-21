@@ -135,9 +135,9 @@ export function HunterBook({ model, directModel, open, covered, backRef, onBack,
         <HunterAppearance model={directModel} iconOnly />
       </div>}
       <HunterIdentity model={model} />
-      <HunterCompass id={id} active={active} change={setActive} />
+      <HunterCompass id={id} active={active} change={setActive} without={embedded ? "Rules" : undefined} />
       <div className="appsheet-workspace" data-chapter={active}>
-        {Object.entries(pages).map(([chapter, content]) => (
+        {Object.entries(pages).filter(([chapter]) => !embedded || chapter !== "Rules").map(([chapter, content]) => (
           <div className="sheet-chapter" hidden={active !== chapter} key={chapter} id={id + "-" + chapter}>{content}</div>
         ))}
         <ArtworkChapter page={index} />

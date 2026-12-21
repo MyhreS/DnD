@@ -4,14 +4,14 @@
 }
 .rule-shelf > div { max-width: 840px; margin: auto; display: grid; gap: 12px; }
 .rule-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; }
-.rule-shelf button, .rule-quick, .rule-shelf input {
+.rule-shelf button, .rule-shelf input {
   box-sizing: border-box; display: grid; gap: 5px; width: 100%; min-width: 0;
   border: 1px solid #82674599; border-radius: 6px; padding: 14px;
   text-align: left; background: #14161beb; color: #eee2cd; font-size: 16px; overflow-wrap: anywhere;
 }
-.rule-shelf button, .rule-quick { cursor: pointer; }
-.rule-shelf button:is(:hover,:focus-visible), .rule-quick:hover { border-color: #e1bb78; }
-.rule-shelf small, .rule-quick { color: #e6bf84; letter-spacing: .035em; }
+.rule-shelf button { cursor: pointer; }
+.rule-shelf button:is(:hover,:focus-visible) { border-color: #e1bb78; }
+.rule-shelf small { color: #e6bf84; letter-spacing: .035em; }
 .rule-shelf strong { font: 600 20px/1.2 var(--font-display, serif); }
 .rule-shelf .rule-cover {
   padding: 18px; background: linear-gradient(115deg,#38281c,#141318); border-color: #bb945c;
@@ -26,4 +26,34 @@
 .rule-document > p { padding: 16px; }
 .rule-document header button { color: #ebc386; min-height: 44px; }
 
-.rule-session .rule-shelf { height: auto; padding: 6px; }
+/* In the session panel: the library sits in its own section, styled like
+   the Players Card above it (a filter field, then ruled rows). */
+.rule-session .rule-shelf { height: auto; padding: 0; overflow: visible; font: 1rem/1.4 var(--font-body, serif); }
+.rule-session .rule-shelf > div { gap: 8px; }
+.rule-session .rule-grid { grid-template-columns: 1fr; gap: 0; }
+.rule-session .rule-shelf input {
+  min-height: 40px; padding: 0 12px; border: 1px solid var(--border-strong, #765738); border-radius: 2px;
+  background: #07090dcc; color: var(--ink, #eee5d2); font: 1rem var(--font-body, serif); outline: none;
+}
+.rule-session .rule-shelf input::placeholder { color: var(--ink-dim, #cec2aa); opacity: .8; }
+.rule-session .rule-shelf input:focus-visible { border-color: var(--gold-dim, #c89e5f); box-shadow: 0 0 0 1px #c89e5f55; }
+.rule-session .rule-shelf button {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-height: 44px; padding: 10px 2px;
+  border: 0; border-bottom: 1px solid var(--border, #3a2e22); border-radius: 0; background: transparent;
+}
+.rule-session .rule-shelf button:is(:hover, :focus-visible) { border-color: var(--border, #3a2e22); background: #b78c4012; }
+.rule-session .rule-shelf button:focus-visible { outline: 1px solid var(--gold, #ebc386); outline-offset: -2px; }
+.rule-session .rule-shelf strong {
+  color: var(--gold, #ebc386); font: 600 1rem/1.25 var(--font-display, serif); font-variant: small-caps; letter-spacing: .03em;
+}
+.rule-session .rule-shelf small { margin-left: auto; color: var(--ink-dim, #cec2aa); font-size: .85rem; letter-spacing: 0; }
+.rule-session .rule-shelf button > span { flex-basis: 100%; color: var(--ink-dim, #cec2aa); font-size: .92rem; }
+.rule-session .rule-shelf [role=status] { margin: 0; color: var(--ink-dim, #cec2aa); font-size: .9rem; }
+
+/* A quiet "PDF ↗" link beside a section heading. */
+.rule-pdf-link {
+  min-height: 32px; margin-left: auto; padding: 0 10px;
+  border: 1px solid var(--border-strong, #765738); border-radius: 2px; background: transparent;
+  color: var(--gold, #ebc386); font: 600 .78rem/1 var(--font-display, serif); letter-spacing: .08em; cursor: pointer;
+}
+.rule-pdf-link:is(:hover, :focus-visible) { border-color: var(--gold, #ebc386); color: var(--ink, #eee5d2); }

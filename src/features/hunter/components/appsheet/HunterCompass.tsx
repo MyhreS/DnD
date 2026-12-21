@@ -1,6 +1,6 @@
 import { useRef, type KeyboardEvent } from "react";
 
-const chapters = [
+const allChapters = [
   {
     page: "Hunter",
     engraving: "M7 14C7 9 10 5 16 2c6 3 9 7 9 12l4 10-8 2-5 4-5-4-8-2z M6 18l4-5 6-4 6 4 4 5M10 14q0 9 6 11 6-2 6-11M12 16l2 1m6-1-2 1M7 21l3 1m15-1-3 1",
@@ -35,14 +35,17 @@ const chapters = [
   },
 ] as const;
 
-export type Chapter = typeof chapters[number]["page"];
+export type Chapter = typeof allChapters[number]["page"];
 
-export function HunterCompass({ active, change, id }: {
+export function HunterCompass({ active, change, id, without }: {
   active: Chapter;
   change: (chapter: Chapter, index: number) => void;
   id: string;
+  /** A chapter shown elsewhere on this screen, e.g. Rules in a campaign's session panel. */
+  without?: Chapter;
 }) {
   const nav = useRef<HTMLElement>(null);
+  const chapters = allChapters.filter(item => item.page !== without);
   function open(page: Chapter) {
     const bar = nav.current;
     change(page, chapters.findIndex((item) => item.page === page));
