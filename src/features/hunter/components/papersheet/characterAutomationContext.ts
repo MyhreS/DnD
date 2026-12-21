@@ -41,6 +41,10 @@ export interface CharacterAutomationController {
   setBonus: (key: AbilityKey, value: number) => void;
   switchMode: (mode: BuyMode) => void;
   changeQty: (id: string, delta: number, purity?: BloodvialPurity) => void;
+  /** Throw one Thrown weapon: out of the pack until it is picked up. */
+  throwWeapon: (id: string, count?: number) => void;
+  /** Pick thrown weapons back up; `slots` restores where one was carried. */
+  pickUpWeapon: (id: string, count?: number, slots?: Array<SlotAssignment | null>) => void;
   setBloodvialPurity: (from: BloodvialPurity, to: BloodvialPurity) => void;
   /** One Bloodvial of this purity is drunk or administered: it becomes an empty Vial. */
   spendBloodvial: (purity: BloodvialPurity) => void;

@@ -7,9 +7,10 @@ import { abilityModifier, formatModifier } from "@/data/abilities";
 import { getClass } from "@/data/classes";
 import { WEAPON_FACTS, WEAPON_MASTERY_DESCRIPTIONS, WEAPON_PROPERTY_DESCRIPTIONS, type WeaponFacts } from "@/data/weapons";
 import { featsOf, weaponAttackParts, withClassAbilityBonuses } from "@/lib/character";
-import { resolvePack, resolveInventory } from "@/lib/inventory";
+import { resolvePack } from "@/lib/inventory";
 import { computeSlots } from "@/lib/slots";
 import type { HunterCard, HunterClass } from "@/types";
+import { ammoSupply, isThrowable, thrownCount, type AmmoSupply } from "./attackSupplies";
 import { weaponBreakdown, type Breakdown } from "./calculationBreakdowns";
 import { weaponDamageBreakdown } from "./classBreakdowns";
 import { isTrainedWeapon, weaponFactsFor } from "./trainedWeapons";
@@ -54,6 +55,12 @@ export interface WeaponAttack {
   /** Only when the hunter has mastered this weapon. */
   mastery?: { name: string; effect: string };
   ammo?: Array<{ name: string; count: number }>;
+  /** Ammunition weapons: what it fires and the matching stacks (to Fire). */
+  supply?: AmmoSupply;
+  /** Thrown weapons can be thrown from the card and picked up again. */
+  throwable: boolean;
+  /** How many of this weapon lie thrown, waiting to be picked up. */
+  thrown: number;
   riders: Rider[];
   /** Heavy weapon below Strength / Dexterity 13: attacks at Disadvantage. */
   heavy: boolean;
@@ -108,14 +115,6 @@ export function weaponRiders(card: HunterCard, klass: HunterClass | undefined, f
     && !(bonus.label === "Great Weapon Master" && !/Heavy/.test(facts.properties)));
 }
 
-function ammoFor(card: HunterCard, facts: WeaponFacts) {
-  const kind = /Ammunition \([^;)]*;\s*([A-Za-z]+)\)/.exec(facts.properties)?.[1];
-  if (!kind) return undefined;
-  return resolveInventory(card)
-    .filter(({ item }) => item.category === "Ammunition" && new RegExp(`\\b${kind}`, "i").test(item.name))
-    .map(({ item, qty }) => ({ name: item.name, count: qty }));
-}
-
 function toHitRoll(card: HunterCard, name: string, facts: WeaponFacts): Roll {
   const parts = weaponAttackParts(card, facts);
   const base = weaponBreakdown(card, name, facts);
@@ -162,6 +161,7 @@ function attackFor(card: HunterCard, id: string, name: string, qty: number, held
   const versatile = /Versatile \((\w+)\)/.exec(facts.properties)?.[1];
   const mastered = facts.mastery !== "—" && (card.sheetAutomation?.weaponMasteries ?? []).includes(name);
   const unarmed = facts.category === "Unarmed";
+  const supply = ammoSupply(card, facts);
   return {
     id, name, qty, held,
     kind: unarmed ? "Unarmed" : `${facts.category} ${facts.attack}`,
@@ -176,7 +176,10 @@ function attackFor(card: HunterCard, id: string, name: string, qty: number, held
     range: rangeLabel(facts),
     properties: unarmed ? [] : [...(isTrainedWeapon(card, id) ? ["Deadly Rifleman upgrade"] : []), ...propertyNames(facts.properties)],
     mastery: mastered ? { name: facts.mastery, effect: WEAPON_MASTERY_DESCRIPTIONS[facts.mastery] ?? "" } : undefined,
-    ammo: ammoFor(card, facts),
+    ammo: supply?.stacks.map(({ name, count }) => ({ name, count })),
+    supply,
+    throwable: isThrowable(facts),
+    thrown: thrownCount(card, id),
     riders: unarmed ? [] : weaponRiders(card, klass, facts).map((bonus) => ({ label: bonus.label, value: bonus.value, breakdown: riderBreakdown(name, bonus) })),
     heavy: /Heavy/.test(facts.properties) && (facts.attack === "Melee" ? withStr(card) < 13 : withDex(card) < 13),
     recorded: !!(custom?.attackBonus || custom?.damage),
@@ -198,7 +201,7 @@ function recordedAttack(id: string, name: string, qty: number, held: boolean, cu
     id, name, qty, held, kind: "Found weapon", proficient: true, ability: "",
     toHit: { text: custom.attackBonus || "—", breakdown: custom.attackBonus ? recorded(name, "attack bonus", custom.attackBonus) : null },
     damage: { text: custom.damage || "—", breakdown: custom.damage ? recorded(name, "damage", custom.damage) : null },
-    damageType: "", range: custom.weaponNotes ?? "", properties: [], riders: [], heavy: false, recorded: true,
+    damageType: "", range: custom.weaponNotes ?? "", properties: [], riders: [], heavy: false, recorded: true, throwable: false, thrown: 0,
   };
 }
 

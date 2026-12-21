@@ -9,6 +9,7 @@ import { ABILITY_KEYS } from "@/lib/ability-keys";
 import { isWeaponProficient } from "@/lib/character";
 import { equipmentPatch, resizeAssignments, slotStateWithout, type EquipmentChange, type SlotReplacement } from "../../lib/equipmentChanges";
 import { mergeInventory } from "../../lib/mergeInventory";
+import { pickUpWeapon, throwWeapon } from "../../lib/attackSupplies";
 import { startingKit } from "@/lib/startingEquipment";
 import { BLOODVIAL_ITEM_ID, EMPTY_VIAL_ITEM_ID, bloodvialPurityOf } from "@/data/bloodvial";
 import type {
@@ -376,6 +377,16 @@ export function CharacterAutomationProvider({
     commit({ inventory, slotAssignments });
   }
 
+  function throwOne(id: string, count = 1) {
+    const patch = throwWeapon(card, id, count);
+    if (patch) commit(patch);
+  }
+
+  function pickUp(id: string, count = 1, slots?: Array<SlotAssignment | null>) {
+    const patch = pickUpWeapon(card, id, count, slots);
+    if (patch) commit(patch);
+  }
+
   /** Bloodvial purity, core-rulebook.txt [page 123]: move one purity line's
    * vials to another purity (merging into that line if it exists). */
   function setBloodvialPurity(from: BloodvialPurity, to: BloodvialPurity) {
@@ -509,6 +520,8 @@ export function CharacterAutomationProvider({
     setBonus,
     switchMode,
     changeQty,
+    throwWeapon: throwOne,
+    pickUpWeapon: pickUp,
     setBloodvialPurity,
     spendBloodvial,
     equip: change => commit(equipmentPatch(card, change)),

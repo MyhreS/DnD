@@ -10,6 +10,9 @@ import { CLASS_DIE_RULES } from "../src/data/classDieUses";
 import { CLASSES } from "../src/data/classes";
 import { weaponDamageBonuses } from "../src/features/hunter/lib/weaponDamageBonuses";
 import { attackAction } from "../src/features/hunter/lib/attackAction";
+import { ammoKind, ammoSupply, pickUpWeapon, throwWeapon, thrownList } from "../src/features/hunter/lib/attackSupplies";
+import { WEAPON_FACTS } from "../src/data/weapons";
+import { totalCarriedWeight } from "../src/lib/inventory";
 import { getClass } from "../src/data/classes";
 import type { HunterCard } from "../src/types";
 
@@ -190,5 +193,39 @@ assert.ok(rites.some((rite) => rite.id === "eldritch-rebuke" && rite.damage.text
 assert.equal(riteAttacks(hunter({ classId: "scout" })).length, 0, "non-casters have no Rite attacks");
 assert.equal(performerMadness("You speak power to unfathomable truths, suffer 4 Madness."), 4);
 assert.equal(performerMadness("The creature then gains the Blinded condition and suffers 5 Madness."), undefined, "Madness dealt to a target is not the performer's cost");
+
+// --- Quick actions: Fire spends matching ammunition, Throw moves a weapon out
+// of the pack until it is picked up. ---
+assert.equal(ammoKind(WEAPON_FACTS["hunter-rifle"]), "Bullet");
+assert.equal(ammoKind(WEAPON_FACTS["pistol"]), "Bullet");
+assert.equal(ammoKind(WEAPON_FACTS["dagger"]), undefined, "a dagger fires nothing");
+const gunner = hunter({ classId: "scout", inventory: [{ itemId: "hunter-rifle", qty: 1 }, { itemId: "silver-bullets", qty: 3 }, { itemId: "bullets", qty: 11 }, { itemId: "rope", qty: 1 }] });
+assert.deepEqual(ammoSupply(gunner, WEAPON_FACTS["hunter-rifle"])?.stacks.map(({ id, count }) => [id, count]), [["bullets", 11], ["silver-bullets", 3]],
+  "the rifle fires Bullets and Silver Bullets, regular first; rope is not ammunition");
+assert.equal(byName(gunner, "Hunter Rifle").supply?.stacks[0].count, 11);
+const empty = hunter({ classId: "scout", inventory: [{ itemId: "pistol", qty: 1 }] });
+const emptySupply = byName(empty, "Pistol").supply;
+assert.equal(emptySupply?.stacks.length, 0, "no bullets in the pack");
+assert.equal(emptySupply?.defaultId, "bullets", "the add button adds plain Bullets");
+assert.equal(byName(gunner, "Hunter Rifle").throwable, false, "a rifle is not thrown");
+
+const knives = hunter({ classId: "stalker", inventory: [{ itemId: "dagger", qty: 2 }, { itemId: "javelin", qty: 1 }], slotAssignments: { dagger: ["hand", null], javelin: ["hand"] } });
+assert.equal(byName(knives, "Dagger").throwable, true);
+const thrownOnce = { ...knives, ...throwWeapon(knives, "dagger")! };
+assert.equal(byName(thrownOnce, "Dagger").qty, 1, "throwing removes one dagger from the pack");
+assert.equal(byName(thrownOnce, "Dagger").thrown, 1, "and remembers it was thrown");
+assert.ok(totalCarriedWeight(thrownOnce) < totalCarriedWeight(knives), "the thrown dagger no longer weighs on the hunter");
+const lastJavelin = { ...thrownOnce, ...throwWeapon(thrownOnce, "javelin")! };
+assert.ok(!weaponAttacks(lastJavelin).some((attack) => attack.name === "Javelin"), "the only javelin, thrown, leaves the weapon list");
+assert.equal(lastJavelin.slotAssignments?.javelin, undefined, "and leaves the hand");
+assert.deepEqual(thrownList(lastJavelin).map(({ id, qty }) => [id, qty]), [["dagger", 1], ["javelin", 1]], "both wait to be picked up");
+const undone = { ...lastJavelin, ...pickUpWeapon(lastJavelin, "javelin", 1, ["hand"])! };
+assert.deepEqual(undone.slotAssignments?.javelin, ["hand"], "Undo puts the javelin back in the hand");
+assert.equal(byName(undone, "Javelin").held, true);
+assert.equal(throwWeapon({ ...knives, inventory: [] }, "dagger"), null, "nothing to throw");
+const allBack = { ...undone, ...pickUpWeapon(undone, "dagger", 5)! };
+assert.equal(byName(allBack, "Dagger").qty, 2, "picking up returns no more than were thrown");
+assert.deepEqual(allBack.thrownWeapons, {}, "nothing left on the floor");
+assert.equal(pickUpWeapon(allBack, "dagger"), null);
 
 console.log("hunter attacks: ok");

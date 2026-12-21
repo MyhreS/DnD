@@ -181,3 +181,61 @@ li[data-proficient] .weapon-tick { color: #b8dca0; }
 }
 .attack-training span[data-trained] { color: #b8dca0; border-color: #b8dca099; background: #b8dca014; }
 .attack-card > header > span:first-child { flex: 1 1 auto; }
+
+/* Quick actions: Fire spends a round from the pack, Throw sends a weapon out
+   of it until it is picked up. */
+.attack-supplies { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid #c89e5f33; background: #00000026; }
+.attack-supplies[data-empty] { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; border-color: #f09a8366; }
+.attack-supplies p { display: flex; align-items: baseline; gap: 8px; margin: 0; min-width: 0; }
+.attack-supplies[data-empty] b { color: #f09a83; font-weight: 600; }
+.attack-supplies[data-empty] small { color: var(--app-muted); }
+.attack-ammo-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.attack-ammo-line > p { flex: 1 1 auto; }
+.attack-ammo-line > p small { color: var(--app-muted); font: 600 max(13px, .8em) var(--font-display); letter-spacing: .04em; text-transform: uppercase; }
+.attack-ammo-line > p strong { color: #ffe2ac; font: 600 1.6em/1 var(--font-display); }
+.attack-ammo-line[data-empty] > p strong { color: #f09a83; }
+.attack-ammo-line > p em { color: #f0c483; font-style: normal; font-size: max(14px, .86em); }
+.attack-ammo-line .appsheet-stepper { flex: none; }
+.character-app-sheet :is(.attack-fire, .attack-pickup, .attack-supply-add) {
+  flex: none;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid #e2b56b;
+  border-radius: 2px;
+  background: #e2b56b1f;
+  color: #ffe2ac;
+  font: 600 1em var(--font-display);
+  cursor: pointer;
+}
+.attack-fire small { color: #e2d3bc; font: 500 max(13px, .8em) var(--font-body); }
+.character-app-sheet .attack-fire:disabled { border-color: #f09a8366; background: none; color: #f09a83; cursor: default; }
+.character-app-sheet .attack-pickup { border-color: #b8dca099; background: #b8dca014; color: #d7efc8; }
+.character-app-sheet :is(.attack-fire, .attack-pickup, .attack-supply-add):not(:disabled):is(:hover, :focus-visible) { background: #e2b56b33; color: #fff3d8; }
+.attack-thrown-note { margin: 0; color: #f0c483; font-size: max(14px, .86em); }
+
+.attacks-thrown ul { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.attacks-thrown li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 2px; border-bottom: 1px solid #9d7a4d33; }
+.attacks-thrown li b { color: #fbe4bf; }
+.attacks-thrown li small { color: var(--app-muted); }
+.attacks-thrown-actions { display: flex; gap: 6px; }
+
+.attacks-undo {
+  position: sticky;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid #e2b56b;
+  border-radius: 3px;
+  background: #1c1510f2;
+  box-shadow: 0 8px 24px #000a;
+  color: #fbe4bf;
+}
+.character-app-sheet .attacks-undo button { min-height: 40px; padding: 4px 16px; border: 1px solid #e2b56b; border-radius: 2px; background: #e2b56b26; color: #ffe2ac; font: 600 1em var(--font-display); cursor: pointer; }

@@ -710,6 +710,10 @@ export interface HunterCard {
   customItems?: CustomItem[];
   /** Recently dropped lines, recoverable for 15 minutes (see DroppedItem). */
   droppedItems?: DroppedItem[];
+  /** Thrown weapons lying where they landed, by item id → count. They left
+   * `inventory` (and its weight) when thrown; "Pick up" on the Attacks page
+   * puts them back. */
+  thrownWeapons?: Record<string, number>;
   /** WORN storage items (sack/backpack/bandolier/tool belt/…), by catalog item
    * id. A worn storage item leaves `inventory` (like worn armor); its weight
    * still counts. Missing on legacy docs → nothing equipped. */
