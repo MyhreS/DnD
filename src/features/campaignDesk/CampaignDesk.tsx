@@ -121,7 +121,7 @@ export function CampaignDesk(props: Props) {
   return (
     <RestContext.Provider value={rolls && hunters.length && hunters.every(h => rolls[h.id]) ? rolls : null}>
       <ReferenceContext.Provider value={{ ...shelf, audience: audience.screen, show: file => cue(file, "screen") }}>
-    <BoardProvider key={scope.uid+":"+scope.worldId} onOpen={tile => {
+    <BoardProvider key={scope.uid+":"+scope.worldId} storeKey={scope.uid+":"+scope.worldId} onOpen={tile => {
       // Adding a tile confirms it and leaves Controls alone. Only "Open" shows the board.
       if (!tile) panel.openBoard();
       else if (panel.collapsed || panel.screen !== "dm") added.flash(tile.title);

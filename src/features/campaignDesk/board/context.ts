@@ -1,7 +1,7 @@
 import { createContext, useContext } from "react";
 import type { Tile } from "./Board";
 
-export type Manager = { popOut:()=>void; blocked:boolean; popped:boolean; open:(tile?:Tile)=>void; count:number; attach:(host:HTMLElement|null)=>void };
+export type Manager = { popOut:()=>void; blocked:boolean; popped:boolean; open:(tile?:Tile)=>void; count:number };
 export const BoardContext = createContext<Manager | null>(null);
 
 /** For the DM screen page in Controls and the Controls toggle's count. */

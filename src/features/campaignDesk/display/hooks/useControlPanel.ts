@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import type { CueChannel } from "../../types";
-import { morph, savedScreen, saveScreen, type Screen } from "../lib/screen";
+import { savedScreen, saveScreen, type Screen } from "../lib/screen";
 
 type Target = CueChannel | "battle";
 const controls = {
@@ -47,8 +46,9 @@ export function useControlPanel(battle?: string) {
 
   function show(next: Screen) {
     if (next === screen) return;
+    // Instant: switching between the Session and DM screen pages never animates.
     saveScreen(next);
-    morph(() => flushSync(() => setScreen(next)));
+    setScreen(next);
   }
 
   function choose(next: Section, to: Target = "screen") {

@@ -129,7 +129,7 @@ export function openWindow(
 
 /** Browsers take a navigating window.open's referrer from the calling page,
  * so drop the DM route (campaign and session ids) for just this call. */
-function withoutReferrer<T>(open: () => T): T {
+export function withoutReferrer<T>(open: () => T): T {
   const previous = document.querySelector<HTMLMetaElement>('meta[name="referrer"]')?.content || "strict-origin-when-cross-origin";
   const policy = document.createElement("meta");
   policy.name = "referrer";

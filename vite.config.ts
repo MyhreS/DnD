@@ -16,10 +16,12 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
-      // screen.html is the session screen window (see display/lib/window.ts).
+      // screen.html is the session screen window (see display/lib/window.ts),
+      // dm-screen.html the DM's private board (see campaignDesk/board/window.ts).
       input: {
         main: fileURLToPath(new URL("./index.html", import.meta.url)),
         screen: fileURLToPath(new URL("./screen.html", import.meta.url)),
+        dmScreen: fileURLToPath(new URL("./dm-screen.html", import.meta.url)),
       },
       output: {
         manualChunks: {

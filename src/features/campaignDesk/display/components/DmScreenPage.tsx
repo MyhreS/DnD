@@ -11,7 +11,7 @@ export function DmScreenPage() {
   return (
     <section className="desk-overview" aria-label="DM screen">
       <div className="desk-display-heading"><h3>On the DM screen</h3></div>
-      <div className="desk-session-screen-body">
+      <div className="desk-session-screen-body desk-dm-screen-body">
         <div className="desk-session-screen" data-scene="closed">
           <button type="button" className="desk-session-screen-frame" onClick={popOut}
             aria-label={popped ? "Show DM screen" : "Open DM screen"}
@@ -24,7 +24,7 @@ export function DmScreenPage() {
             </span>
           </button>
         </div>
-        <div className="desk-session-screen-status" data-state={popped ? "live" : "closed"}>
+        <div className="desk-session-screen-status" data-state={popped ? "open" : "closed"}>
           <p role="status">
             <i aria-hidden="true" />
             <strong>{popped ? "Open" : "Closed"}</strong>

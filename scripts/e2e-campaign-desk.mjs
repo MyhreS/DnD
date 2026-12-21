@@ -207,6 +207,7 @@ async function run(browser) {
     const [dmScreen] = await Promise.all([page.context().waitForEvent("page"), button(dock, "Open DM screen").click()]);
     await dmScreen.getByRole("button", { name: "Secret plans", exact: true }).waitFor();
     assert.equal(await dmScreen.title(), "DM screen · Private");
+    assert.equal(new URL(dmScreen.url()).pathname, "/dm-screen.html", "The DM screen has its own address");
     await button(dock, "Show DM screen").waitFor();
     let extraTabs = 0;
     page.context().on("page", () => { extraTabs++; });

@@ -10,13 +10,3 @@ export function savedScreen(): Screen {
 export function saveScreen(screen: Screen) {
   try { sessionStorage.setItem(key, screen); } catch { /* private mode: keep it for this page only */ }
 }
-
-/** Resize Controls with a view transition: the browser animates snapshots with
- *  transforms, so neither the chapter nor the board reflows on every frame. */
-export function morph(update: () => void) {
-  const root = document.documentElement;
-  if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) { update(); return; }
-  root.dataset.deskMorph = "";
-  const transition = document.startViewTransition(update);
-  void transition.finished.finally(() => { delete root.dataset.deskMorph; });
-}
