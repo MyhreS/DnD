@@ -157,7 +157,8 @@ try {
   assert.equal(await hunter.getByRole("link", { name: /Play as DM/ }).count(), 0);
   assert.equal(await hunter.getByLabel("Table message").count(), 0);
   await choose("Start session");
-  await hunter.getByText("Live session", { exact: true }).waitFor();
+  // A live session puts the session panel (notes, shop, screen) beside the sheet.
+  await hunter.getByRole("navigation", { name: "Session panel" }).waitFor();
   assert.equal(await hunter.getByLabel("Table message").count(), 0);
   await choose("Players");
   await dm.getByRole("list", { name: "Joined players" }).getByText("In session", { exact: true }).waitFor();

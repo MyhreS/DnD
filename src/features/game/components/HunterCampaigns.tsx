@@ -72,13 +72,15 @@ function ConnectionError({ play }: { play: CampaignPlay }) {
   </div>;
 }
 
-export function HunterWaiting({ play, games, preview, session = null, battle = null, alert = "", onReturnToBattle }: {
+export function HunterWaiting({ play, games, preview, session = null, battle = null, alert = "", loot = null, onReturnToBattle }: {
   play: CampaignPlay; games: Game[]; preview: boolean;
   /** The live session at this campaign's table, if one is running. */
   session?: Game | null;
   /** The live battle view, shown in the sheet's place. */
   battle?: ReactNode;
   alert?: string;
+  /** Items the DM put on the table (and a new threat), to take from the sheet. */
+  loot?: ReactNode;
   onReturnToBattle?: () => void;
 }) {
   const { campaign } = play;
@@ -110,6 +112,7 @@ export function HunterWaiting({ play, games, preview, session = null, battle = n
           <div className="campaign-entry" aria-live="polite">
             {alert ? <p role="alert" className="campaign-entry-notice" data-tone="alert">{alert}</p>
               : <CampaignEntryNotice play={play} missing={missing} bound={bound?.name} status={status} />}
+            {loot && <div className="campaign-entry-loot">{loot}</div>}
           </div>
           {card && <SelectedHunterSheet characterId={card.id} />}
         </>}
