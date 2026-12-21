@@ -55,7 +55,7 @@ try {
           // frame one. Only the old page and the curl can cover it.
           const arriving =
             document.querySelector("body > .character-editor-modal.view-app") ??
-            document.querySelector("#root > :is(.title-screen, .realm, .campaign-desk)");
+            document.querySelector("#root > :is(.title-screen, .realm, .campaign-desk), #root > .kept-desk:not([hidden]) > :is(.campaign-desk, .kept-campaign:not([hidden]) > .campaign-desk)");
           const panel = chapter
             ? target.parentElement.querySelector(".sheet-chapter:not([hidden]) .sheet-side")
             : arriving.querySelector(
@@ -74,7 +74,7 @@ try {
             ready: visible && getComputedStyle(panel).opacity === "1",
             content: chapter ? target.parentElement.dataset.chapter : content,
             covered: chapter || (
-              arriving.inert && !!front.style.clipPath && ink?.inert && !!ink.firstElementChild &&
+              !!arriving.closest("[inert]") && !!front.style.clipPath && ink?.inert && !!ink.firstElementChild &&
               !ink.querySelector("[id], [name], audio, video, iframe") &&
               Number(getComputedStyle(leaf).zIndex) > Number(getComputedStyle(front).zIndex)
             ),

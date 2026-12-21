@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useSyncExternalStore } from "react";
 import type { CampaignScope } from "../../types";
+import { useAuthStore } from "@/features/auth/store/authStore";
 import { DisplaySession } from "../lib/session";
 import { paint } from "../lib/painting";
 import { LiveTable } from "../lib/liveTable";
@@ -31,7 +32,11 @@ export function useDisplaySession(
       window.removeEventListener("pagehide", session.detach);
       document.removeEventListener("freeze", session.shutdown);
       document.removeEventListener("visibilitychange", session.hide);
-      session.shutdown();
+      // The desk stays mounted while the DM is elsewhere in the app, so this
+      // runs on opening another campaign or signing out. Another campaign
+      // takes the same Session screen window over; signing out closes it.
+      if (useAuthStore.getState().user) session.detach();
+      else session.shutdown();
     };
   }, [session]);
 
