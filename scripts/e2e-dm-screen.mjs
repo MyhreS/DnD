@@ -39,6 +39,19 @@ for (const engine of [chromium, webkit]) {
         await page.getByRole("textbox", { name: "Private notes", exact: true }).fill("Only the DM reads " + title);
         await button("Add to DM screen").click();
       }
+      // Switching Controls between its pages is instant: no view transition,
+      // and nothing in the desk starts animating (whatever the motion setting).
+      async function still() {
+        const moving = await page.evaluate(() => [
+          ...(document.activeViewTransition ? ["view transition"] : []),
+          ...document.getAnimations()
+            .filter(a => a.effect?.getComputedTiming().iterations !== Infinity)
+            .map(a => a.effect?.target)
+            .filter(el => el?.closest?.(".campaign-desk"))
+            .map(el => el.className || el.tagName),
+        ]);
+        assert.deepEqual(moving, [], "Nothing animates when Controls switches pages");
+      }
       async function showControls() {
         const restore = page.getByRole("button", { name: "Show controls" });
         if (await restore.isVisible().catch(() => false)) await restore.click();
@@ -51,7 +64,13 @@ for (const engine of [chromium, webkit]) {
       await showControls();
       await page.getByRole("button", { name: /^DM screen/ }).click();
       await button("Open DM screen").waitFor();
+      await still();
       await shot(page, "page");
+      await button("Close DM screen").click();
+      await page.getByRole("button", { name: /^DM screen/ }).waitFor();
+      await still();
+      await page.getByRole("button", { name: /^DM screen/ }).click();
+      await button("Open DM screen").waitFor();
 
       let tabs = 0;
       context.on("page", () => { tabs++; });

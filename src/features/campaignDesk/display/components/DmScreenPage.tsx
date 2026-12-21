@@ -24,7 +24,7 @@ export function DmScreenPage() {
             </span>
           </button>
         </div>
-        <div className="desk-session-screen-status" data-state={popped ? "live" : "closed"}>
+        <div className="desk-session-screen-status" data-state={popped ? "open" : "closed"}>
           <p role="status">
             <i aria-hidden="true" />
             <strong>{popped ? "Open" : "Closed"}</strong>

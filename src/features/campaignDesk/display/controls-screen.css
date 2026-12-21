@@ -26,8 +26,8 @@
 .desk-dm-close { justify-self: start; padding-left: 0; color: var(--gold); font-size: .86rem; }
 .desk-dm-close span { font-size: 1.2rem; line-height: 1; }
 
-/* Right after "Add to DM screen": the chip, rail icon or Controls button glows
-   briefly in place. Nothing floats over the desk, so no control is covered. */
+/* Right after "Add to DM screen": the chip, rail icon or Controls button is
+   marked in place, without motion. Nothing floats over the desk, so no control is covered. */
 .desk-dm-chip[data-added] { color: var(--gold); opacity: 1; box-shadow: inset 0 0 0 1px var(--border-strong); background: #b78c4024; }
 .desk-dm-chip[data-added] b { background: var(--gold); }
 :is(.desk-rail button, .desk-bar .desk-panel-toggle)[data-added] { position: relative; color: var(--gold); }
@@ -42,10 +42,6 @@
   background: var(--gold);
   box-shadow: 0 0 0 2px #090b10;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .desk-dm-chip[data-added], :is(.desk-rail button, .desk-bar .desk-panel-toggle)[data-added]::after { animation: desk-added .5s ease-out; }
-  @keyframes desk-added { from { box-shadow: 0 0 0 4px #ebc68655; } }
-}
 .desk-board-added { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
 
 /* Phones: the header stays one row; the chip shrinks to its icon and count. */
@@ -55,25 +51,6 @@
   .desk-dm-chip span { display: none; }
   .desk-dm-close { min-height: 44px; grid-area: 1/1; }
 }
-/* Switching screens is a view transition: the browser moves snapshots of the
-   chapter and Controls with transforms instead of reflowing them each frame. */
-:root[data-desk-morph] .campaign-desk,
-:root[data-desk-morph] .campaign-desk > * { transition: none !important; animation: none !important; }
-:root[data-desk-morph] .campaign-desk > .desk-console { view-transition-name: desk-console; }
-:root[data-desk-morph] .campaign-desk > .campaign-chapter { view-transition-name: desk-chapter; }
-::view-transition-group(desk-console), ::view-transition-group(desk-chapter) {
-  animation-duration: .3s;
-  animation-timing-function: cubic-bezier(.4, 0, .2, 1);
-}
-::view-transition-image-pair(desk-console), ::view-transition-image-pair(desk-chapter) { overflow: clip; }
-::view-transition-old(desk-console), ::view-transition-new(desk-console),
-::view-transition-old(desk-chapter), ::view-transition-new(desk-chapter) {
-  height: 100%;
-  object-fit: none;
-  object-position: left top;
-}
-::view-transition-old(desk-console) { animation-duration: .16s; }
-::view-transition-new(desk-console) { animation-duration: .3s; }
 .desk-console-body[hidden] { display: none; }
 
 /* The DM screen page has only its tile: in a side panel, keep the status under
