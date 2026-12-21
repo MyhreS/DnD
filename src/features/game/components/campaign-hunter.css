@@ -95,7 +95,22 @@
   justify-content: center;
   pointer-events: none;
 }
-.campaign-entry > .campaign-entry-notice { pointer-events: auto; }
+.campaign-entry > :is(.campaign-entry-notice, .campaign-entry-loot) { pointer-events: auto; }
+.campaign-entry { flex-direction: column; align-items: stretch; gap: 8px; }
+.campaign-entry > .campaign-entry-status { align-self: center; }
+/* Loot the DM put on the table: the same calm card, over the sheet. */
+.campaign-entry-loot:empty { display: none; }
+.campaign-entry-loot > .game-focus-panel {
+  padding: 12px 14px 12px 16px;
+  border: 1px solid #aa794766;
+  border-left: 3px solid var(--gold-dim);
+  border-radius: 8px;
+  background: linear-gradient(#0b0d13f5, #07090ef2);
+  box-shadow: 0 10px 30px #000a;
+}
+.campaign-entry-loot h3 { margin: 2px 0 8px; font-size: 1.05rem; }
+.campaign-entry-loot .eyebrow { margin: 0; }
+.campaign-entry-loot .game-loot-list .btn { width: auto; min-height: 38px; padding: 0 16px; }
 .campaign-entry-status {
   margin: 0;
   padding: 6px 14px;

@@ -183,7 +183,9 @@ try {
   await playerPage.getByText("The session hasn’t started yet.").waitFor();
   await dmPage.getByText("1 at the table").waitFor();
   await dmPage.getByRole("button", { name: "Start session", exact: true }).click();
-  await playerPage.getByText("Live session", { exact: true }).waitFor();
+  // A live session puts the session panel (notes, shop, screen) beside the sheet.
+  const sessionPanel = playerPage.getByRole("navigation", { name: "Session panel" });
+  await sessionPanel.waitFor();
   gameId = new URL(dmPage.url()).searchParams.get("session");
   const worldId = (await db.collection(`users/${dmUid}/worlds`).get()).docs[0].id;
   await seedSessionEnemy(worldId);
@@ -492,7 +494,7 @@ try {
   if (await db.doc(`games/${gameId}`).get().then(doc => doc.data()?.combat?.active)) throw new Error("Ending from Controls left the battle active.");
   await rail.getByRole("button", { name: "Presentation controls" }).click();
   await controls.getByText("No ongoing battle", { exact: true }).waitFor();
-  await playerPage.getByText("Your Hunter", { exact: true }).waitFor();
+  await playerPage.getByRole("region", { name: "Selected hunter" }).waitFor();
   await playerPage.getByRole("heading", { name: "Something was found" }).waitFor();
   await playerPage.getByText("Ashen Spear", { exact: true }).waitFor();
   await playerPage.getByRole("button", { name: "Take", exact: true }).click();
@@ -507,6 +509,8 @@ try {
   await db.doc(`games/${gameId}`).update({ shop: { open: true, name: "The Grey Market", lines: [
     { id: "line-lantern", itemId: "lantern", name: "Lantern, Hooded", priceGp: 11 },
   ] } });
+  // The shop lives in the session panel, behind its Shop entry.
+  await sessionPanel.getByRole("button", { name: "Shop", exact: true }).click();
   const playerShop = playerPage.locator(".player-shop");
   await playerShop.getByText("The Grey Market", { exact: true }).waitFor();
   await playerShop.getByText("20 GP", { exact: true }).waitFor();
