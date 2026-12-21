@@ -44,11 +44,9 @@ interface Props {
   silent?: boolean;
   /** Why only the volume works, e.g. the sound comes from the video. */
   locked?: string;
-  /** Shown in the heading while nothing plays, e.g. a quick picker. */
-  empty?: ReactNode;
 }
 
-export function Playback({ name, heading, track, stop, silent, locked, empty }: Props) {
+export function Playback({ name, heading, track, stop, silent, locked }: Props) {
   const { title, kind, playing, volume, loop, muted, position, duration, loading, blocked } =
     useSyncExternalStore(track.subscribe, track.snapshot);
   const active = kind === "video" || kind === "audio";
@@ -61,7 +59,7 @@ export function Playback({ name, heading, track, stop, silent, locked, empty }: 
         {active
           ? <strong className="desk-audio-title" dir="auto" title={title}>{title}</strong>
           : <small className="desk-audio-title" data-idle role="status">No {name.toLowerCase()}</small>}
-        {active ? <small data-playing={playing} role="status">{status}</small> : empty}
+        {active && <small data-playing={playing} role="status">{status}</small>}
       </div>}
       <div className="desk-seek">
         <input type="range" min={0} max={duration || 1} step={0.1} value={position} disabled={!active || !duration || !!locked}
