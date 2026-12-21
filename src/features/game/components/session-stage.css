@@ -382,15 +382,12 @@
      width, so nothing inside it rewraps. */
   .session-stage {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) var(--session-panel-w);
     grid-template-rows: auto minmax(0, 1fr);
     min-height: 0;
-  }
-  .session-stage[data-live] {
-    grid-template-columns: minmax(0, 1fr) var(--session-panel-w);
     overflow-x: clip;
   }
-  .session-stage[data-live][data-collapsed] { grid-template-columns: minmax(0, 1fr) var(--session-rail-w); }
+  .session-stage[data-collapsed] { grid-template-columns: minmax(0, 1fr) var(--session-rail-w); }
   .session-stage-bar { grid-area: 1 / 1; margin-bottom: clamp(6px, 1dvh, 10px); }
   .session-stage-main { grid-area: 2 / 1; min-height: 0; }
   .session-panel, .session-rail {
@@ -442,7 +439,7 @@
   .session-rail-dot { top: 7px; right: 7px; }
   .session-scrim.is-sheet { display: none; }
   @media (prefers-reduced-motion: no-preference) {
-    .session-stage[data-live] { transition: grid-template-columns .28s var(--screen-ease); }
+    .session-stage { transition: grid-template-columns .28s var(--screen-ease); }
     .session-panel { transition: opacity .28s var(--screen-ease), visibility 0s; }
     .session-panel[data-collapsed] { transition: opacity .2s ease-in .06s, visibility 0s .28s; }
     .session-rail { animation: session-rail-in .2s ease-out .12s backwards; }

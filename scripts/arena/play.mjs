@@ -300,8 +300,8 @@ async function shop(dm, hunter) {
   await click(dm.getByRole("dialog", { name: "Shop & loot" }), "Close");
   await hunter.getByRole("region", { name: "Merrit's Chandlery" }).waitFor({ state: "hidden" });
   await hunter.getByText("The shop is closed").waitFor();
-  // Pressing the open entry again slides the panel back down.
-  await click(hunter.getByRole("navigation", { name: "Session panel" }), "Shop");
+  // The sheet's own Close slides the panel back down.
+  await click(hunter.locator("#session-panel"), "Close");
   console.log("DM opened the shop, hunter paid exactly 3.5 GP after approval.");
 }
 

@@ -58,7 +58,7 @@
     "test:v4-migration": "bun scripts/migrate-v4-characters-test.ts",
     "migrate:enemy-library": "doppler run -- bun scripts/migrate-enemy-library.ts",
     "codex:generate": "node scripts/generate-codex-data.mjs",
-    "test:codex": "bun scripts/codex-data-test.ts",
+    "test:codex": "bun scripts/codex-data-test.ts && bun scripts/players-card-test.ts",
     "smoke": "doppler run -- bun scripts/smoke-rules.mjs",
     "icons": "bun run scripts/generate-icons.mjs",
     "deploy": "bun run build:firebase && npm --prefix functions run build && targets=\"$(node scripts/function-targets.mjs)\" && firebase deploy --only \"hosting:app,firestore:rules,storage,$targets\"",

@@ -1,0 +1,70 @@
+/* The Players Card in the session panel: four folding pages of small-caps
+   blocks over compact term · rule rows. */
+.players-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.players-card-filter {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  background: #07090dcc;
+  color: var(--ink);
+  font: 1rem var(--font-body);
+  outline: none;
+}
+.players-card-filter::placeholder { color: var(--ink-dim); opacity: .8; }
+.players-card-filter:focus-visible { border-color: var(--gold-dim); box-shadow: 0 0 0 1px #c89e5f55; }
+.players-card-page { border-bottom: 1px solid var(--border); }
+.players-card-page > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 2px;
+  list-style: none;
+  cursor: pointer;
+}
+.players-card-page > summary::-webkit-details-marker { display: none; }
+.players-card-page > summary::after {
+  content: "";
+  align-self: center;
+  width: .42em;
+  height: .42em;
+  margin: 0 6px 0 auto;
+  border-right: 1px solid var(--gold-dim);
+  border-bottom: 1px solid var(--gold-dim);
+  transform: rotate(45deg) translateY(-2px);
+}
+.players-card-page[open] > summary::after { transform: rotate(-135deg) translateY(-2px); }
+.players-card-page > summary:hover .players-card-title { color: var(--ink); }
+.players-card-page > summary:focus-visible { outline: 1px solid var(--gold); outline-offset: -2px; }
+.players-card-number { color: var(--gold-dim); font: 600 .85rem var(--font-display); letter-spacing: .08em; }
+.players-card-title { color: var(--gold); font: 600 1.02rem/1.2 var(--font-display); font-variant: small-caps; letter-spacing: .04em; }
+.players-card-page > summary small { color: var(--ink-dim); font: .85rem var(--font-body); }
+.players-card-group { padding: 4px 0 10px; }
+.players-card-group h4 {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin: 6px 0 4px;
+  color: var(--gold);
+  font: 600 .92rem/1.25 var(--font-display);
+  font-variant: small-caps;
+  letter-spacing: .06em;
+}
+.players-card-group h4 small { color: var(--ink-dim); font: italic .85rem var(--font-body); letter-spacing: 0; }
+.players-card-group dl { margin: 0; }
+.players-card-row {
+  display: grid;
+  grid-template-columns: minmax(5.2em, 30%) minmax(0, 1fr);
+  gap: 10px;
+  padding: 5px 0;
+  border-top: 1px solid #c89e5f1a;
+  font: .93rem/1.38 var(--font-body);
+}
+.players-card-row dt { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+.players-card-row dd { margin: 0; color: var(--ink-dim); overflow-wrap: anywhere; }
+.players-card-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0 0; color: var(--ink-dim); font: .86rem var(--font-body); }
+.players-card-legend b { color: var(--ink); font-weight: 600; }
+.players-card-source { margin: 0; color: var(--ink-dim); font: italic .84rem/1.35 var(--font-body); opacity: .85; }
