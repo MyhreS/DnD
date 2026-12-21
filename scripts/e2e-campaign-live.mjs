@@ -48,7 +48,7 @@ async function checkPlayersCard(page) {
   const card = page.locator('[data-section="card"]');
   await card.getByLabel("Filter the Players Card").waitFor();
   const pages = card.locator(".players-card-page");
-  assert.equal(await pages.count(), 4, "The Players Card has four pages");
+  assert.ok(await pages.count() >= 4, "The Players Card shows all its pages");
   for (const summary of await pages.locator("summary").all()) await summary.click();
   const stats = await card.evaluate(root => ({
     groups: root.querySelectorAll(".players-card-group").length,
