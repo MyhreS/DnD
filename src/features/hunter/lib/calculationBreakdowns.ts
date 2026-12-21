@@ -19,6 +19,12 @@ export interface Breakdown {
   totalLabel?: string;
   /** One sentence on the rule, with its page. */
   note?: string;
+  /** Small heading above the title (default "How it is calculated"). */
+  kicker?: string;
+  /** A plain-language opening line, shown before the rows. */
+  summary?: string;
+  /** Rules text in headed paragraphs, for things that are explained rather than added up. */
+  sections?: Array<{ heading: string; text: string }>;
 }
 
 const ABILITY_NAME = Object.fromEntries(ABILITIES.map((ability) => [ability.key, ability.name])) as Record<AbilityKey, string>;

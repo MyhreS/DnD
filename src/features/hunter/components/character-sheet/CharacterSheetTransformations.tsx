@@ -2,6 +2,8 @@ import { useState } from "react";
 import { TRANSFORMATION_EFFECT_BY_ID, TRANSFORMATION_TABLE } from "@/data/transformations";
 import { useAppEditStage } from "../appsheet/appEditStageContext";
 import { CharacterSheetResourceControl } from "./CharacterSheetResourceControl";
+import { ExplainValue } from "./CharacterSheetExplain";
+import { resourceExplanation } from "../../lib/resourceExplanations";
 
 /** core-rulebook.txt [page 26]: reducing the level clears all active forms. */
 const REDUCTION_NOTE = "Reducing this level clears all active transformations. A Short Rest removes 1 level, plus 1 more on a DC 13 Constitution (Grit) check. A Long Rest clears all levels. The first time you fall Unconscious in a rest, remove 2.";
@@ -19,7 +21,7 @@ export function CharacterSheetTransformations({ disabled }: { disabled: boolean 
   }
   return <section className="character-sheet-resource-group character-sheet-transformations">
     <h3>Transformations</h3>
-    <CharacterSheetResourceControl label="Transformation level" value={level} max={10} note={REDUCTION_NOTE}
+    <CharacterSheetResourceControl label="Transformation level" labelNode={<ExplainValue breakdown={resourceExplanation(stage.previewCard, "transformation")}>Transformation level</ExplainValue>} value={level} max={10} note={REDUCTION_NOTE}
       disabled={disabled} onChange={changeLevel} />
     <h4>Active transformations</h4>
     {active.map((entry, index) => {
