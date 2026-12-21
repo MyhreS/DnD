@@ -30,6 +30,10 @@
 /* AC and the Madness bar are secondary in the tile; the expanded screen keeps them. */
 @container table-battle (width < 610px) {
   .table-battle.is-compact .table-ac, .table-battle.is-compact .table-madness i { display: none; }
+  /* The next fighter's name needs the whole column; its portrait would clip it. */
+  .table-battle.is-compact .table-next .table-portrait { display: none; }
+  .table-battle.is-compact .table-next { grid-template-columns: minmax(0, 1fr); }
+  .table-battle.is-compact .table-next strong { overflow-wrap: anywhere; }
 }
 /* Round on its own line, then who acts and who is next side by side. */
 .table-battle.is-compact .table-acting { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); row-gap: 4px; }
