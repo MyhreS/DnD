@@ -76,18 +76,46 @@
 .attack-rider small { color: #e2d3bc; font-size: max(14px, .85em); }
 
 .attacks-dice { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
-.attacks-dice li {
+.attacks-dice > li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 2px;
+  gap: 8px;
+  padding: 12px 2px;
   border-bottom: 1px solid;
   border-image: var(--line-fade) 1;
 }
-.attacks-dice li > span { display: grid; gap: 2px; }
+.class-die-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.class-die-head > span { display: grid; gap: 2px; }
 .attacks-dice b { color: #fbe4bf; font-size: 1.08em; }
-.attacks-dice li > span small { color: var(--app-muted); font-size: max(14px, .86em); }
+.class-die-head > span small { color: var(--app-muted); font-size: max(14px, .86em); }
+.class-die-recharge { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; color: #e2d3bc; font-size: max(14px, .86em); }
+.class-die-uses { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.character-app-sheet .class-die-use,
+.character-app-sheet .class-die-extra {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #c89e5f33;
+  border-radius: 2px;
+  background: #00000022;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.class-die-use:hover, .class-die-extra:hover { border-color: #c89e5f88; }
+.class-die-use b { font-size: 1em; }
+.class-die-use-cost { color: #ffe2ac; font-size: max(13px, .8em); text-align: right; white-space: nowrap; }
+.class-die-use small { grid-column: 1 / -1; color: var(--app-muted); font-size: max(14px, .86em); }
+.class-die-extra { grid-template-columns: 1fr; }
+.class-die-extra small { color: #e2d3bc; font-size: max(14px, .86em); }
+.class-die-next { margin: 0; color: var(--app-muted); font-size: max(14px, .86em); opacity: .75; }
+.class-die-next b { color: inherit; font-size: inherit; }
+.die-use-rules-facts { color: #ffe2ac; }
+@media (min-width: 900px) {
+  .class-die-uses { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .character-app-sheet .attack-die { display: grid; justify-items: end; text-align: right; text-decoration: none; }
 .attack-die strong { color: #ffe2ac; font: 600 1.35em/1.1 var(--font-display); text-decoration: underline dotted #d9b47188 1px; text-underline-offset: .2em; white-space: nowrap; }
 .attack-die small { color: var(--app-muted); font-size: max(13px, .8em); white-space: nowrap; }
@@ -106,3 +134,7 @@
 .ledger-attacks .ledger-attacks-roll b { color: #ffe2ac; font-family: var(--font-display); white-space: nowrap; }
 .ledger-attacks .ledger-arrow { margin-left: 0; }
 .ledger-attacks > span { flex: none; }
+
+.attacks-action { margin: 0; color: #e2d3bc; }
+.attacks-action b { color: #ffe2ac; }
+.attacks-action small { color: var(--app-muted); }

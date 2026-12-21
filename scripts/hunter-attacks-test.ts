@@ -5,7 +5,11 @@ import { emptySheetCard } from "../src/lib/character";
 import { doubledDice, weaponAttacks, withModifier } from "../src/features/hunter/lib/hunterAttacks";
 import { performerMadness, riteAttacks } from "../src/features/hunter/lib/riteAttacks";
 import { classDice } from "../src/features/hunter/lib/classDice";
+import { classDieUses, featureSection } from "../src/features/hunter/lib/classDieUses";
+import { CLASS_DIE_RULES } from "../src/data/classDieUses";
+import { CLASSES } from "../src/data/classes";
 import { weaponDamageBonuses } from "../src/features/hunter/lib/weaponDamageBonuses";
+import { attackAction } from "../src/features/hunter/lib/attackAction";
 import { getClass } from "../src/data/classes";
 import type { HunterCard } from "../src/types";
 
@@ -74,20 +78,103 @@ assert.equal(cleaver.toHit.text, "+6");
 assert.equal(cleaver.damage.text, "1d8 + 4 slashing");
 assert.equal(cleaver.recorded, true);
 
-// --- Class dice from the Features tables ---
+// --- Class features from the Features tables ---
 const stalker = classDice(hunter({ classId: "stalker", level: 5 }));
 assert.equal(stalker.find((die) => die.label === "Sneak Attack")?.roll, "+3d6", "Sneak Attack is 3d6 at Stalker 5");
 const warden = classDice(hunter({ classId: "warden", level: 5, abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 16, cha: 10 } }));
 const bands = warden.find((die) => die.label === "Bands Directive");
 assert.equal(bands?.roll, "1d8", "Bands Directive die is a d8 at Warden 5");
-assert.equal(bands?.uses, "9 per Long Rest", "Wisdom +3 × 3 uses at level 5");
+assert.equal(bands?.uses, "9 per Short or Long Rest", "Wisdom +3 × 3 uses at level 5, back on a Short Rest (Effectiveness)");
 const bloodbound = hunter({ classId: "bloodbound", level: 5, abilities: { str: 16, dex: 10, con: 14, int: 10, wis: 10, cha: 10 }, inventory: [{ itemId: "greataxe", qty: 1 }] });
-assert.equal(classDice(bloodbound).find((die) => die.label === "Blood Frenzy")?.roll, "+2 damage");
+assert.equal(classDice(bloodbound).find((die) => die.label === "Blood Frenzy")?.roll, "+2");
 assert.ok(weaponDamageBonuses(bloodbound, getClass("bloodbound")!).some((bonus) => bonus.label === "Blood Frenzy" && bonus.value === "+2"), "Blood Frenzy Damage is a weapon rider");
 assert.ok(byName(bloodbound, "Greataxe").riders.some((rider) => rider.label === "Blood Frenzy"));
 assert.equal(classDice(hunter({ classId: "scout", level: 20 })).find((die) => die.label === "Hunter's Mark")?.roll, "+1d10", "Hunter's Mark becomes a d10 at level 20");
 const commander = weaponDamageBonuses(hunter({ classId: "warden", subclassId: "commander", level: 11 }), getClass("warden")!);
 assert.equal(commander.find((bonus) => bonus.label === "Commander's Strike")?.value, "+1d10 Directive die", "the Directive die grows with Warden level");
+
+// --- Every use of each class die, at level and path [pages 49–92] ---
+const wis16 = { str: 10, dex: 10, con: 10, int: 10, wis: 16, cha: 10 };
+const names = (uses: { name: string }[]) => uses.map((use) => use.name);
+const warden1 = classDice(hunter({ classId: "warden", level: 1, abilities: wis16 })).find((die) => die.key === "bands")!;
+assert.equal(warden1.uses, "6 per Long Rest", "Warden 1: Wisdom +3 × 2, all back on a Long Rest");
+assert.equal(warden1.usesDetail, "Wisdom +3 × 2");
+assert.equal(warden1.actions.rest, "All on a Long Rest");
+assert.deepEqual(names(warden1.actions.uses), ["Bands Directive", "Demoralize", "Sense Your Enemy (again)"]);
+assert.equal(warden1.actions.next?.name, "Tactical Mind", "the next use is teased with its level");
+assert.equal(warden1.actions.next?.level, 2);
+const commander5 = classDice(hunter({ classId: "warden", subclassId: "commander", level: 5, abilities: wis16 })).find((die) => die.key === "bands")!;
+assert.equal(commander5.uses, "9 per Short or Long Rest");
+assert.equal(commander5.usesDetail, "Wisdom +3 × 3");
+assert.equal(commander5.actions.rest, "All on a Short or Long Rest", "Effectiveness: Short or Long Rest from level 5");
+assert.deepEqual(names(commander5.actions.uses), ["Bands Directive", "Demoralize", "Sense Your Enemy (again)", "Tactical Mind", "Tag Team", "Tag Team (again)", "Snap Out of It Soldier!"]);
+const snap = commander5.actions.uses.find((use) => use.name === "Snap Out of It Soldier!")!;
+assert.equal(snap.cost, "Action");
+assert.equal(snap.dice, "2 dice");
+assert.match(snap.rules, /Mesmerized, Frightened, Paralyzed, and Stunned/, "tapping shows the feature's rules text");
+assert.equal(commander5.actions.next?.name, "Commander's Strike", "Commander's level 6 features come next");
+assert.ok(!names(commander5.actions.uses).some((name) => name.startsWith("Combat Inspiration")), "Warbringer uses are hidden for a Commander");
+const commander6 = classDieUses(hunter({ classId: "warden", subclassId: "commander", level: 6, abilities: wis16 }), "bands");
+assert.ok(["Commander's Strike", "Commanding Presence", "Rally"].every((name) => names(commander6.uses).includes(name)));
+assert.match(commander6.uses.find((use) => use.name === "Rally")!.rules, /^Rally\./, "a section shows only its own paragraph");
+assert.ok(!commander6.uses.find((use) => use.name === "Rally")!.rules.includes("Commanding Presence"));
+const warbringer3 = classDieUses(hunter({ classId: "warden", subclassId: "warbringer", level: 3, abilities: wis16 }), "bands");
+assert.ok(names(warbringer3.uses).includes("Combat Inspiration: Offense"));
+const warden18 = classDieUses(hunter({ classId: "warden", level: 18, abilities: wis16 }), "bands");
+assert.ok(warden18.extras.some((extra) => extra.feature === "Superior Directive"), "Superior Directive is an extra recharge at 18");
+// Bloodbound: one Blood Frenzy back on a Short Rest; Blood-Drunk path spends it too.
+const drunk = classDice(hunter({ classId: "bloodbound", subclassId: "path-of-the-blood-drunk", level: 6, abilities: { str: 16, dex: 10, con: 14, int: 10, wis: 10, cha: 10 } })).find((die) => die.key === "blood-frenzy")!;
+assert.equal(drunk.uses, "4 per Long Rest");
+assert.equal(drunk.actions.rest, "One on a Short Rest, all on a Long Rest");
+assert.ok(["Enter Blood Frenzy", "Sane Mind", "Further Frenzied But Sane", "Embrace the Form"].every((name) => names(drunk.actions.uses).includes(name)));
+// Stalker: Cunning Strike spends Sneak Attack dice from level 5.
+const stalkerUses = classDieUses(hunter({ classId: "stalker", level: 5 }), "sneak-attack");
+assert.ok(names(stalkerUses.uses).includes("Cunning Strike: Trip"));
+assert.equal(stalkerUses.uses.find((use) => use.name === "Cunning Strike: Trip")?.dice, "Forgo 1d6");
+// Zealot spends Strain on Zealot features, not Rites.
+const zealot = classDieUses(hunter({ classId: "deepcaller", subclassId: "hunter-zealot", level: 3 }), "strains");
+assert.ok(names(zealot.uses).includes("Patron's Blow") && !names(zealot.uses).includes("Perform a Rite"));
+assert.match(zealot.uses.find((use) => use.name === "Patron's Ward")!.rules, /^Patron's Ward/);
+assert.ok(!zealot.uses.find((use) => use.name === "Patron's Ward")!.rules.includes("Patron's Step"));
+// Battle Master: only recorded maneuvers once any are picked.
+const battle = hunter({ classId: "brute", subclassId: "battle-master", level: 3, sheetAutomation: { levelChoices: { "3:maneuver:0": "Riposte", "3:maneuver:1": "Trip Attack", "3:maneuver:2": "Precision Attack" } } as HunterCard["sheetAutomation"] });
+assert.deepEqual(names(classDieUses(battle, "superiority").uses).sort(), ["Precision Attack", "Riposte", "Trip Attack"]);
+assert.equal(classDice(battle).find((die) => die.key === "superiority")?.uses, "4 per Short or Long Rest");
+// Every entry points at a real feature, and every section is found in it.
+for (const [key, rules] of Object.entries(CLASS_DIE_RULES)) {
+  for (const entry of [...rules.uses, ...rules.recharge]) {
+    const text = CLASSES.flatMap((klass) => [...(klass.features ?? []), ...klass.subclasses.flatMap((path) => path.features)]).find((feature) => feature.name === entry.feature)?.text;
+    assert.ok(text, `${key}: feature "${entry.feature}" exists`);
+    if (entry.section) assert.ok(text.includes(entry.section), `${key}: "${entry.feature}" has a "${entry.section}" section`);
+  }
+}
+assert.equal(featureSection("A. One.\n\nB. Two.", "B."), "B. Two.");
+
+// --- Audit of the table's hunters (anonymised): path and feat riders ---
+// Marksman 3+: Deadly Rifleman trains the rifle (1d12, 150/600) [page 60].
+const marksman = hunter({ classId: "scout", subclassId: "marksman", level: 5, abilities: { str: 10, dex: 17, con: 14, int: 12, wis: 14, cha: 9 }, feats: ["Sharpshooter"], inventory: [{ itemId: "hunter-rifle", qty: 1 }, { itemId: "pistol", qty: 1 }, { itemId: "shortsword", qty: 1 }], sheetAutomation: { levelChoices: { "3:Hunter's Prey": "Colossus Slayer" } } as HunterCard["sheetAutomation"] });
+const trained = byName(marksman, "Hunter Rifle");
+assert.equal(trained.damage.text, "1d12 + 3", "Trained Hunter's Rifle deals 1d12");
+assert.equal(trained.range, "Range 150/600 ft");
+assert.ok(byName(marksman, "Pistol").properties.includes("Light"), "Trained Pistol is Light");
+assert.ok(!byName({ ...marksman, inventory: [...(marksman.inventory ?? []), { itemId: "dagger", qty: 1 }] }, "Pistol").riders.some((rider) => rider.label === "Off-hand Attack"), "the off-hand attack is a melee rule");
+assert.ok(trained.riders.some((rider) => rider.label === "Colossus Slayer" && rider.value === "+1d8"), "Hunter's Prey: Colossus Slayer adds 1d8");
+assert.ok(trained.riders.some((rider) => rider.label === "Sharpshooter"));
+assert.ok(!byName(marksman, "Shortsword").riders.some((rider) => rider.label === "Sharpshooter"), "Sharpshooter is ranged only");
+assert.equal(byName(hunter({ classId: "scout", level: 5, inventory: [{ itemId: "hunter-rifle", qty: 1 }] }), "Hunter Rifle").damage.text, "1d10 + 2", "an untrained rifle stays 1d10");
+assert.deepEqual(attackAction(marksman), { attacks: 2, source: "Extra Attack, level 5" });
+assert.equal(attackAction(hunter({ classId: "warden", subclassId: "commander", level: 5 })).attacks, 1);
+// Tavern Brawler: Unarmed Strike 1d4 + STR.
+assert.equal(byName(hunter({ classId: "bloodbound", level: 5, abilities: { str: 17, dex: 10, con: 17, int: 12, wis: 10, cha: 3 }, feats: ["Tavern Brawler"] }), "Unarmed Strike").damage.text, "1d4 + 3");
+// Zealot Whispers: a prepared Level 1 Rite stays at Level 1 and costs no Madness [page 75].
+const zealotRites = riteAttacks(hunter({ classId: "deepcaller", subclassId: "hunter-zealot", level: 5, abilities: { str: 8, dex: 10, con: 14, int: 18, wis: 10, cha: 13 }, preparedWhispers: ["eldritch-rebuke"] }));
+const rebuke = zealotRites.find((rite) => rite.id === "eldritch-rebuke");
+assert.equal(rebuke?.damage.text, "2d10", "a Zealot Whisper can't use Higher-Level Strain");
+assert.equal(rebuke?.kind, "Zealot Whisper");
+assert.equal(rebuke?.madness, undefined);
+const zealotFighter = hunter({ classId: "deepcaller", subclassId: "hunter-zealot", level: 5, abilities: { str: 8, dex: 10, con: 14, int: 18, wis: 10, cha: 13 }, inventory: [{ itemId: "dagger", qty: 1 }] });
+assert.equal(byName(zealotFighter, "Dagger").toHit.text, "1d20 + 7", "Eldritch Armament: INT for a proficient weapon");
+assert.equal(byName(zealotFighter, "Unarmed Strike").toHit.text, "1d20 + 2", "an Unarmed Strike is not a weapon: STR, not INT");
 
 // --- Rites & Whispers: Rite attack = d20 + INT + PB; DC = 8 + INT + PB [page 75] ---
 const deepcaller = hunter({ classId: "deepcaller", level: 5, abilities: { str: 8, dex: 12, con: 12, int: 16, wis: 10, cha: 10 }, preparedWhispers: ["eldritch-blast", "eldritch-lightning"] });

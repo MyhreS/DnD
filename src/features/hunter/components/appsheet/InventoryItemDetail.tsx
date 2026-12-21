@@ -1,12 +1,13 @@
 import { armorFor } from "@/lib/customItems";
+import { WEAPON_FACTS } from "@/data/weapons";
 import { BLOODVIAL_PURITY_BY_ID } from "@/data/bloodvial";
 import { STORAGE_BY_ITEM_ID } from "@/data/storage";
-import { WEAPON_FACTS } from "@/data/weapons";
 import { resolveInventory } from "@/lib/inventory";
 import { SLOT_LOCATION_LABEL } from "@/lib/slots";
 import { inventoryLines } from "./inventoryLines";
 import { InventoryPlacement } from "./InventoryPlacement";
 import { useCharacterAutomation } from "../papersheet/characterAutomationContext";
+import { weaponFactsFor } from "../../lib/trainedWeapons";
 import { ItemEngraving } from "./ItemEngraving";
 import { InventoryItemWeapon } from "./InventoryItemWeapon";
 import { ItemStat } from "./InventoryItemParts";
@@ -23,7 +24,7 @@ export function InventoryItemDetail({ id }: { id: string }) {
   const line = inventoryLines(card).lines.find(entry => entry.id === id);
   if (!line) return <p>This item is no longer in this part of your pack.</p>;
   const { item, qty, purity, where } = line;
-  const facts = WEAPON_FACTS[item.id];
+  const facts = weaponFactsFor(card, item.id);
   const custom = (card.customItems ?? []).find((entry) => entry.id === item.id);
   const armor = armorFor(card, item.id);
   const storage = STORAGE_BY_ITEM_ID[item.id];
