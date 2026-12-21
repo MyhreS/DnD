@@ -39,12 +39,12 @@ for (const engine of [chromium, webkit]) {
       // Phones have no room for the controls column: open them if collapsed.
       const restore = page.getByRole("button", { name: "Show controls" });
       if (await restore.isVisible().catch(() => false)) await restore.click();
-      await button("Open screen").waitFor();
+      await button("Open session screen").waitFor();
       const opened = context.waitForEvent("page");
-      await button("Open screen").click();
-      const tv = await opened;
-      await tv.locator(".table-ready").waitFor();
-      await tv.evaluate(() => { window.keepMe = true; });
+      await button("Open session screen").click();
+      const sessionScreen = await opened;
+      await sessionScreen.locator(".table-ready").waitFor();
+      await sessionScreen.evaluate(() => { window.keepMe = true; });
 
       await button("Media").click();
       await page.getByLabel("Choose media files").setInputFiles([silence(), await film(page)]);
@@ -55,10 +55,10 @@ for (const engine of [chromium, webkit]) {
       await page.waitForFunction(() => [...window.__loopTracks].some(track => !track.paused));
       await button("Back to files").click();
       await button("Open Hidden-storm").click();
-      await preview.getByRole("button", { name: "Show on screen" }).click();
-      await tv.waitForFunction(() => !document.querySelector("video")?.paused);
+      await preview.getByRole("button", { name: "Show on session screen" }).click();
+      await sessionScreen.waitForFunction(() => !document.querySelector("video")?.paused);
       // The fixture film is 1.5 s long: loop it so "still playing" means something.
-      await tv.waitForFunction(() => {
+      await sessionScreen.waitForFunction(() => {
         const video = document.querySelector("video");
         if (video) video.loop = true;
         return video?.loop && !video.paused;
@@ -75,26 +75,26 @@ for (const engine of [chromium, webkit]) {
       await page.waitForURL(url => url.pathname === "/");
       await page.waitForTimeout(1500);
       await shot("main-menu");
-      assert.equal(tv.isClosed(), false, "The Session screen stays open");
-      assert.equal(await tv.evaluate(() => window.keepMe), true, "Same screen document, not reloaded");
-      const before = await tv.evaluate(() => document.querySelector("video")?.currentTime ?? -1);
-      await tv.waitForFunction(t => {
+      assert.equal(sessionScreen.isClosed(), false, "The Session screen stays open");
+      assert.equal(await sessionScreen.evaluate(() => window.keepMe), true, "Same session screen document, not reloaded");
+      const before = await sessionScreen.evaluate(() => document.querySelector("video")?.currentTime ?? -1);
+      await sessionScreen.waitForFunction(t => {
         const video = document.querySelector("video");
         return video && !video.paused && video.currentTime !== t && !document.getElementById("table").hidden;
       }, before);
       assert.equal(await page.evaluate(() => [...window.__loopTracks].some(track => !track.paused)), true,
         "The music keeps playing");
-      await tv.screenshot({ path: `screenshots/cs-screen-leave-${engine.name()}-${size}-tv-away.png` });
+      await sessionScreen.screenshot({ path: `screenshots/cs-screen-leave-${engine.name()}-${size}-tv-away.png` });
 
       // Back in: straight to the live session, same window, nothing reopened.
       await go("/play/dm");
       await page.getByRole("navigation", { name: "Saved campaigns" }).getByRole("link").first().click();
       await page.waitForFunction(() => new URLSearchParams(location.search).get("session") === "preview-game");
       await button("‹ Sessions").waitFor();
-      await page.getByRole("region", { name: "Table display" }).getByRole("status").filter({ hasText: /^Live/ }).waitFor();
-      assert.equal(extra, 0, "Coming back must not open another screen");
-      assert.equal(await tv.evaluate(() => window.keepMe), true);
-      assert.equal(await tv.evaluate(() => !document.querySelector("video")?.paused), true, "Still showing the video");
+      await page.getByRole("region", { name: "Session screen" }).getByRole("status").filter({ hasText: /^Live/ }).waitFor();
+      assert.equal(extra, 0, "Coming back must not open another session screen");
+      assert.equal(await sessionScreen.evaluate(() => window.keepMe), true);
+      assert.equal(await sessionScreen.evaluate(() => !document.querySelector("video")?.paused), true, "Still showing the video");
       assert.equal(context.pages().length, 2);
       await shot("back");
 
