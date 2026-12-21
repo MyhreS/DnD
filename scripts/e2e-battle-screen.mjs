@@ -510,19 +510,28 @@ try {
   const playerShop = playerPage.locator(".player-shop");
   await playerShop.getByText("The Grey Market", { exact: true }).waitFor();
   await playerShop.getByText("20 GP", { exact: true }).waitFor();
-  // The DM manages the shop from the live session's "Shop" dialog.
+  // The DM manages the one shop in Controls → Shop; the session heading only jumps there.
   await dmChapter("Sessions");
-  // Session heading button ("Shop open · Manage", "Shop · 1 request", "Shop & loot"), not the bare "Shop" presentation tab.
-  await dmPage.getByRole("button", { name: /^Shop\s/ }).click();
-  await playerShop.getByRole("button", { name: "Ask to buy" }).click();
-  await playerShop.getByRole("button", { name: /Waiting for/ }).waitFor();
-  const dmRequests = dmPage.locator(".shop-requests");
-  await dmRequests.getByText(/wants/).waitFor();
-  await dmRequests.getByRole("button", { name: "Approve", exact: true }).click();
-  await playerShop.getByText(/Bought ✓/).waitFor();
+  await dmPage.getByRole("button", { name: "Shop open · Manage", exact: true }).click();
+  if (await dmPage.getByRole("dialog").count()) throw new Error("The shop heading must not open a second shop dialog.");
+  const dmControls = dmPage.getByRole("complementary", { name: "Presentation controls" });
+  await dmControls.getByRole("heading", { name: "Select items for the store · 1" }).waitFor();
+  const dmRequests = dmControls.getByRole("region", { name: "Purchase requests" });
+  const dmRequest = dmRequests.getByRole("article", { name: "Lady Maria buys" });
+  const ware = (name) => playerShop.locator(".player-shop-item").filter({ hasText: name });
+  const basket = playerShop.getByRole("region", { name: "Your basket" });
+  const purchase = playerShop.getByRole("status", { name: "Your purchase" });
+  await ware("Lantern, Hooded").getByRole("button", { name: "Add Lantern, Hooded", exact: true }).click();
+  await basket.getByRole("button", { name: "Ask to buy · 11 GP", exact: true }).click();
+  await purchase.getByText(/waiting/).waitFor();
+  await dmPage.getByRole("button", { name: "Shop · 1 request", exact: true }).waitFor();
+  await dmRequest.getByText("Lantern, Hooded").waitFor();
+  await dmRequest.getByRole("button", { name: "Approve · 11 GP", exact: true }).click();
+  await purchase.getByText(/Bought ✓/).waitFor();
   await playerShop.getByText("9 GP", { exact: true }).waitFor();
   const boughtHunter = (await db.doc(`characters/${characterId}`).get()).data();
   if (boughtHunter?.coins !== 9 || !boughtHunter?.inventory?.some((entry) => entry.itemId === "lantern")) throw new Error("An approved purchase must take the gold and give the item.");
+  await purchase.getByRole("button", { name: "Got it", exact: true }).click();
   // The DM adds an item: the player is told it is new.
   await db.doc(`games/${gameId}`).update({ "shop.lines": [
     { id: "line-lantern", itemId: "lantern", name: "Lantern, Hooded", priceGp: 11 },
@@ -535,16 +544,17 @@ try {
   await playerShop.getByRole("button", { name: "Got it" }).click();
   await playerShop.locator(".player-shop-new").waitFor({ state: "detached" });
   // A declined request changes nothing.
-  await playerShop.locator(".player-shop-item").filter({ hasText: "sealed letter" }).getByRole("button", { name: "Ask to buy" }).click();
-  await dmRequests.getByText(/sealed letter/).waitFor();
+  await ware("sealed letter").getByRole("button", { name: "Add A stranger's sealed letter", exact: true }).click();
+  await basket.getByRole("button", { name: "Ask to buy · 5 GP", exact: true }).click();
+  await dmRequest.getByText(/sealed letter/).waitFor();
   await dmPage.screenshot({ path: "screenshots/game-shop-requests-dm.png", fullPage: true });
-  await dmRequests.getByRole("button", { name: "Decline", exact: true }).click();
-  await playerShop.getByText(/said no/).waitFor();
+  await dmRequest.getByRole("button", { name: "Decline", exact: true }).click();
+  await purchase.getByText(/said no/).waitFor();
   if ((await db.doc(`characters/${characterId}`).get()).data()?.coins !== 9) throw new Error("A declined purchase must not take gold.");
   await db.doc(`games/${gameId}`).update({ "shop.open": false });
   await playerShop.waitFor({ state: "detached" });
+  await dmPage.getByRole("button", { name: "Shop & loot", exact: true }).waitFor();
 
-  await dmPage.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
   await dmPage.setViewportSize({ width: 1280, height: 900 });
   await dmChapter("Battles");
   await dmPage.getByRole("button", { name: "New battle", exact: true }).click();

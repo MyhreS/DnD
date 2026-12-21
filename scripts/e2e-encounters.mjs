@@ -61,16 +61,21 @@ async function run(browser) {
     await page.getByText("Live session", { exact: true }).waitFor();
     assert.equal(await button("Start battle").count(), 0);
     await fit("live");
+    // One shop: the session heading's "Shop & loot" only jumps to Controls → Shop.
     await click("Shop & loot");
-    await click("Open shop");
-    const stock = page.getByRole("dialog", { name: "Stock the shop" });
-    await stock.waitFor();
-    await page.keyboard.press("Escape");
-    await stock.waitFor({ state: "hidden" });
-    const shop = page.getByRole("dialog", { name: "Shop & loot" });
-    assert.ok(await shop.isVisible(), "Escape closes only the stock editor");
-    assert.ok(await button("Open shop").evaluate(el => document.activeElement === el));
-    await click("Close", shop);
+    assert.equal(await page.getByRole("dialog").count(), 0, "There is no second shop dialog");
+    const controls = page.getByRole("complementary", { name: "Presentation controls" });
+    await controls.getByRole("heading", { name: /Select items for the store/ }).waitFor();
+    const shopSection = controls.getByRole("group", { name: "Control sections" }).getByRole("button", { name: "Shop", exact: true });
+    assert.equal(await shopSection.getAttribute("aria-pressed"), "true");
+    assert.ok(await button("Open shop", controls).isDisabled(), "An empty shop cannot open");
+    await click("Add items", controls);
+    await controls.getByLabel("Search shop items").fill("rope");
+    await controls.getByRole("button", { name: /^\+\s*Rope/ }).click();
+    await click("Done selecting", controls);
+    await controls.getByRole("heading", { name: "Select items for the store · 1" }).waitFor();
+    await controls.getByLabel("Price for Rope").waitFor();
+    assert.ok(await button("Open shop", controls).isEnabled(), "A stocked shop can open");
     await chapter("Battles");
     await click("Edit");
     await page.getByLabel("Opponent for enemy 1").selectOption({ index: 1 });
@@ -123,7 +128,9 @@ async function run(browser) {
     assert.doesNotMatch(await sessionScreen.content(), /Omen at the lighthouse|tide changes|vs\.|Cinder bite|Circle the last|Stay under the bell/);
     const projection = sessionScreen.locator(".table-turn").filter({ hasText: "Lantern Shade" });
     await projection.getByText("Poisoned").waitFor();
-    assert.equal(await projection.locator(".table-vitals").count(), 0);
+    // Enemy vitals are shown to players by default (#649): the shade's 9 damage and its new AC.
+    await projection.locator(".table-vitals").getByText("9 damage", { exact: true }).waitFor();
+    await projection.locator(".table-ac").getByText("18 AC", { exact: true }).waitFor();
     await sessionScreen.mouse.move(160, 240);
     // Only the window's own Fullscreen chrome may be interactive.
     assert.equal(await sessionScreen.evaluate(() => [...document.querySelectorAll("button, input, summary, [role=button]")]

@@ -262,9 +262,10 @@ try {
   await enemyEditor.getByRole("spinbutton", { name: "Initiative", exact: true }).fill("16");
   await enemyEditor.getByRole("spinbutton", { name: "AC", exact: true }).fill("14");
   await enemyEditor.getByLabel("Private notes").fill("Howls when bloodied.");
-  const hideEnemyHp = enemyEditor.getByLabel("Hide exact HP from players");
-  if (!await hideEnemyHp.isChecked()) throw new Error("New enemies should hide exact HP by default");
-  await hideEnemyHp.uncheck();
+  // Players see enemy HP and AC by default (#649); the DM hides them per enemy.
+  const hideEnemyHp = enemyEditor.getByLabel("Hide HP from players");
+  const hideEnemyAc = enemyEditor.getByLabel("Hide AC from players");
+  if (await hideEnemyHp.isChecked() || await hideEnemyAc.isChecked()) throw new Error("New enemies should show HP and AC by default");
   await hideEnemyHp.check();
   await assertNoHorizontalOverflow(owner, "Enemy editor desktop");
   await owner.screenshot({ path: "screenshots/enemy-editor-desktop.png" });

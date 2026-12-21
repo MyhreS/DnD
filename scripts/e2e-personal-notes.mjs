@@ -120,16 +120,10 @@ try {
   await openNotes();
   if (await notes.inputValue() !== "The bell tolls at midnight. Bring silver.") throw new Error("Notes did not survive reopening the sheet.");
 
-  // 4. Session notes sit inline on the Journal leaf: add one, reload, it is still there.
-  const sessionNotes = page.getByRole("textbox", { name: "Session notes", exact: true });
-  // On a wide screen both leaves are open side by side.
-  await sessionNotes.fill("The bell rang thirteen times.");
-  await page.getByRole("button", { name: "Add to session", exact: true }).click();
-  await waitFor(async () => (await sessionRef.collection("notes").get()).docs.some(d => d.data().body === "The bell rang thirteen times."), "Session note was not saved.");
-  assert.equal(await sessionNotes.inputValue(), "", "The session note box did not clear after adding");
-  await openNotes(); // a full page load
-  await page.getByText("The bell rang thirteen times.").waitFor();
-  assert.equal(await page.locator(".character-sheet-page-stack").count(), 0, "Session notes opened a separate page");
+  // 4. The Journal is only the personal journal (#642): even with a session in
+  // the campaign, session notes live in the session panel, not on the sheet.
+  assert.equal(await page.getByRole("textbox", { name: "Session notes", exact: true }).count(), 0, "The Journal still shows session notes");
+  assert.equal(await page.getByRole("button", { name: "Add to session", exact: true }).count(), 0, "The Journal still adds session notes");
 
   await page.locator('.artwork-panel[data-active] canvas[data-hunter="greyfang"]').waitFor({ state: "attached" });
   assert.equal((await savedNotes()).appearanceId, "greyfang", "A later edit lost the hunter appearance");

@@ -305,7 +305,9 @@
 }
 @media (min-width: 980px) and (max-height: 650px) {
   .hunter-book .sheet-side { gap: 6px; padding: 13px 17px; }
-  .hunter-book .sheet-side .ledger-action { padding-block: 3px; }
+  .hunter-book .sheet-side .ledger-action { min-height: 34px; padding-block: 3px; }
+  /* Room for the Load gauge between the combat numbers and the actions. */
+  .hunter-book .sheet-side .sheet-explain-value.ledger-load { margin-top: 0; }
 }
 @media (width < 980px) {
   .hunter-book .sheet-side .ledger-vital { min-height: 44px; }
