@@ -43,15 +43,19 @@ export function weaponDamageBonuses(card: HunterCard, klass: HunterClass): Damag
   if (lightMelee.size >= 2) bonuses.push({ label: "Off-hand Attack", value: "Bonus Action", detail: "Attacking with a Light weapon lets you make one extra attack with a different Light weapon as a Bonus Action. Do not add a positive ability modifier to its damage." });
   if (klass.id === "scout") bonuses.push({ label: "Hunter's Mark", value: card.level >= 20 ? "+1d10" : "+1d6", detail: "On each hit against your marked quarry." });
   if (klass.id === "stalker") bonuses.push({ label: "Sneak Attack", value: `+${progression?.extras["Sneak Attack"] ?? "1d6"}`, detail: "Once per turn with a Finesse or Ranged weapon when its conditions are met." });
+  // Blood Frenzy Damage — core-rulebook.txt [page 80]: a flat bonus to
+  // Strength attacks while Blood Frenzy is active, from the class table.
+  if (klass.id === "bloodbound") bonuses.push({ label: "Blood Frenzy", value: `+${progression?.extras["Blood Frenzy Damage"] ?? "2"}`, detail: "While Blood Frenzy is active, on each Strength-based weapon or Unarmed Strike hit." });
   if (klass.id === "bloodbound" && card.level >= 9) bonuses.push({ label: "Brutal Strike", value: card.level >= 17 ? "+2d10" : "+1d10", detail: "On one Strength-based hit after forgoing Reckless Attack advantage." });
-  if (card.subclassId === "path-of-the-berserker") bonuses.push({ label: "Frenzy", value: `+${progression?.extras["Blood Frenzy Damage"] ?? "2"}d6`, detail: "While Blood Frenzy and Reckless Attack are active, add d6s equal to your Blood Frenzy Damage bonus to your first Strength-based hit." });
+  if (card.subclassId === "path-of-the-berserker") bonuses.push({ label: "Berserker Frenzy", value: `+${progression?.extras["Blood Frenzy Damage"] ?? "2"}d6`, detail: "While Blood Frenzy and Reckless Attack are active, add d6s equal to your Blood Frenzy Damage bonus to your first Strength-based hit." });
   if (card.subclassId === "battle-master") bonuses.push({ label: "Maneuvers", value: card.level >= 18 ? "+1d12" : card.level >= 10 ? "+1d10" : "+1d8", detail: "A chosen maneuver can add a Superiority Die to a qualifying attack's damage." });
   if (card.subclassId === "hunter-zealot") bonuses.push(
     { label: "Eldritch Armament", value: "Rite modifier", detail: "Use your Rite Performing ability for a proficient weapon's attack and damage; it may deal Eldritch Power damage." },
     { label: "Patron's Blow", value: "+1d8 / Strain level", detail: "Once per turn on a weapon hit, spend one Strain for extra Eldritch Power damage." },
   );
-  if (card.subclassId === "commander" && card.level >= 6) bonuses.push({ label: "Commander's Strike", value: "+Directive die", detail: "A companion's reaction weapon hit can add your Bands Directive Die." });
-  if (card.subclassId === "warbringer") bonuses.push({ label: "Combat Inspiration", value: "+Directive die", detail: "A creature with your Bands Directive Die can add it to a hit's damage." });
+  const directive = (progression?.extras["Bands Directive Die"] ?? "D6").toLowerCase();
+  if (card.subclassId === "commander" && card.level >= 6) bonuses.push({ label: "Commander's Strike", value: `+1${directive} Directive die`, detail: "A companion's reaction weapon hit can add your Bands Directive Die." });
+  if (card.subclassId === "warbringer") bonuses.push({ label: "Combat Inspiration", value: `+1${directive} Directive die`, detail: "A creature with your Bands Directive Die can add it to a hit's damage." });
   const feats = featsOf(card);
   if (feats.includes("Savage Attacker")) bonuses.push({ label: "Savage Attacker", value: "Reroll damage dice", detail: "Once per turn on a weapon hit, roll the weapon's damage dice twice and use either roll." });
   if (feats.includes("Great Weapon Master")) bonuses.push({ label: "Great Weapon Master", value: `+${progression?.profBonus ?? 2}`, detail: "Once per turn when a Heavy weapon hits as part of the Attack action." });

@@ -1,6 +1,6 @@
 import type { SVGProps } from "react";
 
-export type CharacterSheetIconName = "abilities" | "skills" | "features" | "inventory" | "notes" | "profile" | "resources" | "rites" | "armor";
+export type CharacterSheetIconName = "abilities" | "skills" | "features" | "inventory" | "notes" | "profile" | "resources" | "rites" | "armor" | "attacks";
 
 export function CharacterSheetIcon({ name, ...props }: { name: CharacterSheetIconName } & SVGProps<SVGSVGElement>) {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
@@ -12,6 +12,7 @@ export function CharacterSheetIcon({ name, ...props }: { name: CharacterSheetIco
     {name === "profile" && <><circle cx="12" cy="7" r="3" /><path d="M5 21c.8-5 3.1-8 7-8s6.2 3 7 8" /></>}
     {name === "resources" && <><path d="M12 3C9 7 6 10 6 14a6 6 0 0 0 12 0c0-4-3-7-6-11Z" /><path d="M9 15h6M12 12v6" /></>}
     {name === "rites" && <><path d="M5 4h9a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Z" /><path d="M5 17a3 3 0 0 1 3-3h9" /><circle cx="11" cy="9" r="2" /></>}
+    {name === "attacks" && <><path d="M4 4l11 11M4 4h4l9 9M4 4v4l9 9" /><path d="m14 18 4-4M16.5 16.5 20 20" /><path d="M20 4 13 11M20 4h-3M20 4v3" /><path d="m6 14 4 4M7.5 16.5 4 20" /></>}
     {name === "armor" && <><path d="m8 4 4-2 4 2 4 2-2 5v9l-6 2-6-2v-9L4 6l4-2Z" /><path d="M8 4c1 3 7 3 8 0M12 7v15" /></>}
   </svg>;
 }

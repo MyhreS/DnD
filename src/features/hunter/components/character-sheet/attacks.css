@@ -1,0 +1,108 @@
+/* Attacks: a roll guide. Big dice to read across the table, small print for
+   the rest; every gold number opens its breakdown. */
+.attacks-page { display: grid; gap: 22px; width: min(100%, 960px); margin-inline: auto; }
+.attacks-hint { margin: 0; color: var(--app-muted); font-size: max(15px, .92em); }
+.attacks-page h3 { margin: 0 0 10px; }
+.attacks-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 14px; }
+
+.attack-card {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding: 12px 14px 14px;
+  border: 1px solid #c89e5f44;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #d5964512, transparent 70%);
+}
+.attack-card[data-held] { border-color: #c89e5f99; }
+.attack-card[data-entry] { box-shadow: 0 0 0 2px #e2b56b88; }
+.attack-card > header { display: flex; align-items: start; justify-content: space-between; gap: 10px; }
+.attack-card > header > span { display: grid; gap: 2px; min-width: 0; }
+.attack-card > header b { color: #fbe4bf; font: 600 1.15em/1.15 var(--font-display); }
+.attack-card > header b small { color: var(--app-muted); font: inherit; font-size: .8em; }
+.attack-card > header > span > small { color: var(--app-muted); font-size: max(14px, .86em); }
+.attack-details {
+  flex: none;
+  min-height: 40px;
+  padding: 4px 10px;
+  border: 1px solid #c89e5f66;
+  border-radius: 2px;
+  color: var(--gold-ink, #e2b56b);
+  font: 600 .9em var(--font-display);
+}
+.attack-details:is(:hover, :focus-visible) { color: #ffe3ac; border-color: #e2b56b; }
+
+.attack-rolls { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; }
+.character-app-sheet .attack-roll {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  align-content: start;
+  padding: 8px 10px;
+  border-left: 2px solid #c89e5f88;
+  background: #00000033;
+  text-align: left;
+  text-decoration: none;
+}
+.attack-roll small { color: var(--app-muted); font: 600 max(13px, .8em) var(--font-display); letter-spacing: .04em; text-transform: uppercase; }
+.attack-roll strong {
+  color: #ffe2ac;
+  font: 600 clamp(22px, 2.2vw, 28px)/1.1 var(--font-display);
+  text-decoration: underline dotted #d9b47188 1px;
+  text-underline-offset: .2em;
+  white-space: nowrap;
+}
+.attack-roll em { color: #e2d3bc; font-style: normal; font-size: max(14px, .85em); }
+.attack-roll:is(:hover, :focus-visible) strong { color: #fff3d8; text-decoration-style: solid; }
+
+.attack-facts, .attack-properties { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: max(15px, .9em); }
+.attack-facts span[data-empty] { color: #f09a83; }
+.attack-properties { color: var(--app-muted); }
+.attack-warning { margin: 0; color: #f09a83; font-size: max(15px, .9em); }
+.attack-mastery { margin: 0; font-size: max(15px, .9em); }
+.attack-mastery b { color: #fbe4bf; }
+
+.attack-riders { display: flex; flex-wrap: wrap; gap: 6px; }
+.character-app-sheet .attack-rider {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border: 1px solid #c89e5f55;
+  border-radius: 2px;
+  text-decoration: none;
+}
+.attack-rider strong { color: #ffe2ac; font: 700 1em var(--font-body); }
+.attack-rider small { color: #e2d3bc; font-size: max(14px, .85em); }
+
+.attacks-dice { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.attacks-dice li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 2px;
+  border-bottom: 1px solid;
+  border-image: var(--line-fade) 1;
+}
+.attacks-dice li > span { display: grid; gap: 2px; }
+.attacks-dice b { color: #fbe4bf; font-size: 1.08em; }
+.attacks-dice li > span small { color: var(--app-muted); font-size: max(14px, .86em); }
+.character-app-sheet .attack-die { display: grid; justify-items: end; text-align: right; text-decoration: none; }
+.attack-die strong { color: #ffe2ac; font: 600 1.35em/1.1 var(--font-display); text-decoration: underline dotted #d9b47188 1px; text-underline-offset: .2em; white-space: nowrap; }
+.attack-die small { color: var(--app-muted); font-size: max(13px, .8em); white-space: nowrap; }
+
+/* The Vitals row: the main weapon's rolls ride along on the right. */
+.ledger-attacks .ledger-attacks-roll {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-left: auto;
+  min-width: 0;
+  color: #e2d3bc;
+  font: 500 .74em/1.1 var(--font-body);
+}
+.ledger-attacks .ledger-attacks-roll span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--app-muted, #b9a88f); }
+.ledger-attacks .ledger-attacks-roll b { color: #ffe2ac; font-family: var(--font-display); white-space: nowrap; }
+.ledger-attacks .ledger-arrow { margin-left: 0; }
+.ledger-attacks > span { flex: none; }
