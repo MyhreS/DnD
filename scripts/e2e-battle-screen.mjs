@@ -188,6 +188,25 @@ try {
   await playerPage.getByRole("navigation", { name: "Session panel" })
     .or(playerPage.getByRole("complementary", { name: "Session", exact: true })).waitFor();
   gameId = new URL(dmPage.url()).searchParams.get("session");
+  // A battle never takes over the player's page: they keep their sheet and
+  // follow the fight on the session screen.
+  const playerKeepsSheet = async (when) => {
+    await playerPage.getByRole("region", { name: "Selected hunter" }).waitFor();
+    await playerPage.waitForTimeout(500);
+    if (await playerPage.getByTestId("session-battle-screen").count()) throw new Error(`${when}: the player's sheet was replaced by the battle layout.`);
+    if (await playerPage.getByRole("button", { name: "Return to battle" }).count()) throw new Error(`${when}: the player was offered Return to battle.`);
+    await playerPage.getByRole("region", { name: "Selected hunter" }).waitFor();
+  };
+  const publicView = async (id, test, what) => {
+    const until = Date.now() + 20000;
+    let view = {};
+    while (Date.now() < until) {
+      view = (await db.doc(`games/${gameId}/battleView/${id}`).get()).data() ?? {};
+      if (test(view)) return view;
+      await new Promise(done => setTimeout(done, 150));
+    }
+    throw new Error(`${what}: ${JSON.stringify(view)}`);
+  };
   const worldId = (await db.collection(`users/${dmUid}/worlds`).get()).docs[0].id;
   await seedSessionEnemy(worldId);
   const dmChapter = (name) => dmPage.getByRole("navigation", { name: "Campaign chapters" }).getByRole("button", { name, exact: true }).click();
@@ -202,18 +221,9 @@ try {
   const battlePicker = dmPage.getByRole("dialog", { name: "Choose enemies" });
   await battlePicker.getByText(/Grave Hound/).first().waitFor();
   await battlePicker.getByRole("button", { name: "Start battle", exact: true }).click();
-  await Promise.all([
-    dmPage.getByTestId("session-battle-screen").waitFor(),
-    playerPage.getByTestId("session-battle-screen").waitFor(),
-  ]);
-  await playerPage.getByLabel("Round 1", { exact: true }).waitFor();
-  await playerPage.locator(".battle-name").getByText("Lady Maria", { exact: true }).waitFor();
-  await playerPage.locator(".battle-name").getByText("Grave Hound", { exact: true }).waitFor();
-  if (await playerPage.getByTestId("battle-turn-timer").count()) throw new Error("Player can still see the turn timer.");
+  await dmPage.getByTestId("session-battle-screen").waitFor();
+  await playerKeepsSheet("A battle started");
   if (await dmPage.getByRole("button", { name: /timer|90 seconds/i }).count()) throw new Error("DM can still see turn-timer controls.");
-  if (await playerPage.getByRole("button", { name: "Next turn" }).count()) throw new Error("Player received DM battle controls.");
-  if (await playerPage.getByLabel("Battle options").count()) throw new Error("Player can open DM battle options.");
-  if (await playerPage.locator(".game-battle-toolbar").count()) throw new Error("Player can see the DM control bar.");
   if (await dmPage.getByRole("button", { name: "Manage battle" }).count()) throw new Error("Manage battle should not be needed during a battle.");
   if (await dmPage.getByRole("button", { name: /Decrease .* initiative/ }).count() < 2) throw new Error("Compact DM initiative controls are not available in the battle screen.");
   if (await dmPage.locator(".battle-name").filter({ hasText: "Lady Maria" }).count() !== 1) throw new Error("The Hunter is duplicated in the default battle view.");
@@ -224,69 +234,68 @@ try {
   await dmPage.getByLabel("Battle options").click();
 
   await noHorizontalOverflow(dmPage, "Initial DM battle view");
-  await noHorizontalOverflow(playerPage, "Initial player battle view");
+  await noHorizontalOverflow(playerPage, "Player sheet during a battle");
   await dmPage.screenshot({ path: "screenshots/game-battle-layout-desktop.png", fullPage: true });
+  await playerPage.screenshot({ path: "screenshots/game-battle-player-sheet.png" });
   await playerPage.setViewportSize({ width: 390, height: 844 });
-  await noHorizontalOverflow(playerPage, "Initial player battle view mobile");
-  await playerPage.screenshot({ path: "screenshots/game-battle-layout-mobile.png", fullPage: true });
+  await playerKeepsSheet("A battle on a phone");
+  await noHorizontalOverflow(playerPage, "Player sheet during a battle, mobile");
+  await playerPage.screenshot({ path: "screenshots/game-battle-player-sheet-mobile.png" });
   await playerPage.setViewportSize({ width: 1440, height: 900 });
 
   const enemyControl = dmPage.getByTestId(`battle-combatant-${enemyId}`);
-  const enemyDisplay = playerPage.getByTestId(`battle-combatant-${enemyId}`);
+  // Players read the battle only through its public mirror (the session
+  // screen's battle view); check what that mirror carries.
+  const enemyView = (test, what) => publicView(enemyId, test, what);
   await openCombatantOptions(enemyControl, "Moon Beast", "Remove enemy");
   await enemyControl.getByLabel("More options for Moon Beast").click();
   await openCombatantOptions(enemyControl, "Moon Beast", "Kill Moon Beast");
   await enemyControl.getByRole("button", { name: "Kill Moon Beast" }).click();
   await enemyControl.getByText("Enemy · dead", { exact: true }).waitFor();
-  await enemyDisplay.getByText("Enemy · dead", { exact: true }).waitFor();
+  await enemyView(view => view.defeated === true, "The public view never showed the enemy dead");
   await openCombatantOptions(enemyControl, "Moon Beast", "Revive Moon Beast");
   await enemyControl.getByRole("button", { name: "Revive Moon Beast" }).click();
   await enemyControl.getByText("Enemy", { exact: true }).waitFor();
-  await enemyDisplay.getByText("Enemy", { exact: true }).waitFor();
+  await enemyView(view => view.defeated === false, "The public view never showed the enemy revived");
   await openCombatantOptions(enemyControl, "Moon Beast", "Reset stats");
   await enemyControl.getByRole("button", { name: "Reset stats", exact: true }).click();
   await enemyControl.getByRole("button", { name: "Increase Moon Beast initiative" }).click();
   await enemyControl.getByRole("button", { name: "Decrease Moon Beast initiative" }).click();
   await enemyControl.getByLabel("Set Moon Beast initiative").fill("12");
   await enemyControl.getByLabel("Set Moon Beast initiative").press("Enter");
-  await playerPage.getByLabel("Moon Beast initiative 12").waitFor();
+  await enemyView(view => view.initiative === 12, "The public view missed the initiative edit");
   const directInitiativeEnemy = await db.doc(`games/${gameId}/combatants/${enemyId}`).get();
   if (directInitiativeEnemy.data()?.initiative !== 12) throw new Error("Direct initiative edit did not update the battle record.");
   await enemyControl.getByLabel("Add condition to Moon Beast").selectOption("poisoned");
-  await enemyDisplay.getByText(/Poisoned/).waitFor();
+  await enemyView(view => JSON.stringify(view.conditions).includes("poisoned"), "The public view missed Poisoned");
   // The DM can name a condition of their own; players see it too.
   await enemyControl.getByLabel("Add condition to Moon Beast").selectOption("__custom");
   await enemyControl.getByLabel("Custom condition for Moon Beast").fill("Marked by the Moon");
   await enemyControl.getByRole("button", { name: "Add", exact: true }).click();
   await enemyControl.getByRole("button", { name: "Remove Marked by the Moon from Moon Beast" }).waitFor();
-  await enemyDisplay.getByText(/Marked by the Moon/).waitFor();
-
-  const playerEnemyText = await enemyDisplay.innerText();
-  if (playerEnemyText.includes("30") || playerEnemyText.includes("14") || playerEnemyText.includes("Howls")) {
-    throw new Error(`Hidden monster data leaked to the player: ${playerEnemyText}`);
+  const marked = await enemyView(view => JSON.stringify(view.conditions).includes("Marked by the Moon"), "The public view missed the custom condition");
+  if (marked.maxHp != null || marked.currentHp != null || marked.ac != null || marked.note != null || marked.damageTaken != null) {
+    throw new Error(`Hidden monster data leaked to the player: ${JSON.stringify(marked)}`);
   }
 
   await openCombatantOptions(enemyControl, "Moon Beast", "Add 5 damage");
   await enemyControl.getByRole("button", { name: "Add 5 damage" }).click();
-  if ((await enemyDisplay.innerText()).includes("5")) throw new Error("Player saw exact damage before the DM revealed HP.");
+  await enemyControl.getByLabel("Moon Beast damage taken 5").waitFor();
+  const unrevealed = await enemyView(() => true, "");
+  if (unrevealed.currentHp != null || unrevealed.damageTaken != null) throw new Error("Player saw exact damage before the DM revealed HP.");
   await openCombatantOptions(enemyControl, "Moon Beast", "Show HP");
   await enemyControl.getByRole("button", { name: "Show HP" }).click();
-  await enemyDisplay.getByText("5", { exact: true }).waitFor();
-  await enemyDisplay.getByText("damage", { exact: true }).waitFor();
+  await enemyView(view => view.damageTaken === 5 || view.maxHp - view.currentHp === 5, "Show HP did not reveal the damage");
   await openCombatantOptions(enemyControl, "Moon Beast", "Show AC");
   await enemyControl.getByRole("button", { name: "Show AC" }).click();
-  await enemyDisplay.locator(".battle-ac").getByText("14", { exact: true }).waitFor();
-  if ((await enemyDisplay.innerText()).includes("Howls")) throw new Error("Showing AC also revealed a private enemy note.");
+  const shown = await enemyView(view => view.ac === 14, "Show AC did not reveal the armor class");
+  if (shown.note != null) throw new Error("Showing AC also revealed a private enemy note.");
   await openCombatantOptions(enemyControl, "Moon Beast", "Reset stats");
   await enemyControl.getByRole("button", { name: "Reset stats", exact: true }).click();
   await enemyControl.getByLabel("Moon Beast damage taken 0").waitFor();
   await enemyControl.getByRole("button", { name: "Remove Poisoned from Moon Beast" }).waitFor({ state: "detached" });
-  await enemyDisplay.getByText(/Poisoned/).waitFor({ state: "detached" });
-  await enemyDisplay.locator(".battle-ac").getByText("14", { exact: true }).waitFor({ state: "detached" });
-  const resetPlayerText = await enemyDisplay.innerText();
-  if (resetPlayerText.includes("30") || resetPlayerText.includes("14")) {
-    throw new Error(`Reset stats did not restore the enemy visibility defaults: ${resetPlayerText}`);
-  }
+  await enemyView(view => !JSON.stringify(view.conditions).includes("poisoned") && view.ac == null && view.maxHp == null && view.currentHp == null && view.damageTaken == null,
+    "Reset stats did not restore the enemy visibility defaults");
 
   await dmPage.getByLabel("Battle options").click();
   await dmPage.getByRole("button", { name: "Add enemy", exact: true }).click();
@@ -314,28 +323,26 @@ try {
   await hunterControl.getByRole("button", { name: "Increase Lady Maria armor class" }).click();
   await hunterControl.locator(".battle-ac").getByText(String(startingAc + 1), { exact: true }).waitFor();
   await hunterControl.getByRole("button", { name: "Increase Lady Maria armor class" }).click();
-  await playerPage.locator(".battle-row").filter({ hasText: "Lady Maria" }).locator(".battle-ac").getByText(String(startingAc + 2), { exact: true }).waitFor();
-  const armoredHunter = await db.collection(`games/${gameId}/combatants`).where("characterId", "==", characterId).get();
-  if (armoredHunter.empty || armoredHunter.docs[0].data().ac !== startingAc + 2) throw new Error("Direct Hunter AC did not update the battle record.");
+  await hunterControl.locator(".battle-ac").getByText(String(startingAc + 2), { exact: true }).waitFor();
+  const hunterRow = (await db.collection(`games/${gameId}/combatants`).where("characterId", "==", characterId).get()).docs[0];
+  if (!hunterRow) throw new Error("The Hunter has no battle record.");
+  await publicView(hunterRow.id, view => view.ac === startingAc + 2, "Direct Hunter AC did not reach the battle record");
 
   // --- Hunters keep their own HP: the DM gets no Damage / Heal / Temp HP on them ---
   for (const action of ["Damage", "Heal", "Give"]) {
     if (await hunterControl.getByRole("button", { name: new RegExp(`^${action} Lady Maria`) }).count()) throw new Error(`The DM must not have ${action} on a Hunter.`);
   }
-  // What the player keeps on their sheet shows on both screens: HP, Temporary
+  // What the player keeps on their sheet shows in the DM's battle: HP, Temporary
   // HP (extra HP on the bar), Madness against Max Sanity, Insane, Not Tonight!.
-  const playerHunter = playerPage.locator(".battle-row").filter({ hasText: "Lady Maria" });
-  await playerHunter.getByText(/Not Tonight! ready/i).waitFor();
+  await hunterControl.getByText(/Not Tonight! ready/i).waitFor();
   await db.doc(`characters/${characterId}`).update({ currentHp: 20, "sheet.hpCur": "20", "sheet.hpTemp": "4", madness: 3, notTonight: false });
   await hunterControl.getByLabel("Lady Maria hit points 20 of 28").waitFor();
   await hunterControl.getByLabel("Lady Maria temporary hit points 4").waitFor();
-  await playerHunter.getByLabel("Lady Maria temporary hit points 4").waitFor();
   await hunterControl.locator(".battle-health-temp").waitFor();
   await hunterControl.getByText(/Not Tonight! used/i).waitFor();
-  await playerHunter.getByLabel(/^Madness 3 of \d+$/).waitFor();
-  const sanityMax = Number((await playerHunter.getByLabel(/^Madness 3 of \d+$/).getAttribute("aria-label")).split(" ").at(-1));
+  await hunterControl.getByLabel(/^Madness 3 of \d+$/).waitFor();
+  const sanityMax = Number((await hunterControl.getByLabel(/^Madness 3 of \d+$/).getAttribute("aria-label")).split(" ").at(-1));
   await db.doc(`characters/${characterId}`).update({ madness: sanityMax });
-  await playerHunter.locator(".battle-state-chip.is-insane").waitFor();
   await hunterControl.locator(".battle-state-chip.is-insane").waitFor();
   await db.doc(`characters/${characterId}`).update({ madness: 0, notTonight: true, "sheet.hpTemp": "0" });
   await hunterControl.locator(".battle-temp-hp").waitFor({ state: "detached" });
@@ -363,7 +370,6 @@ try {
   await houndControl.getByLabel("Amount for Grave Hound").fill("99");
   await houndControl.getByRole("button", { name: "Damage Grave Hound", exact: true }).click();
   await houndControl.getByText("Enemy · dead", { exact: true }).waitFor();
-  await playerPage.locator(".battle-row").filter({ hasText: "Grave Hound" }).getByText("Enemy · dead", { exact: true }).waitFor();
   await openCombatantOptions(houndControl, "Grave Hound", "Revive Grave Hound");
   await houndControl.getByRole("button", { name: "Revive Grave Hound" }).click();
   await houndControl.getByText("Enemy", { exact: true }).waitFor();
@@ -429,8 +435,6 @@ try {
 
   await noHorizontalOverflow(dmPage, "Clean DM battle view");
   await dmPage.screenshot({ path: "screenshots/game-battle-mode-dm.png", fullPage: true });
-  await noHorizontalOverflow(playerPage, "Player battle mode desktop");
-  await playerPage.screenshot({ path: "screenshots/game-battle-mode-player.png", fullPage: true });
 
   await dmPage.setViewportSize({ width: 390, height: 844 });
   await noHorizontalOverflow(dmPage, "Clean DM battle view mobile");
@@ -441,18 +445,13 @@ try {
   await dmPage.getByLabel("Battle options").click();
 
   await dmPage.getByRole("button", { name: "Next turn" }).click();
-  await playerPage.locator(".battle-live-status").getByText("Grave Hound", { exact: true }).waitFor();
-
+  // Turns move on without pulling the player off their sheet.
   await playerPage.setViewportSize({ width: 390, height: 844 });
-  await noHorizontalOverflow(playerPage, "Player battle mode mobile");
-  await playerPage.screenshot({ path: "screenshots/game-battle-mode-mobile.png", fullPage: true });
+  await playerKeepsSheet("The next turn");
 
   await openCombatantOptions(enemyControl, "Moon Beast", "Remove enemy");
   await enemyControl.getByRole("button", { name: "Remove enemy", exact: true }).click();
-  await Promise.all([
-    enemyControl.waitFor({ state: "detached" }),
-    enemyDisplay.waitFor({ state: "detached" }),
-  ]);
+  await enemyControl.waitFor({ state: "detached" });
   const [removedCombatant, removedBattleView] = await Promise.all([
     db.doc(`games/${gameId}/combatants/${enemyId}`).get(),
     db.doc(`games/${gameId}/battleView/${enemyId}`).get(),
@@ -461,24 +460,18 @@ try {
 
   await openCombatantOptions(hunterControl, "Lady Maria", "Remove Hunter");
   await hunterControl.getByRole("button", { name: "Remove Hunter", exact: true }).click();
-  await Promise.all([
-    hunterControl.waitFor({ state: "detached" }),
-    playerPage.locator(".battle-row").filter({ hasText: "Lady Maria" }).waitFor({ state: "detached" }),
-  ]);
+  await hunterControl.waitFor({ state: "detached" });
   const removedHunterCombatants = await db.collection(`games/${gameId}/combatants`).where("characterId", "==", characterId).get();
   const preservedHunter = await db.doc(`characters/${characterId}`).get();
   if (!removedHunterCombatants.empty || !preservedHunter.exists) throw new Error("Removing a Hunter should only remove them from the battle.");
 
   // Controls: the current turn's conditions say what they act on and what happened.
   const controls = dmPage.locator(".desk-console");
-  const houndOnPlayer = playerPage.locator(".battle-row").filter({ hasText: "Grave Hound" });
   await controls.getByLabel("Add condition to Grave Hound").selectOption("prone");
   await controls.getByText("Prone added to Grave Hound.", { exact: true }).waitFor();
   await controls.getByText(/You can move only by crawling/).waitFor();
-  await houndOnPlayer.getByText(/Prone/).waitFor();
   await controls.getByRole("button", { name: "Remove Prone from Grave Hound" }).click();
   await controls.getByText("Prone removed from Grave Hound.", { exact: true }).waitFor();
-  await houndOnPlayer.getByText(/Prone/).waitFor({ state: "detached" });
 
   // End the battle from Controls, through the collapsed desktop rail.
   await controls.getByRole("button", { name: "End battle", exact: true }).waitFor();
@@ -489,7 +482,6 @@ try {
   await dmPage.getByRole("alertdialog", { name: "End battle?" }).getByRole("button", { name: "End battle", exact: true }).click();
   await Promise.all([
     dmPage.getByTestId("session-battle-screen").waitFor({ state: "detached" }),
-    playerPage.getByTestId("session-battle-screen").waitFor({ state: "detached" }),
     rail.getByRole("button", { name: "End battle", exact: true }).waitFor({ state: "detached" }),
   ]);
   if (await db.doc(`games/${gameId}`).get().then(doc => doc.data()?.combat?.active)) throw new Error("Ending from Controls left the battle active.");
@@ -559,10 +551,8 @@ try {
   const newBattlePicker = dmPage.getByRole("dialog", { name: "Start a new battle" });
   await newBattlePicker.getByLabel(/Grave Hound/).check();
   await newBattlePicker.getByRole("button", { name: "Start new battle", exact: true }).click();
-  await Promise.all([
-    dmPage.getByTestId("session-battle-screen").waitFor(),
-    playerPage.getByTestId("session-battle-screen").waitFor(),
-  ]);
+  await dmPage.getByTestId("session-battle-screen").waitFor();
+  await playerKeepsSheet("A new battle");
   if (await dmPage.getByTestId(`battle-combatant-${enemyId}`).count()) throw new Error("A completed battle's enemy carried into the new battle.");
   if (await dmPage.locator(".battle-name").getByText("Lady Maria", { exact: true }).count() !== 1) throw new Error("The new battle should have one fresh Hunter row.");
   if (await dmPage.locator(".battle-name").getByText("Grave Hound", { exact: true }).count() !== 1) throw new Error("The selected enemy did not appear in the new battle.");

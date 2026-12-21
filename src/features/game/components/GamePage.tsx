@@ -579,17 +579,15 @@ export function GamePage({ world, onDelete }: {
   );
 
   // A campaign hunter keeps their sheet, with the session panel beside it
-  // while a session is live. The same view wraps a battle, so the panel's
-  // screen and sound stay mounted when a battle starts or ends.
+  // while a session is live. A battle leaves the page as it is: the hunter
+  // follows it on the session screen.
   if (play.key && (!isSessionDm || selected?.status !== "active")) {
     const live = selected?.status === "active" ? selected : null;
     return <>
       <HunterWaiting play={play} games={games} preview={preview} session={live}
-        battle={live && renderBattle ? renderBattle(() => setDismissedBattleKey(battleKey)) : null}
         alert={live ? error || charactersError || combatError || "" : ""}
         loot={live && live.campaignId === null && !preview ? <SessionLootFeed game={live} characterId={ownParticipant?.characterId}
-          isDm={false} threats={canAdd && !combatActive ? combatants : []} /> : null}
-        onReturnToBattle={live?.combat?.active && !battleMode ? () => setDismissedBattleKey(null) : undefined} />
+          isDm={false} threats={canAdd && !combatActive ? combatants : []} /> : null} />
       {dialogs}
     </>;
   }

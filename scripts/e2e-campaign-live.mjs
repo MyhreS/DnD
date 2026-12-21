@@ -34,6 +34,12 @@ async function actor(uid, width) {
 }
 
 let dm, hunter;
+async function hunterKeepsSheet() {
+  await hunter.getByRole("region", { name: "Selected hunter" }).waitFor();
+  await hunter.waitForTimeout(500);
+  assert.equal(await hunter.getByTestId("session-battle-screen").count(), 0, "A battle must not replace the hunter's sheet");
+  assert.equal(await hunter.getByRole("button", { name: "Return to battle" }).count(), 0);
+}
 try {
   // A sparse pre-sheet character without a mirrored id or ability map used
   // to abort the subscription, making every other hunter disappear as well.
@@ -174,8 +180,8 @@ try {
   const dialog = dm.getByRole("dialog");
   await click(dialog, "Start battle");
   await dm.locator(".battle-target").waitFor();
-  await hunter.getByTestId("session-battle-screen").waitFor();
-  await hunter.getByText("Ash Hound 2", { exact: true }).filter({ visible: true }).first().waitFor();
+  // The hunter keeps their sheet; the battle is theirs to follow on the session screen.
+  await hunterKeepsSheet();
   assert.doesNotMatch(await hunter.locator("body").innerText(), /Never publish|canary|Private shoreline|vs\. Aster/);
   await click(peer.getByRole("navigation", { name: "Campaign chapters" }), "Battles");
   await peer.getByLabel("Battle options").click();
@@ -206,7 +212,7 @@ try {
   await chapter("Battles");
   await choose("Resume battle");
   await dm.getByTestId("session-battle-screen").waitFor();
-  await hunter.getByTestId("session-battle-screen").waitFor();
+  await hunterKeepsSheet();
   await chapter("Battles");
   await choose("Battle history");
   await dm.getByText("Battle 1", { exact: true }).first().waitFor();

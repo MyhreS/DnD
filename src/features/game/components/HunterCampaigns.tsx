@@ -72,16 +72,13 @@ function ConnectionError({ play }: { play: CampaignPlay }) {
   </div>;
 }
 
-export function HunterWaiting({ play, games, preview, session = null, battle = null, alert = "", loot = null, onReturnToBattle }: {
+export function HunterWaiting({ play, games, preview, session = null, alert = "", loot = null }: {
   play: CampaignPlay; games: Game[]; preview: boolean;
   /** The live session at this campaign's table, if one is running. */
   session?: Game | null;
-  /** The live battle view, shown in the sheet's place. */
-  battle?: ReactNode;
   alert?: string;
   /** Items the DM put on the table (and a new threat), to take from the sheet. */
   loot?: ReactNode;
-  onReturnToBattle?: () => void;
 }) {
   const { campaign } = play;
   const cards = usePlayerStore(state => state.characters);
@@ -100,22 +97,18 @@ export function HunterWaiting({ play, games, preview, session = null, battle = n
     {campaign && <h1>{campaign.name}</h1>}
     <PreviousSessions sessions={previousSessions(games, campaign, preview)} />
   </header>;
-  const actions = campaign && <>
-    <LeaveCampaign play={play} hunter={bound?.name ?? campaign.hunterName} />
-    {onReturnToBattle && <button type="button" className="hunter-battle-return" onClick={onReturnToBattle}>Return to battle</button>}
-  </>;
+  const actions = campaign && <LeaveCampaign play={play} hunter={bound?.name ?? campaign.hunterName} />;
   return (
-    <div className={battle ? "hunter-session-battle" : "game-page hunter-waiting"}>
-      {/* The session panel (notes, shop and the optional screen) only joins a live session. */}
-      <SessionStage game={session} hunter={card} live={!preview} heading={battle ? undefined : heading} actions={actions}>
-        {battle ?? <>
-          <div className="campaign-entry" aria-live="polite">
-            {alert ? <p role="alert" className="campaign-entry-notice" data-tone="alert">{alert}</p>
-              : <CampaignEntryNotice play={play} missing={missing} bound={bound?.name} status={status} />}
-            {loot && <div className="campaign-entry-loot">{loot}</div>}
-          </div>
-          {card && <SelectedHunterSheet characterId={card.id} />}
-        </>}
+    <div className="game-page hunter-waiting">
+      {/* The session panel (notes, shop and the optional screen) only joins a live session.
+          A battle changes nothing here: players follow it on the session screen. */}
+      <SessionStage game={session} hunter={card} live={!preview} heading={heading} actions={actions}>
+        <div className="campaign-entry" aria-live="polite">
+          {alert ? <p role="alert" className="campaign-entry-notice" data-tone="alert">{alert}</p>
+            : <CampaignEntryNotice play={play} missing={missing} bound={bound?.name} status={status} />}
+          {loot && <div className="campaign-entry-loot">{loot}</div>}
+        </div>
+        {card && <SelectedHunterSheet characterId={card.id} />}
       </SessionStage>
     </div>
   );
