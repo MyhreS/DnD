@@ -72,8 +72,8 @@ export function monsterRow(enemy: MonsterInput, encounterId: number): NewCombata
     ac: enemy.ac,
     maxHp: enemy.maxHp,
     note: enemy.note ?? null,
-    revealHp: enemy.revealHp === true,
-    revealStats: enemy.revealStats === true,
+    hideHp: enemy.hideHp === true,
+    hideStats: enemy.hideStats === true,
   };
   return {
     ...baseStats,
@@ -140,7 +140,7 @@ export function planBattle(
     const count = new Map<string, number>();
     for (const { template } of planned) count.set(template.id, (count.get(template.id) ?? 0) + 1);
     const used = new Map<string, number>();
-    for (const { template, targetId } of planned) {
+    for (const { template, targetId, hidden } of planned) {
       if (template.archived || (targetId && !hunters.has(targetId))) {
         throw new BattleError("The matchup changed. Check your party and bestiary before starting.");
       }
@@ -149,7 +149,10 @@ export function planBattle(
       templates.add(template.id);
       const name = count.get(template.id) === 1 ? template.name : template.name + " " + index;
       created.push(create({
-        ...monsterRow({ ...templateStats(template), name, enemyTemplateId: template.id }, encounterId), targetId,
+        ...monsterRow({
+          ...templateStats(template), name, enemyTemplateId: template.id,
+          ...(hidden && { hideHp: true, hideStats: true }),
+        }, encounterId), targetId,
       }));
     }
     for (const enemy of enemies) {
@@ -190,11 +193,16 @@ export function planBattle(
   return { combat, combatants, retained, created };
 }
 
+/** Players see an enemy's HP unless the DM hid it for that enemy. */
+export const showsHp = (row: Pick<Combatant, "kind" | "hideHp">) => row.kind === "pc" || row.hideHp !== true;
+/** Players see an enemy's AC unless the DM hid it for that enemy. */
+export const showsAc = (row: Pick<Combatant, "kind" | "hideStats">) => row.kind === "pc" || row.hideStats !== true;
+
 /** Explicit allowlist for players, also applied to old projections on read.
- * A stat reveal shares AC. DM notes and template metadata always stay private. */
+ * HP and AC are public unless hidden. DM notes and template metadata always stay private. */
 export function playerRow(row: Combatant): Combatant {
-  const showHp = row.kind === "pc" || row.revealHp === true;
-  const showAc = row.kind === "pc" || row.revealStats === true;
+  const showHp = showsHp(row);
+  const showAc = showsAc(row);
   return {
     id: row.id,
     kind: row.kind,
@@ -211,8 +219,8 @@ export function playerRow(row: Combatant): Combatant {
     conditions: row.conditions,
     conditionSince: row.conditionSince ?? {},
     note: null,
-    revealHp: row.revealHp === true,
-    revealStats: row.revealStats === true,
+    hideHp: row.kind === "monster" && row.hideHp === true,
+    hideStats: row.kind === "monster" && row.hideStats === true,
     createdAt: row.createdAt,
   };
 }

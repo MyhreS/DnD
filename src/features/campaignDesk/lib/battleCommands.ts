@@ -34,7 +34,7 @@ export function battleCommands(
     next: async () => !busy && useCombatStore.getState().nextTurn(gameId, game, rows),
     target: {
       key, name: row.name, monster, conditions: row.conditions, conditionSince: row.conditionSince ?? {}, defeated: !!row.defeated,
-      hpHidden: monster && !row.revealHp,
+      hpHidden: monster && row.hideHp === true,
       vitals: combatVitals(row, cards),
       madness: card && hunterMadness(card),
       notTonight: card?.notTonight === true,

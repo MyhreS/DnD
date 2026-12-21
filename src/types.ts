@@ -310,8 +310,11 @@ export interface EnemyStats {
   /** Null when the DM does not know it yet; damage is then tallied instead. */
   maxHp: number | null;
   note: string | null;
-  revealHp: boolean;
-  revealStats: boolean;
+  /** Players see an enemy's HP and AC by default. The DM opts out per enemy.
+   * Legacy `revealHp`/`revealStats` flags are ignored: they only ever
+   * recorded an opt-in under the old hidden-by-default model. */
+  hideHp: boolean;
+  hideStats: boolean;
 }
 
 /** One reusable entry in /users/{uid}/enemies/{id}. Archived entries remain
@@ -354,10 +357,10 @@ export interface Combatant {
   conditionSince?: Record<string, number>;
   /** Optional DM note for a monster — its attack / special / damage. */
   note?: string | null;
-  /** Monster visibility switches. False/missing keeps the corresponding
-   * private fields out of the player-readable battle projection. */
-  revealHp?: boolean;
-  revealStats?: boolean;
+  /** Monster visibility switches. True keeps the corresponding private
+   * fields (HP / AC) out of the player-readable battle projection. */
+  hideHp?: boolean;
+  hideStats?: boolean;
   /** Reusable library source plus an immutable reset snapshot for monsters. */
   enemyTemplateId?: string | null;
   /** Private assignment in a prepared encounter, omitted from every player view. */

@@ -23,8 +23,8 @@ export function EnemyEditorDialog({
   const [initiative, setInitiative] = useState(String(template?.initiative ?? 10));
   const [ac, setAc] = useState(template?.ac == null ? "" : String(template.ac));
   const [note, setNote] = useState(template?.note ?? "");
-  const [hideHp, setHideHp] = useState(template?.revealHp !== true);
-  const [revealStats, setRevealStats] = useState(template?.revealStats ?? false);
+  const [hideHp, setHideHp] = useState(template?.hideHp ?? false);
+  const [hideStats, setHideStats] = useState(template?.hideStats ?? false);
   const [addToBattle, setAddToBattle] = useState(false);
 
   function stats(): EnemyStats | null {
@@ -37,8 +37,8 @@ export function EnemyEditorDialog({
       initiative: Math.min(99, Math.max(-99, Number.parseInt(initiative, 10) || 0)),
       ac: ac.trim() ? Math.min(99, Math.max(0, Number.parseInt(ac, 10) || 0)) : null,
       note: note.trim().slice(0, 240) || null,
-      revealHp: !hideHp,
-      revealStats,
+      hideHp,
+      hideStats,
     };
   }
 
@@ -69,8 +69,8 @@ export function EnemyEditorDialog({
           </div>
           <fieldset>
             <legend>Player visibility</legend>
-            <RealmCheckbox className="game-check" checked={hideHp} onChange={(event) => setHideHp(event.target.checked)}>Hide exact HP from players</RealmCheckbox>
-            <RealmCheckbox className="game-check" checked={revealStats} onChange={(event) => setRevealStats(event.target.checked)}>Show AC to players</RealmCheckbox>
+            <RealmCheckbox className="game-check" checked={hideHp} onChange={(event) => setHideHp(event.target.checked)}>Hide HP from players</RealmCheckbox>
+            <RealmCheckbox className="game-check" checked={hideStats} onChange={(event) => setHideStats(event.target.checked)}>Hide AC from players</RealmCheckbox>
           </fieldset>
           {canAddToBattle && <RealmCheckbox className="game-check" checked={addToBattle} onChange={(event) => setAddToBattle(event.target.checked)}>Add to the current battle after saving</RealmCheckbox>}
         </div>

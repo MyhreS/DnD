@@ -27,7 +27,7 @@ export const bestiary = [
     "A column of black water that wears the face of its next passenger.",
     "Claim one name each round. The victim hears a familiar voice from below. Returning a fare frees a name. Expose the chain at half health and offer one last bargain."],
 ].map(([name, initiative, ac, maxHp, revealHp, note, tactics]) => ({
-  name, initiative, ac, maxHp, revealHp, revealStats: false, note, tactics, archived: false,
+  name, initiative, ac, maxHp, hideHp: !revealHp, hideStats: false, note, tactics, archived: false,
 }));
 
 export const plans = [

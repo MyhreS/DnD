@@ -4,7 +4,7 @@ import { portraitLook } from "@/features/hunter/lib/papersheet";
 import { isBloodied } from "@/lib/character";
 import type { Combatant, Game, HunterCard } from "@/types";
 import { hunterArt } from "@/world/hunterArt";
-import { initiativeOrder, playerRow } from "../battles/lib/battle";
+import { initiativeOrder, playerRow, showsAc, showsHp } from "../battles/lib/battle";
 import type { PublicBattle, PublicFighter, PublicWound } from "../types";
 
 /** A word for the HP the table can already see. Hidden HP gives no word. */
@@ -36,7 +36,7 @@ export function publicBattle(game: Game | null, combatants: Combatant[], charact
     rows: visible.map((row): PublicFighter => {
       const { currentHp, maxHp, tempHp, damageTaken, ac } = combatVitals(row, characters);
       const card = row.kind === "pc" ? characters.find(character => character.id === row.characterId) : undefined;
-      const showHealth = (row.kind === "pc" || row.revealHp)
+      const showHealth = showsHp(row)
         && (currentHp !== null || damageTaken !== null || tempHp > 0);
       const health = showHealth ? { current: currentHp, max: maxHp, damage: damageTaken, temp: tempHp } : undefined;
       const defeated = row.defeated === true;
@@ -56,7 +56,7 @@ export function publicBattle(game: Game | null, combatants: Combatant[], charact
         ...(health && { health }),
         ...(wound && { wound }),
         ...(card && { characterId: card.id, madness: hunterMadness(card), notTonight: card.notTonight === true }),
-        ...(ac !== null && (row.kind === "pc" || row.revealStats) && { ac }),
+        ...(ac !== null && showsAc(row) && { ac }),
       };
     }),
   };

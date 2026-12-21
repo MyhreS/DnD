@@ -6,6 +6,7 @@ import type { EnemyTemplate, Game } from "@/types";
 import type { useEncounterPlans } from "./hooks/useEncounterPlans";
 import { maxOpponents, resolveMatchups, validEncounter, type EncounterDraft, type EncounterPlan } from "./lib/encounters";
 import { RealmSelect } from "@/components/RealmSelect";
+import { RealmCheckbox } from "@/components/RealmCheckbox";
 import { EncounterStart, type TableActions } from "./EncounterStart";
 
 interface Props {
@@ -132,9 +133,10 @@ export function EncounterPlanner({ game, catalogue, enemies, onPrepare, onBestia
             <span>{rows.length} / {maxOpponents}</span>
           </div>
           <ol className="desktop-list">
-            {rows.map(({ enemy, target, targetId }, index) => (
+            {rows.map(({ enemy, target, targetId, hidden }, index) => (
               <li key={index}>
-                <strong>{index + 1}. {enemy?.name ?? "Unavailable enemy"}</strong>
+                <strong>{index + 1}. {enemy?.name ?? "Unavailable enemy"}
+                  {!editing && hidden && <small className="cs-stats-hidden">Stats hidden</small>}</strong>
                 {editing ? <>
                   <RealmSelect className="input" aria-label={"Opponent for enemy " + (index + 1)} value={targetId ?? ""}
                     disabled={busy || (!party.length && !targetId)} onChange={event => change({
@@ -144,6 +146,11 @@ export function EncounterPlanner({ game, catalogue, enemies, onPrepare, onBestia
                     {targetId && !target && <option disabled value={targetId}>Absent Hunter</option>}
                     {party.map(pc => <option key={pc.uid} value={pc.characterId!}>{pc.name}</option>)}
                   </RealmSelect>
+                  <RealmCheckbox className="cs-hide-stats" checked={hidden} disabled={busy}
+                    aria-label={"Hide HP and AC of enemy " + (index + 1) + " from players"}
+                    title="Players see only the name and conditions" onChange={event => change({
+                      slots: active.slots.map((slot, i) => i === index ? { ...slot, hidden: event.target.checked } : slot),
+                    })}>Hide stats</RealmCheckbox>
                   <button className="game-text-button" type="button" disabled={busy} aria-label={"Remove enemy " + (index + 1)}
                     onClick={() => change({ slots: active.slots.filter((_, i) => i !== index) })}>×</button>
                 </> : <span>vs. {target ?? (targetId ? "Absent Hunter" : "Whole party")}</span>}

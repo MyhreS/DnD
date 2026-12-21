@@ -1,5 +1,6 @@
 import { useCombatStore } from "@/features/play/store/combatStore";
 import type { Combatant, Game, HunterCard } from "@/types";
+import { showsAc, showsHp } from "@/features/campaignDesk/battles/lib/battle";
 import { isBloodied } from "@/lib/character";
 import { followBattleTurn } from "../lib/followBattleTurn";
 import { useBattleRowHealth } from "../hooks/useBattleRowHealth";
@@ -63,13 +64,13 @@ export function BattleCombatantRow({
       {canManage && <BattleRowMenu combatant={combatant} game={game} vitals={vitals} hunterCard={card}
         dead={dead} disabled={disabled} encounterCombatants={encounterCombatants} onAddDamage={damageBy} />}
       <div className="battle-vitals">
-        {(!masked || combatant.revealHp) && (monster || (card && !dead)) &&
+        {(!masked || showsHp(combatant)) && (monster || (card && !dead)) &&
           <BattleHealthCell name={combatant.name} vitals={vitals} canManage={canManage && monster}
             disabled={disabled} dead={dead} onDamage={damageBy} onHeal={healBy} onSetTemp={setTemp} />}
         {card && !dead && <BattleHunterState card={card} />}
       </div>
       <div className="battle-stats">
-        {(!masked || combatant.revealStats) && <BattleStepper kind="ac" name={combatant.name}
+        {(!masked || showsAc(combatant)) && <BattleStepper kind="ac" name={combatant.name}
           value={vitals.ac} canManage={canManage} disabled={disabled}
           onChange={ac => void patch(game.id, combatant.id, { ac })} />}
         <BattleStepper kind="initiative" name={combatant.name} value={combatant.initiative}
@@ -82,9 +83,9 @@ export function BattleCombatantRow({
           <summary>DM note</summary>
           <p>{combatant.note}</p>
         </details>}
-        <span>{combatant.revealHp || combatant.revealStats
-          ? "Shown to players · " + [combatant.revealHp && (vitals.maxHp == null ? "damage" : "HP"), combatant.revealStats && "AC"].filter(Boolean).join(" & ")
-          : "HP & AC hidden"}</span>
+        <span>{combatant.hideHp || combatant.hideStats
+          ? "Hidden from players · " + [combatant.hideHp && (vitals.maxHp == null ? "damage" : "HP"), combatant.hideStats && "AC"].filter(Boolean).join(" & ")
+          : "Players see HP & AC"}</span>
       </div>}
     </article>
   );

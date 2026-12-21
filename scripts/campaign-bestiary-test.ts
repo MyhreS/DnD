@@ -28,11 +28,13 @@ function snapshot(col: Ref) {
   return { docs };
 }
 
+const deleted = Symbol("deleteField");
 mock.module("../src/lib/firebase", () => ({ db: { path: "" } }));
 mock.module("firebase/firestore", () => ({
   collection: ref,
   doc: ref,
   serverTimestamp: () => 1000 + sequence,
+  deleteField: () => deleted,
   onSnapshot: (col: Ref, callback: (result: ReturnType<typeof snapshot>) => void) => {
     callback(snapshot(col));
     return () => {};
@@ -44,7 +46,12 @@ mock.module("firebase/firestore", () => ({
   },
   updateDoc: async (item: Ref, fields: Fields) => {
     assert.ok(records.has(item.path));
-    records.set(item.path, { ...records.get(item.path), ...structuredClone(fields) });
+    const next: Fields = { ...records.get(item.path) };
+    for (const [key, value] of Object.entries(fields)) {
+      if (value === deleted) delete next[key];
+      else next[key] = structuredClone(value);
+    }
+    records.set(item.path, next);
   },
   writeBatch: () => {
     const pending = new Map<string, Fields>();
@@ -85,7 +92,7 @@ function read(world?: string | null, uid = "owner") {
 
 const stats: EnemyStats = {
   name: "Sól’s Watch", maxHp: null, ac: null, initiative: -9,
-  note: "Alarm bell", revealHp: true, revealStats: true,
+  note: "Alarm bell", hideHp: false, hideStats: false,
 };
 const secret = "Underground escape route";
 const namedPreview = previewLibrary("owner", "east");
@@ -143,15 +150,15 @@ const game = {
   ...previewGame(),
   combat: { ...emptyEncounter(), active: true, encounterId: 1, round: 2, turnId: monster.id },
 };
-const display = publicBattle(game, [{ ...monster, ac: 15, revealHp: false, tempHp: 12 }], []);
+const display = publicBattle(game, [{ ...monster, ac: 15, hideHp: true, tempHp: 12 }], []);
 assert.deepEqual(display?.rows, [{
   id: monster.id, kind: "monster", name: stats.name, initiative: stats.initiative, ac: 15, conditions: [], defeated: false,
-}], "Revealing only AC keeps both notes and the damage tally off the session screen");
-const tally = publicBattle(game, [{ ...monster, ac: 15, revealStats: false, damageTaken: 12 }], []);
+}], "Hiding HP keeps both notes and the damage tally off the session screen");
+const tally = publicBattle(game, [{ ...monster, ac: 15, hideStats: true, damageTaken: 12 }], []);
 assert.deepEqual(tally?.rows, [{
   id: monster.id, kind: "monster", name: stats.name, initiative: stats.initiative,
   health: { current: null, max: null, damage: 12, temp: 0 }, wound: "hurt", conditions: [], defeated: false,
-}], "Revealing the tally keeps AC and both notes off the session screen");
+}], "Hiding AC keeps AC and both notes off the session screen");
 assert.equal(east.tactics.get(id), secret);
 assert.equal(east.tactics.has(other), false);
 assert.match(visibleStats(stats), /damage tally/);
@@ -169,7 +176,9 @@ assert.ok(longCopy.length <= 80 && longCopy.endsWith(" (copy)") && longCopy.isWe
 
 const path = `users/owner/worlds/east/enemies/${id}`;
 const createdAt = records.get(path)?.createdAt;
+records.set(path, { ...records.get(path), revealHp: false, revealStats: true });
 await api.updateEnemyTemplate("owner", id, { name: "Altered", maxHp: 43 }, "east");
+assert.ok(!("revealHp" in records.get(path)!) && !("revealStats" in records.get(path)!), "Edits drop legacy reveal flags");
 await api.updateEnemyTemplate("owner", id, { archived: true }, "east");
 assert.equal(read("east").tactics.get(id), secret, "Session edits and archiving preserve tactics");
 assert.equal(read("east").templates.find((item) => item.id === id)?.archived, true);

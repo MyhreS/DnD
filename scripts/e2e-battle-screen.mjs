@@ -64,8 +64,8 @@ await db.doc(`characters/${characterId}`).set({
   updatedAt: Date.now(),
 });
 const enemyTemplates = (path) => Promise.all([
-  db.doc(`${path}/moon-beast-template`).set({ name: "Moon Beast", initiative: -99, ac: 14, maxHp: 30, note: "Howls when bloodied.", revealHp: false, revealStats: false, archived: false, createdAt: Date.now(), updatedAt: Date.now() }),
-  db.doc(`${path}/grave-hound-template`).set({ name: "Grave Hound", initiative: -99, ac: 12, maxHp: 18, note: "Fast and territorial.", revealHp: false, revealStats: false, archived: false, createdAt: Date.now(), updatedAt: Date.now() }),
+  db.doc(`${path}/moon-beast-template`).set({ name: "Moon Beast", initiative: -99, ac: 14, maxHp: 30, note: "Howls when bloodied.", hideHp: true, hideStats: true, archived: false, createdAt: Date.now(), updatedAt: Date.now() }),
+  db.doc(`${path}/grave-hound-template`).set({ name: "Grave Hound", initiative: -99, ac: 12, maxHp: 18, note: "Fast and territorial.", hideHp: true, hideStats: true, archived: false, createdAt: Date.now(), updatedAt: Date.now() }),
 ]);
 // The legacy library is still read for the rules check below.
 await enemyTemplates(`users/${dmUid}/enemies`);
@@ -84,10 +84,10 @@ async function seedSessionEnemy(worldId) {
     conditions: [],
     conditionSince: {},
     note: "Howls when bloodied.",
-    revealHp: false,
-    revealStats: false,
+    hideHp: true,
+    hideStats: true,
     enemyTemplateId: "moon-beast-template",
-    baseStats: { name: "Moon Beast", initiative: -99, ac: 14, maxHp: 30, note: "Howls when bloodied.", revealHp: false, revealStats: false },
+    baseStats: { name: "Moon Beast", initiative: -99, ac: 14, maxHp: 30, note: "Howls when bloodied.", hideHp: true, hideStats: true },
     createdAt: Date.now(),
   });
   await db.doc(`games/${gameId}/battleView/${enemyId}`).set({
@@ -101,8 +101,8 @@ async function seedSessionEnemy(worldId) {
     conditions: [],
     conditionSince: {},
     note: null,
-    revealHp: false,
-    revealStats: false,
+    hideHp: true,
+    hideStats: true,
     createdAt: Date.now(),
   });
 }
