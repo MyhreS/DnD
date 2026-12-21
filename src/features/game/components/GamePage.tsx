@@ -25,7 +25,7 @@ import {
 import { hunterArt } from "@/world/hunterArt";
 import { getClass } from "@/data/classes";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { isPreviewActive, previewGame, previewParticipants } from "@/dev/preview";
+import { isPreviewActive, livePreviewGame, previewGame, previewParticipants } from "@/dev/preview";
 import { useTableCharacters } from "@/features/game/hooks/useTableCharacters";
 import { useSessionLinkCheck, useSessionScroll } from "@/features/game/hooks/useSessionNavigation";
 import { useEnemyLibrary } from "@/features/game/hooks/useEnemyLibrary";
@@ -44,8 +44,6 @@ import { GameSessionHeader } from "./GameSessionHeader";
 import { GameWaitingRoom } from "./GameWaitingRoom";
 import { CreateItemDialog, SessionLootFeed, SessionRequests } from "./GameSessionPanels";
 import { SessionBattleView } from "./SessionBattleView";
-import { ScreenStage } from "./ScreenStage";
-import { LeaveCampaign } from "./LeaveCampaign";
 import { SessionCombatControls, SessionCombatSection } from "./SessionCombatSection";
 import { PlayerShopPanel } from "./PlayerShopPanel";
 import { SessionShopSection } from "./SessionShopSection";
@@ -75,6 +73,8 @@ export function GamePage({ world, onDelete }: {
   const emptyGamePreview = previewGameMode === "empty";
   const switchInvitePreview = previewGameMode === "invite";
   const historyPreview = previewGameMode === "history";
+  // `?game=live` (or `battle`) seats the sample campaign's hunter at a live session.
+  const livePreview = previewGameMode === "live" || previewGameMode === "battle";
   const playingHunter = useMatch("/play/hunter/games") !== null;
   const party = useCampaignRoster(user?.uid, world, preview);
   const enemyLibrary = useEnemyLibrary(user?.uid, preview, world?.id);
@@ -105,6 +105,7 @@ export function GamePage({ world, onDelete }: {
       const timer = window.setTimeout(() => {
         const game = emptyGamePreview || (world && world.id !== "preview-world") ? null
           : world ? { ...previewGame(), campaignId: null, worldId: world.id, worldName: world.name, dmUid: user.uid }
+          : livePreview ? livePreviewGame(previewGameMode === "battle")
           : previewGame();
         const request = game && switchInvitePreview ? {
           ...previewGame(),
@@ -153,7 +154,7 @@ export function GamePage({ world, onDelete }: {
       window.clearTimeout(retryTimer);
       unsubscribe();
     };
-  }, [emptyGamePreview, historyPreview, preview, switchInvitePreview, user, gamesRetry, setSelectedId, world]);
+  }, [emptyGamePreview, historyPreview, livePreview, previewGameMode, preview, switchInvitePreview, user, gamesRetry, setSelectedId, world]);
 
   const pendingInvitations = games.filter((game) => !world && !game.worldId && game.status !== "ended" && user && game.invitedUids.includes(user.uid));
   const joinedGames = games.filter((game) => Boolean(user && (game.dmUid === user.uid || game.participantUids.includes(user.uid))));
@@ -495,10 +496,6 @@ export function GamePage({ world, onDelete }: {
     />
   ) : null;
 
-  if (play.key && selected?.status !== "active") return <HunterWaiting play={play} games={games} preview={preview} />;
-  // A campaign hunter can open the DM's screen beside either view. The stage
-  // wraps both, so its media stays mounted when a battle starts or ends.
-  const screenGame = selected?.status === "active" && selected.worldId && !preview && !isSessionDm ? selected.id : null;
   const renderBattle = !creating && selected && battleMode ? (onBack: () => void) => (
       <div ref={sessionView} className="game-page game-page-battle">
         {(error || charactersError || combatError || enemyLibrary.error) && <div className="game-alert" role="alert">{error || charactersError || combatError || enemyLibrary.error}</div>}
@@ -570,6 +567,20 @@ export function GamePage({ world, onDelete }: {
       }}
     >{dialogs}</CampaignDesk>
   );
+
+  // A campaign hunter keeps their sheet, with the session panel beside it
+  // while a session is live. The same view wraps a battle, so the panel's
+  // screen and sound stay mounted when a battle starts or ends.
+  if (play.key && (!isSessionDm || selected?.status !== "active")) {
+    const live = selected?.status === "active" ? selected : null;
+    return <>
+      <HunterWaiting play={play} games={games} preview={preview} session={live}
+        battle={live && renderBattle ? renderBattle(() => setDismissedBattleKey(battleKey)) : null}
+        alert={live ? error || charactersError || combatError || "" : ""}
+        onReturnToBattle={live?.combat?.active && !battleMode ? () => setDismissedBattleKey(null) : undefined} />
+      {dialogs}
+    </>;
+  }
 
   const page = renderBattle ? renderBattle(() => setDismissedBattleKey(battleKey)) : (
     <div ref={sessionView} className="game-page">
@@ -677,11 +688,7 @@ export function GamePage({ world, onDelete }: {
       )}
     </div>
   );
-  return <>
-    {play.key && !isSessionDm ? <ScreenStage key={screenGame} gameId={screenGame}
-      actions={<LeaveCampaign play={play} hunter={ownCard?.name ?? play.campaign?.hunterName ?? ""} />}>{page}</ScreenStage> : page}
-    {dialogs}
-  </>;
+  return <>{page}{dialogs}</>;
 }
 
 function CreateSession({ busy, onCancel, onCreate }: {

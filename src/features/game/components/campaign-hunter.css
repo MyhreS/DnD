@@ -19,7 +19,7 @@
   padding: 0;
   overflow: hidden;
 }
-.hunter-waiting > .screen-stage { height: 100%; }
+.hunter-waiting > .session-stage { height: 100%; }
 
 /* The shared Back link keeps its element and target; only its place moves. */
 .realm:has(> .realm-body > .hunter-waiting) > .realm-header {
@@ -39,9 +39,9 @@
 }
 /* A detail page or the upgrade celebration brings its own Back. */
 .realm:has(> .realm-body > .hunter-waiting .hunter-book[inert]) > .realm-header,
-.hunter-waiting:has(.hunter-book[inert]) .screen-stage-bar { visibility: hidden; }
+.hunter-waiting:has(.hunter-book[inert]) :is(.session-stage-bar, .session-rail) { visibility: hidden; }
 
-.hunter-waiting .screen-stage-bar {
+.hunter-waiting .session-stage-bar {
   position: relative;
   z-index: 13;
   align-items: flex-start;
@@ -50,8 +50,7 @@
   margin: 0;
   pointer-events: none;
 }
-.hunter-waiting .screen-stage-bar > * { pointer-events: auto; }
-.hunter-waiting .screen-toggle { flex: none; }
+.hunter-waiting .session-stage-bar > * { pointer-events: auto; }
 .hunter-waiting-heading {
   display: flex;
   flex-direction: column;
@@ -140,11 +139,11 @@
 
 @media (min-width: 980px) {
   /* One cell holds the sheet and, over its tab row, the campaign bar. */
-  .hunter-waiting .screen-stage { grid-template-rows: minmax(0, 1fr); }
-  .hunter-waiting .screen-stage-main,
-  .hunter-waiting .screen-stage-bar { grid-area: 1 / 1; }
-  .hunter-waiting .screen-stage-main { contain: layout; }
-  .hunter-waiting .screen-stage-bar {
+  .hunter-waiting .session-stage { grid-template-rows: minmax(0, 1fr); }
+  .hunter-waiting .session-stage-main,
+  .hunter-waiting .session-stage-bar { grid-area: 1 / 1; }
+  .hunter-waiting .session-stage-main { contain: layout; }
+  .hunter-waiting .session-stage-bar {
     align-self: start;
     align-items: center;
     height: calc(var(--campaign-bar) + var(--safe-top));
@@ -152,7 +151,7 @@
   }
   /* The bar's own width sets the corner (it narrows when the screen docks),
      so the bar, not the viewport, decides how the corner is laid out. */
-  .hunter-waiting .screen-stage-bar { container: campaign-bar / inline-size; }
+  .hunter-waiting .session-stage-bar { container: campaign-bar / inline-size; }
   .hunter-waiting-heading {
     /* The corner's text ends 18px before the first chapter tab, which starts
        where the sheet's tab row pads in (22% of the sheet, the bar plus its
@@ -213,29 +212,24 @@
   /* Leave and the toggle side by side need ~250px of right corner; a
      narrower bar (the screen docked, or a small window) stacks them. */
   @container campaign-bar (max-width: 1199px) {
-    .hunter-waiting .screen-stage-actions { flex-direction: column; align-items: flex-end; gap: 2px; }
+    .hunter-waiting .session-stage-actions { gap: 2px; }
     .hunter-waiting .leave-campaign { min-height: 26px; }
   }
   @container campaign-bar (min-width: 1450px) {
     .hunter-waiting-heading .previous-sessions summary i { display: inline; }
   }
-  .hunter-waiting .screen-toggle { min-height: 40px; padding: 0 12px; font-size: .95rem; }
-  /* The docked column is its own dark leaf, so the screen reads against it. */
-  .hunter-waiting .screen-stage-panel {
-    grid-area: 1 / 2;
-    /* Equal room either side of the screen, and the same inset above it. */
-    padding: calc(var(--safe-top) + var(--campaign-inset)) var(--campaign-inset) 0;
-    background: linear-gradient(90deg, #05070bc4, #05070beb 40%);
-    border-left: 1px solid;
-    border-image: linear-gradient(#aa794700, #d6ad6f99 18%, #aa794766 80%, #aa794700) 1;
-  }
-  .hunter-waiting .screen-stage-inner { width: calc(30cqw - 2 * var(--campaign-inset) - 1px); }
+  /* The session panel and its rail run the window's full height. */
+  .hunter-waiting .session-panel { grid-area: 1 / 2; padding: calc(var(--safe-top) + 12px) 12px 0; }
+  .hunter-waiting .session-rail { grid-area: 1 / 3; padding-top: calc(var(--safe-top) + 4px); }
 
   .hunter-waiting .campaign-sheet.view-app {
     --leaf-wing: clamp(280px, 31.3%, 572px);
     position: relative;
     height: 100%;
   }
+  /* Beside the open session panel a small window keeps the leaves narrower,
+     so the figure between them keeps its room. */
+  .hunter-waiting .session-stage[data-live]:not([data-collapsed]) .campaign-sheet.view-app { --leaf-wing: clamp(266px, 31.3%, 572px); }
   .hunter-waiting .campaign-sheet .hunter-compass { padding-inline: clamp(210px, 22%, 330px); }
   /* A docked screen on a small window leaves each chapter ~40px: the labels
      shrink with their tab ("Journal" is ~4.6em) rather than run together. */
@@ -243,11 +237,11 @@
   /* With the screen docked on a small window the actions stack (~124px),
      so the tabs take the rest of the right corner. Below a 1220px column
      the bar is always under 1200px, so they are always stacked here. */
-  .hunter-waiting .screen-stage-main { container: campaign-main / inline-size; }
+  .hunter-waiting .session-stage-main { container: campaign-main / inline-size; }
   @container campaign-main (max-width: 1219px) {
-    .hunter-waiting .screen-stage[data-open] .campaign-sheet .hunter-compass { padding-right: calc(var(--campaign-inset) + 142px); }
+    .hunter-waiting .session-stage[data-live]:not([data-collapsed]) .campaign-sheet .hunter-compass { padding-right: calc(var(--campaign-inset) + 142px); }
     /* No room left in the bar there, so the save note sits just under it. */
-    .hunter-waiting .screen-stage[data-open] .campaign-sheet .hunter-save {
+    .hunter-waiting .session-stage[data-live]:not([data-collapsed]) .campaign-sheet .hunter-save {
       top: calc(var(--safe-top) + var(--campaign-bar) + 4px);
       right: var(--campaign-inset);
     }
@@ -266,11 +260,16 @@
     .hunter-waiting .campaign-sheet .hunter-save { right: calc(var(--campaign-inset) + 140px); }
   }
 
-  /* The screen docks at 30%. The figure follows the middle of the sheet as it
-     narrows, a little smaller, on the panel's own clock. */
-  body:has(.hunter-waiting .screen-stage[data-open] .campaign-sheet) .artwork-panel[data-place="sheet"] {
-    --dock-shift: calc(-15vw - clamp(7px, .7vw, 12px));
-    --dock-scale: .84;
+  /* The session panel docks on the right. The figure follows the middle of
+     the sheet as it narrows, a little smaller, on the panel's own clock: a
+     transform, so the figure's canvas never resizes while the panel moves. */
+  body:has(.hunter-waiting .session-stage[data-live] .campaign-sheet) .artwork-panel[data-place="sheet"] {
+    --dock-shift: calc(-.5 * (var(--session-panel-w) + var(--session-rail-w)));
+    --dock-scale: .86;
+  }
+  body:has(.hunter-waiting .session-stage[data-live][data-collapsed] .campaign-sheet) .artwork-panel[data-place="sheet"] {
+    --dock-shift: calc(-.5 * var(--session-rail-w));
+    --dock-scale: 1;
   }
   .artwork-panel[data-place="sheet"] .artwork-paint {
     transform: translateX(var(--dock-shift, 0px));
@@ -296,12 +295,12 @@
     overscroll-behavior: contain;
   }
   .realm-body > .game-page.hunter-waiting:has(.character-sheet-page-stack) { overflow: hidden; }
-  .hunter-waiting > .screen-stage { position: relative; height: auto; min-height: 100%; }
+  .hunter-waiting > .session-stage { position: relative; height: auto; min-height: 100%; }
   .hunter-waiting .campaign-sheet.character-editor-modal.character-sheet-modal.view-app {
     height: auto;
     overflow: visible;
   }
-  .hunter-waiting .screen-stage-bar {
+  .hunter-waiting .session-stage-bar {
     position: fixed;
     inset: 0 0 auto;
     display: flex;
@@ -310,7 +309,14 @@
   }
   .hunter-waiting-heading h1 { font-size: 17px; }
   .hunter-waiting-heading p { font-size: 13px; -webkit-line-clamp: 1; }
-  .hunter-waiting .screen-toggle { min-height: 36px; margin-top: 2px; padding: 0 10px; gap: 6px; font-size: .88rem; }
+  /* The rail's entries sit in the bar's corner, under Leave campaign. */
+  .hunter-waiting .session-rail {
+    position: fixed;
+    z-index: 14;
+    top: calc(var(--safe-top) + 40px);
+    right: max(6px, env(safe-area-inset-right));
+    margin: 0;
+  }
   .hunter-waiting .campaign-sheet .hunter-save {
     position: fixed;
     top: calc(var(--safe-top) + 44px);
@@ -323,21 +329,9 @@
   body:has(.hunter-waiting .campaign-sheet) .artwork-panel[data-place="sheet"] {
     --figure: calc(var(--sheet-stage-height) - var(--safe-top) - 144px);
   }
-  /* The screen unfolds in the figure's place, so nothing below it moves. */
-  .hunter-waiting .screen-stage-panel {
-    position: absolute;
-    z-index: 12;
-    inset: calc(var(--safe-top) + 74px) 0 auto;
-    filter: drop-shadow(0 14px 22px #000c);
-  }
-  .hunter-waiting .hunter-screen-frame { margin: 8px; }
-  /* The open screen covers the heading's fourth line; it returns on close. */
-  .hunter-waiting .screen-stage[data-open] .previous-sessions { visibility: hidden; }
-  .hunter-waiting .screen-stage-inner {
-    padding: 0 max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
-  }
-  body:has(.hunter-waiting .screen-stage[data-open]) .artwork-panel[data-place="sheet"] :is(.hunter-render, .artwork-portrait),
-  .hunter-waiting .screen-stage[data-open] .hunter-stage > .turn-hunter { opacity: 0; }
+  /* An expanded screen covers the figure; the figure returns when it shrinks. */
+  body:has(.hunter-waiting .session-screen[data-expanded]) .artwork-panel[data-place="sheet"] :is(.hunter-render, .artwork-portrait),
+  .hunter-waiting .session-stage:has(.session-screen[data-expanded]) .hunter-stage > .turn-hunter { opacity: 0; }
   @media (prefers-reduced-motion: no-preference) {
     .artwork-panel[data-place="sheet"] :is(.hunter-render, .artwork-portrait),
     .hunter-waiting .hunter-stage > .turn-hunter { transition: opacity .24s ease; }

@@ -3,16 +3,18 @@ import type { MediaCue } from "@/api/tablePresentation";
 import type { CueChannel } from "@/features/campaignDesk/types";
 import { primeAudio } from "@/lib/audio/context";
 import { useTableFile, useTablePlayback, type TableFeed } from "../hooks/useHunterTable";
-import { useScreenVolume } from "../hooks/useScreenDock";
+import { useScreenVolume } from "../hooks/useSessionPanel";
 import "./hunter-table.css";
 
 type Track = MediaCue & { stamp: number };
 const labels = { music: "Audio", screen: "Film" };
 const kinds = { handout: "Handout", image: "Artwork", video: "Film", audio: "Film" };
 
-/** A read-only mirror of the DM's screen and, once the player opts in, its sound. */
-export function HunterTable({ gameId, table, active, onClose }: {
-  gameId: string | null; table: TableFeed; active: boolean; onClose: () => void;
+/** A read-only mirror of the DM's screen and, once the player opts in, its
+ * sound. Minimized it is a small tile; expanded it floats larger. */
+export function HunterTable({ gameId, table, active, expanded, onExpand, onClose }: {
+  gameId: string | null; table: TableFeed; active: boolean;
+  expanded: boolean; onExpand: () => void; onClose: () => void;
 }) {
   const { feed, lost, reconnect } = table;
   const [sound, setSound] = useState(false);
@@ -24,9 +26,9 @@ export function HunterTable({ gameId, table, active, onClose }: {
   const status = lost ? "Disconnected"
     : [screen ? kinds[screen.kind] : "Dark", audible && (hearing ? "Audio playing" : "Audio muted")].filter(Boolean).join(" · ");
   return (
-    <section className="hunter-display" aria-label="Shared screen">
+    <section className="hunter-display" aria-label="Session screen">
       <header className="hunter-screen-view-head">
-        <h2>Screen</h2>
+        <h2>Session screen</h2>
         <span role="status">{status}</span>
         <button type="button" className="hunter-screen-sound" onClick={() => { if (!sound) primeAudio(); setSound(!sound); }} aria-pressed={sound}
           disabled={!gameId || lost} aria-label={sound ? "Mute sound" : "Enable sound"} title={sound ? "Mute sound" : "Enable sound"}>
@@ -36,7 +38,14 @@ export function HunterTable({ gameId, table, active, onClose }: {
             <path d={sound ? "M16 8q4 4 0 8M19 5q7 7 0 14" : "M16 9l6 6m0-6-6 6"} />
           </svg>
         </button>
-        <button type="button" className="hunter-screen-close" onClick={onClose} aria-label="Hide screen" title="Hide screen">
+        <button type="button" className="hunter-screen-expand" onClick={onExpand} aria-expanded={expanded}
+          aria-label={expanded ? "Minimize screen" : "Expand screen"} title={expanded ? "Minimize screen" : "Expand screen"}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"
+            strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={expanded ? "M10 4v6H4M14 20v-6h6" : "M4 10V4h6M20 14v6h-6"} />
+          </svg>
+        </button>
+        <button type="button" className="hunter-screen-close" onClick={onClose} aria-label="Turn screen off" title="Turn screen off">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
             strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>

@@ -18,7 +18,9 @@ function sampleCampaign(uid: string, card: HunterCard): JoinedCampaign {
   return {
     tableId: "sample", dmUid: "preview-dm", worldId: "preview-world", name: "The Ashen Marches",
     uid, characterId: card.id, hunterName: card.name, playerName: card.ownerName, joinedAt: 0,
-    table: { gameId: null, status: null, title: "" },
+    // `?game=live` seats the sample at a live session (see livePreviewGame).
+    table: ["live", "battle"].includes(new URLSearchParams(location.search).get("game") ?? "")
+      ? { gameId: "preview-game", status: "active", title: "The Sunless Vault" } : { gameId: null, status: null, title: "" },
   };
 }
 

@@ -13,14 +13,18 @@ const stamp = (at: number) => at
   : "Just now";
 
 /** The table's shared log for one session, written on the same ruled leaf as
- * the personal journal. Opens on the running session, else the latest one.
+ * the personal journal. Opens on the given or running session, else the latest one.
  * Entries are attributed and immutable, so a note is added rather than edited. */
-export function SessionNotesLeaf({ id, card, readOnly }: { id: string; card: HunterCard; readOnly: boolean }) {
+export function SessionNotesLeaf({ id, card, readOnly, sessionId }: {
+  id: string; card: HunterCard; readOnly: boolean;
+  /** Open on this session first, e.g. the live one the page is showing. */
+  sessionId?: string;
+}) {
   const user = useAuthStore((state) => state.user);
   const member = useAuthStore((state) => state.member);
   const { sessions, error: sessionsError } = useCharacterSessions(card);
   const [chosenId, setChosenId] = useState("");
-  const selected = sessions.find((s) => s.id === chosenId) ?? sessions.find((s) => s.status !== "ended") ?? sessions[0] ?? null;
+  const selected = sessions.find((s) => s.id === (chosenId || sessionId)) ?? sessions.find((s) => s.status !== "ended") ?? sessions[0] ?? null;
   const { notes, body, setBody, sending, error, submit } = useCharacterSheetSessionNotes(selected?.id ?? null);
   const writable = Boolean(selected && selected.status !== "ended" && !readOnly && user?.uid);
   const authorName = member?.firstName || user?.displayName || card.ownerName || "Someone";

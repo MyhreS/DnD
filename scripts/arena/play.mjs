@@ -278,6 +278,8 @@ async function shop(dm, hunter) {
   await hunter.getByText("3.5 GP", { exact: true }).waitFor();
   await shot(hunter, "shop");
   await click(dm.getByRole("dialog", { name: "Shop & loot" }), "Close");
+  // The hunter's shop lives in the session panel, behind its Shop entry.
+  await click(hunter, "Shop");
   await click(hunter, "Ask to buy");
   await click(dm, "Shop · 1 request");
   await button(dm, "Approve").waitFor();
@@ -297,6 +299,8 @@ async function shop(dm, hunter) {
   await click(dm, "Close shop");
   await click(dm.getByRole("dialog", { name: "Shop & loot" }), "Close");
   await hunter.getByRole("region", { name: "Merrit's Chandlery" }).waitFor({ state: "hidden" });
+  await hunter.getByText("The shop is closed").waitFor();
+  await click(hunter.getByRole("region", { name: "Shop", exact: true }), "Close");
   console.log("DM opened the shop, hunter paid exactly 3.5 GP after approval.");
 }
 
