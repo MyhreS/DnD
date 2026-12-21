@@ -322,7 +322,7 @@
 .hunter-book .ledger-session-pick { align-self: center; max-width: 100%; color: var(--app-muted); font: inherit; font-size: .9em; text-align: center; }
 .hunter-book .sheet-side .ledger-session-add { padding: 6px 14px; border: 1px solid #c89e5f88; border-radius: 2px; color: var(--gold-ink); font: 600 .95em var(--font-display); }
 .hunter-book .sheet-side .ledger-session-add:disabled { opacity: .45; cursor: default; }
-.hunter-book .ledger-session-notes .ledger-list { flex: none; max-height: 40%; overflow-y: auto; }
+.hunter-book .ledger-session-notes .ledger-list { flex: none; max-height: 40%; overflow-y: auto; scrollbar-gutter: stable; padding-inline-end: 12px; }
 .hunter-book .ledger-session-notes .ledger-list p { color: var(--app-text); }
 
 /* Back reads "‹ Back" like the realm header's link, not a round medallion. */
