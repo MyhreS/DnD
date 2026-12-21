@@ -12,6 +12,7 @@ import { PlayersCardGuide } from "./PlayersCardGuide";
 import { PlayersCardPdf, Rules } from "@/features/rules/Rules";
 import { SessionIcon } from "./SessionRail";
 import { SessionIdleSections } from "./SessionIdleSections";
+import { useScreenDialog } from "../hooks/useScreenDialog";
 
 /** The session panel, laid out as the DM's Controls: a header with its fold
  * arrow, then one scrolling column of headed sections: the session screen
@@ -31,17 +32,15 @@ export function SessionPanel({ panel, body, compact, game, dm, hunter, gameId, t
   battle?: PublicBattle | null;
 }) {
   const { sheet, screen, expanded, collapsed } = panel;
-  const tile = game && screen && <div className="session-screen" data-expanded={expanded ? "" : undefined}>
+  const tile = game && screen && <SessionScreenTile expanded={expanded} onMinimize={panel.toggleExpanded}>
     <SessionScreenMirror gameId={gameId} table={table} active={screen} battle={battle}
       lobby={<SessionScreenLobby game={game} />}
       expanded={expanded} onExpand={panel.toggleExpanded} onClose={panel.toggleScreen} />
-  </div>;
+  </SessionScreenTile>;
   return (
     <aside className="session-panel" id="session-panel" aria-label="Session" data-sheet={sheet ? "" : undefined}
       data-collapsed={!compact && collapsed ? "" : undefined} inert={!compact && collapsed}>
       {compact && tile}
-      {tile && expanded && <button type="button" className="session-scrim is-screen" tabIndex={-1}
-        aria-label="Minimize the session screen" onClick={panel.toggleExpanded} />}
       {compact && sheet && <button type="button" className="session-scrim is-sheet" tabIndex={-1}
         aria-label="Close the session panel" onClick={panel.closeSheet} />}
       <div className="session-sheet">
@@ -71,6 +70,20 @@ export function SessionPanel({ panel, body, compact, game, dm, hunter, gameId, t
       </div>
     </aside>
   );
+}
+
+/** The screen's tile: a dialog shown in place, raised modal over the whole
+ * window while expanded. Escape or a click on its backdrop minimizes it. */
+function SessionScreenTile({ expanded, onMinimize, children }: {
+  expanded: boolean; onMinimize: () => void; children: ReactNode;
+}) {
+  const dialog = useScreenDialog(expanded);
+  return <dialog ref={dialog} className="session-screen" data-expanded={expanded ? "" : undefined}
+    aria-label={expanded ? "Session screen, expanded" : undefined}
+    onCancel={event => { event.preventDefault(); if (expanded) onMinimize(); }}
+    onClick={event => { if (expanded && event.target === event.currentTarget) onMinimize(); }}>
+    {children}
+  </dialog>;
 }
 
 /** What only a live session adds: the screen (desktop), the shop and notes. */

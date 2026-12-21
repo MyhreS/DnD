@@ -1,11 +1,35 @@
 // A dark session screen shows the hall in the player's session panel: the
 // seated Hunters standing in the gathering painting, not an empty box.
-// Checks the desktop panel (1440×900, 1024×768) and the phone tile.
+// Checks the desktop panel (1440×900, 1024×768) and the phone tile, and that
+// the expanded screen opens centred over the whole window, not the panel.
 import assert from "node:assert/strict";
 import { devices } from "playwright";
 import { previewFixture } from "./preview-fixture.mjs";
 
 const button = (root, name) => root.getByRole("button", { name, exact: true });
+
+/** Expands the screen: centred in the viewport (±2px), inside it, focus held
+ * in it; Escape minimizes it and hands focus back to the expand button. */
+async function expanded(page, tile, name) {
+  const expand = button(tile, "Expand session screen");
+  await expand.click();
+  const minimize = button(tile, "Minimize session screen");
+  await minimize.waitFor();
+  await page.waitForTimeout(400);
+  const view = page.viewportSize();
+  const box = await tile.boundingBox();
+  assert.ok(box, "The expanded screen has a box");
+  assert.ok(Math.abs(box.x + box.width / 2 - view.width / 2) <= 2, `Centred across at ${name}: ${JSON.stringify(box)}`);
+  assert.ok(Math.abs(box.y + box.height / 2 - view.height / 2) <= 2, `Centred down at ${name}: ${JSON.stringify(box)}`);
+  assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= view.width && box.y + box.height <= view.height,
+    `Inside the window at ${name}`);
+  assert.ok(box.width <= view.width * .92 + 1 && box.height <= view.height * .92 + 1, `Fits the window at ${name}`);
+  assert.ok(await tile.evaluate(node => node.contains(document.activeElement)), "Focus moves into the screen");
+  await page.screenshot({ path: `screenshots/session-screen-lobby-${name}-expanded.png` });
+  await page.keyboard.press("Escape");
+  await button(tile, "Expand session screen").waitFor();
+  assert.ok(await expand.evaluate(node => node === document.activeElement), "Focus returns to the expand button");
+}
 const { BASE, newContext, close } = await previewFixture(5234);
 const errors = [];
 try {
@@ -31,6 +55,7 @@ try {
     assert.ok(box && box.width > 150 && box.height > 80, "The hall fills the frame");
     await page.waitForTimeout(400);
     await page.screenshot({ path: `screenshots/session-screen-lobby-${name}.png` });
+    await expanded(page, tile, name);
     await context.close();
   }
   assert.deepEqual(errors, []);

@@ -31,8 +31,9 @@ export function useSessionPanel(body: RefObject<HTMLDivElement | null>, live: bo
   const collapsed = live ? folded : !idleOpen;
   const [jump, setJump] = useState<{ to: SessionSection; smooth: boolean } | null>(null);
   useSectionJump(body, jump);
-  // Escape minimizes the enlarged screen first, then slides the phone sheet down.
-  useEscapeToClose(expanded ? () => setExpanded(false) : sheet ? () => setSheet(null) : null);
+  // Escape slides the phone sheet down. The expanded screen is a modal
+  // dialog: it takes Escape itself, before the sheet.
+  useEscapeToClose(sheet ? () => setSheet(null) : null);
   function fold(next: boolean) {
     if (!live) return setIdleOpen(!next);
     setFolded(next);
@@ -68,14 +69,14 @@ export function useSessionPanel(body: RefObject<HTMLDivElement | null>, live: bo
 
 export type SessionPanelState = ReturnType<typeof useSessionPanel>;
 
-/** Escape closes the panel's overlay, unless a dialog above it takes the key. */
+/** Escape closes the panel's overlay, unless a modal dialog above it takes the key. */
 function useEscapeToClose(close: (() => void) | null) {
   const run = useEffectEvent(() => close?.());
   const active = close !== null;
   useEffect(() => {
     if (!active) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented || document.querySelector("dialog[open]")) return;
+      if (event.key !== "Escape" || event.defaultPrevented || document.querySelector("dialog:modal")) return;
       run();
     };
     window.addEventListener("keydown", onKey);

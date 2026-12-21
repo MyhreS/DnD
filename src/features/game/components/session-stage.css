@@ -415,21 +415,42 @@
 .session-screen audio { display: none; }
 
 
-/* The screen: a small tile by default, floating larger once expanded. */
-.session-screen { flex: none; }
-.session-screen[data-expanded] .session-screen-mirror {
-  position: fixed;
-  z-index: 41;
-  top: 50%;
-  left: 50%;
-  width: min(92vw, 1000px, (100dvh - 140px) * 16 / 9);
-  transform: translate(-50%, -50%);
+/* The screen: a small tile (a dialog shown in place) by default; expanded,
+   the same dialog is raised modal into the top layer, so it centres over the
+   whole window whatever the panel around it does (its blur, a transform). */
+.session-screen {
+  position: relative;
+  inset: auto;
+  flex: none;
+  box-sizing: border-box;
+  width: auto;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  color: inherit;
+  background: transparent;
+  border: 0;
 }
+.session-screen[data-expanded]:modal {
+  position: fixed;
+  inset: 0;
+  width: min(90vw, 1000px, (100dvh - 140px) * 16 / 9);
+  height: fit-content;
+  max-height: 90dvh;
+  margin: auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.session-screen::backdrop { background: #000a; }
 @media (prefers-reduced-motion: no-preference) {
   .session-screen .session-screen-mirror { animation: session-screen-in .24s ease-out; }
   .session-screen[data-expanded] .session-screen-mirror { animation: session-screen-grow .26s var(--screen-ease, ease-out); }
+  .session-screen::backdrop { animation: session-fade-in .2s ease-out; }
   @keyframes session-screen-in { from { opacity: 0; transform: translateY(-6px); } }
-  @keyframes session-screen-grow { from { opacity: 0; transform: translate(-50%, -50%) scale(.92); } }
+  @keyframes session-screen-grow { from { opacity: 0; transform: scale(.92); } }
 }
 
 .session-screen:not([data-expanded]) .session-screen-view-head { grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto auto auto; gap: 4px; padding-left: 10px; }
@@ -565,7 +586,6 @@
     right: max(8px, env(safe-area-inset-right));
     width: min(58vw, 260px);
   }
-  .session-screen[data-expanded] { z-index: 41; }
   /* Without the title the status takes the free width; the buttons keep theirs. */
   .session-screen:not([data-expanded]) .session-screen-view-head { grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 0; padding: 0 0 0 8px; }
   .session-screen:not([data-expanded]) .session-screen-view-head h2 { display: none; }
