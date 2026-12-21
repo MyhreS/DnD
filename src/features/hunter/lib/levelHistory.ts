@@ -1,7 +1,7 @@
 import { getClass, levelFeatureDetails, levelFeatureNames } from "@/data/classes";
 import { FEAT_SKILL_PICKS, featPickKey } from "@/data/feats";
 import { INSIGHT_BY_LEVEL } from "@/lib/insight";
-import { maxHp, proficiencyBonus, withClassAbilityBonuses } from "@/lib/character";
+import { featsOf, maxHp, proficiencyBonus, withClassAbilityBonuses } from "@/lib/character";
 import type { AbilityKey, HunterCard } from "@/types";
 
 export interface LevelHistoryEntry {
@@ -29,13 +29,26 @@ export function levelHistory(card: HunterCard): LevelHistoryEntry[] {
   const hunter = withClassAbilityBonuses(card);
   const subclass = klass.subclasses.find((entry) => entry.id === card.subclassId);
   const state = card.sheetAutomation;
-  const feats = new Set([...(card.feats ?? [])]);
-  const toughPerLevel = feats.has("Tough") ? 2 : 0;
+  // HP feats count from the level they were gained: a level-up feat from its
+  // level, a background (origin) or otherwise-recorded feat from level 1. Tough
+  // then gives twice the character level, and +2 at every later level.
+  const feats = new Set(featsOf(card));
+  const gainedAt = (feat: string) => {
+    if (!feats.has(feat)) return Infinity;
+    const levels = Object.entries(state?.levelFeats ?? {})
+      .filter(([, name]) => name === feat)
+      .map(([key]) => Number.parseInt(key, 10))
+      .filter(Number.isFinite);
+    return levels.length ? Math.min(...levels) : 1;
+  };
+  const toughFrom = gainedAt("Tough");
+  const fortitudeFrom = gainedAt("Boon of Fortitude");
+  const featHp = (level: number) => (level >= toughFrom ? 2 * level : 0) + (level >= fortitudeFrom ? 40 : 0);
   const entries: LevelHistoryEntry[] = [];
 
   for (let level = 1; level <= Math.max(1, Math.min(20, card.level)); level += 1) {
-    const hpAfter = maxHp(klass, hunter.abilities, level) + toughPerLevel * level;
-    const hpBefore = level === 1 ? 0 : maxHp(klass, hunter.abilities, level - 1) + toughPerLevel * (level - 1);
+    const hpAfter = maxHp(klass, hunter.abilities, level) + featHp(level);
+    const hpBefore = level === 1 ? 0 : maxHp(klass, hunter.abilities, level - 1) + featHp(level - 1);
     const names = levelFeatureNames(klass, subclass, level).filter((name) => !/^subclass feature$/i.test(name));
     const details = levelFeatureDetails(klass, subclass, level);
     const features = [

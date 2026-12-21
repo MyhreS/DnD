@@ -10,6 +10,7 @@ import { abilityModifier, formatModifier } from "@/data/abilities";
 import { proficiencyBonus, withClassAbilityBonuses } from "@/lib/character";
 import { breakdownFor } from "../../lib/calculationBreakdowns";
 import { ExplainValue } from "./CharacterSheetExplain";
+import { longRestVitals } from "../../lib/longRest";
 
 const SLEEPLESS_NOTE = "1 per hour outside a rest; Short Rest −6; Long Rest → 0. At 24 you gain Sleepless and 1d4 Madness, again at 30, 36, 42 and every further 6. Ends below 24.";
 const EXHAUSTION_NOTE = "Subtract twice your level from every D20 Test and reduce every Speed by 5 ft per level. You die at level 6. A Short Rest removes 1 and a Long Rest removes 1 (the conditions table says a Long Rest removes all; ask your DM).";
@@ -20,6 +21,7 @@ export function CharacterSheetRecovery({ model }: { model: AppSheetModel }) {
   const { klass, result } = useCharacterAutomation();
   const stage = useAppEditStage();
   const [sanityRoll, setSanityRoll] = useState(0);
+  const [safeZone, setSafeZone] = useState(false);
   const disabled = model.readOnly;
   const hdMax = characterSheetNumber(result.fields.hdMax);
   const strainMax = characterSheetNumber(result.fields.strainMax);
@@ -37,10 +39,22 @@ export function CharacterSheetRecovery({ model }: { model: AppSheetModel }) {
   // core-rulebook.txt [page 25], "When you finish a Long Rest": Exhaustion −1,
   // all Transformation Levels removed, Sleepless Counters to 0, Madness reduced
   // by the Sanity Die roll + Wisdom modifier (minimum 0), unspent Blood Tinge
-  // lost, and Not Tonight! regained if not already held.
+  // lost, and Not Tonight! regained if not already held. In a Safe Zone all HP
+  // and Hit Point Dice return; outside one, half the HP maximum and no dice.
   function finishLongRest() {
+    const hpMax = characterSheetNumber(stage.previewResult.fields.hpMax);
+    const vitals = longRestVitals({
+      currentHp: card.currentHp ?? characterSheetNumber(stage.previewResult.fields.hpCur, hpMax),
+      hpMax,
+      hdMax,
+      safeZone,
+    });
     // Every tracked class resource is fully regained on a Long Rest.
-    stage.stageChange(Object.fromEntries(resources.map((resource) => [`${resource.key}Cur`, String(resource.max)])), {
+    stage.stageChange({
+      ...Object.fromEntries(resources.map((resource) => [`${resource.key}Cur`, String(resource.max)])),
+      ...(vitals.hitDice ? { hdCur: String(vitals.hitDice.hdCur), hdSpent: String(vitals.hitDice.hdSpent) } : {}),
+    }, {
+      currentHp: vitals.currentHp,
       transformationLevel: 0,
       activeTransformations: [],
       bloodTinge: false,
@@ -63,7 +77,8 @@ export function CharacterSheetRecovery({ model }: { model: AppSheetModel }) {
     {!disabled && <div className="long-rest">
       <CharacterSheetResourceControl label="Sanity Die roll + WIS" value={sanityRoll} min={0} note={<>Roll <ExplainValue breakdown={breakdownFor(card, "sanityDice")}>{String(result.fields.sanityDice ?? "your Sanity Die")}</ExplainValue> and add your Wisdom modifier, then finish the Long Rest.</>} disabled={disabled} onChange={(value) => setSanityRoll(Math.max(0, Math.floor(value)))} />
       <button data-haptic="success" type="button" className="sheet-primary" onClick={finishLongRest}>Finish a Long Rest</button>
-      <small>Transformations cleared, Sleepless to 0, Exhaustion −1, Blood Tinge lost, Not Tonight! regained{resources.length ? `, ${resources.map((resource) => resource.label.replace(/ uses$/, "")).join(", ")} refilled` : ""}, Madness −{Math.max(0, sanityRoll)}.</small>
+      <label className="long-rest-safe-zone"><input type="checkbox" checked={safeZone} onChange={(event) => setSafeZone(event.target.checked)} /> Resting in a Safe Zone (e.g. the Hunter's Lodge)</label>
+      <small>{safeZone ? "All HP and Hit Point Dice regained" : "Half your HP maximum regained, no Hit Point Dice"}, transformations cleared, Sleepless to 0, Exhaustion −1, Blood Tinge lost, Not Tonight! regained{resources.length ? `, ${resources.map((resource) => resource.label.replace(/ uses$/, "")).join(", ")} refilled` : ""}, Madness −{Math.max(0, sanityRoll)}.</small>
     </div>}
   </div></section>;
 }
