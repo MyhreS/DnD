@@ -231,3 +231,11 @@
   .prep-modal .game-combat-actions { grid-column: 1 / -1; display: flex; justify-content: flex-start; }
   .prep-modal .game-combat-actions .btn { min-width: 0; flex: 1 1 160px; }
 }
+/* Small phones: keep "‹ Sessions", Discard and Start/End session on one row so
+   the first material stays above Controls. */
+@container session (width < 360px) {
+  .prep-route { flex-wrap: nowrap; gap: 8px; }
+  .prep-route .game-text-button { font-size: .92rem; white-space: nowrap; }
+  .prep-route-actions { flex-wrap: nowrap; gap: 8px; }
+  .prep-session-button { min-height: 40px; padding-inline: 9px; font-size: .78rem; letter-spacing: .03em; white-space: nowrap; }
+}

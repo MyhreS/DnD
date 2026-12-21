@@ -133,7 +133,7 @@ export function CampaignDesk(props: Props) {
             </button>
           ))}
         </nav>
-        {panel.collapsed && <RestoreControls panel={panel} />}
+        {panel.collapsed && <RestoreControls panel={panel} added={!!added.title} />}
         <CampaignCode code={props.world.joinCode} roster={props.roster} />
       </RealmHeader>
 
@@ -172,12 +172,12 @@ export function CampaignDesk(props: Props) {
         </div>}
       </main>
 
-      <PresentationPanel display={display} panel={panel} live={!!liveId} pausePreview={pausePreview}
+      <PresentationPanel display={display} panel={panel} added={added.title} live={!!liveId} pausePreview={pausePreview}
         onChapter={turn} battle={battle} commands={props.commands}
         players={<CampaignParty roster={props.roster} cards={props.cards} active={active} />} />
-      {panel.collapsed && <ControlRail panel={panel} onEndBattle={props.commands?.end} />}
+      {panel.collapsed && <ControlRail panel={panel} added={!!added.title} onEndBattle={props.commands?.end} />}
       {display.notice && panel.collapsed && <DeskNotice className="desk-notice" notice={display.notice} open={display.open} />}
-      <BoardAdded title={added.title} onOpen={panel.openBoard} onDismiss={added.dismiss} />
+      <BoardAdded title={added.title} />
       {prep.error && chapter !== "Sessions" && <p className="desk-notice" role="alert">{prep.error}</p>}
       {props.children}
       {display.output}

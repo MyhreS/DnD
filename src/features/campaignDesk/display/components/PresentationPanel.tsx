@@ -27,9 +27,11 @@ interface Props {
   commands: BattleCommands | null;
   onChapter: (chapter: "Battles" | "Media") => void;
   pausePreview: () => void;
+  /** Title of a tile just added to the DM screen. */
+  added?: string;
 }
 
-export function PresentationPanel({ display, panel, live, players, battle, commands, onChapter, pausePreview }: Props) {
+export function PresentationPanel({ display, panel, live, players, battle, commands, onChapter, pausePreview, added }: Props) {
   const { session, isOpen } = display;
   const { section, collapsed, fold, toggle, body, screen } = panel;
   return (
@@ -38,7 +40,7 @@ export function PresentationPanel({ display, panel, live, players, battle, comma
       <header>
         {screen === "dm" ? <CloseDmScreen onClose={() => panel.show("session")} /> : <>
           <h2>Controls</h2>
-          <OpenDmScreen onOpen={() => panel.show("dm")} />
+          <OpenDmScreen onOpen={() => panel.show("dm")} added={added} />
         </>}
         {screen === "session" && <div className="desk-control-sections" role="group" aria-label="Control sections">
           {sections.map(item => (

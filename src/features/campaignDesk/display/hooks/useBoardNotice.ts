@@ -11,6 +11,5 @@ export function useBoardNotice(ms = 4500) {
   return {
     title: added?.title,
     flash: (title: string) => setAdded({ title, at: Date.now() }),
-    dismiss: () => setAdded(null),
   };
 }
