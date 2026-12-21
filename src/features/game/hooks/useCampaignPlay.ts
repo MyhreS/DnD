@@ -66,7 +66,8 @@ export function useCampaignPlay(uid: string | undefined, preview: boolean, games
     if (seen?.key === campaign.tableId && seen.characterId && !campaign.characterId) setHeld(campaign.tableId);
     setSeen({ key: campaign.tableId, name: campaign.name, characterId: campaign.characterId });
   }
-  const gone = !!key && !preview && !!records && !campaign && seen?.key === key ? seen.name : "";
+  // Leaving on purpose (`held`) is not being removed.
+  const gone = !!key && !preview && !!records && !campaign && seen?.key === key && held !== key ? seen.name : "";
   if (gone && removed !== `You’re no longer in ${gone}.`) setRemoved(`You’re no longer in ${gone}.`);
   useEffect(() => {
     if (gone) open(null);
@@ -99,8 +100,10 @@ export function useCampaignPlay(uid: string | undefined, preview: boolean, games
 
   const [result, setResult] = useState<EntryIssue & { id: string }>();
   const id = JSON.stringify([uid, key, gameId, attempt, wanted]);
+  // Nothing to bring: the server would only refuse, so ask the player to choose.
+  const unbound = !!gameId && !seated && !rebind && !!campaign && !campaign.characterId;
   useEffect(() => {
-    if (!uid || !key || gameId === undefined || preview) return;
+    if (!uid || !key || gameId === undefined || preview || unbound) return;
     if ((!gameId || seated) && !rebind) return;
     let active = true;
     const characterId = rebind ? wanted : undefined;
@@ -110,7 +113,7 @@ export function useCampaignPlay(uid: string | undefined, preview: boolean, games
       if (active) setResult({ id, error: message(error), characterId });
     });
     return () => { active = false; };
-  }, [uid, key, id, gameId, seated, preview, rebind, wanted]);
+  }, [uid, key, id, gameId, seated, preview, rebind, wanted, unbound]);
 
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState("");
@@ -152,13 +155,13 @@ export function useCampaignPlay(uid: string | undefined, preview: boolean, games
     }
   }
 
-  /** Takes this player's Hunter out of the open campaign, then returns to the list. */
+  /** This player leaves the open campaign (also mid-session), then returns to the list. */
   async function leave() {
     if (!key) return;
     if (!preview) {
       setHeld(key);
       try {
-        await removeFromCampaign({ tableId: key });
+        await removeFromCampaign({ tableId: key, remove: true });
       } catch (reason) {
         setHeld(null);
         throw new Error(message(reason), { cause: reason });
@@ -193,7 +196,8 @@ export function useCampaignPlay(uid: string | undefined, preview: boolean, games
     }
   }
 
-  const issue = preview ? previewIssue() : result?.id === id && (!seated || rebind) ? result : undefined;
+  const issue = preview ? previewIssue() : result?.id === id && (!seated || rebind) ? result
+    : unbound ? { error: "Choose a Hunter to bring into this campaign." } : undefined;
   return {
     card: own,
     // Waiting for the chosen Hunter to replace the one bound to this campaign.

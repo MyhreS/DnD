@@ -36,6 +36,8 @@ async function actor(uid, viewport) {
   const context = await newContext({ viewport });
   const page = await context.newPage();
   page.on("pageerror", error => errors.push(error.message));
+  // Leaving and rejoining (also mid-session) must never surface a refused call.
+  page.on("response", r => { if (r.status() === 400 && r.url().includes(":5001/")) errors.push(uid + ": 400 " + new URL(r.url()).pathname); });
   await page.goto(BASE + "/?testToken=" + token(uid), { waitUntil: "domcontentloaded" });
   await page.getByRole("navigation", { name: "Main menu" }).getByRole("link", { name: /as hunter/i }).waitFor();
   return page;
@@ -118,19 +120,19 @@ try {
   assert.equal(await sheet.getByText("Ashen", { exact: false }).count(), 0, "Never show the other Hunter");
   await shot(hunter, "brann-mobile");
 
-  // The player takes Brann out; the membership stays.
+  // The player leaves from the lobby: the membership ends and the seat frees.
   await click(hunter, "Leave campaign");
-  const leave = hunter.getByRole("alertdialog", { name: "Take Brann out of The Sunken City?" });
+  const leave = hunter.getByRole("alertdialog", { name: "Leave The Sunken City?" });
   await leave.waitFor();
   await shot(hunter, "leave-confirm-mobile");
   await click(leave, "Leave campaign");
-  await hunter.getByRole("button", { name: /The Sunken City/ }).getByText("No Hunter").waitFor();
-  assert.equal(await bound(), "");
+  await until(() => member.get().then(snap => snap.size), size => size === 0, "Leaving ends the membership");
   await until(roster, value => value === "", "Leaving frees the lobby seat");
 
-  // Reopening brings the selected Hunter back in.
-  await hunter.getByRole("button", { name: /The Sunken City/ }).click();
-  await until(bound, value => value === "brann", "Reopening binds the selected Hunter");
+  // Rejoining with the code brings the selected Hunter back in.
+  await hunter.getByLabel("Campaign code").fill(code);
+  await click(hunter, "Join campaign");
+  await until(bound, value => value === "brann", "Rejoining binds the selected Hunter");
   await sheet.getByText("Brann", { exact: false }).first().waitFor();
 
   // Only the DM may remove someone else's Hunter or a player.
@@ -160,24 +162,62 @@ try {
   await dm.getByText("No players yet.", { exact: false }).waitFor();
   await shot(dm, "dm-players-desktop");
 
-  // The player rejoins with the code, then takes the Hunter out: a member
-  // without a Hunter. The DM's Remove removes that player too.
-  await hunter.getByLabel("Campaign code").fill(code);
-  await click(hunter, "Join campaign");
-  await until(bound, value => value === "brann", "The player rejoins with the code");
+  // The player rejoins with the code, then the DM starts the session.
+  const members = () => member.get().then(snap => snap.size);
+  const rejoin = async () => {
+    await hunter.getByLabel("Campaign code").fill(code);
+    await click(hunter, "Join campaign");
+    await until(bound, value => value === "brann", "The player rejoins with the code");
+  };
+  await rejoin();
+  await dm.getByRole("button", { name: /^Remove Brann and .+ from the campaign$/ }).waitFor();
+  await choose("Start session");
+  await until(() => db.doc("games/" + gameId).get().then(snap => snap.get("status")), value => value === "active", "The session goes live");
+  await until(roster, value => value === "brann", "The player sits at the live session");
+  await hunter.getByText(/Live session/).first().waitFor();
+
+  // Mid-session the player leaves the campaign outright, then rejoins.
   await click(hunter, "Leave campaign");
-  await click(hunter.getByRole("alertdialog", { name: "Take Brann out of The Sunken City?" }), "Leave campaign");
-  await until(bound, value => value === "", "The player takes the Hunter out");
+  const leaveLive = hunter.getByRole("alertdialog", { name: "Leave The Sunken City?" });
+  await leaveLive.waitFor();
+  await shot(hunter, "leave-live-confirm-mobile");
+  await click(leaveLive, "Leave campaign");
+  await until(members, size => size === 0, "Leaving mid-session ends the membership");
+  await until(roster, value => value === "", "Leaving mid-session frees the seat");
+  await hunter.getByLabel("Campaign code").waitFor();
+  assert.equal(await hunter.getByRole("button", { name: /The Sunken City/ }).count(), 0, "The campaign leaves the player's list");
+  assert.equal(await hunter.getByText(/stays at the table|no longer in/).count(), 0, "A chosen leave is neither blocked nor a removal");
+  await dm.getByText("No players yet.", { exact: false }).waitFor();
+  await shot(hunter, "left-live-mobile");
+  await shot(dm, "dm-after-leave-desktop");
+  await rejoin();
+  await until(roster, value => value === "brann", "Rejoining mid-session takes a seat");
+  await hunter.getByText(/Live session/).first().waitFor();
+  await dm.getByRole("button", { name: /^Remove Brann and .+ from the campaign$/ }).waitFor();
+  await shot(hunter, "rejoined-live-mobile");
+
+  // Even mid-battle a player may walk away; the battle keeps its order.
+  await db.doc("games/" + gameId).update({ "combat.active": true });
+  await click(hunter, "Leave campaign");
+  await click(hunter.getByRole("alertdialog", { name: "Leave The Sunken City?" }), "Leave campaign");
+  await until(members, size => size === 0, "Leaving mid-battle ends the membership");
+  await until(roster, value => value === "", "Leaving mid-battle frees the seat");
+  await db.doc("games/" + gameId).update({ "combat.active": false });
+
+  // A member left without a Hunter (from before Leave removed players):
+  // the DM's Remove removes that player too.
+  await rejoin();
+  await (await member.get()).docs[0].ref.update({ characterId: "", hunterName: "" });
   await dm.getByText("Waiting to bring a Hunter").waitFor();
   await shot(dm, "dm-no-hunter-desktop");
   await dm.getByRole("button", { name: /^Remove .+ from the campaign$/ }).click();
   const leftover = dm.getByRole("alertdialog", { name: /^Remove (?!Brann).+ from the campaign\?$/ });
   await leftover.waitFor();
   await click(leftover, "Remove");
-  await until(() => member.get().then(snap => snap.size), size => size === 0, "The DM removes a member without a Hunter");
+  await until(members, size => size === 0, "The DM removes a member without a Hunter");
   await dm.getByText("No players yet.", { exact: false }).waitFor();
   assert.deepEqual(errors, []);
-  console.log("Selected Hunter is brought in and shown; Leave, DM Remove (with and without a Hunter) passed, and outsiders were refused.");
+  console.log("Selected Hunter is brought in and shown; Leave (also mid-session and mid-battle), rejoin, DM Remove (with and without a Hunter) passed, and outsiders were refused.");
 } catch (error) {
   for (const page of [dm, hunter]) if (page) console.error((await page.locator("body").innerText().catch(() => "")).slice(0, 900));
   console.error(errors);

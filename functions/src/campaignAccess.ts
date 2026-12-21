@@ -268,12 +268,12 @@ export const enterCampaign = onCall(options, async request => {
   });
 });
 
-/** Takes a Hunter out of a campaign. A player may unbind their own Hunter
- * and stays a member, so they can bring any Hunter back later; their live
- * session keeps its Hunter until it ends. The campaign's DM may unbind any
- * player's Hunter or remove the player entirely, also from a live session
- * between battles. A player holds one Hunter per campaign, so the DM's
- * party Remove always removes the player with it. */
+/** Takes a player, or just their Hunter, out of a campaign. A player may
+ * leave (`remove`) at any time, also mid-session: they stop being a member
+ * and their seat at the live session is freed. The campaign's DM may unbind
+ * any player's Hunter or remove the player entirely, also from a live
+ * session between battles. A player holds one Hunter per campaign, so the
+ * DM's party Remove always removes the player with it. */
 export const removeFromCampaign = onCall(options, async request => {
   const uid = verified(request);
   const { tableId, playerUid, remove } = request.data ?? {};
@@ -283,7 +283,7 @@ export const removeFromCampaign = onCall(options, async request => {
   }
   const target = playerUid ?? uid;
   const dm = tableId.slice(tableId.indexOf(".") + 1) === uid;
-  if ((target !== uid || remove) && !dm) throw new HttpsError("permission-denied", "Only the campaign DM can do that.");
+  if (target !== uid && !dm) throw new HttpsError("permission-denied", "Only the campaign DM can do that.");
   const db = getFirestore();
   await db.runTransaction(async tx => {
     const memberRef = db.collection("campaignMembers").doc(tableId + "." + target);
@@ -295,9 +295,12 @@ export const removeFromCampaign = onCall(options, async request => {
     const ref = table?.gameId ? db.collection("games").doc(table.gameId) : null;
     const game = ref ? (await tx.get(ref)).data() : null;
     const seated = !!game && game.status !== "ended" && readRoster(game.participantRoster).some(p => p.uid === target);
-    if (seated && game.status !== "lobby") {
-      if (!dm) throw new HttpsError("failed-precondition", "Your Hunter stays at the table until this session ends.");
-      if (game.combat?.active) throw new HttpsError("failed-precondition", "End the battle first.");
+    // A player may walk away mid-session, even mid-battle: like a late
+    // arrival, leaving never rewrites a running initiative order, so their
+    // row stays in the battle for the DM to resolve. A DM removing someone
+    // else waits for the battle to end.
+    if (seated && dm && target !== uid && game.status !== "lobby" && game.combat?.active) {
+      throw new HttpsError("failed-precondition", "End the battle first.");
     }
     // A removed player also loses any pending request to join this session.
     const invited = remove && !!game && game.status !== "ended" && cleanStringList(game.invitedUids).includes(target);

@@ -23,16 +23,12 @@
 .leave-campaign:disabled { opacity: .6; cursor: default; }
 .leave-campaign:focus-visible { outline: 1px solid var(--gold); outline-offset: 2px; }
 .leave-campaign-error {
-  max-width: 220px;
-  margin: 0;
+  margin: 0 0 12px;
   color: #ffd4c5;
-  font: 13px/1.25 var(--font-body);
-  text-align: right;
-  text-shadow: 0 1px 4px #000;
+  font: 14px/1.35 var(--font-body);
 }
 /* Desktop: the campaign bar is one row high, so Leave sits beside the toggle. */
 @media (min-width: 980px) {
-  .screen-stage-actions { position: relative; flex-direction: row; align-items: center; gap: 12px; }
-  .leave-campaign-error { position: absolute; top: 100%; right: 0; }
+  .screen-stage-actions { flex-direction: row; align-items: center; gap: 12px; }
 }
 .hunter-removed { margin: 12px 0 0; color: #ffd4c5; }
