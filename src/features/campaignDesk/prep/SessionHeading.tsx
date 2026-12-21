@@ -1,9 +1,5 @@
-import { useState } from "react";
 import { useShopRequests } from "@/features/game/hooks/useShopRequests";
 import { GameSessionHeader } from "@/features/game/components/GameSessionHeader";
-import { SessionLootFeed } from "@/features/game/components/GameSessionPanels";
-import { SessionShopSection } from "@/features/game/components/SessionShopSection";
-import { SessionDialog } from "@/features/game/components/SessionDialog";
 import type { Game } from "@/types";
 
 export interface SessionActions {
@@ -16,10 +12,11 @@ export interface SessionActions {
   onEnemies: () => void;
 }
 
-export function SessionHeading({ game, actions, back, preview }: {
+export function SessionHeading({ game, actions, back, preview, openShop }: {
   game: Game; actions: SessionActions; back: () => void; preview: boolean;
+  /** The shop lives in Controls → Shop; this only jumps there. */
+  openShop: () => void;
 }) {
-  const [shop, setShop] = useState(false);
   const live = game.status === "active";
   const lobby = game.status === "lobby";
   const requests = useShopRequests(game.id, live && !preview);
@@ -36,7 +33,7 @@ export function SessionHeading({ game, actions, back, preview }: {
             onClick={actions.onDiscard}>Discard session</button>}
           {lobby && <button type="button" className="prep-session-button is-start" disabled={actions.busy}
             onClick={actions.onStart}>Start session</button>}
-          {live && <button className="game-text-button" type="button" onClick={() => setShop(true)}
+          {live && <button className="game-text-button" type="button" onClick={openShop}
             aria-live="polite" aria-label={shopLabel}>
             {shopLabel}
           </button>}
@@ -60,20 +57,6 @@ export function SessionHeading({ game, actions, back, preview }: {
                 onClick={actions.onResume}>Resume session</button>
             : <p>Finish the current session to resume this one.</p>}
         </header>
-      )}
-      {live && shop && (
-        <SessionDialog titleId="prep-shop" className="prep-dialog" busy={false} onClose={() => setShop(false)}>
-          <section className="prep-modal">
-            <header>
-              <h2 id="prep-shop">Shop & loot</h2>
-              <button className="game-text-button" type="button" onClick={() => setShop(false)}>Close</button>
-            </header>
-            <div className="prep-fields">
-              <SessionShopSection game={game} disabled={actions.busy} requests={requests} />
-              {!preview && game.campaignId === null && <SessionLootFeed game={game} isDm />}
-            </div>
-          </section>
-        </SessionDialog>
       )}
     </div>
   );

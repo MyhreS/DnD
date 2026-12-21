@@ -31,6 +31,8 @@ interface Props {
   cue: (file: CampaignMedia, channel: CueChannel) => void;
   show: (text: string) => void;
   review: (id: string) => void;
+  /** Opens Controls → Shop, where the session's one shop is managed. */
+  openShop: () => void;
 }
 
 type Dialog =
@@ -38,7 +40,7 @@ type Dialog =
   | { mode: "read" | "remove"; key: string }
   | { mode: "write"; item: Written; original?: Written };
 
-export function SessionPrep({ game, scope, actions, prep, book, catalogue, audience, error, back, browse, cue, show, review }: Props) {
+export function SessionPrep({ game, scope, actions, prep, book, catalogue, audience, error, back, browse, cue, show, review, openShop }: Props) {
   const media = useMediaLibrary(scope);
   const [dialog, setDialog] = useState<Dialog>();
   const [ordering, organize] = useState(false);
@@ -100,7 +102,7 @@ export function SessionPrep({ game, scope, actions, prep, book, catalogue, audie
 
   return (
     <section className="desk-panel session-prep" aria-label={game.title + " session"}>
-      <SessionHeading {...{ game, actions, back }} preview={scope.preview} />
+      <SessionHeading {...{ game, actions, back, openShop }} preview={scope.preview} />
       {error && <p role="alert">{error}</p>}
       {prep.error && !dialog && <p role="alert">{prep.error} <button className="game-text-button" onClick={prep.retry}>Retry</button></p>}
       {!items ? !prep.error && <p role="status">Opening session materials…</p> : <>

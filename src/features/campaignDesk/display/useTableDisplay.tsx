@@ -2,7 +2,7 @@ import { formatCampaignCode } from "@/features/game/lib/campaignCode";
 import { useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import type { CampaignScope, PublicBattle } from "../types";
-import { ShopGrid } from "./components/Shop";
+import { ShopGrid } from "./components/ShopGrid";
 import { ReadyScreen } from "./components/ReadyScreen";
 import { Battle } from "./components/BattleScreen";
 import { Handout } from "./components/SessionScreenViews";

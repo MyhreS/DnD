@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 import type { BattleCommands } from "../../lib/battleCommands";
 import type { PublicBattle } from "../../types";
+import type { Game } from "@/types";
 import { sections, type useControlPanel } from "../hooks/useControlPanel";
 import { Chevron } from "./ControlRail";
 import { audienceFor } from "../lib/audience";
 import type { useSessionScreen } from "../useTableDisplay";
 import { HandoutComposer } from "./HandoutComposer";
-import { ShopPicker } from "./Shop";
+import { ShopTab } from "./ShopTab";
 import { Mixer } from "./Mixer";
 import { OnScreen } from "./OnScreen";
 import { VideoControls } from "./VideoControls";
@@ -29,9 +30,12 @@ interface Props {
   pausePreview: () => void;
   /** Title of a tile just added to the DM screen. */
   added?: string;
+  /** The running session, whose one shop this panel opens and closes. */
+  game?: Game;
+  preview: boolean;
 }
 
-export function PresentationPanel({ sessionScreen, panel, live, players, battle, commands, onChapter, pausePreview, added }: Props) {
+export function PresentationPanel({ sessionScreen, panel, live, players, battle, commands, onChapter, pausePreview, added, game, preview }: Props) {
   const { session, isOpen } = sessionScreen;
   const { section, collapsed, fold, toggle, body, screen } = panel;
   return (
@@ -66,10 +70,7 @@ export function PresentationPanel({ sessionScreen, panel, live, players, battle,
           <HandoutComposer audience={audienceFor(isOpen, live)} showText={text => { pausePreview(); sessionScreen.showText(text); }} />
         </div>
         <div hidden={section !== "Shop"}>
-          <ShopPicker active={sessionScreen.scene === "shop"} close={session.ready} open={items => {
-            pausePreview();
-            session.show("shop", "", "", items);
-          }} />
+          <ShopTab game={game} session={session} showing={sessionScreen.scene === "shop"} preview={preview} onShow={pausePreview} />
         </div>
         {section === "Players" && players}
       </div>
