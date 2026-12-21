@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useEffectEvent, useState, type RefObject } from "react";
 
 /** The panel's sections, top to bottom. */
 export type SessionSection = "screen" | "shop" | "notes" | "card";
@@ -31,6 +31,8 @@ export function useSessionPanel(body: RefObject<HTMLDivElement | null>, live: bo
   const collapsed = live ? folded : !idleOpen;
   const [jump, setJump] = useState<{ to: SessionSection; smooth: boolean } | null>(null);
   useSectionJump(body, jump);
+  // Escape minimizes the enlarged screen first, then slides the phone sheet down.
+  useEscapeToClose(expanded ? () => setExpanded(false) : sheet ? () => setSheet(null) : null);
   function fold(next: boolean) {
     if (!live) return setIdleOpen(!next);
     setFolded(next);
@@ -65,6 +67,21 @@ export function useSessionPanel(body: RefObject<HTMLDivElement | null>, live: bo
 }
 
 export type SessionPanelState = ReturnType<typeof useSessionPanel>;
+
+/** Escape closes the panel's overlay, unless a dialog above it takes the key. */
+function useEscapeToClose(close: (() => void) | null) {
+  const run = useEffectEvent(() => close?.());
+  const active = close !== null;
+  useEffect(() => {
+    if (!active) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || document.querySelector("dialog[open]")) return;
+      run();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [active]);
+}
 
 /** Scrolls the panel's column so the chosen section starts at its top. */
 function useSectionJump(body: RefObject<HTMLDivElement | null>, jump: { to: SessionSection; smooth: boolean } | null) {
