@@ -47,7 +47,7 @@ for (const engine of [chromium, webkit]) {
     assert.equal(await preview.getByRole("button", { name: /^Play/ }).count(), 1, "One way to play a sound");
     await preview.getByRole("button", { name: "Play", exact: true }).click();
     await playing();
-    assert.deepEqual((await panel.locator("h3").allTextContents()).slice(0, 3), ["On screen", "Audio", "Battle"], "One audio section, no voice");
+    assert.deepEqual((await panel.locator("h3").allTextContents()).slice(0, 3), ["On screen", "Video", "Audio"], "One audio section, no voice");
 
     // A silent video leaves the audio alone.
     await show("Hidden-storm");
@@ -84,7 +84,7 @@ for (const engine of [chromium, webkit]) {
 
     // Clearing the screen frees the Audio section for plain audio again.
     await button("Clear screen").click();
-    await audio.getByText("No track selected").waitFor();
+    await audio.getByText("No audio", { exact: true }).waitFor();
     assert.equal(await tracks(), 0, "The stopped track does not come back by itself");
     await preview.getByRole("button", { name: "Play", exact: true }).click();
     await playing();

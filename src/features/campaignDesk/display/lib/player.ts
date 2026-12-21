@@ -216,6 +216,17 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
     this.update({ position });
   }
 
+  /** Back to the start and play, also after the end. */
+  restart = () => {
+    const player = this.transport;
+    if (!player) return;
+    // Works even while a recorded film still reports no duration.
+    player.currentTime = 0;
+    this.seekCount++;
+    this.update({ position: 0 });
+    this.play();
+  };
+
   volume(volume: number) {
     this.update({ volume });
     if (this.transport) this.transport.volume = volume / 100;
