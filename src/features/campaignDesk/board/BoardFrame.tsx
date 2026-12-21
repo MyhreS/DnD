@@ -10,12 +10,18 @@ export function BoardFrame() {
   const board = useBoard();
   if (!board) return null;
   const { attach } = board;
-  return <iframe className="desk-board-frame" title="DM screen" srcDoc={blank}
+  return <>
+    <button type="button" className="game-text-button" onClick={board.popOut}>
+      {board.popped ? "Focus private window" : "Pop out DM screen ↗"}
+    </button>
+    {board.blocked && <small role="alert">Allow pop-ups for this site and try again.</small>}
+    <iframe className="desk-board-frame" title="DM screen" srcDoc={blank}
     ref={() => () => attach(null)}
     onLoad={(event) => {
       const doc = event.currentTarget.contentDocument;
       if (!doc) return;
       dress(doc);
       attach(doc.body);
-    }} />;
+    }} />
+  </>;
 }

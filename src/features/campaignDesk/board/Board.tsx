@@ -1,3 +1,4 @@
+import { usePrivateWindow } from "./usePrivateWindow";
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useShelf } from "../reference/model";
@@ -26,6 +27,7 @@ export function BoardButton({tile,label}: {tile:Tile;label?:string}) {
 // A private view of this desk, shown in the DM's Controls panel. No broadcast, persisted data or player channel.
 // onOpen hears every add (with its tile) so the desk can confirm it or bring the board into view.
 export function BoardProvider({ children, onOpen }:{ children:ReactNode; onOpen:(tile?:Tile)=>void }) {
+  const { external, popOut, blocked } = usePrivateWindow();
   const [tiles,setTiles]=useState<Tile[]>([]);
   const [host,setHost]=useState<HTMLElement|null>(null);
   const [large,select]=useState<string[]>([]);
@@ -42,8 +44,9 @@ export function BoardProvider({ children, onOpen }:{ children:ReactNode; onOpen:
     setTiles(old=>old.filter(t=>t.id!==id));select(old=>old.filter(i=>i!==id));
     if (solo===id) soloId("");
   }
-  return <BoardContext.Provider value={{open,count:tiles.length,attach:setHost}}>
+  return <BoardContext.Provider value={{open,count:tiles.length,attach:setHost,popOut,blocked,popped:!!external}}>
     {children}
+    {external && createPortal(<Board {...{tiles,large,select,solo,soloId,remove,open}}/>,external,"private-window")}
     {host && createPortal(<Board {...{tiles,large,select,solo,soloId,remove,open}}/>,host)}
   </BoardContext.Provider>;
 }
