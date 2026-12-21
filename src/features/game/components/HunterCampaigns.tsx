@@ -2,6 +2,7 @@ import { useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { SelectedHunterSheet } from "@/features/hunter/components/LiveHunterSheet";
 import { usePlayerStore } from "@/features/hunter/store/playerStore";
 import type { CampaignPlay } from "../hooks/useCampaignPlay";
+import type { PublicBattle } from "@/features/campaignDesk/types";
 import type { Game } from "@/types";
 import { editCampaignCode } from "../lib/campaignCode";
 import { previousSessions } from "../lib/previousSessions";
@@ -72,10 +73,12 @@ function ConnectionError({ play }: { play: CampaignPlay }) {
   </div>;
 }
 
-export function HunterWaiting({ play, games, preview, session = null, alert = "", loot = null }: {
+export function HunterWaiting({ play, games, preview, session = null, screenBattle = null, alert = "", loot = null }: {
   play: CampaignPlay; games: Game[]; preview: boolean;
   /** The live session at this campaign's table, if one is running. */
   session?: Game | null;
+  /** The public battle for the session screen tile. */
+  screenBattle?: PublicBattle | null;
   alert?: string;
   /** Items the DM put on the table (and a new threat), to take from the sheet. */
   loot?: ReactNode;
@@ -102,7 +105,7 @@ export function HunterWaiting({ play, games, preview, session = null, alert = ""
     <div className="game-page hunter-waiting">
       {/* The session panel (notes, shop and the optional screen) only joins a live session.
           A battle changes nothing here: players follow it on the session screen. */}
-      <SessionStage game={session} hunter={card} live={!preview} heading={heading} actions={actions}>
+      <SessionStage game={session} hunter={card} live={!preview} battle={screenBattle} heading={heading} actions={actions}>
         <div className="campaign-entry" aria-live="polite">
           {alert ? <p role="alert" className="campaign-entry-notice" data-tone="alert">{alert}</p>
             : <CampaignEntryNotice play={play} missing={missing} bound={bound?.name} status={status} />}

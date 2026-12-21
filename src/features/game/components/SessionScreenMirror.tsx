@@ -1,10 +1,13 @@
 import { useRef, useState } from "react";
 import type { MediaCue } from "@/api/sessionScreen";
-import type { CueChannel } from "@/features/campaignDesk/types";
+import { Battle } from "@/features/campaignDesk/display/components/BattleScreen";
+import type { CueChannel, PublicBattle } from "@/features/campaignDesk/types";
 import { primeAudio } from "@/lib/audio/context";
 import { useSessionScreenFile, useSessionScreenPlayback, type SessionScreenFeed } from "../hooks/useSessionScreenFeed";
 import { useSessionScreenVolume } from "../hooks/useSessionPanel";
 import { useBriefNote } from "../hooks/useBriefNote";
+import "@/features/campaignDesk/display/table-battle.css";
+import "@/features/campaignDesk/display/compact-battle.css";
 import "./session-screen-mirror.css";
 
 type Track = MediaCue & { stamp: number };
@@ -14,9 +17,11 @@ const noSound = "This video has no sound";
 
 /** A read-only mirror of the DM's screen and, once the player opts in, its
  * sound. Minimized it is a small tile; expanded it floats larger. */
-export function SessionScreenMirror({ gameId, table, active, expanded, onExpand, onClose }: {
+export function SessionScreenMirror({ gameId, table, active, expanded, onExpand, onClose, battle = null }: {
   gameId: string | null; table: SessionScreenFeed; active: boolean;
   expanded: boolean; onExpand: () => void; onClose: () => void;
+  /** The public battle: shown whenever the DM has nothing else on screen. */
+  battle?: PublicBattle | null;
 }) {
   const { feed, lost, reconnect } = table;
   const [sound, setSound] = useState(false);
@@ -29,8 +34,9 @@ export function SessionScreenMirror({ gameId, table, active, expanded, onExpand,
   const [film, setFilm] = useState<{ nonce: string; sound: boolean } | null>(null);
   const silent = screen?.kind === "video" && film?.nonce === screen.nonce && !film.sound && music?.kind !== "audio";
   const brief = useBriefNote();
+  const fighting = battle?.rows.length ? battle : null;
   const status = lost ? "Disconnected" : brief.note
-    || [screen ? kinds[screen.kind] : "Dark", audible && (hearing ? "Audio playing" : "Audio muted")].filter(Boolean).join(" · ");
+    || [screen ? kinds[screen.kind] : fighting ? "Battle · Round " + fighting.round : "Dark", audible && (hearing ? "Audio playing" : "Audio muted")].filter(Boolean).join(" · ");
   const label = sound ? "Mute sound" : silent ? noSound : "Enable sound";
   const toggle = () => {
     // Nothing to hear: say so instead of pretending to turn sound on.
@@ -68,11 +74,13 @@ export function SessionScreenMirror({ gameId, table, active, expanded, onExpand,
         <input type="range" min={0} max={100} value={Math.round(level * 100)} aria-label="Session screen volume"
           onChange={event => setLevel(Number(event.currentTarget.value) / 100)} />
       </label>}
-      <div className={screen?.kind === "handout" ? "session-screen-frame is-handout" : "session-screen-frame"}>
+      <div className={screen?.kind === "handout" ? "session-screen-frame is-handout"
+        : !screen && fighting ? "session-screen-frame is-battle" : "session-screen-frame"}>
         {lost ? <div className="session-screen-dark" role="alert">
           <p>The session screen lost its connection.</p>
           <button type="button" className="btn btn-ghost" onClick={reconnect}>Reconnect</button>
         </div>
+          : !screen && fighting ? <Battle battle={fighting} compact />
           : !screen ? <div className="session-screen-dark">
             <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true">
               <rect x="3" y="5" width="18" height="12" rx="1" /><path d="M8 20h8M12 17v3" />
