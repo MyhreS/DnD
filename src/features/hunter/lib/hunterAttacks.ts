@@ -16,6 +16,7 @@ import { weaponDamageBreakdown } from "./classBreakdowns";
 import { isTrainedWeapon, weaponFactsFor } from "./trainedWeapons";
 import { weaponDamageBonuses } from "./weaponDamageBonuses";
 import { weaponBadgeBreakdown } from "./weaponTraining";
+import { weaponMasteryStatus, type MasteryStatus } from "./weaponMastery";
 
 export interface Roll {
   /** What to roll, e.g. "1d20 + 5" or "1d10 + 3". */
@@ -54,6 +55,8 @@ export interface WeaponAttack {
   properties: string[];
   /** Only when the hunter has mastered this weapon. */
   mastery?: { name: string; effect: string };
+  /** Mastery spelled out either way: the property, whether it is theirs, why. */
+  masteryStatus?: MasteryStatus;
   ammo?: Array<{ name: string; count: number }>;
   /** Ammunition weapons: what it fires and the matching stacks (to Fire). */
   supply?: AmmoSupply;
@@ -161,7 +164,8 @@ function attackFor(card: HunterCard, id: string, name: string, qty: number, held
   const toHit = toHitRoll(card, name, facts);
   const damage = damageRoll(card, name, facts);
   const versatile = /Versatile \((\w+)\)/.exec(facts.properties)?.[1];
-  const mastered = facts.mastery !== "—" && (card.sheetAutomation?.weaponMasteries ?? []).includes(name);
+  const masteryStatus = weaponMasteryStatus(card, name, facts);
+  const mastered = masteryStatus.mastered;
   const unarmed = facts.category === "Unarmed";
   const supply = ammoSupply(card, facts);
   const loaded = supply && loadedStack(card, id, supply);
@@ -181,6 +185,7 @@ function attackFor(card: HunterCard, id: string, name: string, qty: number, held
     range: rangeLabel(facts),
     properties: unarmed ? [] : [...(isTrainedWeapon(card, id) ? ["Deadly Rifleman upgrade"] : []), ...propertyNames(facts.properties)],
     mastery: mastered ? { name: facts.mastery, effect: WEAPON_MASTERY_DESCRIPTIONS[facts.mastery] ?? "" } : undefined,
+    masteryStatus: unarmed ? undefined : masteryStatus,
     ammo: supply?.stacks.map(({ name, count }) => ({ name, count })),
     supply,
     throwable: isThrowable(facts),

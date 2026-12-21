@@ -48,7 +48,13 @@ export function AttackCard({ attack, focused, offerUndo }: { attack: WeaponAttac
     {attack.properties.length > 0 && <p className="attack-properties">{attack.properties.join(" · ")}</p>}
     {!attack.proficient && <p className="attack-warning">Not proficient: no Proficiency Bonus to hit. Tap the badge for why.</p>}
     {attack.heavy && <p className="attack-warning">Heavy: below 13 in its ability, attacks have Disadvantage.</p>}
-    {attack.mastery && <p className="attack-mastery"><b>Mastery · {attack.mastery.name}</b> {attack.mastery.effect}</p>}
+    {attack.masteryStatus && <ExplainValue className="attack-mastery" breakdown={attack.masteryStatus.breakdown}>
+      <span data-testid="attack-mastery" data-mastered={attack.masteryStatus.mastered || undefined}>
+        {attack.masteryStatus.mastered
+          ? <><b>Mastery: {attack.masteryStatus.property} ✓</b> {attack.masteryStatus.effect}</>
+          : <>{attack.masteryStatus.property ? `No mastery (${attack.masteryStatus.property} not chosen)` : "No mastery property"}</>}
+      </span>
+    </ExplainValue>}
     {attack.riders.length > 0 && <div className="attack-riders" aria-label="Extra damage you can add">
       {attack.riders.map((rider) => <ExplainValue key={rider.label} className="attack-rider" breakdown={rider.breakdown}>
         <strong>{rider.value}</strong><small>{rider.label}</small>

@@ -7,6 +7,7 @@ import { useCharacterAutomation } from "../papersheet/characterAutomationContext
 import { useAttackUndo } from "../../hooks/useAttackUndo";
 import { AttackCard } from "./AttackCard";
 import { AttackUndoBar } from "./AttackUndoBar";
+import { AttacksMasteryLine } from "./AttacksMasteryLine";
 import { ThrownWeapons } from "./ThrownWeapons";
 import { ClassDieCard } from "./ClassDieCard";
 import { ExplainValue } from "./CharacterSheetExplain";
@@ -30,6 +31,7 @@ export function CharacterSheetAttacks({ entry }: { entry?: string }) {
       <span>Proficient with <b>{weaponTraining(card).summary}</b></span>
       <em>See every weapon ›</em>
     </button>
+    <AttacksMasteryLine />
     <p className="attacks-hint">Roll the dice shown. Tap any number to see how it is calculated.</p>
     {action.attacks > 1 && <p className="attacks-action" data-testid="attacks-action"><b>{action.attacks} attacks</b> each time you take the Attack action <small>({action.source})</small></p>}
     <section aria-labelledby="attacks-weapons">

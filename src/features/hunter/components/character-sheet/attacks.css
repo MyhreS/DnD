@@ -253,3 +253,16 @@ li[data-proficient] .weapon-tick { color: #b8dca0; }
 .attack-ammo-damage { display: block; margin-top: 2px; color: #e2d3bc; font-size: max(14px, .85em); }
 .attack-ammo-damage b { color: #b8dca0; white-space: nowrap; }
 .attack-ammo-effect small { color: var(--app-muted); }
+
+/* Weapon Mastery: always stated, on every weapon and at the top. */
+.character-app-sheet .sheet-explain-value.attack-mastery { display: block; padding: 0; min-height: 0; text-align: left; text-decoration: none; }
+.attack-mastery span { color: var(--app-muted); font-size: max(15px, .9em); text-decoration: underline dotted #d9b47166 1px; text-underline-offset: .2em; }
+.attack-mastery span[data-mastered] { color: #e2d3bc; }
+.attack-mastery span[data-mastered] b { color: #b8dca0; }
+.attacks-page .attacks-mastery { margin: -12px 0 0; }
+.attacks-mastery[data-none] { cursor: default; color: var(--app-muted); }
+.attacks-mastery[data-open] { border-color: #f0c483; }
+.attacks-mastery .attacks-mastery-open { color: #f0c483; font-weight: 600; margin-left: auto; white-space: nowrap; }
+.weapon-mastery-mark { flex-shrink: 0; padding: 1px 8px; border-radius: 999px; font-size: max(13px, .78em); white-space: nowrap; color: var(--app-muted); border: 1px solid #9d7a4d55; }
+.weapon-mastery-mark[data-mastered] { color: #b8dca0; border-color: #b8dca099; background: #b8dca014; }
+.weapon-training-group li > span.weapon-marks { display: flex; flex-wrap: wrap; justify-content: end; gap: 4px; }

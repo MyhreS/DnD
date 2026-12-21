@@ -251,3 +251,32 @@ assert.deepEqual(allBack.thrownWeapons, {}, "nothing left on the floor");
 assert.equal(pickUpWeapon(allBack, "dagger"), null);
 
 console.log("hunter attacks: ok");
+
+// --- Weapon Mastery, stated on every weapon ---
+{
+  const { masteryAllowance, masterySummary, weaponMasteryStatus } = await import("../src/features/hunter/lib/weaponMastery");
+  const scoutM = hunter({ classId: "scout", level: 3, inventory: [{ itemId: "hunter-rifle", qty: 1 }, { itemId: "dagger", qty: 1 }],
+    sheetAutomation: { version: 3, classSkills: [], weaponMasteries: ["Hunter Rifle"] } });
+  assert.equal(masteryAllowance(scoutM).count, 2, "Scout Weapon Mastery: two kinds (page 63)");
+  assert.equal(masterySummary(scoutM).text, "Hunter Rifle (Slow) · 1 of 2");
+  assert.equal(masterySummary(scoutM).open, 1, "one choice left to make");
+  const rifleM = byName(scoutM, "Hunter Rifle").masteryStatus!;
+  assert.equal(rifleM.mastered, true);
+  assert.equal(rifleM.property, "Slow");
+  assert.equal(rifleM.breakdown.total, "Slow ✓");
+  assert.ok(rifleM.breakdown.lines.some((line) => /Scout Weapon Mastery \(level 1\)/.test(line.label) && line.value === "2 kinds"));
+  assert.ok(rifleM.breakdown.lines.some((line) => line.value === "1 of 2"), "slots used");
+  const daggerM = byName(scoutM, "Dagger").masteryStatus!;
+  assert.equal(daggerM.mastered, false, "a weapon not chosen has no mastery");
+  assert.equal(daggerM.property, "Nick");
+  assert.equal(daggerM.breakdown.total, "No mastery");
+  assert.equal(byName(scoutM, "Unarmed Strike").masteryStatus, undefined, "no mastery row for an Unarmed Strike");
+  // Classes without it, or not yet.
+  const caller = hunter({ classId: "deepcaller", level: 5 });
+  assert.equal(masterySummary(caller).text, "Your class has no Weapon Mastery");
+  assert.equal(masterySummary(hunter({ classId: "stalker", level: 1 })).text, "Stalker gains Weapon Mastery at level 2");
+  assert.equal(masteryAllowance(hunter({ classId: "brute", level: 4 })).count, 4, "Brute: the table's Weapon Mastery column");
+  // The Weapon Master feat adds one kind, even for a class without the feature.
+  assert.equal(masteryAllowance({ ...caller, feats: ["Weapon Master"] }).count, 1, "Weapon Master feat: one kind");
+  assert.equal(weaponMasteryStatus(caller, "Dagger", WEAPON_FACTS["dagger"]).mastered, false);
+}
