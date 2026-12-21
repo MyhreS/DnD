@@ -1,7 +1,7 @@
 // The Video section in Controls runs whatever film is on the Session screen:
 // play/pause, seek, loop and restart reach the screen window, and Stop clears
 // it. It has no volume: the Audio section owns the sound. With nothing on
-// screen it says so and offers a quick picker. Also screenshots the controls.
+// screen it says so; Media's "Show on screen" puts a film up. Also screenshots the controls.
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 import { previewFixture } from "./preview-fixture.mjs";
@@ -50,11 +50,11 @@ for (const engine of [chromium, webkit]) {
     await page.getByLabel("Choose media files").setInputFiles([await film(page)]);
     await page.getByText("File added.").waitFor();
     await button("Dismiss").click();
+    assert.equal(await video.getByLabel("Show a video").count(), 0, "No quick picker in the Video heading");
 
-    // The quick picker puts a film on the screen.
-    await video.scrollIntoViewIfNeeded();
-    await shot("picker");
-    await video.getByLabel("Show a video").selectOption({ label: "Hidden-storm" });
+    // Media's Show on screen puts the film on the screen.
+    await page.getByRole("button", { name: /Hidden-storm/i }).click();
+    await button("Show on screen").click();
     await tvVideo(() => !document.querySelector("video")?.paused);
     await video.getByText("Hidden-storm", { exact: true }).waitFor();
     await video.getByText("Playing").waitFor();
