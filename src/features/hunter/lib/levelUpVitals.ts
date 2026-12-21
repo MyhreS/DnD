@@ -48,3 +48,9 @@ export function levelUpCurrentHp(saved: HunterCard, next: HunterCard, staged?: n
   const refill = next.level > saved.level || (nextMax != null && currentMax != null && nextMax > currentMax);
   return levelAdjustedPool(current, currentMax, nextMax, refill);
 }
+
+/** Hit Dice left after a level change: each level gained adds its die, spent
+ * dice stay spent ([page 25]: only a Safe Zone Long Rest regains them). */
+export function levelUpHitDiceLeft(savedLeft: number, savedLevel: number, nextLevel: number): number {
+  return Math.max(0, Math.min(nextLevel, savedLeft + Math.max(0, nextLevel - savedLevel)));
+}

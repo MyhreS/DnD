@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { HunterCard, SheetData } from "@/types";
 import { automationFor, calculatedSheetFields } from "../lib/characterAutomation";
-import { levelUpCurrentHp } from "../lib/levelUpVitals";
+import { levelUpCurrentHp, levelUpHitDiceLeft } from "../lib/levelUpVitals";
 import type { AppSheetModel } from "../components/appsheet/appSheetShared";
 import type { AppEditStageValue, StagedPatch } from "../components/appsheet/appEditStageContext";
 
@@ -100,6 +100,11 @@ export function useAppEditStageValue(
     } else if (candidate.madness != null) {
       delete candidate.madness;
     }
+    // Each level gained adds its Hit Die to the dice left; spent dice stay
+    // spent. Recalculated from the saved sheet so undoing the level undoes it.
+    const savedHdCur = optionalNumber(currentResult.fields.hdCur) ?? model.card.level;
+    const hdCur = levelUpHitDiceLeft(savedHdCur, model.card.level, bounded);
+    setOverrides((current) => ({ ...current, hdCur: String(hdCur) }));
     setPatch(keepDifferences(candidate));
   }
 

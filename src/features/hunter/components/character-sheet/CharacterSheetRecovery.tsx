@@ -27,6 +27,12 @@ export function CharacterSheetRecovery({ model }: { model: AppSheetModel }) {
   const strainMax = characterSheetNumber(result.fields.strainMax);
   const resources = classResources(stage.previewCard);
   const setNumber = (field: string) => (value: number) => model.setField(field, String(value));
+  // Left and spent always add up to the level's Hit Dice, so a later level-up
+  // adds its new dice on top of the ones still spent.
+  const setHitDice = (left: number) => {
+    const bounded = Math.max(0, Math.min(hdMax, left));
+    model.setFields({ hdCur: String(bounded), hdSpent: String(hdMax - bounded) }, {});
+  };
   const card = stage.previewCard;
   // core-rulebook.txt [page 43]: each Hit Point Die is the class's die plus the
   // Constitution modifier; up to Proficiency Bonus of them per Short Rest, and
@@ -67,8 +73,8 @@ export function CharacterSheetRecovery({ model }: { model: AppSheetModel }) {
   }
 
   return <section className="character-sheet-resource-group"><h3>Recovery</h3><div className="character-sheet-resource-grid">
-    <CharacterSheetResourceControl label={klass ? `Hit dice left (d${klass.hitDie})` : "Hit dice left"} labelNode={klass ? <>Hit dice left (<ExplainValue breakdown={breakdownFor(card, "hitDie")}>d{klass.hitDie}</ExplainValue>)</> : undefined} value={characterSheetNumber(sheetText(model.data, "hdCur"), hdMax)} max={hdMax} note={hitDieNote} disabled={disabled} onChange={setNumber("hdCur")} />
-    <CharacterSheetResourceControl label="Hit dice spent" value={characterSheetNumber(sheetText(model.data, "hdSpent"))} max={hdMax} disabled={disabled} onChange={setNumber("hdSpent")} />
+    <CharacterSheetResourceControl label={klass ? `Hit dice left (d${klass.hitDie})` : "Hit dice left"} labelNode={klass ? <>Hit dice left (<ExplainValue breakdown={breakdownFor(card, "hitDie")}>d{klass.hitDie}</ExplainValue>)</> : undefined} value={characterSheetNumber(result.fields.hdCur, hdMax)} max={hdMax} note={hitDieNote} disabled={disabled} onChange={setHitDice} />
+    <CharacterSheetResourceControl label="Hit dice spent" value={hdMax - characterSheetNumber(result.fields.hdCur, hdMax)} max={hdMax} disabled={disabled} onChange={(spent) => setHitDice(hdMax - spent)} />
     {klass?.caster && <CharacterSheetResourceControl label="Strains left" value={characterSheetNumber(sheetText(model.data, "strainCur"), strainMax)} note={<>Level allowance <ExplainValue breakdown={breakdownFor(card, "strainMax")}>{strainMax}</ExplainValue>. No upper limit.</>} disabled={disabled} onChange={setNumber("strainCur")} />}
     {resources.map((resource) => <CharacterSheetResourceControl key={resource.key} label={resource.label} value={characterSheetNumber(sheetText(model.data, `${resource.key}Cur`), resource.max)} min={0} max={resource.max} note={<>Maximum <ExplainValue breakdown={breakdownFor(card, `resource:${resource.key}`)}>{resource.max}</ExplainValue>. {resource.note}</>} disabled={disabled} onChange={setNumber(`${resource.key}Cur`)} />)}
     <CharacterSheetResourceControl label="Sleepless counters" value={card.sleeplessCounter ?? 0} min={0} note={SLEEPLESS_NOTE} disabled={disabled} onChange={(value) => stage.stageChange({}, { sleeplessCounter: Math.max(0, Math.floor(value)) })} />

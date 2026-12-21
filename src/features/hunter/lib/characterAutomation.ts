@@ -281,7 +281,13 @@ export function automationFor(storedCard: HunterCard): CharacterAutomationResult
     // derived from it ([page 23]), so no `sanityCur` value is calculated,
     // written, or offered as an editable field any more.
     put(fields, reasons, "hdMax", String(level), `${klass.title}: one Hit Die per level`);
-    put(fields, reasons, "hdCur", String(Math.max(0, Math.min(level, intField(card.sheet, "hdCur", level)))), "Current available Hit Dice, defaulting to the full level allowance");
+    // One Hit Die per level. Dice left is the tracked value; spent is always
+    // level − left so the two never disagree. A level-up adds its new dice to
+    // the dice left (useAppEditStageValue.stageLevel); spent dice stay spent
+    // until a Safe Zone Long Rest ([page 25]).
+    const hdCur = Math.max(0, Math.min(level, intField(card.sheet, "hdCur", level)));
+    put(fields, reasons, "hdCur", String(hdCur), "Current available Hit Dice, defaulting to the full level allowance");
+    put(fields, reasons, "hdSpent", String(level - hdCur), `${level} Hit Dice (one per level) − ${hdCur} left`);
     if (klass.caster) {
       const progression = klass.progression.find((row) => row.level === level);
       const strainMax = Number(progression?.extras.Strains ?? 0);

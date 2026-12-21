@@ -799,4 +799,21 @@ assert.equal(bloodvialEffectLabel(BLOODVIAL_PURITY_BY_ID.tainted), "Heals 2d4 + 
   assert.equal(longRestVitals({ currentHp: 1, hpMax: 13, hdMax: 1, safeZone: false }).currentHp, 7, "half the maximum rounds down");
 }
 
+// Hit Dice: one per level of the class Hit Die. Dice left is tracked; spent is
+// level − left; a level-up adds its new dice to the dice left.
+{
+  const { levelUpHitDiceLeft } = await import("../src/features/hunter/lib/levelUpVitals");
+  const hd = (card: HunterCard) => automationFor(card).fields;
+  const atL3 = { ...warden, level: 3, sheet: { hdCur: "1", hdSpent: "2" } } as HunterCard;
+  assert.equal(hd(atL3).hdMax, "3", "Hit Dice total equals the level");
+  assert.equal(hd(atL3).hdSpent, "2", "spent is level − left");
+  assert.equal(levelUpHitDiceLeft(1, 3, 5), 3, "levelling 3 → 5 adds two dice; the two spent stay spent");
+  assert.equal(levelUpHitDiceLeft(1, 3, 3), 1, "returning to the saved level adds nothing");
+  assert.equal(levelUpHitDiceLeft(3, 3, 2), 2, "a level reduction clamps the dice left");
+  assert.equal(hd({ ...atL3, level: 5, sheet: { hdCur: "3" } }).hdSpent, "2", "after the level-up: 3 left, 2 spent of 5");
+  assert.equal(hd({ ...warden, level: 5, sheet: { hdCur: "2", hdSpent: "0" } }).hdSpent, "3", "a stale spent count is corrected from the dice left");
+  assert.equal(hd({ ...warden, level: 4, sheet: {} }).hdCur, "4", "a fresh sheet starts with every die");
+  assert.equal(getClass("warden")?.hitDie, 10, "the Warden rolls d10 Hit Dice");
+}
+
 console.log("Character automation tests passed.");

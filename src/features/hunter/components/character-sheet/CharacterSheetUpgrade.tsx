@@ -68,6 +68,7 @@ export function CharacterSheetUpgrade({ model, onComplete, creating = false }: {
     ["Maximum HP", stage.currentResult.fields.hpMax, stage.previewResult.fields.hpMax, "Fixed class value + Constitution + feats"],
     ["Maximum sanity", stage.currentResult.fields.sanityMax, stage.previewResult.fields.sanityMax, "Class progression"],
     ["Hit dice", stage.currentResult.fields.hdMax, stage.previewResult.fields.hdMax, "One die per level"],
+    ["Hit dice left", stage.currentResult.fields.hdCur, stage.previewResult.fields.hdCur, "New levels add dice; spent dice stay spent"],
     ["Proficiency", stage.currentResult.fields.profBonus, stage.previewResult.fields.profBonus, "Class table"],
   ] as Change[]).filter(([, before, after]) => before !== after);
   const selectedSubclass = klass?.subclasses.find((entry) => entry.id === card.subclassId);
