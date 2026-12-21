@@ -744,4 +744,76 @@ assert.equal(bloodvialEffectLabel(BLOODVIAL_PURITY_BY_ID.tainted), "Heals 2d4 + 
   assert.ok(history[1].features.some((feature) => feature.text.length > 0), "features come with their rule text");
 }
 
+// Tough: +2 HP per character level, from the background (Grave Tender) or a
+// level-up feat (Ability Score Improvement slot). Counted once, kept on every
+// later level-up, and reflected in the staged current HP.
+{
+  const { levelHistory } = await import("../src/features/hunter/lib/levelHistory");
+  const { levelUpCurrentHp } = await import("../src/features/hunter/lib/levelUpVitals");
+  const { featOptionsFor } = await import("../src/features/hunter/components/character-sheet/upgradeModel");
+  const hpMax = (card: HunterCard) => Number(automationFor(card).fields.hpMax);
+  const asiKey = "4:Ability Score Improvement";
+  const plain = { ...warden, backgroundId: "church-missionary", feats: [], subclassId: "commander", sheetAutomation: { version: 3, classSkills: [] } } as HunterCard;
+  const graveTender = { ...plain, backgroundId: "grave-tender" } as HunterCard;
+  const asiTough = { ...plain, level: 5, lastSeenLevel: 5, feats: ["Tough"], sheetAutomation: { version: 3, classSkills: [], levelFeats: { [asiKey]: "Tough" }, levelAbilityBonuses: { [asiKey]: {} } } } as HunterCard;
+
+  assert.equal(hpMax({ ...plain, level: 3 }), 28, "Warden L3, CON 14, no Tough: 12 + 2×8");
+  assert.equal(hpMax({ ...graveTender, level: 1 }), 14, "background Tough adds +2 at level 1");
+  assert.equal(hpMax({ ...graveTender, level: 5 }), 54, "background Tough adds +2 per level");
+  assert.equal(hpMax({ ...graveTender, level: 5, feats: ["Tough"] }), 54, "Tough from background and the feat list is never counted twice");
+  assert.equal(hpMax(asiTough), 54, "Tough picked at level 4: 44 + 2×5");
+  assert.equal(hpMax({ ...asiTough, level: 6, lastSeenLevel: 6 }), 64, "each later level adds the class value + 2 from Tough");
+  assert.equal(deriveSheetFromCard(asiTough).hpMax, "54", "the saved sheet snapshot includes Tough");
+
+  // Staged current HP follows the feat even when it is picked after the level.
+  const savedL3 = { ...plain, level: 3, lastSeenLevel: 3, currentHp: 24 } as HunterCard;
+  assert.equal(levelUpCurrentHp(savedL3, { ...savedL3, level: 5 }), 44, "levelling without a feat refills to the new maximum");
+  assert.equal(levelUpCurrentHp(savedL3, { ...savedL3, ...asiTough, currentHp: 44 }, 44), 54, "picking Tough after staging the level refills to the Tough maximum");
+  const savedL5 = { ...asiTough, currentHp: 30 } as HunterCard;
+  assert.equal(levelUpCurrentHp(savedL5, { ...savedL5, level: 6 }), 64, "a later level-up keeps Tough in the refilled maximum");
+  assert.equal(levelUpCurrentHp(savedL5, { ...savedL5, feats: ["Tough", "Alert"] }, 30), 30, "a feat that does not change max HP keeps the staged current HP");
+
+  // History shows Tough from the level it was gained.
+  const asiHistory = levelHistory(asiTough).reverse();
+  assert.deepEqual(asiHistory.map((entry) => entry.hpAfter), [12, 20, 28, 44, 54], "ASI Tough joins the history at level 4");
+  assert.equal(asiHistory[3].hpGained, 16, "level 4 gains 8 + Tough's 2×4");
+  assert.equal(asiHistory[4].hpGained, 10, "level 5 gains 8 + 2 from Tough");
+  const bgHistory = levelHistory({ ...graveTender, level: 3 }).reverse();
+  assert.deepEqual(bgHistory.map((entry) => entry.hpAfter), [14, 24, 34], "background Tough counts from level 1 in the history");
+
+  // Tough is not repeatable: a Grave Tender cannot pick it again at level 4.
+  const asiFeature = upgradeFeatures(getClass("warden"), "commander", 3, 4).find((feature) => feature.name === "Ability Score Improvement");
+  assert.ok(asiFeature, "Warden gains an Ability Score Improvement at level 4");
+  const optionNames = (card: HunterCard, keep?: string) => featOptionsFor(asiFeature!, card, getClass("warden"), keep).map((feat) => feat.name);
+  assert.ok(optionNames({ ...plain, level: 4 }).includes("Tough"), "Tough is offered at level 4 to a hunter without it");
+  assert.ok(!optionNames({ ...graveTender, level: 4 }).includes("Tough"), "a Grave Tender cannot take Tough twice");
+  assert.ok(optionNames({ ...asiTough, level: 4 }, "Tough").includes("Tough"), "the slot holding Tough keeps it selectable");
+}
+
+// Long Rest HP and Hit Point Dice, core-rulebook.txt [page 25].
+{
+  const { longRestVitals } = await import("../src/features/hunter/lib/longRest");
+  assert.deepEqual(longRestVitals({ currentHp: 10, hpMax: 54, hdMax: 5, safeZone: true }), { currentHp: 54, hitDice: { hdCur: 5, hdSpent: 0 } }, "a Safe Zone Long Rest restores all HP and all Hit Point Dice");
+  assert.deepEqual(longRestVitals({ currentHp: 10, hpMax: 54, hdMax: 5, safeZone: false }), { currentHp: 37 }, "outside a Safe Zone: half the maximum, no Hit Point Dice");
+  assert.equal(longRestVitals({ currentHp: 40, hpMax: 54, hdMax: 5, safeZone: false }).currentHp, 54, "the unsafe rest never exceeds the maximum");
+  assert.equal(longRestVitals({ currentHp: 1, hpMax: 13, hdMax: 1, safeZone: false }).currentHp, 7, "half the maximum rounds down");
+}
+
+// Hit Dice: one per level of the class Hit Die. Dice left is tracked; spent is
+// level − left; a level-up adds its new dice to the dice left.
+{
+  const { levelUpHitDiceLeft } = await import("../src/features/hunter/lib/levelUpVitals");
+  const hd = (card: HunterCard) => automationFor(card).fields;
+  const atL3 = { ...warden, level: 3, sheet: { hdCur: "1", hdSpent: "2" } } as HunterCard;
+  assert.equal(hd(atL3).hdMax, "3", "Hit Dice total equals the level");
+  assert.equal(hd(atL3).hdSpent, "2", "spent is level − left");
+  assert.equal(levelUpHitDiceLeft(1, 3, 5), 3, "levelling 3 → 5 adds two dice; the two spent stay spent");
+  assert.equal(levelUpHitDiceLeft(1, 3, 3), 1, "returning to the saved level adds nothing");
+  assert.equal(levelUpHitDiceLeft(3, 3, 2), 2, "a level reduction clamps the dice left");
+  assert.equal(hd({ ...atL3, level: 5, sheet: { hdCur: "3" } }).hdSpent, "2", "after the level-up: 3 left, 2 spent of 5");
+  assert.equal(hd({ ...warden, level: 5, sheet: { hdCur: "2", hdSpent: "0" } }).hdSpent, "3", "a stale spent count is corrected from the dice left");
+  assert.equal(hd({ ...warden, level: 4, sheet: {} }).hdCur, "4", "a fresh sheet starts with every die");
+  assert.equal(getClass("warden")?.hitDie, 10, "the Warden rolls d10 Hit Dice");
+}
+
 console.log("Character automation tests passed.");

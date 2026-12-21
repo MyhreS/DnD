@@ -36,6 +36,8 @@
 }
 .long-rest .character-sheet-resource { padding-bottom: 0; border: none; }
 .long-rest > small { color: var(--app-muted); }
+.long-rest-safe-zone { grid-column: 1 / -1; grid-row: 2; display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.long-rest-safe-zone input { width: 18px; height: 18px; margin: 0; accent-color: var(--app-warm); }
 .character-sheet-state-grid > label {
   display: flex;
   align-items: center;

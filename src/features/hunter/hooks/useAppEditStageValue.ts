@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { HunterCard, SheetData } from "@/types";
 import { automationFor, calculatedSheetFields } from "../lib/characterAutomation";
-import { levelAdjustedPool } from "../lib/levelUpVitals";
+import { levelUpCurrentHp, levelUpHitDiceLeft } from "../lib/levelUpVitals";
 import type { AppSheetModel } from "../components/appsheet/appSheetShared";
 import type { AppEditStageValue, StagedPatch } from "../components/appsheet/appEditStageContext";
 
@@ -53,7 +53,17 @@ export function useAppEditStageValue(
 
   function stageChange(nextFields: SheetData, partial: Partial<HunterCard>) {
     setOverrides((current) => ({ ...current, ...nextFields }));
-    setPatch((current) => keepDifferences({ ...current, ...partial }));
+    setPatch((current) => {
+      const candidate: StagedPatch = { ...current, ...partial };
+      // A feat or ability change (Tough, Boon of Fortitude, a Constitution
+      // increase) chosen on the Upgrade page AFTER the level was staged moves
+      // the HP maximum again, so the level-up refill must follow it.
+      if ("feats" in partial || "abilities" in partial) {
+        const hp = levelUpCurrentHp(model.card, { ...model.card, ...candidate }, current.currentHp);
+        if (hp != null) candidate.currentHp = hp;
+      }
+      return keepDifferences(candidate);
+    });
   }
 
   function stageField(field: string, value: string | boolean) {
@@ -67,18 +77,12 @@ export function useAppEditStageValue(
     const candidate: StagedPatch = { ...patch, level: bounded };
     if (bounded < 3 && model.card.subclassId) candidate.subclassId = null;
     else if (bounded >= 3 && patch.subclassId === null) delete candidate.subclassId;
-    const levelPreview = automationFor({ ...model.card, ...candidate });
-    const nextHpMax = optionalNumber(levelPreview.fields.hpMax);
-    const currentHp = model.card.currentHp ?? optionalNumber(currentResult.fields.hpCur) ?? 0;
-    const currentHpMax = optionalNumber(currentResult.fields.hpMax);
     // core-rulebook.txt [page 46]: a Constitution increase raises the Hit Point
     // maximum "for each level you have attained" — including one taken through
     // a feat with no level change — so refill whenever the maximum grows.
-    const hpShouldRefill = bounded > model.card.level
-      || (nextHpMax != null && currentHpMax != null && nextHpMax > currentHpMax);
-    const hp = levelAdjustedPool(currentHp, currentHpMax, nextHpMax, hpShouldRefill);
     // Recalculate from the original card so returning the level to its saved
     // value does not leave an accidental heal staged.
+    const hp = levelUpCurrentHp(model.card, { ...model.card, ...candidate });
     if (hp != null) candidate.currentHp = hp;
     // core-rulebook.txt [page 42]: Madness is the tracked pool and Current
     // Sanity is not tracked. Levelling moves Max Sanity only — Madness is never
@@ -96,6 +100,11 @@ export function useAppEditStageValue(
     } else if (candidate.madness != null) {
       delete candidate.madness;
     }
+    // Each level gained adds its Hit Die to the dice left; spent dice stay
+    // spent. Recalculated from the saved sheet so undoing the level undoes it.
+    const savedHdCur = optionalNumber(currentResult.fields.hdCur) ?? model.card.level;
+    const hdCur = levelUpHitDiceLeft(savedHdCur, model.card.level, bounded);
+    setOverrides((current) => ({ ...current, hdCur: String(hdCur) }));
     setPatch(keepDifferences(candidate));
   }
 
