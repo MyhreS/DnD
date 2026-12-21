@@ -1,4 +1,4 @@
-import { BoardButton, BoardProvider } from "./board/Board";
+import { BoardProvider } from "./board/Board";
 import { RestContext, type RestRolls } from "./battles/lib/restOrder";
 import { RestInitiative } from "./battles/RestInitiative";
 import { useRef, useState, type ReactNode } from "react";
@@ -116,7 +116,7 @@ export function CampaignDesk(props: Props) {
   return (
     <RestContext.Provider value={rolls && hunters.length && hunters.every(h => rolls[h.id]) ? rolls : null}>
       <ReferenceContext.Provider value={{ ...shelf, audience: audience.screen, show: file => cue(file, "screen") }}>
-    <BoardProvider key={scope.uid+":"+scope.worldId}>
+    <BoardProvider key={scope.uid+":"+scope.worldId} onOpen={panel.openBoard}>
     <div className="campaign-desk">
       <RealmHeader className="desk-bar" back="/play/dm" label="Campaigns">
         <nav aria-label="Campaign chapters">
@@ -127,7 +127,6 @@ export function CampaignDesk(props: Props) {
           ))}
         </nav>
         {panel.collapsed && <RestoreControls panel={panel} />}
-        <BoardButton />
         <CampaignCode code={props.world.joinCode} roster={props.roster} />
       </RealmHeader>
 

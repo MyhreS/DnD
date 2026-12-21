@@ -179,27 +179,7 @@
 }
 
 
-/* DM screen: the header opener matches the Controls toggle; tile buttons match "Show on screen". */
-.desk-bar .desk-dm-screen {
-  padding-inline: 12px;
-  color: var(--gold);
-  background: #c3985221;
-  box-shadow: inset 0 0 0 1px var(--border-strong);
-  border-bottom: 0;
-}
-.desk-bar .desk-dm-screen:hover { color: var(--ink); box-shadow: inset 0 0 0 1px var(--gold); }
-.desk-dm-screen b {
-  min-width: 20px;
-  padding: 2px 5px;
-  font: 600 12px/1 var(--font-display);
-  color: var(--bg);
-  background: var(--gold);
-  text-shadow: none;
-}
-@media (width < 540px) {
-  .desk-bar .desk-dm-screen { min-width: 44px; padding-inline: 8px; gap: 4px; }
-  .desk-dm-screen span { display: none; }
-}
+/* "Add to DM screen" tile buttons match "Show on screen". */
 .campaign-desk button.dm-add {
   display: inline-flex;
   align-items: center;

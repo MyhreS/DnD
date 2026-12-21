@@ -13,7 +13,10 @@ import { VideoControls } from "./VideoControls";
 import { QuickBattle } from "./QuickBattle";
 import "../display.css";
 import { DeskNotice } from "./DeskNotice";
+import { ScreenToggle } from "./ScreenToggle";
+import { BoardFrame } from "../../board/BoardFrame";
 import "../panel.css";
+import "../controls-screen.css";
 
 interface Props {
   display: ReturnType<typeof useTableDisplay>;
@@ -28,22 +31,24 @@ interface Props {
 
 export function PresentationPanel({ display, panel, live, players, battle, commands, onChapter, pausePreview }: Props) {
   const { session, isOpen } = display;
-  const { section, collapsed, fold, toggle, body } = panel;
+  const { section, collapsed, fold, toggle, body, screen } = panel;
   return (
     <aside id="desk-controls" className="desk-panel desk-console" aria-label="Presentation controls"
-      data-collapsed={collapsed || undefined} inert={collapsed}>
+      data-collapsed={collapsed || undefined} data-screen={screen} inert={collapsed}>
       <header>
         <h2>Controls</h2>
-        <div className="desk-control-sections" role="group" aria-label="Control sections">
+        <ScreenToggle screen={screen} onChange={panel.show} />
+        {screen === "session" && <div className="desk-control-sections" role="group" aria-label="Control sections">
           {sections.map(item => (
             <button type="button" key={item} aria-pressed={section === item} onClick={() => panel.choose(item)}>{item}</button>
           ))}
-        </div>
+        </div>}
         <button type="button" className="desk-fold" aria-label="Collapse controls" aria-controls="desk-controls"
           aria-expanded ref={fold} onClick={toggle} title="Collapse controls"><span>Collapse</span> <b aria-hidden="true"><Chevron /></b></button>
       </header>
       {display.notice && <DeskNotice className="desk-console-notice" notice={display.notice} open={display.open} />}
-      <div className="desk-console-body" ref={body} data-section={section}>
+      {screen === "dm" && <div className="desk-board"><BoardFrame /></div>}
+      <div className="desk-console-body" ref={body} data-section={section} hidden={screen !== "session"}>
         {section === "Display" && <>
           <section className="desk-overview" aria-label="Table display">
             <OnScreen session={session} live={live} looks={display.looks} battle={battle} />
