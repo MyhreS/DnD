@@ -38,4 +38,11 @@ if (typeof BroadcastChannel !== "undefined") {
     }
   };
   desk.postMessage({ opened: id });
+  // After a reload no desk fills this page until its DM tab notices. Keep
+  // asking for a little while, in case the DM tab was itself still loading.
+  const started = Date.now();
+  const waiting = window.setInterval(() => {
+    if (document.querySelector("style[data-desk]") || Date.now() - started > 30_000) window.clearInterval(waiting);
+    else desk.postMessage("waiting");
+  }, 1000);
 }
