@@ -98,15 +98,15 @@ for (const engine of [chromium, webkit]) {
       assert.equal(context.pages().length, 2);
       await shot("back");
 
-      // The DM screen (inline in Controls) is still open after a trip out.
+      // The DM screen page in Controls is still shown after a trip out.
       await page.getByRole("button", { name: /^DM screen/ }).click();
-      await button("Close DM screen").waitFor();
+      await button("Open DM screen").waitFor();
       await page.getByRole("link", { name: "Campaigns" }).click();
       await page.getByRole("link", { name: "Back" }).click();
       await page.waitForURL(url => url.pathname === "/");
       await go("/play/dm");
       await page.getByRole("navigation", { name: "Saved campaigns" }).getByRole("link").first().click();
-      await button("Close DM screen").waitFor();
+      await button("Open DM screen").waitFor();
       assert.equal(extra, 0);
       await shot("dm-screen");
       await button("Close DM screen").click();

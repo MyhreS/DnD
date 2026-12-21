@@ -48,50 +48,13 @@
 }
 .desk-board-added { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
 
-/* The board brings its own document; the frame just fills what is left of the panel. */
-.desk-board {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-  margin: 0 var(--inset) var(--inset);
-  border: 1px solid var(--border-strong);
-  background: #080b10;
-}
-.desk-board > button { color: var(--gold); min-height: 40px; flex: none; }
-.desk-board-frame { flex: 1; min-height: 0; display: block; width: 100%; height: 100%; border: 0; }
-@media (prefers-reduced-motion: no-preference) {
-  .desk-board { animation: desk-board-in .24s ease-out; }
-  @keyframes desk-board-in { from { opacity: 0; transform: translateY(6px); } }
-}
-
-/* Desktop: the DM screen takes most of the workshop's width. */
-@media (min-width: 980px) {
-  .campaign-desk:has(> .desk-console[data-screen=dm]:not([data-collapsed])) {
-    --console-w: clamp(420px, min(68vw, 100vw - var(--desk-pad-left) - var(--desk-pad-right) - 600px), 1180px);
-  }
-}
 /* Phones: the header stays one row; the chip shrinks to its icon and count. */
 @media (width < 980px) {
   .desk-console > header { grid-template-columns: minmax(0, 1fr) auto auto; }
   .desk-dm-chip { min-height: 44px; padding-inline: 8px 4px; }
   .desk-dm-chip span { display: none; }
   .desk-dm-close { min-height: 44px; grid-area: 1/1; }
-  .desk-board { margin: 0 0 4px; }
 }
-/* On the DM screen the board fills the panel, which grows to give its tiles room. */
-@media (width < 980px) and (height >= 550px) {
-  .campaign-desk:has(> .desk-console[data-screen=dm]:not([data-collapsed])) {
-    grid-template-rows: auto minmax(96px, 1fr) clamp(260px, 58dvh, 620px);
-  }
-}
-@media (width < 680px) and (height < 550px) {
-  .campaign-desk:has(> .desk-console[data-screen=dm]:not([data-collapsed])) { grid-template-rows: auto minmax(0, 1fr) 70dvh; }
-}
-@media (min-width: 680px) and (max-width: 979px) and (height < 550px) {
-  .campaign-desk:has(> .desk-console[data-screen=dm]:not([data-collapsed])) { grid-template-columns: minmax(0, 1fr) 64vw; }
-}
-
 /* Switching screens is a view transition: the browser moves snapshots of the
    chapter and Controls with transforms instead of reflowing them each frame. */
 :root[data-desk-morph] .campaign-desk,
