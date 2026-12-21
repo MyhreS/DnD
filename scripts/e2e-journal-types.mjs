@@ -119,7 +119,7 @@ for (const engine of [chromium, webkit]) {
     assert.equal(await filter.inputValue(), "npc");
     assert.equal(await search.inputValue(), "bells");
     await button("New entry").click();
-    assert.ok(await page.getByRole("radio", { name: "NPC" }).isChecked());
+    assert.equal(await page.getByRole("combobox", { name: "Entry type", exact: true }).inputValue(), "npc");
     await page.getByLabel("Entry title").fill("Dockmaster");
     await button("All entries").click();
     assert.equal(await search.inputValue(), "");
