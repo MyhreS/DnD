@@ -24,30 +24,27 @@ export function BoardButton({tile,label}: {tile:Tile;label?:string}) {
   </button>;
 }
 
-// A private view of this desk, shown in the DM's Controls panel. No broadcast, persisted data or player channel.
+// A private view of this desk, shown in its own DM screen tab. No broadcast, stored data or player channel.
 // onOpen hears every add (with its tile) so the desk can confirm it or bring the board into view.
-export function BoardProvider({ children, onOpen }:{ children:ReactNode; onOpen:(tile?:Tile)=>void }) {
-  const { external, popOut, blocked } = usePrivateWindow();
-  const [tiles,setTiles]=useState<Tile[]>([]);
-  const [host,setHost]=useState<HTMLElement|null>(null);
+export function BoardProvider({ children, onOpen, storeKey }:{ children:ReactNode; onOpen:(tile?:Tile)=>void; storeKey:string }) {
+  const { external, popOut, blocked, tiles, keep } = usePrivateWindow(storeKey);
   const [large,select]=useState<string[]>([]);
   const [solo,soloId]=useState("");
   function open(tile?:Tile) {
     if (tile) {
-      setTiles(old=>old.some(t=>t.id===tile.id) ? old.map(t=>t.id===tile.id?tile:t) : [...old,tile]);
+      keep(tiles.some(t=>t.id===tile.id) ? tiles.map(t=>t.id===tile.id?tile:t) : [...tiles,tile]);
       soloId("");
       select(tiles.some(t=>t.id===tile.id)?[tile.id]:[]);
     }
     onOpen(tile);
   }
   function remove(id:string) {
-    setTiles(old=>old.filter(t=>t.id!==id));select(old=>old.filter(i=>i!==id));
+    keep(tiles.filter(t=>t.id!==id));select(large.filter(i=>i!==id));
     if (solo===id) soloId("");
   }
-  return <BoardContext.Provider value={{open,count:tiles.length,attach:setHost,popOut,blocked,popped:!!external}}>
+  return <BoardContext.Provider value={{open,count:tiles.length,popOut,blocked,popped:!!external}}>
     {children}
     {external && createPortal(<Board {...{tiles,large,select,solo,soloId,remove,open}}/>,external,"private-window")}
-    {host && createPortal(<Board {...{tiles,large,select,solo,soloId,remove,open}}/>,host)}
   </BoardContext.Provider>;
 }
 

@@ -75,3 +75,13 @@
 ::view-transition-old(desk-console) { animation-duration: .16s; }
 ::view-transition-new(desk-console) { animation-duration: .3s; }
 .desk-console-body[hidden] { display: none; }
+
+/* The DM screen page has only its tile: in a side panel, keep the status under
+   it (beside it, the column is too narrow and the line gets clipped). Phones'
+   bottom sheet keeps the Session screen's side-by-side layout. */
+@media (width >= 680px) {
+  .desk-dm-screen-body.desk-session-screen-body { grid-template-columns: minmax(0, 1fr); }
+  .desk-dm-screen-body .desk-session-screen { width: auto; }
+  .desk-dm-screen-body .desk-session-screen-status p { display: flex; }
+  .desk-dm-screen-body .desk-session-screen-status p span { white-space: normal; }
+}
