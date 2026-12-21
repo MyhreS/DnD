@@ -210,12 +210,13 @@
 .cj-title:not(:focus) { text-overflow: ellipsis; }
 .cj-title:focus-visible { outline: none; box-shadow: 0 2px var(--gold); }
 .cj-pin { flex: none; min-width: 76px; }
-.cj-kinds {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-bottom: 1px solid var(--border);
-}
-.cj-kinds label, .cj-tabs button {
+/* The entry type is a property of the entry, set beside its title — not navigation. */
+.cj-meta { display: flex; align-items: center; gap: 12px; padding-block: 6px; }
+.cj-type { display: inline-flex; align-items: center; gap: 7px; color: var(--ink-dim); font: 500 1rem/1.2 var(--font-body); }
+.cj-type > span { font: 600 .82rem/1 var(--font-display); letter-spacing: .08em; text-transform: uppercase; }
+.cj-type .cj-mark { color: var(--gold-dim); }
+.cj-type select.realm-select.realm-select { min-height: 36px; padding: 3px 28px 3px 10px; background-position: right 10px center, 0 0; }
+.cj-tabs button {
   position: relative;
   display: flex;
   align-items: center;
@@ -229,10 +230,8 @@
   background: none;
   font: 500 1.09rem/1.2 var(--font-body);
 }
-.cj-kinds input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-.cj-kinds label:has(:focus-visible) { outline: 2px solid var(--gold); outline-offset: -2px; }
-.cj-kinds label:hover, .cj-tabs button:hover { color: var(--ink); background-color: #d0a46512; }
-.cj-kinds label:has(:checked), .cj-tabs button[aria-pressed="true"] {
+.cj-tabs button:hover { color: var(--ink); background-color: #d0a46512; }
+.cj-tabs button[aria-pressed="true"] {
   background: linear-gradient(0deg, #d6a45926, transparent 95%);
   border-color: var(--gold);
   color: var(--gold);
@@ -310,7 +309,6 @@
     gap: var(--cj-gutter);
   }
   .cj-editor .cj-back { display: none; }
-  .cj-kinds { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .cj-index { container-type: inline-size; }
   @container (width < 286px) {
     .cj-index h1 { font-size: 1.4rem; }
@@ -319,7 +317,6 @@
     .cj-find select.realm-select.realm-select { padding-inline: 6px 24px; background-position: right 7px center, 0 0; }
     .cj-order button { font-size: .83rem; padding-inline: 2px; }
   }
-  .cj-kinds label { gap: 4px; }
   .cj-writing textarea { flex: 1; overscroll-behavior: contain; }
   .cj-dialog[open] { overflow: visible; }
 }
@@ -329,7 +326,7 @@
   .cj-starters .cj-row { padding-block: 6px; }
   .cj-front .page-title { font-size: 2rem; }
   .cj-title { font-size: 1.7rem; }
-  .cj-book .cj-link, .cj-margin, .cj-tabs button, .cj-kinds label { min-height: 36px; }
+  .cj-book .cj-link, .cj-margin, .cj-tabs button { min-height: 36px; }
   .cj-book .btn, .cj-search input { min-height: 38px; padding-block: 5px; }
   .cj-dialog { padding-block: 16px; }
 }
@@ -353,14 +350,12 @@
   .cj-welcome .cj-row { padding-inline: 4px; gap: 9px; }
   .cj-title { font-size: 1.23rem; }
   .cj-pin { min-width: 64px; }
-  .cj-kinds label { font-size: 1rem; gap: 3px; }
-  .cj-kinds .cj-mark { width: 1.05em; }
   .cj-tabs button { font-size: .8rem; }
   .cj-tabs .cj-mark { display: none; }
   .cj-margin small, .cj-editor-actions [role="status"] { font-size: .91rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .cj-row, .cj-link, .cj-tabs button, .cj-kinds label { transition: color .18s, border-color .18s; }
+  .cj-row, .cj-link, .cj-tabs button { transition: color .18s, border-color .18s; }
   .cj-starters .cj-row .cj-mark:last-child { transition: transform .2s; }
   .cj-starters .cj-row:hover .cj-mark:last-child { transform: translateX(3px); }
   .cj-inkwell, .cj-dialog[open] { animation: cj-develop .28s ease-out; }
@@ -383,17 +378,12 @@
 .cj-editor-actions .cj-session-save { white-space: nowrap; }
 .cj-editor-actions:has(.cj-session-save) .btn:disabled { display: none; }
 @container writing (width < 550px) {
-  .cj-kinds { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .cj-tabs button { font-size: .88rem; padding-inline: 3px; }
   .cj-tabs { justify-content: space-between; gap: 6px; }
   .cj-editor-actions { flex-wrap: wrap; gap: 4px 8px; }
   .cj-editor-actions [role="status"] { font-size: .95rem; }
   .cj-handout .cj-margin { flex-wrap: wrap; gap: 4px; }
   .cj-title { min-width: 0; }
-}
-@container writing (width >= 550px) and (width < 660px) {
-  .cj-kinds label { font-size: 1rem; gap: 2px; }
-  .cj-kinds .cj-mark { width: 16px; }
 }
 @container writing (width < 360px) {
   .cj-editor-actions .cj-session-save { flex-basis: 100%; }

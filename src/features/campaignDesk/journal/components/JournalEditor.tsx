@@ -2,10 +2,11 @@ import { formatted } from "../lib/format";
 import { JournalReader } from "./JournalReader";
 import "../reader.css";
 import { BoardButton } from "../../board/Board";
-import { useId, useRef, useState, type ClipboardEvent } from "react";
+import { useRef, useState, type ClipboardEvent } from "react";
 import { kindChoices, kinds, limits, validEntry, type JournalEntry } from "../lib/entries";
 import type { Journal } from "../store/journal";
 import { Mark } from "./JournalArt";
+import { RealmSelect } from "@/components/RealmSelect";
 
 interface EditorProps {
   notesOnly?: boolean;
@@ -25,7 +26,6 @@ interface EditorProps {
 export function JournalEditor({
   notesOnly, entry, journal, draft, conflict, preview, busy, onRemove, audience, onPresent, saved, onPrepare,
 }: EditorProps) {
-  const group = useId();
   const [read, setRead] = useState(() => !draft && formatted(entry.notes));
   const [publicPage, setPublicPage] = useState(false);
   const notes = useRef<HTMLTextAreaElement>(null);
@@ -104,14 +104,18 @@ export function JournalEditor({
           <Mark name="pin" /> {entry.pinned ? "Unpin" : "Pin"}
         </button>
       </header>
-      <div role="radiogroup" aria-label="Entry type" className="cj-kinds">
-        {kindChoices.map(kind => (
-          <label key={kind}>
-            <input type="radio" name={group} value={kind} checked={entry.kind === kind}
-              disabled={!!busy} onChange={() => journal.edit(entry, { kind })} />
-            <Mark name={kind} /> {kinds[kind].name}
-          </label>
-        ))}
+      <div className="cj-meta">
+        <label className="cj-type">
+          <Mark name={entry.kind} />
+          <span>Type</span>
+          <RealmSelect aria-label="Entry type" value={entry.kind} disabled={!!busy}
+            onChange={e => {
+              const kind = kindChoices.find(choice => choice === e.currentTarget.value);
+              if (kind) journal.edit(entry, { kind });
+            }}>
+            {kindChoices.map(kind => <option key={kind} value={kind}>{kinds[kind].name}</option>)}
+          </RealmSelect>
+        </label>
       </div>
       <div className="cj-sheet">
         <div className="cj-tabs" role="group" aria-label="Entry pages">
