@@ -46,19 +46,49 @@
 .carry-load-effect { margin: 0; color: #f09a83; font-size: max(14px, .86em); }
 .carry-load-foot { margin: 0; color: var(--app-muted); font-size: max(13px, .8em); }
 
-/* The Hunter page's one-line load readout under Speed. */
-.sheet-explain-value.ledger-load {
-  display: flex; align-items: baseline; gap: 10px; width: 100%; margin-top: 6px; padding: 6px 4px;
-  text-align: left; font-size: max(15px, .92em); color: #e2d3bc;
-  border-top: 1px solid; border-image: var(--hunter-rule) 1;
+/* The Hunter page's load, set like the Hit points and Madness gauges but
+   quieter: the gauge's four segments are the four bands, filled up to the
+   load and coloured by the band the hunter is in. */
+.ledger-load { --ink: #e8c78c; --deep: #7a5630; --light: #d9a865; }
+.hunter-book .sheet-side .sheet-explain-value.ledger-load {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+  gap: 4px 4%; width: 100%; min-width: 0; margin-top: clamp(4px, 1cqh, 10px); padding: 3px 2%;
+  font: 600 clamp(13px, 4.4cqw, 19px)/1.15 var(--font-display); color: #e9dcc6;
+  text-align: left; text-decoration: none;
 }
-.ledger-load small { flex-shrink: 0; text-transform: uppercase; letter-spacing: .08em; color: var(--app-muted); font-size: max(12px, .78em); }
-.ledger-load b { color: #ffe1aa; font-weight: 600; }
-.ledger-load strong { font-weight: 600; color: #f3d9a8; }
-.ledger-load strong[data-band="Featherweight"] { color: #b8dca0; }
-.ledger-load strong[data-band="Encumbered"],
-.ledger-load strong[data-band="Heavily Encumbered"],
-.ledger-load strong[data-band="Over Capacity"] { color: #f09a83; }
+.hunter-book .sheet-side .ledger-load:is(:hover, :focus-visible) {
+  color: #ffe3ac; background: linear-gradient(90deg, transparent, #d5964524 15%, #d596451a 75%, transparent);
+}
+.ledger-load-0 { --ink: #c4e3ad; --deep: #3f5a31; --light: #8fb873; }
+.ledger-load-2 { --ink: #f2b383; --deep: #7c3d1c; --light: #d9824a; }
+.ledger-load-3, .ledger-load-over { --ink: #ff9681; --deep: #781a21; --light: #d9573f; }
+.ledger-load .hunter-insignia {
+  grid-row: 1 / 4; width: clamp(24px, 9cqw, 40px); justify-self: center; color: var(--ink);
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--deep), transparent 30%));
+}
+.ledger-load > span { white-space: nowrap; }
+.ledger-load > b { font-variant-numeric: lining-nums tabular-nums; text-align: right; white-space: nowrap; color: #fff1d6; }
+.ledger-load > b span { font-size: .84em; font-weight: 500; color: #dfd3c1; }
+.ledger-load > i {
+  grid-column: 2 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px;
+  height: clamp(6px, 1.3cqh, 9px); padding: 1px; background: #0a090d;
+  box-shadow: 0 0 0 1px #b696637d, inset 0 0 0 1px #000, 0 2px 4px #000c;
+}
+.ledger-load > i > span { position: relative; display: block; background: #ffffff0c; }
+.ledger-load > i > span > span {
+  display: block; height: 100%;
+  background: linear-gradient(90deg, var(--deep), var(--light) 95%, var(--ink));
+  box-shadow: 0 0 7px color-mix(in srgb, var(--light) 30%, transparent);
+}
+.ledger-load > small {
+  grid-column: 2 / -1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 400 max(12px, .76em)/1.2 var(--font-body); color: var(--app-muted);
+}
+.ledger-load > small strong { font-weight: 600; color: var(--ink); }
+.ledger-load-over > small { color: #f09a83; }
+@media (prefers-reduced-motion: no-preference) {
+  .ledger-load > i > span > span { transition: width .4s ease-out; }
+}
 
 /* The inventory page's narrow index column. */
 .pack-scale-bands .carry-scale-labels b { font-size: 12px; }
