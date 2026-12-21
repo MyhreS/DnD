@@ -210,7 +210,7 @@ export class SessionScreenController extends Store<Presentation> {
 
   stopAudio = () => this.stop("music");
 
-  /** The video on screen has sound, so it is the audio. */
+  /** The video on the session screen has sound, so it is the audio. */
   get videoSound() {
     const { kind, sound } = this.players.screen.snapshot();
     return kind === "video" && sound === true;

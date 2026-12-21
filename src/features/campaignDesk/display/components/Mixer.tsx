@@ -3,7 +3,7 @@ import { soundFromVideo } from "../lib/audience";
 import type { SessionScreenController } from "../lib/session";
 import { Playback } from "./Playback";
 
-/** The one audio source. A video with sound on screen is the audio: then
+/** The one audio source. A video with sound on the session screen is the audio: then
  * only the volume works here, and it sets the video's sound. */
 export function Mixer({ session, onOpen }: { session: SessionScreenController; onOpen: () => void }) {
   const { screen, music } = session.players;

@@ -52,7 +52,7 @@ for (const engine of [chromium, webkit]) {
     await button("Dismiss").click();
     assert.equal(await video.getByLabel("Show a video").count(), 0, "No quick picker in the Video heading");
 
-    // Media's Show on screen puts the film on the screen.
+    // Media's Show on session screen puts the film on the session screen.
     await page.getByRole("button", { name: /Hidden-storm/i }).click();
     await button("Show on session screen").click();
     await screenVideo(() => !document.querySelector("video")?.paused);
