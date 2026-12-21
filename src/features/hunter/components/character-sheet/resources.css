@@ -150,3 +150,11 @@
   .character-sheet-resource-grid { gap: 4px; }
   .character-sheet-resource > span { font-size: 18px; }
 }
+.character-sheet-state-grid > .character-sheet-state-toggle {
+  display: flex;
+  align-items: center;
+  min-height: 54px;
+  border-block-end: 1px solid var(--app-line);
+  gap: 12px;
+}
+.character-sheet-state-toggle label { cursor: pointer; color: var(--app-muted); }

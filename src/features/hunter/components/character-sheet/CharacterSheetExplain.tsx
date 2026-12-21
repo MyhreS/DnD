@@ -8,7 +8,7 @@ export function ExplainValue({ breakdown, children, description, className = "" 
   const [open, setOpen] = useState(false);
   if (!breakdown) return <>{children}</>;
   return <>
-    <button type="button" className={`sheet-explain-value ${className}`.trim()} aria-description={description} aria-label={`${breakdown.title}: ${breakdown.total}. Show how it is calculated`} onClick={() => setOpen(true)}>
+    <button type="button" className={`sheet-explain-value ${className}`.trim()} aria-description={description} aria-label={`${breakdown.title}: ${breakdown.total}. ${breakdown.kicker ? "Show what it is" : "Show how it is calculated"}`} onClick={() => setOpen(true)}>
       {children}
     </button>
     {open && <ExplainSheet breakdown={breakdown} onClose={() => setOpen(false)} />}
@@ -26,10 +26,14 @@ function ExplainSheet({ breakdown, onClose }: { breakdown: Breakdown; onClose: (
     <div className="sheet-explain-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <section ref={dialogRef} className="sheet-explain" role="dialog" aria-modal="true" aria-labelledby="sheet-explain-title" tabIndex={-1}>
         <header>
-          <small>How it is calculated</small>
+          <small>{breakdown.kicker ?? "How it is calculated"}</small>
           <h2 id="sheet-explain-title">{breakdown.title}</h2>
           <button type="button" className="sheet-explain-close" aria-label="Close" data-dialog-initial-focus onClick={onClose}>×</button>
         </header>
+        {breakdown.summary && <p className="sheet-explain-summary">{breakdown.summary}</p>}
+        {breakdown.sections && <dl className="sheet-explain-rules">
+          {breakdown.sections.map((section) => <div key={section.heading}><dt>{section.heading}</dt><dd>{pages(section.text)}</dd></div>)}
+        </dl>}
         <dl>
           {breakdown.lines.map((line) => <div key={line.label}><dt>{pages(line.label)}</dt>{line.value && <dd>{line.value}</dd>}</div>)}
           <div className="is-total"><dt>{breakdown.totalLabel ?? "Total"}</dt><dd>{breakdown.total}</dd></div>

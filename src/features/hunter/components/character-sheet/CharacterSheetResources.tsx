@@ -6,6 +6,7 @@ import { CharacterSheetRecovery } from "./CharacterSheetRecovery";
 import { CharacterSheetTransformations } from "./CharacterSheetTransformations";
 import { ExplainValue } from "./CharacterSheetExplain";
 import { breakdownFor } from "../../lib/calculationBreakdowns";
+import { CharacterSheetStateToggle } from "./CharacterSheetStateToggle";
 
 export function CharacterSheetResources({ model }: { model: AppSheetModel }) {
   const { card, klass, result } = useCharacterAutomation();
@@ -25,8 +26,8 @@ export function CharacterSheetResources({ model }: { model: AppSheetModel }) {
         </>}
       </div></section>,
       Battle: <section className="character-sheet-resource-group"><h3>Battle states</h3><div className="character-sheet-state-grid">
-        <label><input data-haptic type="checkbox" checked={card.bloodTinge === true} disabled={disabled} onChange={(event) => model.setFields({ bloodTinge: event.target.checked }, { bloodTinge: event.target.checked })} /> Blood Tinge held</label>
-        <label><input data-haptic type="checkbox" checked={card.notTonight === true} disabled={disabled} onChange={(event) => model.setFields({ notTonight: event.target.checked }, { notTonight: event.target.checked })} /> Not Tonight! held</label>
+        <CharacterSheetStateToggle card={card} resource="bloodTinge" name="Blood Tinge" checked={card.bloodTinge === true} disabled={disabled} onChange={(held) => model.setFields({ bloodTinge: held }, { bloodTinge: held })} />
+        <CharacterSheetStateToggle card={card} resource="notTonight" name="Not Tonight!" checked={card.notTonight === true} disabled={disabled} onChange={(held) => model.setFields({ notTonight: held }, { notTonight: held })} />
         <div className="death-saves">
           <h4>Death saves</h4>
           {["success", "failure"].map(kind => (

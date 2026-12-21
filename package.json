@@ -46,7 +46,7 @@
     "test:workshop-manager": "bun scripts/workshop-manager-test.ts",
     "test:workshop-manager-restart": "firebase emulators:exec --only firestore \"bun scripts/workshop-manager-restart-test.mjs\"",
     "test:pwa-update-policy": "bun scripts/pwa-update-policy-test.ts",
-    "test:character-automation": "bun scripts/character-automation-test.ts && bun scripts/equipment-test.ts && bun scripts/hunter-attacks-test.ts && bun scripts/carry-training-test.ts",
+    "test:character-automation": "bun scripts/character-automation-test.ts && bun scripts/equipment-test.ts && bun scripts/hunter-attacks-test.ts && bun scripts/carry-training-test.ts && bun scripts/resource-explanations-test.ts",
     "test:class-matrix": "bun scripts/class-matrix-test.ts",
     "test:ability-buy": "bun scripts/ability-buy-test.ts",
     "test:game-sessions": "npm --prefix functions run build && firebase emulators:exec --only auth,firestore,functions \"USE_FIREBASE_EMULATORS=1 bun scripts/smoke-rules.mjs\"",

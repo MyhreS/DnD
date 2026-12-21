@@ -144,3 +144,7 @@
 @media (max-height: 500px) {
   .upgrade-celebration-card .hunter-seal { display: none; }
 }
+.sheet-explain .sheet-explain-summary { margin: 12px 0 0; font-size: 1em; color: #f0e2cc; }
+.sheet-explain dl.sheet-explain-rules div { display: block; }
+.sheet-explain dl.sheet-explain-rules dt { color: #ffd28a; font-weight: 600; }
+.sheet-explain dl.sheet-explain-rules dd { max-width: none; margin-top: 2px; color: #e2d3bf; text-align: left; font-weight: 400; }
