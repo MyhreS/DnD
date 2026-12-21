@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useAuthStore } from "@/features/auth/store/authStore";
 import { useCharacterSessions } from "../../hooks/useCharacterSessions";
 import { useCharacterSheetSessionNotes } from "../../hooks/useCharacterSheetSessionNotes";
+import { useScrollMore } from "../../hooks/useScrollMore";
 import { JournalLeaf } from "./JournalLeaf";
 import type { Game, HunterCard } from "@/types";
 import { RealmSelect } from "@/components/RealmSelect";
@@ -32,6 +33,7 @@ export function SessionNotesLeaf({ id, card, readOnly, sessionId, pinned = false
   const selected = sessions.find((s) => s.id === (chosenId || sessionId)) ?? sessions.find((s) => s.status !== "ended") ?? sessions[0] ?? null;
   const { notes, body, setBody, sending, error, submit } = useCharacterSheetSessionNotes(selected?.id ?? null);
   const writable = Boolean(selected && selected.status !== "ended" && !readOnly && user?.uid);
+  const { ref: notesBox, more } = useScrollMore();
   const authorName = member?.firstName || user?.displayName || card.ownerName || "Someone";
 
   function add(event?: FormEvent) {
@@ -62,7 +64,8 @@ export function SessionNotesLeaf({ id, card, readOnly, sessionId, pinned = false
         {sessions.map((s) => <option key={s.id} value={s.id}>{s.title} · {day(s)}</option>)}
       </RealmSelect> : selected && <small className="ledger-session-pick">{selected.title} · {day(selected)}</small>}
     </JournalLeaf>
-    {selected && <section className="ledger-list" aria-label="Notes from this session" aria-live="polite">
+    {selected && <section ref={notesBox} className="ledger-list" aria-label="Notes from this session" aria-live="polite"
+      data-more={more || undefined} tabIndex={notes.length ? 0 : undefined}>
       {notes.length ? notes.map((note) => <article key={note.id}>
         <small><strong>{note.authorName}</strong> · <time dateTime={note.createdAt ? new Date(note.createdAt).toISOString() : undefined}>{stamp(note.createdAt)}</time></small>
         <p>{note.body}</p>
