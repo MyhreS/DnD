@@ -6,6 +6,8 @@
   --campaign-bar: clamp(64px, 10.5dvh, 98px);
   --campaign-inset: clamp(14px, 1.65vw, 32px);
   --campaign-back: 28px;
+  /* The sheet's --leaf-edge: the gap under its leaves. */
+  --campaign-edge: clamp(12px, 1.85dvh, 32px);
   --screen-ease: cubic-bezier(.4, 0, .2, 1);
 }
 .realm-body > .game-page.hunter-waiting {
@@ -233,11 +235,12 @@
   @container campaign-bar (min-width: 1450px) {
     .hunter-waiting-heading .previous-sessions summary i { display: inline; }
   }
-  /* The session panel, or its rail, runs the window's full height. */
+  /* The session panel, or its rail, starts at the top with the tab row and
+     ends level with the sheet's leaves (their --leaf-edge). */
   .hunter-waiting .session-panel,
-  .hunter-waiting .session-rail { grid-area: 1 / 2; margin: calc(var(--safe-top) + 10px) 10px 10px 0; }
-  .hunter-waiting .session-stage { grid-template-columns: minmax(0, 1fr) calc(var(--session-panel-w) + 10px); }
-  .hunter-waiting .session-stage[data-collapsed] { grid-template-columns: minmax(0, 1fr) calc(var(--session-rail-w) + 10px); }
+  .hunter-waiting .session-rail { grid-area: 1 / 2; margin: 0 env(safe-area-inset-right) max(var(--campaign-edge), env(safe-area-inset-bottom)) 0; }
+  .hunter-waiting .session-stage { grid-template-columns: minmax(0, 1fr) calc(var(--session-panel-w) + env(safe-area-inset-right)); }
+  .hunter-waiting .session-stage[data-collapsed] { grid-template-columns: minmax(0, 1fr) calc(var(--session-rail-w) + env(safe-area-inset-right)); }
 
   .hunter-waiting .campaign-sheet.view-app {
     --leaf-wing: clamp(280px, 31.3%, 572px);
@@ -281,11 +284,11 @@
      the sheet as it narrows, a little smaller, on the panel's own clock: a
      transform, so the figure's canvas never resizes while the panel moves. */
   body:has(.hunter-waiting .session-stage .campaign-sheet) .artwork-panel[data-place="sheet"] {
-    --dock-shift: calc(-.5 * (var(--session-panel-w) + 10px));
+    --dock-shift: calc(-.5 * var(--session-panel-w));
     --dock-scale: .86;
   }
   body:has(.hunter-waiting .session-stage[data-collapsed] .campaign-sheet) .artwork-panel[data-place="sheet"] {
-    --dock-shift: calc(-.5 * (var(--session-rail-w) + 10px));
+    --dock-shift: calc(-.5 * var(--session-rail-w));
     --dock-scale: 1;
   }
   .artwork-panel[data-place="sheet"] .artwork-paint {
