@@ -1,0 +1,18 @@
+.shop-adjust { display: grid; gap: 6px; min-width: 0; margin-block: 6px; color: var(--gold); }
+.shop-adjust > div { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+.shop-adjust :is(button,input), .shop-picker .shop-adjust button:not(.btn) {
+  min-width: 0; flex: 1 1 auto; padding: 5px 3px; min-height: 40px; border-radius: 5px;
+  border: 1px solid var(--border-strong); background: #131924; color: var(--gold); font-size: 14px;
+}
+.shop-adjust input { width: 5em; text-align: center; }
+.shop-adjust button { cursor: pointer; }
+.shop-adjust button:disabled { opacity: .45; cursor: default; }
+.shop-adjust button[aria-pressed=true], .shop-picker .shop-adjust button[aria-pressed=true] {
+  background: #dfbf84; color: #17100c;
+}
+.shop-line { display: grid; grid-template-columns: 1fr minmax(65px, 30%) auto 36px; align-items: center; gap: 6px; margin-bottom: 6px; }
+.shop-line label { overflow-wrap: anywhere; }
+.shop-line small { display: block; }
+.shop-line input { width: 100%; box-sizing: border-box; }
+.shop-line input[aria-invalid=true] { outline: 1px solid #ff827a; }
+.shop-list .shop-line button { display: block; text-align: center; margin: 0; }
