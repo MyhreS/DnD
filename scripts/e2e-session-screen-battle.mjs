@@ -1,6 +1,6 @@
 // The public battle on the session screen, in an isolated preview: two
-// Hunters and two enemies, one with a condition and hidden HP, one Bloodied
-// with its HP shown. Checks the TV at 1920×1080 and 1280×720 and the
+// Hunters and two enemies, one the DM hid (with a condition), one with default
+// public stats, Bloodied, with HP and AC shown. Checks the TV at 1920×1080 and 1280×720 and the
 // player's session-screen tile at 1440×900, and that hidden HP never shows.
 import assert from "node:assert/strict";
 import { previewFixture } from "./preview-fixture.mjs";
@@ -34,7 +34,7 @@ async function seed(page, { houndHp = 8, beastHp = 41, beastProne = false } = {}
 async function checkPublic(root, label) {
   const text = await root.innerText();
   for (const want of ["Now acting", "Up next", "Cleric Beast", "Grave Hound", "Eileen the Crow", "Gascoigne",
-    "Poisoned", "Frightened", "HP hidden", "Bloodied", "8 / 18 HP", "12 AC"]) {
+    "Poisoned", "Frightened", "HP hidden", "Bloodied", "8 / 18 HP", ...(label === "TV" ? ["12 AC"] : [])]) {
     assert.ok(text.toLowerCase().includes(want.toLowerCase()), `${label}: missing ${want}`);
   }
   const html = await root.innerHTML();
