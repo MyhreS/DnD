@@ -1,3 +1,5 @@
+import { ShopPricing } from "../../../game/components/ShopPricing";
+import { readGold } from "../../../play/lib/shopPrices";
 import { useLayoutEffect, useRef, useState } from "react";
 import { isMap, useShelf } from "../../reference/model";
 import { useMediaPreview } from "../../media/hooks/useMediaPreview";
@@ -14,6 +16,23 @@ export function ShopPicker({ open, close, active }: {
   const [group, filter] = useState("");
   const items = data.items;
   const stock = ids.flatMap(id => items.filter(i => i.id === id));
+  const [custom, edit] = useState<Record<string, string>>({});
+  const prices: Record<string, number> = {};
+  let invalid = false;
+  for (const item of stock) {
+    const raw = custom[item.id];
+    const value = readGold(raw || offer(item).cost);
+    if (value !== undefined) prices[item.id] = value;
+    else if (raw) invalid = true;
+  }
+  function remove(id: string) {
+    setIds(ids.filter(key => key !== id));
+    edit(current => {
+      const copy = { ...current };
+      delete copy[id];
+      return copy;
+    });
+  }
   const matches = items.filter(i => (!group || group === i.category) &&
     [i.name, i.type, i.aliases].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
   return <section className="shop-picker">
@@ -29,21 +48,37 @@ export function ShopPicker({ open, close, active }: {
         {[...new Set(items.map(i => i.category))].map(c => <option key={c}>{c}</option>)}
       </select>
     </>}
+    {!pick && stock.length > 0 && <>
+      <ShopPricing prices={invalid ? {} : prices} change={next =>
+        edit(Object.fromEntries(Object.entries(next).map(([id, value]) => [id, String(value)])))} />
+      <small>Enter GP or clear a field to restore its list price.</small>
+      {invalid && <small role="alert">Enter 0 to 100,000 GP with up to two decimals.</small>}
+    </>}
     <div className="shop-list">
       {loading ? "Loading items…" : pick && !matches.length ? "No matching items" :
         (pick ? matches : stock).map(i => {
           const chosen = ids.includes(i.id);
+          if (!pick) return <div className="shop-line" key={i.id}>
+            <label htmlFor={"shop-price-" + i.id}>{i.name}<small>List · {offer(i).cost}</small></label>
+            <input id={"shop-price-" + i.id} aria-label={"Price for " + i.name}
+              inputMode="decimal" placeholder={String(readGold(offer(i).cost) ?? "Ask")}
+              value={custom[i.id] ?? ""} aria-invalid={!!custom[i.id] && prices[i.id] === undefined}
+              onChange={e => edit({ ...custom, [i.id]: e.target.value })} />
+            <span>GP</span>
+            <button type="button" aria-label={"Remove " + i.name} onClick={() => remove(i.id)}>−</button>
+          </div>;
           return <button key={i.id} type="button" aria-pressed={chosen}
-            onClick={() => setIds(chosen ? ids.filter(id => id !== i.id) : [...ids, i.id])}>
-            <span>{chosen ? pick ? "✓" : "−" : "+"}</span><span>{i.name}</span><b>{offer(i).cost}</b>
+            onClick={() => chosen ? remove(i.id) : setIds([...ids, i.id])}>
+            <span>{chosen ? "✓" : "+"}</span><span>{i.name}</span><b>{custom[i.id] ? custom[i.id] + " GP" : offer(i).cost}</b>
           </button>;
         })}
     </div>
-    <small>Session screen only · Changes wait until you open the shop.</small>
+    <small>Session screen only · Changes wait until you open or update the shop.</small>
     <div className="desk-display-heading">
       {active && <button type="button" onClick={close}>Close shop</button>}
-      <button className="btn btn-primary" type="button" disabled={!stock.length}
-        onClick={() => { setPick(false); open(stock.map(offer)); }}>Open shop</button>
+      <button className="btn btn-primary" type="button" disabled={!stock.length || invalid}
+        onClick={() => { setPick(false); open(stock.map(i => custom[i.id]
+          ? { ...offer(i), cost: prices[i.id] + " GP" } : offer(i))); }}>{active ? "Update shop" : "Open shop"}</button>
     </div>
   </section>;
 }

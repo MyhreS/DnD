@@ -1,3 +1,4 @@
+import { ShopPricing } from "./ShopPricing";
 import { SessionDialog } from "./SessionDialog";
 import { useMemo, useState } from "react";
 import type { Item, ShopLine, ShopState } from "@/types";
@@ -84,6 +85,9 @@ export function ShopStockDialog({
           </label>
 
           <p className="eyebrow">Stock · {lines.length}/{MAX_SHOP_LINES}</p>
+          {lines.length > 0 && <ShopPricing
+            prices={Object.fromEntries(lines.map(line => [line.id, line.priceGp]))}
+            change={prices => setLines(current => current.map(line => ({ ...line, priceGp: prices[line.id] })))} />}
           {lines.length === 0 ? (
             <p className="game-dialog-note">Nothing stocked yet. Pick items from the catalogue below, or add your own.</p>
           ) : (

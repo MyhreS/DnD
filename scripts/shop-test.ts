@@ -126,3 +126,14 @@ for (const [w,h] of [[1920,1080],[390,800]]) {
     last=size;
   }
 }
+
+import { readGold, adjustGold } from "../src/features/play/lib/shopPrices";
+assert.equal(readGold("3,000 GP"), 3000);
+assert.equal(readGold("12,50"), 12.5);
+assert.equal(readGold("0"), 0);
+for (const raw of ["Ask", "", "-1", "1.235", "100001"]) assert.equal(readGold(raw), undefined);
+assert.equal(adjustGold(15, -50), 7.5);
+assert.equal(adjustGold(15, 100), 30);
+assert.equal(adjustGold(1.01, 50), 1.52);
+assert.equal(adjustGold(100, -100), 0);
+assert.equal(adjustGold(12, 12.5), 13.5);
