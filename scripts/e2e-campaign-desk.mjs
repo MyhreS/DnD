@@ -234,7 +234,8 @@ async function run(browser) {
     await button(page, "Present handout").click();
     await sessionScreen.getByText("This edit is still a draft.", { exact: true }).waitFor();
     assert.deepEqual(await dock.locator(".desk-control-sections button").allTextContents(), ["Session screen", "Handout", "Shop", "Players"]);
-    assert.deepEqual(await dock.locator("h3").allTextContents(), ["On the session screen", "Video", "Audio", "Battle", "Select items for the store · 0"]);
+    // The preview session already has a 5-line shop; its stored lines seed the draft.
+    assert.deepEqual(await dock.locator("h3").allTextContents(), ["On the session screen", "Video", "Audio", "Battle", "Select items for the store · 5"]);
     await button(dock, "Handout").click();
     await textBox(dock, "Handout text").fill("A private draft");
     assert.equal(await dock.locator(".desk-overview").count(), 0);

@@ -63,7 +63,8 @@ async function checkChapters(page) {
       const tab = button(menu, name);
       await tab.click();
       assert.equal(await tab.getAttribute("aria-pressed"), "true");
-      assert.equal(await book.locator(".sheet-side:visible").count(), 2);
+      // The Journal is a single leaf, the personal journal (#642); every other chapter is a spread.
+      assert.equal(await book.locator(".sheet-side:visible").count(), name === "Journal" ? 1 : 2, name);
       await fits(page, `${width} × ${height}, ${name}`);
     }
   }
