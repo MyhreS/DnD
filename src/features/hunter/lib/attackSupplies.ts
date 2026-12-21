@@ -5,7 +5,7 @@
 import { ITEMS } from "@/data/items";
 import type { WeaponFacts } from "@/data/weapons";
 import { resolveInventory } from "@/lib/inventory";
-import type { HunterCard, SlotAssignment } from "@/types";
+import type { AmmoDamage, HunterCard, SlotAssignment } from "@/types";
 import { mergeInventory } from "./mergeInventory";
 import { resizeAssignments } from "./equipmentChanges";
 
@@ -14,8 +14,8 @@ export interface AmmoStack {
   id: string;
   name: string;
   count: number;
-  /** What this round adds when fired (Silver Bullets: +4d6 Acid). */
-  effect?: { damage?: string; when: string };
+  /** Extra damage this round deals (Silver Bullets: +4d6 Acid). */
+  damage?: AmmoDamage;
 }
 
 export interface AmmoSupply {
@@ -41,7 +41,7 @@ export function ammoSupply(card: HunterCard, facts: Pick<WeaponFacts, "propertie
   const regular = (name: string) => name.toLowerCase() === `${kind.toLowerCase()}s`;
   const stacks = resolveInventory(card)
     .filter(({ item }) => item.category === "Ammunition" && firesKind(item.name, kind))
-    .map(({ item, qty }) => ({ id: item.id, name: item.name, count: qty, ...(item.ammoEffect ? { effect: item.ammoEffect } : {}) }))
+    .map(({ item, qty }) => ({ id: item.id, name: item.name, count: qty, ...(item.ammoDamage ? { damage: item.ammoDamage } : {}) }))
     .sort((a, b) => Number(regular(b.name)) - Number(regular(a.name)));
   const defaultId = ITEMS.find((item) => item.category === "Ammunition" && regular(item.name))?.id;
   return { kind, stacks, defaultId };
@@ -52,6 +52,11 @@ export function ammoSupply(card: HunterCard, facts: Pick<WeaponFacts, "propertie
 export function loadedStack(card: Pick<HunterCard, "loadedAmmo">, weaponId: string, supply: AmmoSupply): AmmoStack | undefined {
   const chosen = card.loadedAmmo?.[weaponId];
   return supply.stacks.find((stack) => stack.id === chosen) ?? supply.stacks[0];
+}
+
+/** "+4d6 Acid" for a special round's extra damage. */
+export function ammoDamageText(damage: AmmoDamage): string {
+  return `+${damage.dice} ${damage.damageType}`;
 }
 
 /** Remember which ammunition this weapon fires. */

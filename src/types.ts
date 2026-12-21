@@ -117,6 +117,22 @@ export type CarrySignificance = "Insignificant" | "Significant" | "Oversized";
 /** Where an item slot sits on the body. */
 export type SlotLocation = "hand" | "back" | "chest" | "hip" | "ankle";
 
+/** Extra damage a special round adds (Silver Bullets: +4d6 Acid against a
+ * Dreadblood or a creature weak to Silver). */
+export interface AmmoDamage {
+  /** "4d6". */
+  dice: string;
+  damageType: string;
+  /** Only against these targets; absent when it always applies. */
+  against?: string;
+  /** Short label for the card, e.g. "Dreadblood / silver-weak". */
+  againstShort?: string;
+  /** How it combines with the hit, e.g. "instead of doubling the damage". */
+  note?: string;
+  /** Where the rule is written. */
+  source: string;
+}
+
 export interface Item {
   id: string;
   name: string;
@@ -131,9 +147,9 @@ export interface Item {
   unique?: boolean;
   /** Pinned slot location, e.g. Hunter Rifle = "Significant Item (back)". */
   slotLocation?: SlotLocation;
-  /** Ammunition only: what firing this round adds, shown on the Attacks
-   * page when it is loaded. */
-  ammoEffect?: { damage?: string; when: string };
+  /** Ammunition only: extra damage this round deals when fired, added to the
+   * weapon's damage on the Attacks page while it is loaded. */
+  ammoDamage?: AmmoDamage;
 }
 
 /** A named item found during play that is not part of the app catalog.

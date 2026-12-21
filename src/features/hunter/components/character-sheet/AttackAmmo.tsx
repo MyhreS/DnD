@@ -1,5 +1,5 @@
 import type { OfferUndo } from "../../hooks/useAttackUndo";
-import { loadedStack, type AmmoSupply } from "../../lib/attackSupplies";
+import { ammoDamageText, loadedStack, type AmmoSupply } from "../../lib/attackSupplies";
 import type { WeaponAttack } from "../../lib/hunterAttacks";
 import { useCharacterAutomation } from "../papersheet/characterAutomationContext";
 
@@ -36,8 +36,8 @@ export function AttackAmmo({ attack, supply, offerUndo }: { attack: WeaponAttack
           }}>Fire <small>−1 {one(loaded.name)}</small></button>
       </>}
     </div>
-    {loaded.effect && <p className="attack-ammo-effect" data-testid="attack-ammo-effect">
-      {loaded.effect.damage && <b>{loaded.effect.damage}</b>} <span>{loaded.effect.when}</span>
+    {loaded.damage && <p className="attack-ammo-effect" data-testid="attack-ammo-effect">
+      <b>{ammoDamageText(loaded.damage)}</b> {loaded.damage.against && `against ${loaded.damage.against}`}{loaded.damage.note && `, ${loaded.damage.note}`}. <small>Added to the damage roll above.</small>
     </p>}
   </div>;
 }

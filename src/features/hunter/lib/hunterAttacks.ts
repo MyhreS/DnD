@@ -9,8 +9,8 @@ import { WEAPON_FACTS, WEAPON_MASTERY_DESCRIPTIONS, WEAPON_PROPERTY_DESCRIPTIONS
 import { featsOf, weaponAttackParts, withClassAbilityBonuses } from "@/lib/character";
 import { resolvePack } from "@/lib/inventory";
 import { computeSlots } from "@/lib/slots";
-import type { HunterCard, HunterClass } from "@/types";
-import { ammoSupply, isThrowable, thrownCount, type AmmoSupply } from "./attackSupplies";
+import type { AmmoDamage, HunterCard, HunterClass } from "@/types";
+import { ammoDamageText, ammoSupply, isThrowable, loadedStack, thrownCount, type AmmoSupply } from "./attackSupplies";
 import { weaponBreakdown, type Breakdown } from "./calculationBreakdowns";
 import { weaponDamageBreakdown } from "./classBreakdowns";
 import { isTrainedWeapon, weaponFactsFor } from "./trainedWeapons";
@@ -57,6 +57,8 @@ export interface WeaponAttack {
   ammo?: Array<{ name: string; count: number }>;
   /** Ammunition weapons: what it fires and the matching stacks (to Fire). */
   supply?: AmmoSupply;
+  /** The loaded round's extra damage (Silver Bullets), when it has any. */
+  ammoDamage?: { ammo: string; text: string; against?: string; againstShort?: string };
   /** Thrown weapons can be thrown from the card and picked up again. */
   throwable: boolean;
   /** How many of this weapon lie thrown, waiting to be picked up. */
@@ -162,6 +164,8 @@ function attackFor(card: HunterCard, id: string, name: string, qty: number, held
   const mastered = facts.mastery !== "—" && (card.sheetAutomation?.weaponMasteries ?? []).includes(name);
   const unarmed = facts.category === "Unarmed";
   const supply = ammoSupply(card, facts);
+  const loaded = supply && loadedStack(card, id, supply);
+  const baseDamage = custom?.damage ? { text: custom.damage, breakdown: recorded(name, "damage", custom.damage) } : damage;
   return {
     id, name, qty, held,
     kind: unarmed ? "Unarmed" : `${facts.category} ${facts.attack}`,
@@ -169,7 +173,8 @@ function attackFor(card: HunterCard, id: string, name: string, qty: number, held
     training: weaponBadgeBreakdown(card, name, facts),
     ability: parts.ability.slice(0, 3).toUpperCase(),
     toHit: custom?.attackBonus ? { text: custom.attackBonus, breakdown: recorded(name, "attack bonus", custom.attackBonus) } : toHit,
-    damage: custom?.damage ? { text: custom.damage, breakdown: recorded(name, "damage", custom.damage) } : damage,
+    damage: loaded?.damage ? withAmmoDamage(baseDamage, loaded.name, loaded.damage) : baseDamage,
+    ammoDamage: loaded?.damage && { ammo: loaded.name, text: ammoDamageText(loaded.damage), against: loaded.damage.against, againstShort: loaded.damage.againstShort },
     damageType: facts.damageType,
     twoHanded: versatile ? withModifier(versatile, parts.abilityMod) : undefined,
     critical: unarmed ? undefined : withModifier(doubledDice(facts.damage), parts.abilityMod),
@@ -184,6 +189,23 @@ function attackFor(card: HunterCard, id: string, name: string, qty: number, held
     heavy: /Heavy/.test(facts.properties) && (facts.attack === "Melee" ? withStr(card) < 13 : withDex(card) < 13),
     recorded: !!(custom?.attackBonus || custom?.damage),
   };
+}
+
+/** The loaded round's extra damage joins the damage breakdown, with its rule. */
+function withAmmoDamage(roll: Roll, ammo: string, extra: AmmoDamage): Roll {
+  if (!roll.breakdown) return roll;
+  const when = extra.against ? ` against ${extra.against}` : "";
+  const line = { label: `${ammo}${when}${extra.note ? `, ${extra.note}` : ""} (${extra.source})`, value: ammoDamageText(extra) };
+  return { ...roll, breakdown: { ...roll.breakdown, lines: [...roll.breakdown.lines, line] } };
+}
+
+/** "1d10 + 2 Piercing · vs Dreadblood / silver-weak: +4d6 Acid" — the damage
+ * line as read across the table, with the loaded round's extra. */
+export function damageSummary(attack: Pick<WeaponAttack, "damage" | "damageType" | "ammoDamage">): string {
+  const base = [attack.damage.text, attack.damageType].filter(Boolean).join(" ");
+  if (!attack.ammoDamage) return base;
+  const target = attack.ammoDamage.againstShort ?? attack.ammoDamage.against;
+  return `${base} · ${target ? `vs ${target}: ` : ""}${attack.ammoDamage.text}`;
 }
 
 function recorded(name: string, what: string, value: string): Breakdown {

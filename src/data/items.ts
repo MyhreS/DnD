@@ -171,7 +171,15 @@ export const ITEMS: Item[] = [
     carry: "Insignificant",
     weightLb: 0,
     note: "Fired by any weapon that uses Bullets. When a Silver Bullet deals damage to a Dreadblood or any creature with a weakness to Silver, add 4d6 Acid damage to the damage roll instead of doubling the damage.",
-    ammoEffect: { damage: "+4d6 Acid", when: "against a Dreadblood or a creature weak to Silver (instead of doubling the damage)" },
+    // core-rulebook.txt [page 123], V4.0 change E6 (docs/rules/CHANGES-V4.0.md).
+    ammoDamage: {
+      dice: "4d6",
+      damageType: "Acid",
+      against: "a Dreadblood or any creature with a weakness to Silver",
+      againstShort: "Dreadblood / silver-weak",
+      note: "instead of doubling the damage",
+      source: "Core Rulebook p. 123, V4.0",
+    },
   },
 
   // --- Tools (all Tools are Significant Items — core-rulebook.txt [page 114]) ---

@@ -2,7 +2,7 @@
 // attacks / save DCs, and class dice at the hunter's level.
 import { strict as assert } from "node:assert";
 import { emptySheetCard } from "../src/lib/character";
-import { doubledDice, weaponAttacks, withModifier } from "../src/features/hunter/lib/hunterAttacks";
+import { damageSummary, doubledDice, weaponAttacks, withModifier } from "../src/features/hunter/lib/hunterAttacks";
 import { performerMadness, riteAttacks } from "../src/features/hunter/lib/riteAttacks";
 import { classDice } from "../src/features/hunter/lib/classDice";
 import { classDieUses, featureSection } from "../src/features/hunter/lib/classDieUses";
@@ -205,11 +205,24 @@ assert.deepEqual(ammoSupply(gunner, WEAPON_FACTS["hunter-rifle"])?.stacks.map(({
 assert.equal(byName(gunner, "Hunter Rifle").supply?.stacks[0].count, 11);
 const rifleSupply = ammoSupply(gunner, WEAPON_FACTS["hunter-rifle"])!;
 assert.equal(loadedStack(gunner, "hunter-rifle", rifleSupply)?.id, "bullets", "regular Bullets are loaded by default");
-assert.equal(rifleSupply.stacks[0].effect, undefined, "plain Bullets add nothing");
-assert.equal(rifleSupply.stacks[1].effect?.damage, "+4d6 Acid", "Silver Bullets show their extra damage");
+assert.equal(rifleSupply.stacks[0].damage, undefined, "plain Bullets add nothing");
+assert.equal(rifleSupply.stacks[1].damage?.dice, "4d6", "Silver Bullets carry their extra damage as data");
 const silver = { ...gunner, loadedAmmo: withLoadedAmmo(gunner, "hunter-rifle", "silver-bullets") };
 assert.equal(loadedStack(silver, "hunter-rifle", rifleSupply)?.id, "silver-bullets", "the chosen ammunition is remembered per weapon");
 assert.equal(loadedStack(silver, "pistol", rifleSupply)?.id, "bullets", "another weapon keeps its own choice");
+// Standard vs Silver: the damage line follows the loaded round.
+const standardRifle = byName(gunner, "Hunter Rifle");
+assert.equal(damageSummary(standardRifle), "1d10 + 2 Piercing", "Bullets: the weapon's damage only");
+assert.equal(standardRifle.ammoDamage, undefined);
+assert.ok(!standardRifle.damage.breakdown?.lines.some((line) => /Silver/.test(line.label)));
+const silverRifle = byName(silver, "Hunter Rifle");
+assert.equal(silverRifle.damage.text, "1d10 + 2", "the weapon's own roll is unchanged");
+assert.equal(damageSummary(silverRifle), "1d10 + 2 Piercing · vs Dreadblood / silver-weak: +4d6 Acid", "Silver Bullets add 4d6 Acid against Dreadbloods and the silver-weak");
+const silverLine = silverRifle.damage.breakdown?.lines.find((line) => /Silver Bullets/.test(line.label));
+assert.equal(silverLine?.value, "+4d6 Acid", "the breakdown lists the silver damage");
+assert.match(silverLine?.label ?? "", /Dreadblood.*instead of doubling the damage.*p\. 123/, "with when it applies and its source");
+const twoGuns = { ...silver, inventory: [...silver.inventory, { itemId: "pistol", qty: 1 }] };
+assert.equal(damageSummary(byName(twoGuns, "Pistol")), "1d10 + 2 Piercing", "the pistol still has Bullets loaded");
 const silverSpent = { ...silver, inventory: silver.inventory.filter((entry) => entry.itemId !== "silver-bullets") };
 assert.equal(loadedStack(silverSpent, "hunter-rifle", ammoSupply(silverSpent, WEAPON_FACTS["hunter-rifle"])!)?.id, "bullets", "out of the chosen kind, it falls back to what is left");
 const empty = hunter({ classId: "scout", inventory: [{ itemId: "pistol", qty: 1 }] });

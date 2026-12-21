@@ -35,6 +35,9 @@ export function AttackCard({ attack, focused, offerUndo }: { attack: WeaponAttac
       </ExplainValue>
       <ExplainValue className="attack-roll" breakdown={attack.damage.breakdown}>
         <small>Damage</small><strong>{attack.damage.text}</strong>{attack.damageType && <em>{attack.damageType}</em>}
+        {attack.ammoDamage && <span className="attack-ammo-damage" data-testid="attack-ammo-damage">
+          <b>{attack.ammoDamage.text}</b> {attack.ammoDamage.againstShort ? `vs ${attack.ammoDamage.againstShort}` : attack.ammoDamage.ammo}
+        </span>}
       </ExplainValue>
     </div>
     {(facts.length > 0 || ammo) && <p className="attack-facts">
