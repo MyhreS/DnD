@@ -8,16 +8,17 @@ import type { SessionPanelState } from "../hooks/useSessionPanel";
 import { SessionScreenMirror } from "./SessionScreenMirror";
 import { PlayerShopPanel } from "./PlayerShopPanel";
 import { PlayersCardGuide } from "./PlayersCardGuide";
+import { PlayersCardPdf, Rules } from "@/features/rules/Rules";
 import { SessionIcon } from "./SessionRail";
 
 /** The session panel, laid out as the DM's Controls: a header with its fold
- * arrow, then one scrolling column. A live session stacks the session screen
- * (desktop), the shop and the session notes; the Players Card is always
- * there. On phones the column slides up as a sheet and the screen floats
- * under the top bar. */
+ * arrow, then one scrolling column of headed sections. A live session stacks
+ * the session screen (desktop), the shop and the session notes; the Players
+ * Card and the Rules library are always there. On phones the column slides
+ * up as a sheet and the screen floats under the top bar. */
 export function SessionPanel({ panel, body, compact, game, hunter, gameId, table, live, fresh, battle = null }: {
   panel: SessionPanelState; body: RefObject<HTMLDivElement | null>; compact: boolean;
-  /** The live session, or null: then the panel only holds the Players Card. */
+  /** The live session, or null: then the panel only holds the reference sections. */
   game: Game | null; hunter?: HunterCard;
   gameId: string | null; table: SessionScreenFeed; live: boolean; fresh: boolean;
   /** The public battle, for the session screen tile. */
@@ -29,7 +30,7 @@ export function SessionPanel({ panel, body, compact, game, hunter, gameId, table
       expanded={expanded} onExpand={panel.toggleExpanded} onClose={panel.toggleScreen} />
   </div>;
   return (
-    <aside className="session-panel" id="session-panel" aria-label={game ? "Session" : "Players Card"} data-sheet={sheet ? "" : undefined}
+    <aside className="session-panel" id="session-panel" aria-label={game ? "Session" : "Reference"} data-sheet={sheet ? "" : undefined}
       data-collapsed={!compact && collapsed ? "" : undefined} inert={!compact && collapsed}>
       {compact && tile}
       {tile && expanded && <button type="button" className="session-scrim is-screen" tabIndex={-1}
@@ -38,19 +39,25 @@ export function SessionPanel({ panel, body, compact, game, hunter, gameId, table
         aria-label="Close the session panel" onClick={panel.closeSheet} />}
       <div className="session-sheet">
         <header className="session-panel-head">
-          <h2>{game ? "Session" : "Players Card"}</h2>
+          <h2>{game ? "Session" : "Reference"}</h2>
           <button type="button" className="session-fold" onClick={compact ? panel.closeSheet : panel.toggleCollapsed}
-            aria-expanded aria-controls="session-panel" aria-label={compact ? "Close" : game ? "Collapse the session panel" : "Collapse the Players Card"}
+            aria-expanded aria-controls="session-panel" aria-label={compact ? "Close" : game ? "Collapse the session panel" : "Collapse the reference panel"}
             title={compact ? "Close" : "Collapse"}>
             <Chevron />
           </button>
         </header>
         <div className="session-panel-body" ref={body}>
           {game && <LiveSections panel={panel} compact={compact} game={game} hunter={hunter} tile={tile} live={live} fresh={fresh} />}
-          <section className="session-section" data-section="card" aria-labelledby={game ? "session-card-title" : undefined}
-            aria-label={game ? undefined : "Players Card"}>
-            {game && <header className="session-section-head"><h3 id="session-card-title">Players Card</h3></header>}
+          <section className="session-section" data-section="card" aria-labelledby="session-card-title">
+            <header className="session-section-head">
+              <h3 id="session-card-title">Players Card</h3>
+              <PlayersCardPdf />
+            </header>
             <PlayersCardGuide />
+          </section>
+          <section className="session-section rule-session" data-section="rules" aria-labelledby="session-rules-title">
+            <header className="session-section-head"><h3 id="session-rules-title">Rules</h3></header>
+            <Rules card={false} />
           </section>
         </div>
       </div>

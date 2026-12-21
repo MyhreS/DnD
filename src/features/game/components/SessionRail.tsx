@@ -13,11 +13,13 @@ const icons: Record<SessionSection, ReactNode> = {
   shop: <path d="M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM5 13v7h14v-7M10 20v-5h4v5" />,
   notes: <><path d="M6 3.5h9l3.5 3.5v13.5H6z" /><path d="M14.5 3.5V7.5h4M9 11h6.5M9 14h6.5M9 17h4" /></>,
   card: <><rect x="4" y="3.5" width="16" height="17" rx="1.5" /><path d="M8 8h8M8 12h8M8 16h5" /><path d="M4 6.5h16" opacity=".55" /></>,
+  rules: <><path d="M12 6.5Q8 4 3.5 4.5v14q4.5-.5 8.5 2 4-2.5 8.5-2v-14Q16 4 12 6.5v14" /><path d="M6 8.5l3.5.8M6 12l3.5.8M14.5 9.3 18 8.5M14.5 12.8 18 12" /></>,
 };
-const pages: { section: "shop" | "notes" | "card"; name: string; label: string; sessionOnly: boolean }[] = [
+const pages: { section: "shop" | "notes" | "card" | "rules"; name: string; label: string; sessionOnly: boolean }[] = [
   { section: "shop", name: "Shop", label: "Shop", sessionOnly: true },
   { section: "notes", name: "Session notes", label: "Notes", sessionOnly: true },
   { section: "card", name: "Players Card", label: "Card", sessionOnly: false },
+  { section: "rules", name: "Rules", label: "Rules", sessionOnly: false },
 ];
 
 /** The session panel's entries. On desktop the folded panel becomes this rail,
@@ -28,7 +30,7 @@ export function SessionRail({ panel, compact, live, fresh, playing, shopOpen }: 
   panel: SessionPanelState;
   /** Phone layout: the rail sits in the top bar. */
   compact: boolean;
-  /** A session is live: the screen, shop and notes join the Players Card. */
+  /** A session is live: the screen, shop and notes join the Players Card and Rules. */
   live: boolean;
   /** The DM put something new on the screen while it was off. */
   fresh: boolean;
