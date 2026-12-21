@@ -57,13 +57,13 @@
 .players-card-group dl { margin: 0; }
 .players-card-row {
   display: grid;
-  grid-template-columns: minmax(5.2em, 30%) minmax(0, 1fr);
+  grid-template-columns: minmax(6.4em, 32%) minmax(0, 1fr);
   gap: 10px;
   padding: 5px 0;
   border-top: 1px solid #c89e5f1a;
   font: .93rem/1.38 var(--font-body);
 }
-.players-card-row dt { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+.players-card-row dt { color: var(--ink); font-weight: 600; overflow-wrap: break-word; hyphens: auto; }
 .players-card-row dd { margin: 0; color: var(--ink-dim); overflow-wrap: anywhere; }
 .players-card-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0 0; color: var(--ink-dim); font: .86rem var(--font-body); }
 .players-card-legend b { color: var(--ink); font-weight: 600; }
