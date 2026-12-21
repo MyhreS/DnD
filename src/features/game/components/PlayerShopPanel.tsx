@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { requestShopPurchase } from "@/api/shopRequests";
 import { lineItem, matchesShopRequest } from "@/features/play/lib/shop";
 import type { Game, ShopLine } from "@/types";
@@ -8,7 +8,11 @@ import { useShopRequests } from "../hooks/useShopRequests";
 
 /** The DM's open shop as a player sees it: what is for sale, what is new, and
  * "Ask to buy" — the DM approves before gold and item change hands. */
-export function PlayerShopPanel({ game, characterId, coins, live }: { game: Game; characterId: string | null | undefined; coins: number; live: boolean }) {
+export function PlayerShopPanel({ game, characterId, coins, live, closed = null }: {
+  game: Game; characterId: string | null | undefined; coins: number; live: boolean;
+  /** Shown instead while the shop is closed or empty. */
+  closed?: ReactNode;
+}) {
   const shop = game.shop;
   const lines = shop?.open ? shop.lines : [];
   const { fresh, markSeen } = useSeenShopLines(game.id, lines.map((line) => line.id));
@@ -16,7 +20,7 @@ export function PlayerShopPanel({ game, characterId, coins, live }: { game: Game
   useRequestStatusHaptics(requests);
   const [asking, setAsking] = useState<string | null>(null);
   const [message, setMessage] = useState("");
-  if (!shop?.open || lines.length === 0) return null;
+  if (!shop?.open || lines.length === 0) return closed;
   const freshNames = lines.filter((line) => fresh.has(line.id)).map((line) => line.name);
 
   async function ask(line: ShopLine) {

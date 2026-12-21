@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent } from "react";
+import { useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { SelectedHunterSheet } from "@/features/hunter/components/LiveHunterSheet";
 import { usePlayerStore } from "@/features/hunter/store/playerStore";
 import type { CampaignPlay } from "../hooks/useCampaignPlay";
@@ -9,7 +9,7 @@ import { CampaignEntryNotice } from "./CampaignEntryNotice";
 import { JoinFound } from "./JoinFound";
 import { LeaveCampaign } from "./LeaveCampaign";
 import { PreviousSessions } from "./PreviousSessions";
-import { ScreenStage } from "./ScreenStage";
+import { SessionStage } from "./SessionStage";
 import "./hunter-campaigns.css";
 import "./campaign-hunter.css";
 import "./leave-campaign.css";
@@ -72,7 +72,15 @@ function ConnectionError({ play }: { play: CampaignPlay }) {
   </div>;
 }
 
-export function HunterWaiting({ play, games, preview }: { play: CampaignPlay; games: Game[]; preview: boolean }) {
+export function HunterWaiting({ play, games, preview, session = null, battle = null, alert = "", onReturnToBattle }: {
+  play: CampaignPlay; games: Game[]; preview: boolean;
+  /** The live session at this campaign's table, if one is running. */
+  session?: Game | null;
+  /** The live battle view, shown in the sheet's place. */
+  battle?: ReactNode;
+  alert?: string;
+  onReturnToBattle?: () => void;
+}) {
   const { campaign } = play;
   const cards = usePlayerStore(state => state.characters);
   const loaded = usePlayerStore(state => state.status === "loaded");
@@ -83,21 +91,29 @@ export function HunterWaiting({ play, games, preview }: { play: CampaignPlay; ga
   const pending = !campaign?.table || campaign.table.status === "active";
   const status = play.list && !campaign && !play.joining ? "This campaign is unavailable."
     : play.rebinding ? `Bringing ${play.card?.name} to the table…`
-      : pending ? "Joining the table…" : "The session hasn’t started yet.";
+      : session ? `Live session · ${session.title}`
+        : pending ? "Joining the table…" : "The session hasn’t started yet.";
   // The header holds the title and navigation; anything to act on sits in the content.
   const heading = <header className="hunter-waiting-heading">
     {campaign && <h1>{campaign.name}</h1>}
     <PreviousSessions sessions={previousSessions(games, campaign, preview)} />
   </header>;
+  const actions = campaign && <>
+    <LeaveCampaign play={play} hunter={bound?.name ?? campaign.hunterName} />
+    {onReturnToBattle && <button type="button" className="hunter-battle-return" onClick={onReturnToBattle}>Return to battle</button>}
+  </>;
   return (
-    <div className="game-page hunter-waiting">
-      {/* Players only read the screen during a live session, so it stays dark here. */}
-      <ScreenStage gameId={null} heading={heading} actions={campaign && <LeaveCampaign play={play} hunter={bound?.name ?? campaign.hunterName} />}>
-        <div className="campaign-entry" aria-live="polite">
-          <CampaignEntryNotice play={play} missing={missing} bound={bound?.name} status={status} />
-        </div>
-        {card && <SelectedHunterSheet characterId={card.id} />}
-      </ScreenStage>
+    <div className={battle ? "hunter-session-battle" : "game-page hunter-waiting"}>
+      {/* The session panel (notes, shop and the optional screen) only joins a live session. */}
+      <SessionStage game={session} hunter={card} live={!preview} heading={battle ? undefined : heading} actions={actions}>
+        {battle ?? <>
+          <div className="campaign-entry" aria-live="polite">
+            {alert ? <p role="alert" className="campaign-entry-notice" data-tone="alert">{alert}</p>
+              : <CampaignEntryNotice play={play} missing={missing} bound={bound?.name} status={status} />}
+          </div>
+          {card && <SelectedHunterSheet characterId={card.id} />}
+        </>}
+      </SessionStage>
     </div>
   );
 }

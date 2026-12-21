@@ -1,0 +1,45 @@
+import type { ReactNode } from "react";
+import type { Game, HunterCard } from "@/types";
+import { useTableFeed } from "../hooks/useHunterTable";
+import { useScreenNudge } from "../hooks/useScreenNudge";
+import { useSessionPanel } from "../hooks/useSessionPanel";
+import { SessionPanel } from "./SessionPanel";
+import { SessionRail } from "./SessionRail";
+import "./session-stage.css";
+
+/** The player's view and, during a live session, the session panel beside it:
+ * notes, the shop and the optional session screen. On desktop the panel docks
+ * on the right with its rail; on phones the rail sits in the top bar and the
+ * panel slides up as a sheet. Outside a session the view has the full width. */
+export function SessionStage({ game, hunter, live: online = true, heading, actions, children }: {
+  /** The live session, or null when there is none. */
+  game: Game | null;
+  /** The player's Hunter at this table: their notes and purse. */
+  hunter?: HunterCard;
+  /** False in preview: nothing is sent to the server. */
+  live?: boolean;
+  heading?: ReactNode;
+  /** Quiet extras in the bar's corner, e.g. Leave campaign. */
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
+  const session = game?.status === "active" ? game : null;
+  const panel = useSessionPanel();
+  const gameId = session && online ? session.id : null;
+  const table = useTableFeed(gameId);
+  const fresh = useScreenNudge(gameId, table.feed, table.ready, panel.screen);
+  const playing = !!table.feed.screen || (table.feed.music?.kind === "audio" && table.feed.music.playing);
+  return (
+    <div className="session-stage" data-live={session ? "" : undefined} data-collapsed={session && panel.collapsed ? "" : undefined}>
+      <div className="session-stage-bar">
+        {heading}
+        <div className="session-stage-actions">{actions}</div>
+      </div>
+      <div className="session-stage-main">{children}</div>
+      {session && <>
+        <SessionRail panel={panel} fresh={fresh} playing={playing} shopOpen={!!session.shop?.open} />
+        <SessionPanel panel={panel} game={session} hunter={hunter} gameId={gameId} table={table} live={online} />
+      </>}
+    </div>
+  );
+}

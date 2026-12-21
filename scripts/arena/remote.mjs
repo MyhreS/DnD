@@ -30,13 +30,15 @@ async function checkPicture(hunter, shot, selector, name) {
 }
 
 export async function remote(dm, hunter, context, shot) {
-  const player = hunter.getByRole("region", { name: "Shared by the DM" });
+  const player = hunter.getByRole("region", { name: "Session screen" });
   const map = player.locator(".shared-art img");
   const select = text => dm.getByRole("group", { name: "Media files" }).getByRole("button").filter({ hasText: text }).click();
   const alive = () => hunter.waitForFunction(() => {
     const audio = document.querySelector(".hunter-display audio");
     return audio && !audio.paused && !audio.muted && audio.currentTime > .05;
   });
+  // The session screen is off until the player turns it on from the session panel.
+  await click(hunter, "Session screen");
   await button(player, "Enable sound").waitFor();
   await click(dm, "Display");
   await click(dm, "Stop audio");
