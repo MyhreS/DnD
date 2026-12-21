@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 
 const button = (root, name) => root.getByRole("button", { name, exact: true });
+// During a session the screen tile floats over the right of the Hunter's
+// sheet. Tap a full-width row on its left, as a player would.
+async function tap(target) {
+  await target.evaluate(el => el.scrollIntoView({ block: "center" }));
+  await target.click({ position: { x: 24, y: 20 } });
+}
 
 // The DM must see a change on the page they already have open. Reopening
 // the sheet would hide a stale copy of the Hunter's inventory.
@@ -32,16 +38,16 @@ export async function checkSharedEquipment(dm, hunter, shot) {
 }
 
 // Only the isolated --test run changes Silas. A page reload and a resumed
-// session must read his actual assignments back from the emulator.
+// session must read his actual assignments back from the emulator. The
+// Hunter works on their own sheet, which stays on the page during a battle.
 export async function checkEquipment(hunter, resumed, shot) {
-  const own = hunter.getByRole("region", { name: "Your battle" });
-  await button(own, "Equipment").click();
-  const sheet = hunter.getByRole("dialog", { name: "Character sheet" });
+  await tap(button(hunter, "Open equipment slots"));
+  const sheet = hunter.locator(".character-sheet-page-stack");
   const rack = sheet.locator(".loadout");
   const main = rack.locator('[data-slot="main"]');
   const scarf = rack.locator('[data-slot="Scarf"]');
   const pocket = rack.locator(resumed ? '[data-slot="storage:bandolier:3"]' : '[data-slot="storage:bandolier:2"]');
-  const picker = sheet.locator(".loadout-standalone");
+  const picker = hunter.locator(".loadout-standalone");
   await main.waitFor();
   if (!resumed) {
     await main.click();
@@ -52,9 +58,9 @@ export async function checkEquipment(hunter, resumed, shot) {
     await picker.waitFor({ state: "detached" });
     await scarf.click();
     await button(picker, "Create unique item").click();
-    await sheet.getByPlaceholder("Item name").fill("Ferryman’s scarf");
-    await sheet.getByLabel("Weight (lb)").fill("1");
-    await button(sheet, "Create & equip").click();
+    await hunter.getByPlaceholder("Item name").fill("Ferryman’s scarf");
+    await hunter.getByLabel("Weight (lb)").fill("1");
+    await button(hunter, "Create & equip").click();
     await picker.getByRole("heading", { name: "Ferryman’s scarf" }).waitFor();
     await hunter.keyboard.press("Escape");
     await picker.waitFor({ state: "detached" });
@@ -72,13 +78,11 @@ export async function checkEquipment(hunter, resumed, shot) {
   if (resumed) await shot(hunter, "gear-resumed");
   await hunter.keyboard.press("Escape");
   await rack.waitFor({ state: "detached" });
-  await hunter.keyboard.press("Escape");
-  await sheet.waitFor({ state: "detached" });
-  await button(own, "Inventory").click();
+  await tap(button(hunter, "Inventory"));
   const pack = sheet.locator(".pack-ledger");
   assert.equal(await pack.getByLabel("gold pieces", { exact: true }).innerText(), resumed ? "21.35" : "21.5");
   await button(pack, "Rope: show details").click();
-  const detail = sheet.getByRole("region", { name: "Carrying slots" });
+  const detail = hunter.getByRole("region", { name: "Carrying slots" });
   await detail.getByRole("button", { name: /Copy 1.*Unassigned/ }).waitFor();
   if (!resumed) {
     await detail.getByRole("button", { name: /Copy 2.*Bandolier slot 2/ }).click();
@@ -90,7 +94,7 @@ export async function checkEquipment(hunter, resumed, shot) {
   await detail.waitFor({ state: "detached" });
   if (!resumed) {
     await button(pack, "Edit gold pieces").click();
-    const purse = sheet.getByRole("dialog", { name: "Gold pieces" });
+    const purse = hunter.getByRole("dialog", { name: "Gold pieces" });
     await button(purse, "Spend").click();
     await purse.getByLabel("Amount", { exact: true }).fill("0,15");
     await button(purse, "Save").click();
@@ -98,7 +102,6 @@ export async function checkEquipment(hunter, resumed, shot) {
   }
   await hunter.keyboard.press("Escape");
   await pack.waitFor({ state: "detached" });
-  await hunter.keyboard.press("Escape");
   await sheet.waitFor({ state: "detached" });
   if (resumed) console.log("Equipment preview, custom garment and individual storage slot survived reload and resume.");
 }
