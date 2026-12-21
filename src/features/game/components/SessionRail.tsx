@@ -30,7 +30,8 @@ export function SessionRail({ panel, compact, live, fresh, playing, shopOpen }: 
   panel: SessionPanelState;
   /** Phone layout: the rail sits in the top bar. */
   compact: boolean;
-  /** A session is live: the screen, shop and notes join the Players Card and Rules. */
+  /** A session is live; otherwise the screen, shop and notes entries are dimmed
+   * and open their not-started sections. */
   live: boolean;
   /** The DM put something new on the screen while it was off. */
   fresh: boolean;
@@ -40,7 +41,14 @@ export function SessionRail({ panel, compact, live, fresh, playing, shopOpen }: 
 }) {
   const nudge = fresh ? <i className="session-rail-dot is-new"><span className="visually-hidden">New on the session screen</span></i>
     : playing && !panel.screen && <i className="session-rail-dot is-live"><span className="visually-hidden">(showing now)</span></i>;
-  const screen = compact
+  const screen = !live
+    ? <button type="button" className="session-rail-screen" data-idle="" aria-controls="session-panel"
+      onClick={() => compact ? panel.toggleSheet("screen") : panel.open("screen")}
+      data-open={compact && panel.sheet === "screen" ? "" : undefined}
+      aria-label="Session screen (session has not started)" title="Session screen · session has not started">
+      <SessionIcon section="screen" />{compact && <span aria-hidden="true">Screen</span>}
+    </button>
+    : compact
     ? <button type="button" className="session-rail-screen" onClick={panel.toggleScreen} aria-pressed={panel.screen}
       aria-label="Session screen" title={panel.screen ? "Turn the session screen off" : "Show the session screen"}>
       <SessionIcon section="screen" /><span aria-hidden="true">Screen</span>{nudge}
@@ -55,17 +63,20 @@ export function SessionRail({ panel, compact, live, fresh, playing, shopOpen }: 
         aria-expanded={false} aria-controls="session-panel" aria-label="Expand the session panel" title="Expand">
         <Chevron back />
       </button>}
-      {live && !compact && screen}
-      {pages.filter(page => live || !page.sessionOnly).map(page => (
-        <button type="button" key={page.section} className="session-rail-page" aria-controls="session-panel"
+      {!compact && screen}
+      {pages.map(page => {
+        const idle = !live && page.sessionOnly;
+        return <button type="button" key={page.section} className="session-rail-page" aria-controls="session-panel"
           onClick={() => compact ? panel.toggleSheet(page.section) : panel.open(page.section)}
-          data-open={compact && panel.sheet === page.section ? "" : undefined} aria-label={page.name} title={page.name}>
+          data-idle={idle ? "" : undefined} data-open={compact && panel.sheet === page.section ? "" : undefined}
+          aria-label={idle ? `${page.name} (session has not started)` : page.name}
+          title={idle ? `${page.name} · session has not started` : page.name}>
           <SessionIcon section={page.section} />
           {compact && <span aria-hidden="true">{page.label}</span>}
           {page.section === "shop" && shopOpen && <i className="session-rail-dot is-shop"><span className="visually-hidden">(open)</span></i>}
-        </button>
-      ))}
-      {live && compact && screen}
+        </button>;
+      })}
+      {compact && screen}
     </nav>
   );
 }

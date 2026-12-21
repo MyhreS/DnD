@@ -20,8 +20,8 @@ function write(key: string, value: string) {
  * section the slide-up sheet was opened on. The screen and the fold are
  * remembered on this device; the panel starts open, the screen off.
  * `body` is the panel's scrolling column, scrolled to a chosen section.
- * Outside a live session the panel only holds the Players Card and Rules: it starts
- * folded and its fold is not remembered. */
+ * Outside a live session the screen, shop and notes are disabled: the panel
+ * starts folded, its fold is not remembered and the screen stays off. */
 export function useSessionPanel(body: RefObject<HTMLDivElement | null>, live: boolean) {
   const [screen, setScreen] = useState(() => read(screenKey) === "1");
   const [expanded, setExpanded] = useState(false);
@@ -48,7 +48,7 @@ export function useSessionPanel(body: RefObject<HTMLDivElement | null>, live: bo
     /** A rail entry on desktop: unfolds the panel at that section. The
      * screen's entry also turns the screen on. */
     open(section: SessionSection) {
-      if (section === "screen" && !screen) turnScreen(true);
+      if (section === "screen" && !screen && live) turnScreen(true);
       setJump({ to: section, smooth: !collapsed });
       if (collapsed) fold(false);
     },
