@@ -4,7 +4,7 @@ import type { CueChannel } from "../../types";
 type Target = CueChannel | "battle";
 const controls = {
   battle: ".desk-quick-battle",
-  music: ".desk-mixer",
+  music: ".desk-mixer:not(.desk-video)",
 };
 
 export const sections = ["Display", "Handout", "Shop", "Players"] as const;

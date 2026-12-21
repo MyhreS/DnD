@@ -9,7 +9,7 @@ import { HandoutComposer } from "./HandoutComposer";
 import { ShopPicker } from "./Shop";
 import { Mixer } from "./Mixer";
 import { OnScreen } from "./OnScreen";
-import { Playback } from "./Playback";
+import { VideoControls } from "./VideoControls";
 import { QuickBattle } from "./QuickBattle";
 import "../display.css";
 import { DeskNotice } from "./DeskNotice";
@@ -47,8 +47,8 @@ export function PresentationPanel({ display, panel, live, players, battle, comma
         {section === "Display" && <>
           <section className="desk-overview" aria-label="Table display">
             <OnScreen session={session} live={live} looks={display.looks} battle={battle} />
-            <Playback name="Video" track={session.players.screen} stop={session.ready} hideIdle silent />
           </section>
+          <VideoControls session={session} onOpen={() => onChapter("Media")} />
           <Mixer session={session} onOpen={() => onChapter("Media")} />
           <QuickBattle battle={battle} commands={commands} onOpen={() => onChapter("Battles")}
             showing={display.scene === "battle"} onShow={display.showBattle} />

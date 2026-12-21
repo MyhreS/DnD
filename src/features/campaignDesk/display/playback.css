@@ -89,3 +89,16 @@
   .desk-mixer .desk-playback-head { flex-wrap: nowrap; }
   .desk-audio-title { order: 0; flex: 1; font-size: 1rem; }
 }
+.desk-audio-title[data-idle] { font: italic .94rem/1.2 var(--font-body); color: var(--ink-faint, var(--ink-dim)); }
+.desk-video-pick {
+  margin-left: auto;
+  max-width: 60%;
+  min-width: 0;
+  height: min(var(--button), 32px);
+  padding-inline: 6px;
+  font: .88rem var(--font-body);
+  color: var(--gold);
+  background: #131924;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+}

@@ -184,7 +184,7 @@ async function sessionPrep(engine) {
     }), "Starting audio reveals its controls even on a short phone");
     await items.getByRole("button", { name: /^Play video/ }).click();
     await tv.waitForFunction(() => document.querySelector("video")?.videoWidth === 128);
-    await panel.getByRole("region", { name: "Table display" }).getByRole("button", { name: "Stop video" }).waitFor();
+    await panel.getByRole("region", { name: "Video" }).getByRole("button", { name: "Stop video" }).waitFor();
     const audio = panel.getByRole("region", { name: "Audio" });
     await audio.getByLabel("Audio volume").waitFor();
     await audio.getByText("Private-cue", { exact: true }).waitFor();
