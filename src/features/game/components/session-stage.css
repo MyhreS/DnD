@@ -468,7 +468,8 @@
     width: min(58vw, 260px);
   }
   .session-screen[data-expanded] { z-index: 41; }
-  .session-screen:not([data-expanded]) .session-screen-view-head { gap: 0; padding: 0 0 0 8px; }
+  /* Without the title the status takes the free width; the buttons keep theirs. */
+  .session-screen:not([data-expanded]) .session-screen-view-head { grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 0; padding: 0 0 0 8px; }
   .session-screen:not([data-expanded]) .session-screen-view-head h2 { display: none; }
   .session-screen:not([data-expanded]) .session-screen-view-head button { width: 36px; height: 36px; }
   .session-screen:not([data-expanded]) .session-screen-frame { margin: 4px; }
