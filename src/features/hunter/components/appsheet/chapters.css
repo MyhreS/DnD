@@ -103,6 +103,8 @@
   border-image: var(--thin-rule) 1;
 }
 .chapter-facts dt { color: var(--app-warm); }
+/* A one-word label must not break mid-word on a narrow page ("Weapon s"). */
+.chapter-facts dt:not(:has(small)) { flex: none; }
 .chapter-facts dt::first-letter { text-transform: uppercase; }
 .chapter-facts dt small { display: block; color: var(--app-muted); text-transform: none; }
 .chapter-facts dt:has(small) + dd { flex: none; white-space: nowrap; }

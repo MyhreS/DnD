@@ -1,3 +1,4 @@
+import { proficiencyBonus } from "@/lib/character";
 import { insightProgress } from "@/lib/insight";
 import { insightAwardPatch } from "../../lib/insightAward";
 import type { AppSheetModel } from "../appsheet/appSheetShared";
@@ -54,7 +55,8 @@ export function CharacterSheetProgress({ model, upgradePending, onUpgrade }: { m
       </div>
       <div className="character-sheet-proficiency">
         <small>Proficiency bonus</small>
-        <strong><ExplainValue breakdown={breakdownFor(stage.previewCard, "profBonus")}>{String(result.fields.profBonus ?? "—")}</ExplainValue></strong>
+        {/* The saved level's bonus: a staged upgrade must not show here before it is saved. */}
+        <strong><ExplainValue breakdown={breakdownFor(stage.savedCard, "profBonus")}>{`+${proficiencyBonus(level)}`}</ExplainValue></strong>
         <span>{level >= 17 ? "Highest bonus reached" : `Rises at level ${Math.floor((level - 1) / 4) * 4 + 5}`}</span>
       </div>
       <div className="character-sheet-insight-progress">
