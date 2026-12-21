@@ -229,6 +229,14 @@ try {
   await hunter.locator("#session-panel [data-idle]").first().waitFor({ state: "detached" });
   await checkLiveSections(hunter);
   await checkPlayersCard(hunter);
+  // Nothing is shared yet: the hunter's session screen shows the hall, not a dark box.
+  await click(hunter.getByRole("navigation", { name: "Session panel" }), "Session screen");
+  const tile = hunter.getByRole("region", { name: "Session screen" });
+  await tile.getByRole("img", { name: "One Hunter in the hall" }).waitFor();
+  await tile.locator(".desk-session-screen-hall i").waitFor();
+  assert.equal(await tile.getByText("The session screen is dark").count(), 0);
+  await hunter.waitForTimeout(400);
+  await hunter.screenshot({ path: "screenshots/campaign-live-screen-hall.png" });
   await choose("Players");
   await dm.getByRole("list", { name: "Joined players" }).getByText("In session", { exact: true }).waitFor();
   await choose("Session screen");
@@ -244,6 +252,10 @@ try {
   // The hunter keeps their sheet; the battle is theirs to follow on the session screen.
   await hunterKeepsSheet();
   assert.doesNotMatch(await hunter.locator("body").innerText(), /Never publish|canary|Private shoreline|vs\. Aster/);
+  // The battle replaces the hall on the hunter's screen.
+  await tile.locator(".table-battle").waitFor();
+  assert.equal(await tile.locator(".session-screen-lobby").count(), 0);
+  await click(tile, "Turn session screen off");
   await click(peer.getByRole("navigation", { name: "Campaign chapters" }), "Battles");
   await peer.getByLabel("Battle options").click();
   await click(peer.locator(".battle-popover:popover-open"), "End battle");

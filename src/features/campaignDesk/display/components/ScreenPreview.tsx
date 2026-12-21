@@ -12,7 +12,8 @@ interface Props {
   battle: PublicBattle | null;
 }
 
-function Hall({ looks }: { looks: string[] }) {
+/** The hall in miniature: the party standing where the session screen puts them. */
+export function Hall({ looks }: { looks: string[] }) {
   return <div className="desk-session-screen-hall">
     {arrangeHunters(looks, 16 / 9).map(({ x, feet, height }, i) =>
       <i key={i} style={{

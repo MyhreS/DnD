@@ -56,3 +56,13 @@
 /* A battle fills a taller frame: the order scrolls inside it. */
 .session-screen-frame.is-battle { aspect-ratio: auto; height: clamp(240px, 46dvh, 460px); }
 .session-screen[data-expanded] .session-screen-frame.is-battle { height: auto; aspect-ratio: 16 / 9; max-height: 72dvh; }
+
+/* Nothing shared: the hall, as on the table and in the DM's preview. */
+.session-screen-lobby {
+  position: relative;
+  display: grid;
+  min-height: 0;
+  background: #0a0d11 url("/world/gathering.webp") center / cover;
+}
+.session-screen-lobby::before { content: ""; position: absolute; inset: 0; background: #05070acc; }
+.session-screen-lobby .desk-session-screen-hall { position: absolute; inset: 0; }
