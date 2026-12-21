@@ -19,8 +19,8 @@ function Page({ pdf, number, zoom }: PageProps) {
   );
 }
 
-function Book({ pdf, title }: { pdf: PDFDocumentProxy; title: string }) {
-  const [page, setPage] = useState(1);
+function Book({ pdf, title, startPage }: { pdf: PDFDocumentProxy; title: string; startPage?: number }) {
+  const [page, setPage] = useState(Math.min(startPage ?? 1, pdf.numPages));
   const [zoom, setZoom] = useState(1);
   const [expanded, setExpanded] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -59,7 +59,7 @@ function Book({ pdf, title }: { pdf: PDFDocumentProxy; title: string }) {
         <button type="button" aria-label="Zoom out" disabled={zoom <= 0.5} onClick={() => setZoom(zoom - 0.25)}>−</button>
         <button type="button" className="pdf-zoom" aria-label="Fit width" onClick={() => setZoom(1)}>{Math.round(zoom * 100)}%</button>
         <button type="button" aria-label="Zoom in" disabled={zoom >= 3} onClick={() => setZoom(zoom + 0.25)}>+</button>
-        {!expanded && (
+        {!expanded && startPage === undefined && (
           <button type="button" ref={expand} className="pdf-expand" aria-label="Expand PDF"
             title="Expand PDF and search" onClick={() => {
             setExpanded(true);
@@ -74,6 +74,7 @@ function Book({ pdf, title }: { pdf: PDFDocumentProxy; title: string }) {
       </div>
     </div>
   );
+  if (startPage !== undefined) return <><PdfSearch pdf={pdf} page={page} jump={jump} />{reader}</>;
   return (
     <>
       {!expanded && reader}
@@ -96,7 +97,7 @@ function Book({ pdf, title }: { pdf: PDFDocumentProxy; title: string }) {
   );
 }
 
-export function PdfReader({ url, title }: { url: string; title: string }) {
+export function PdfReader({ url, title, startPage }: { url: string; title: string; startPage?: number }) {
   const { pdf, error, unlock } = usePdfDocument(url);
   if (error) return <p role="alert">Couldn’t read this PDF. Try the original file or upload another copy.</p>;
   if (unlock) return (
@@ -112,5 +113,5 @@ export function PdfReader({ url, title }: { url: string; title: string }) {
       <button type="submit" className="btn btn-primary">Unlock PDF</button>
     </form>
   );
-  return pdf ? <Book pdf={pdf} title={title} /> : <p role="status">Opening PDF…</p>;
+  return pdf ? <Book startPage={startPage} pdf={pdf} title={title} /> : <p role="status">Opening PDF…</p>;
 }

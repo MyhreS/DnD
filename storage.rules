@@ -21,6 +21,14 @@ service firebase.storage {
     }
 
     // Keep the retired path inaccessible, including from older clients.
+    match /publishedRules/beta4/{file} {
+      allow get: if isVerified() && file in [
+        'card.pdf', 'core.pdf', 'deepcaller.pdf', 'whispers.pdf',
+        'cost.pdf', 'character.pdf', 'index.json'
+      ];
+      allow list, write: if false;
+    }
+
     match /privateCampaignBooks/{path=**} { allow read, write: if false; }
 
     // Files are addressed by their Firestore document IDs, never their names.
