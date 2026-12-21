@@ -43,8 +43,9 @@ try {
   await page.getByRole("button", { name: /Edit Eileen the Crow/ }).click();
   await page.getByTestId("app-character-sheet").waitFor();
   await page.getByRole("heading", { name: "Eileen the Crow", exact: true }).waitFor();
-  for (const section of ["Hunter", "Abilities", "Skills", "Class abilities", "Notes", "Resources"]) {
-    if (await page.getByRole("button", { name: section, exact: true }).count() !== 1) {
+  for (const section of ["Hunter", "Abilities", "Skills", "Class abilities", "Journal", "Resources"]) {
+    // Journal is both a page tab and a Progression link, so look for presence.
+    if (await page.getByRole("button", { name: section, exact: true }).count() === 0) {
       throw new Error(`Restored Hunter character sheet is missing its ${section} section`);
     }
   }
