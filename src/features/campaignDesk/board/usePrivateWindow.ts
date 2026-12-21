@@ -11,11 +11,16 @@ export function usePrivateWindow() {
       current.current.focus();
       return;
     }
-    const win = window.open("", "_blank", "popup,width=1200,height=820,resizable=yes");
+    // No features string, like the Session screen: any feature makes a minimal
+    // popup. A plain named tab can be dragged onto its own display.
+    const win = window.open("", "cs-dm-screen");
     setBlocked(!win);
     if (!win) return;
     current.current = win;
     win.opener = null;
+    // The name can find a tab an earlier page left behind: start it clean.
+    win.document.head.replaceChildren();
+    win.document.body.replaceChildren();
     dress(win.document);
     win.addEventListener("pagehide", () => {
       if (current.current !== win) return;

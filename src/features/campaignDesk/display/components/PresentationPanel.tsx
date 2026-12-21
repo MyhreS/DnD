@@ -14,7 +14,7 @@ import { QuickBattle } from "./QuickBattle";
 import "../display.css";
 import { DeskNotice } from "./DeskNotice";
 import { CloseDmScreen, OpenDmScreen } from "./DmScreenButton";
-import { BoardFrame } from "../../board/BoardFrame";
+import { DmScreenPage } from "./DmScreenPage";
 import "../panel.css";
 import "../controls-screen.css";
 
@@ -51,7 +51,7 @@ export function PresentationPanel({ sessionScreen, panel, live, players, battle,
           aria-expanded ref={fold} onClick={toggle} title="Collapse controls"><span>Collapse</span> <b aria-hidden="true"><Chevron /></b></button>
       </header>
       {sessionScreen.notice && <DeskNotice className="desk-console-notice" notice={sessionScreen.notice} open={sessionScreen.open} />}
-      {screen === "dm" && <div className="desk-board"><BoardFrame /></div>}
+      {screen === "dm" && <div className="desk-console-body"><DmScreenPage /></div>}
       <div className="desk-console-body" ref={body} data-section={section} hidden={screen !== "session"}>
         {section === "Session screen" && <>
           <section className="desk-overview" aria-label="Session screen">
