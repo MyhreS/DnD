@@ -207,7 +207,7 @@ async function run(browser) {
     await button(page, "Present handout").click();
     await tv.getByText("This edit is still a draft.", { exact: true }).waitFor();
     assert.deepEqual(await dock.locator(".desk-control-sections button").allTextContents(), ["Display", "Handout", "Shop", "Players"]);
-    assert.deepEqual(await dock.locator("h3").allTextContents(), ["On screen", "Audio", "Battle", "Select items for the store · 0"]);
+    assert.deepEqual(await dock.locator("h3").allTextContents(), ["On screen", "Video", "Audio", "Battle", "Select items for the store · 0"]);
     await button(dock, "Handout").click();
     await textBox(dock, "Handout text").fill("A private draft");
     assert.equal(await dock.locator(".desk-overview").count(), 0);

@@ -72,10 +72,14 @@ export function openWindow(
     const url = window.location.origin + route;
     const launcher = source.contentWindow;
     // An empty URL finds the named window without reloading it (and keeps
-    // its fullscreen). A new window loads the screen route directly.
+    // its fullscreen). A new one loads the screen route directly.
+    // No features string: any feature (even a size) makes browsers open a
+    // minimal popup whose macOS green button only zooms. Without one, every
+    // browser opens a normal tab the DM drags to the TV, where native
+    // fullscreen works. The name still finds it again after a DM reload.
     tv = typeof existing === "object" && existing ? existing
       : existing ? window.open("", name)
-      : withoutReferrer(() => window.open.call(launcher, url, name, "popup,width=1280,height=720"));
+      : withoutReferrer(() => window.open.call(launcher, url, name));
     if (!tv || tv === window || tv === source.contentWindow || tv.closed) return null;
     if (existing && tv.location.pathname !== route) {
       // The old window is gone: never leave a blank one behind.
@@ -164,7 +168,7 @@ function attach(popup: Window, host: HTMLElement, title: string, { lost, retryPl
 
   // A gesture can unlock blocked audio. The browser owns window sizing.
   // The browser remembers it for the window's lifetime, so later cues play
-  // with sound. Fullscreen (button, F or double-click) is such a gesture.
+  // with sound.
   doc.addEventListener("click", retryPlayback);
   doc.addEventListener("keydown", retryPlayback);
   let dismissed = false;
