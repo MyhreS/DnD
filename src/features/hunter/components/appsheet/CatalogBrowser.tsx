@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { BloodvialPurity, Item } from "@/types";
 import { itemPriceLabel } from "@/data/items";
 import { BLOODVIAL_ITEM_ID, BLOODVIAL_PURITIES } from "@/data/bloodvial";
@@ -23,6 +23,7 @@ interface CatalogEntry {
   note: string;
   purity?: BloodvialPurity;
   search: string;
+  weightLb: number;
 }
 
 function entriesFor(catalog: Item[]): CatalogEntry[] {
@@ -38,15 +39,23 @@ function entriesFor(catalog: Item[]): CatalogEntry[] {
         tags,
         note: purity.note,
         purity: purity.id,
+        weightLb: item.weightLb,
         search: `${item.name} blood vial ${purity.name} ${category}`.toLowerCase(),
       }));
     }
-    return [{ value: item.id, name: item.name, category, tags, note: item.note ?? "", search: `${item.name} ${category} ${item.carry} ${item.note ?? ""}`.toLowerCase() }];
+    return [{ value: item.id, name: item.name, category, tags, note: item.note ?? "", weightLb: item.weightLb, search: `${item.name} ${category} ${item.carry} ${item.note ?? ""}`.toLowerCase() }];
   });
 }
 
-/** The game catalogue: search, filter by category, tap a card to add it. */
-export function CatalogBrowser({ catalog, onAdd }: { catalog: Item[]; onAdd: (value: string) => void }) {
+/** The game catalogue: search, filter by category, tap a card to add it.
+ * `header` sits above the search; `weightNote` warns on a card when picking
+ * one up would change the hunter's load band. */
+export function CatalogBrowser({ catalog, onAdd, header, weightNote }: {
+  catalog: Item[];
+  onAdd: (value: string) => void;
+  header?: ReactNode;
+  weightNote?: (weightLb: number) => { text: string; worse: boolean } | null;
+}) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<CatalogCategory | "All">("All");
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -57,6 +66,7 @@ export function CatalogBrowser({ catalog, onAdd }: { catalog: Item[]; onAdd: (va
 
   return (
     <div className="catalog-browser" data-testid="appsheet-catalog">
+      {header}
       <label className="catalog-search">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg>
         <input type="search" placeholder="Search by name, type or rule" aria-label="Search the game catalogue" data-dialog-autofocus data-testid="appsheet-catalog-search" value={query} onChange={(event) => setQuery(event.target.value)} />
@@ -77,6 +87,7 @@ export function CatalogBrowser({ catalog, onAdd }: { catalog: Item[]; onAdd: (va
             <span className="catalog-card-body">
               <b>{entry.name}</b>
               <span className="catalog-card-tags">{entry.tags.map((tag) => <em key={tag}>{tag}</em>)}</span>
+              {weightNote?.(entry.weightLb) && <small className="catalog-card-load" data-worse={weightNote(entry.weightLb)!.worse || undefined}>{weightNote(entry.weightLb)!.text}</small>}
               {entry.note && <small>{entry.note}</small>}
             </span>
             <span className="catalog-card-add" aria-hidden="true">+</span>

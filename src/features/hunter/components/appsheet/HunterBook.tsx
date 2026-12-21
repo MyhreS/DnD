@@ -8,6 +8,7 @@ import { LedgerAction, SheetLink, type OpenSheet } from "./SheetNav";
 import { insightProgress } from "@/lib/insight";
 import { HunterInsignia, LevelSeal } from "./HunterInsignia";
 import { LedgerAttacks } from "./LedgerAttacks";
+import { LedgerLoad } from "./LedgerLoad";
 import { useCharacterAutomation } from "../papersheet/characterAutomationContext";
 import type { CharacterSheetPanel } from "../character-sheet/CharacterSheetHome";
 import type { CharacterSheetIconName } from "../character-sheet/CharacterSheetIcons";
@@ -87,6 +88,7 @@ export function HunterBook({ model, directModel, open, covered, backRef, onBack,
         {readout("passive", "Passive", value("passivePerception"))}
         {readout("initiative", "Initiative", value("initiative"))}
       </div>
+      <LedgerLoad />
       <div className="ledger-actions">
         <LedgerAttacks open={open} />
         {action("resources", "Resources", "resources")}

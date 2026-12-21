@@ -22,6 +22,9 @@ export function AttackCard({ attack, focused }: { attack: WeaponAttack; focused?
         <b>{attack.name}{attack.qty > 1 && <small> × {attack.qty}</small>}</b>
         <small>{[attack.held && "In hand", attack.kind, attack.ability && `uses ${attack.ability}`].filter(Boolean).join(" · ")}</small>
       </span>
+      {attack.training && <ExplainValue className="attack-training" breakdown={attack.training}>
+        <span data-trained={attack.proficient || undefined}>{attack.proficient ? "Proficient ✓" : "Not proficient"}</span>
+      </ExplainValue>}
       {details && <button type="button" className="attack-details" onClick={() => navigation.pushPage(details)} aria-label={`${attack.name}: item details`}>Details ›</button>}
     </header>
     <div className="attack-rolls">
@@ -37,7 +40,7 @@ export function AttackCard({ attack, focused }: { attack: WeaponAttack; focused?
       {ammo && <span data-empty={!attack.ammo?.length || undefined}>{ammo}</span>}
     </p>}
     {attack.properties.length > 0 && <p className="attack-properties">{attack.properties.join(" · ")}</p>}
-    {!attack.proficient && <p className="attack-warning">Not proficient: no Proficiency Bonus to hit.</p>}
+    {!attack.proficient && <p className="attack-warning">Not proficient: no Proficiency Bonus to hit. Tap the badge for why.</p>}
     {attack.heavy && <p className="attack-warning">Heavy: below 13 in its ability, attacks have Disadvantage.</p>}
     {attack.mastery && <p className="attack-mastery"><b>Mastery · {attack.mastery.name}</b> {attack.mastery.effect}</p>}
     {attack.riders.length > 0 && <div className="attack-riders" aria-label="Extra damage you can add">

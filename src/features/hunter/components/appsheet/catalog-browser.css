@@ -128,3 +128,6 @@
   .catalog-browser { height: auto; }
   .character-sheet-inventory-add-page:has(.catalog-browser) { height: auto; }
 }
+.catalog-load { margin: 0 0 10px; color: #e2d3bc; font-size: max(15px, .9em); }
+.catalog-card-load { color: #b8dca0; }
+.catalog-card-load[data-worse] { color: #f09a83; }

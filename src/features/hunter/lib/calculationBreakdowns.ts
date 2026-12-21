@@ -5,8 +5,8 @@
 import { ABILITIES, abilityModifier, formatModifier } from "@/data/abilities";
 import { getClass, isZealot } from "@/data/classes";
 import { skillAbility, SHEET_SKILL_FIELD, SKILLS } from "@/data/skills";
-import { featsOf, isWeaponProficient, proficiencyBonus, weaponAttackParts, withClassAbilityBonuses, wornArmorWeight } from "@/lib/character";
-import { carryCondition, resolvePack, resolveStorage, totalCarriedWeight, totalWeight } from "@/lib/inventory";
+import { featsOf, isWeaponProficient, proficiencyBonus, weaponAttackParts, withClassAbilityBonuses } from "@/lib/character";
+import { carryLoad, headroomSentence } from "./carryLoad";
 import type { AbilityKey, HunterCard } from "@/types";
 import { saveProficiency, skillProficiencyState } from "./characterAutomation";
 import { classBreakdownFor } from "./classBreakdowns";
@@ -122,21 +122,21 @@ function proficiencyBreakdown(card: HunterCard): Breakdown {
 }
 
 function loadBreakdown(card: HunterCard): Breakdown {
-  const str = card.abilities.str;
-  const weight = totalCarriedWeight(card);
-  const condition = carryCondition(str, weight);
+  const load = carryLoad(card);
   return {
     title: "Load",
     lines: [
-      { label: "Carried weight (inventory, worn armor, worn storage)", value: `${weight} lb` },
-      { label: `Featherweight up to Strength ${str} × 2`, value: `${str * 2} lb` },
-      { label: `Normal up to × 5`, value: `${str * 5} lb` },
-      { label: `Encumbered up to × 10 (−10 ft)`, value: `${str * 10} lb` },
-      { label: `Heavily Encumbered up to × 15 (−20 ft)`, value: `${str * 15} lb` },
+      { label: "Carried weight (pack, worn armor, worn storage, coins)", value: `${load.weight} lb` },
+      { label: "Strength score", value: String(load.str) },
+      ...load.bands.map((band) => ({
+        label: `${band.label}: up to Strength × ${band.multiplier} · ${band.effect}`,
+        value: `${band.maxLb} lb`,
+      })),
+      { label: "Over Capacity: more than Strength × 15", value: `> ${load.capacity} lb` },
     ],
-    total: condition.label,
-    totalLabel: "Your load",
-    note: condition.note,
+    total: load.condition.label,
+    totalLabel: `Your load (${load.condition.maxLb == null ? `over ${load.capacity}` : `up to ${load.condition.maxLb}`} lb)`,
+    note: `${load.condition.note} ${headroomSentence(load)} Carried Weight Conditions ([page 40]).`,
   };
 }
 
@@ -186,17 +186,19 @@ export function breakdownFor(stored: HunterCard, key: string): Breakdown | null 
     case "hpMax": return hpBreakdown(card);
     case "sanityMax": return sanityBreakdown(card);
     case "profBonus": return proficiencyBreakdown(card);
-    case "weightCondition": return loadBreakdown(card);
+    case "weightCondition": return loadBreakdown(stored);
     case "weight": {
-      const round = (value: number) => Math.round(value * 10) / 10;
-      const carried = round(totalWeight(resolvePack(card)));
-      const armor = round(wornArmorWeight(card));
-      const storage = round(resolveStorage(card).reduce((sum, entry) => sum + entry.weightLb, 0));
+      const load = carryLoad(stored);
       return {
         title: "Carried weight",
-        lines: [{ label: "Inventory", value: `${carried} lb` }, { label: "Worn armor (incl. studs)", value: `${armor} lb` }, { label: "Worn belts, bandoliers and other storage", value: `${storage} lb` }],
-        total: `${totalCarriedWeight(card)} lb`,
-        note: "Coins weigh nothing. Weight sets your Load: tap Load to see the limits for your Strength.",
+        lines: [
+          { label: "Inventory", value: `${load.parts.pack} lb` },
+          { label: "Worn armor (incl. studs)", value: `${load.parts.armor} lb` },
+          { label: "Worn belts, bandoliers and other storage", value: `${load.parts.storage} lb` },
+          { label: `Coins (${card.coins ?? 0} GP, 50 to the pound)`, value: `${load.parts.coins} lb` },
+        ],
+        total: `${load.weight} lb`,
+        note: "Weight sets your Load: tap Load to see the limits for your Strength.",
       };
     }
     case "meleeAttack": return attackBreakdown(card, "Melee");

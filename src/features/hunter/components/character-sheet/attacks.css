@@ -138,3 +138,46 @@
 .attacks-action { margin: 0; color: #e2d3bc; }
 .attacks-action b { color: #ffe2ac; }
 .attacks-action small { color: var(--app-muted); }
+
+/* Weapon training: one line at the top, and a Trained / Not trained badge on
+   every weapon (tap for why). */
+.attacks-training {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; width: 100%; padding: 8px 10px;
+  font: inherit; text-align: left; color: #e2d3bc; background: #e0bc820f; border: 1px solid #9d7a4d66; cursor: pointer;
+}
+.attacks-training:hover, .attacks-training:focus-visible { border-color: #e0bc82; }
+.attacks-training small { flex-basis: 100%; text-transform: uppercase; letter-spacing: .08em; color: var(--app-muted); font-size: max(12px, .78em); }
+.attacks-training b { color: #ffe2ac; font-weight: 600; }
+.attacks-training em { margin-left: auto; font-style: normal; color: #e0bc82; white-space: nowrap; }
+
+/* Weapon proficiency page: every weapon, grouped, marked for this hunter. */
+.weapon-training-page { display: grid; gap: 14px; }
+.weapon-training-summary { margin: 0; color: #e2d3bc; font-size: max(16px, 1em); }
+.weapon-training-summary b { color: #ffe2ac; }
+.weapon-training-summary small { color: var(--app-muted); }
+.weapon-training-group h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 2px; }
+.weapon-training-why { margin: 0 0 6px; color: var(--app-muted); font-size: max(14px, .86em); }
+.weapon-training-group ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 0 18px; margin: 0; padding: 0; list-style: none; }
+.weapon-training-group li {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; padding: 4px 2px;
+  border-bottom: 1px solid #9d7a4d33;
+}
+.weapon-training-group li > span:first-child { display: grid; min-width: 0; }
+.weapon-training-group li b { font-weight: 500; color: #e2d3bc; }
+.weapon-training-group li[data-carried] b { color: #ffe2ac; font-weight: 600; }
+.weapon-training-group li i { font-style: normal; color: #e0bc82; }
+.weapon-training-group li small { color: var(--app-muted); font-size: max(13px, .8em); }
+.weapon-tick { color: #f09a83; font-weight: 700; }
+li[data-proficient] .weapon-tick { color: #b8dca0; }
+.weapon-mark {
+  flex-shrink: 0; padding: 1px 8px; border-radius: 999px; font: 600 max(14px, .62em)/1.5 var(--font-body); letter-spacing: 0; text-transform: none; font-variant: normal;
+  color: #f09a83; border: 1px solid #f09a8399; background: #f09a8314; white-space: nowrap;
+}
+.weapon-mark[data-proficient] { color: #b8dca0; border-color: #b8dca099; background: #b8dca014; }
+.sheet-explain-value.attack-training { flex-shrink: 0; align-self: center; padding: 0; min-height: 0; }
+.attack-training span {
+  display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: max(13px, .8em); font-weight: 600;
+  color: #f09a83; border: 1px solid #f09a8399; background: #f09a8314; white-space: nowrap;
+}
+.attack-training span[data-trained] { color: #b8dca0; border-color: #b8dca099; background: #b8dca014; }
+.attack-card > header > span:first-child { flex: 1 1 auto; }

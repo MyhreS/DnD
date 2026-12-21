@@ -6,6 +6,7 @@ import { useCharacterSheetPageNavigation } from "../character-sheet/characterShe
 import { useCharacterAutomation } from "../papersheet/characterAutomationContext";
 import { UniqueItemForm, type FoundItemDraft } from "./InventoryAddForms";
 import { CatalogBrowser } from "./CatalogBrowser";
+import { carryLoad, headroomSentence, loadAfter, loadSentence } from "../../lib/carryLoad";
 
 const EMPTY_ITEM: FoundItemDraft = {
   name: "",
@@ -22,10 +23,16 @@ function CatalogInventoryPage() {
   const automation = useCharacterAutomation();
   const navigation = useCharacterSheetPageNavigation();
   const catalog = useMemo(() => ITEMS.filter((item) => item.category !== "Armor"), []);
+  const load = carryLoad(automation.card);
 
   return <div className="appsheet-add-form character-sheet-inventory-add-page">
     <CatalogBrowser
       catalog={catalog}
+      header={<p className="catalog-load" data-testid="catalog-load">{loadSentence(load)}. {headroomSentence(load)}</p>}
+      weightNote={(weightLb) => {
+        const after = loadAfter(load, weightLb);
+        return after.changes ? { text: `Would put you at ${after.weight} lb → ${after.label}`, worse: after.worse } : null;
+      }}
       onAdd={(value) => {
         // "blood-vial:stirred" adds a Bloodvial of that purity.
         const [itemId, purity] = value.split(":") as [string, BloodvialPurity | undefined];
