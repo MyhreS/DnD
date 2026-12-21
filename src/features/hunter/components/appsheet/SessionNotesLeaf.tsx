@@ -4,33 +4,27 @@ import { useCharacterSessions } from "../../hooks/useCharacterSessions";
 import { useCharacterSheetSessionNotes } from "../../hooks/useCharacterSheetSessionNotes";
 import { useScrollMore } from "../../hooks/useScrollMore";
 import { JournalLeaf } from "./JournalLeaf";
-import type { Game, HunterCard } from "@/types";
-import { RealmSelect } from "@/components/RealmSelect";
+import type { HunterCard } from "@/types";
 
-const day = (game: Game) => new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" })
-  .format(new Date(game.endedAt ?? game.startedAt ?? game.createdAt));
 const stamp = (at: number) => at
   ? new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(at))
   : "Just now";
 
-/** The table's shared log for one session, written on the same ruled leaf as
- * the personal journal. Opens on the given or running session, else the latest one.
- * Entries are attributed and immutable, so a note is added rather than edited. */
-export function SessionNotesLeaf({ id, card, readOnly, sessionId, pinned = false, addLabel = "Add to session" }: {
+/** The table's shared log for the live session, in the player's session panel.
+ * Entries are attributed and immutable, so a note is added rather than edited.
+ * Finished sessions are read from Previous sessions on the Play menu. */
+export function SessionNotesLeaf({ id, card, readOnly, sessionId, addLabel }: {
   id: string; card: HunterCard; readOnly: boolean;
-  /** Open on this session first, e.g. the live one the page is showing. */
-  sessionId?: string;
-  /** Stay on that session: no session picker. */
-  pinned?: boolean;
-  addLabel?: string;
+  /** The session the panel is showing. */
+  sessionId: string;
+  addLabel: string;
 }) {
   const user = useAuthStore((state) => state.user);
   const member = useAuthStore((state) => state.member);
   const { sessions, error: sessionsError } = useCharacterSessions(card);
-  const [chosenId, setChosenId] = useState("");
   // Set when Add was pressed with nothing written, so the footer can say why.
   const [empty, setEmpty] = useState(false);
-  const selected = sessions.find((s) => s.id === (chosenId || sessionId)) ?? sessions.find((s) => s.status !== "ended") ?? sessions[0] ?? null;
+  const selected = sessions.find((s) => s.id === sessionId) ?? null;
   const { notes, body, setBody, sending, error, submit } = useCharacterSheetSessionNotes(selected?.id ?? null);
   const writable = Boolean(selected && selected.status !== "ended" && !readOnly && user?.uid);
   const { ref: notesBox, more } = useScrollMore();
@@ -58,12 +52,7 @@ export function SessionNotesLeaf({ id, card, readOnly, sessionId, pinned = false
       footer={<>
         <small role={sessionsError || error ? "alert" : undefined} aria-live="polite">{status}</small>
         {writable && <button type="submit" className="ledger-session-add" disabled={sending}>{addLabel}</button>}
-      </>}>
-      {pinned ? null : sessions.length > 1 ? <RealmSelect className="ledger-session-pick" aria-label="Session" value={selected?.id ?? ""}
-        onChange={(event) => setChosenId(event.currentTarget.value)}>
-        {sessions.map((s) => <option key={s.id} value={s.id}>{s.title} · {day(s)}</option>)}
-      </RealmSelect> : selected && <small className="ledger-session-pick">{selected.title} · {day(selected)}</small>}
-    </JournalLeaf>
+      </>} />
     {selected && <section ref={notesBox} className="ledger-list" aria-label="Notes from this session" aria-live="polite"
       data-more={more || undefined} tabIndex={notes.length ? 0 : undefined}>
       {notes.length ? notes.map((note) => <article key={note.id}>

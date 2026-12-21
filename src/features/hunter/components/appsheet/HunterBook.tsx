@@ -14,7 +14,6 @@ import type { CharacterSheetIconName } from "../character-sheet/CharacterSheetIc
 import { type AppSheetModel } from "./appSheetShared";
 import { sheetText } from "./appSheetValues";
 import { JournalLeaf } from "./JournalLeaf";
-import { SessionNotesLeaf } from "./SessionNotesLeaf";
 import { EmbeddedSheet } from "./embeddedSheet";
 import { HunterCompass, type Chapter } from "./HunterCompass";
 import { HunterAppearance } from "./HunterAppearance";
@@ -117,12 +116,12 @@ export function HunterBook({ model, directModel, open, covered, backRef, onBack,
     Talents: <TalentChapter open={open} />,
     Armor: <ArmorChapter open={open} />,
     Pack: <PackChapter open={open} />,
-    Journal: <SheetSpread labels={["Personal journal", "Session notes"]} left={
+    Journal: <SheetSpread labels={["Personal journal"]} left={
       <JournalLeaf id={id + "-personal"} title="Personal journal" field="pageNotes" testId="appsheet-notes"
         value={notes} placeholder="Thoughts, clues and promises…" readOnly={directModel.readOnly}
         onChange={text => directModel.setFields({ pageNotes: text }, { notes: text })}
         footer={<small>{saveMsg || (directModel.readOnly ? "Read only" : "Saves automatically")}</small>} />
-    } right={<SessionNotesLeaf id={id + "-session"} card={card} readOnly={directModel.readOnly} />} />,
+    } />,
     Rules: <Rules />,
     Origin: <OriginChapter open={open} />,
   };

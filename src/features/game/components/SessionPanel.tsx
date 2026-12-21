@@ -106,7 +106,7 @@ function LiveSections({ panel, compact, game, hunter, tile, live, fresh }: {
     </section>
     <section className="session-section" data-section="notes" aria-labelledby="session-notes-title">
       <header className="session-section-head"><h3 id="session-notes-title">Session notes</h3></header>
-      {hunter ? <SessionNotesLeaf id="session-panel-notes" card={hunter} sessionId={game.id} readOnly={false} pinned
+      {hunter ? <SessionNotesLeaf id="session-panel-notes" card={hunter} sessionId={game.id} readOnly={false}
         addLabel="Add note" />
         : <p className="session-section-note">Notes open once your Hunter is at the table.</p>}
     </section>

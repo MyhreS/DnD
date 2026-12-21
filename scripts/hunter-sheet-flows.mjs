@@ -52,9 +52,9 @@ async function verifyTraining(page, book) {
   assert.equal(await score.innerText(), "15");
   await page.keyboard.press("Escape");
   await button(book.getByRole("navigation"), "Journal").click();
-  const sessionTab = button(book, "Session notes");
-  if (await sessionTab.isVisible()) await sessionTab.click();
-  await book.getByTestId("appsheet-session-notes").waitFor();
+  await book.getByTestId("appsheet-notes").waitFor();
+  // Session notes live in the campaign's session panel, not the Journal.
+  assert.equal(await book.getByTestId("appsheet-session-notes").count(), 0);
 }
 
 async function verifyInventory(page, book) {
