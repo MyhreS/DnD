@@ -1,6 +1,7 @@
 // A video cued from the DM tab must start on the TV without anyone clicking
 // the screen window: muted while the browser blocks its sound, then with
-// sound after one click there (and for every later cue).
+// sound after one click there (and for every later cue). A film without a
+// soundtrack never asks: it plays muted, which every browser allows.
 // Headless browsers do not enforce the autoplay policy, so the screen page
 // gets a stand-in once it has loaded: unmuted play() is refused until it sees a gesture.
 import assert from "node:assert/strict";
@@ -34,7 +35,7 @@ for (const engine of [chromium, webkit]) {
     await tv.locator(".table-ready").waitFor();
     await tv.evaluate(policy);
     await click("Media");
-    await page.getByLabel("Choose media files").setInputFiles([await film(page)]);
+    await page.getByLabel("Choose media files").setInputFiles([await film(page, { sound: true })]);
     await page.getByText("File added.").waitFor();
     await click("Dismiss");
     const cue = async () => {

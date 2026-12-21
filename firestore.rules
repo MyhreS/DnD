@@ -270,8 +270,10 @@ service cloud.firestore {
             let item = request.resource.data;
             let fields = ["title", "kind", "contentType", "size", "createdAt"];
             return mediaId.matches("^[A-Za-z0-9]{20}$")
-              && item.keys().hasAll(fields) && item.keys().hasOnly(fields.concat(["folder"]))
+              && item.keys().hasAll(fields) && item.keys().hasOnly(fields.concat(["folder", "sound"]))
               && item.get("folder", "") is string && item.get("folder", "").size() <= 60
+              // Videos only: whether the file has a soundtrack.
+              && (!("sound" in item) || (item.sound is bool && item.kind == "video"))
               && item.title is string && item.title.size() > 0 && item.title.size() <= 120
               && item.title.matches(".*\\S.*")
               && item.size is int && item.size > 0 && item.size <= 250 * 1024 * 1024
@@ -293,7 +295,7 @@ service cloud.firestore {
           allow create: if ownerOfSavedWorld() && validCampaignMedia()
             && request.resource.data.createdAt == request.time;
           allow update: if ownerOfSavedWorld() && validCampaignMedia()
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["title", "folder"]);
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["title", "folder", "sound"]);
         }
       }
 

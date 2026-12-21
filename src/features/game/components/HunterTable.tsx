@@ -4,11 +4,13 @@ import type { CueChannel } from "@/features/campaignDesk/types";
 import { primeAudio } from "@/lib/audio/context";
 import { useTableFile, useTablePlayback, type TableFeed } from "../hooks/useHunterTable";
 import { useScreenVolume } from "../hooks/useSessionPanel";
+import { useBriefNote } from "../hooks/useBriefNote";
 import "./hunter-table.css";
 
 type Track = MediaCue & { stamp: number };
 const labels = { music: "Audio", screen: "Film" };
 const kinds = { handout: "Handout", image: "Artwork", video: "Film", audio: "Film" };
+const noSound = "This video has no sound";
 
 /** A read-only mirror of the DM's screen and, once the player opts in, its
  * sound. Minimized it is a small tile; expanded it floats larger. */
@@ -23,15 +25,26 @@ export function HunterTable({ gameId, table, active, expanded, onExpand, onClose
   const screen = feed.screen;
   const music = feed.music;
   const audible = music?.kind === "audio" && music.playing && !music.muted;
-  const status = lost ? "Disconnected"
-    : [screen ? kinds[screen.kind] : "Dark", audible && (hearing ? "Audio playing" : "Audio muted")].filter(Boolean).join(" · ");
+  // Which film was read, and whether it has a soundtrack.
+  const [film, setFilm] = useState<{ nonce: string; sound: boolean } | null>(null);
+  const silent = screen?.kind === "video" && film?.nonce === screen.nonce && !film.sound && music?.kind !== "audio";
+  const brief = useBriefNote();
+  const status = lost ? "Disconnected" : brief.note
+    || [screen ? kinds[screen.kind] : "Dark", audible && (hearing ? "Audio playing" : "Audio muted")].filter(Boolean).join(" · ");
+  const label = sound ? "Mute sound" : silent ? noSound : "Enable sound";
+  const toggle = () => {
+    // Nothing to hear: say so instead of pretending to turn sound on.
+    if (!sound && silent) return brief.show(noSound);
+    if (!sound) primeAudio();
+    setSound(!sound);
+  };
   return (
     <section className="hunter-display" aria-label="Session screen">
       <header className="hunter-screen-view-head">
         <h2>Session screen</h2>
         <span role="status">{status}</span>
-        <button type="button" className="hunter-screen-sound" onClick={() => { if (!sound) primeAudio(); setSound(!sound); }} aria-pressed={sound}
-          disabled={!gameId || lost} aria-label={sound ? "Mute sound" : "Enable sound"} title={sound ? "Mute sound" : "Enable sound"}>
+        <button type="button" className="hunter-screen-sound" onClick={toggle} aria-pressed={sound}
+          data-silent={silent || undefined} disabled={!gameId || lost} aria-label={label} title={label}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
             strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M3 9h4l5-4v14l-5-4H3Z" />
@@ -71,7 +84,8 @@ export function HunterTable({ gameId, table, active, expanded, onExpand, onClose
               <h3>Handout</h3><p>{screen.text}</p>
             </article>
               : gameId && <TableFile key={"screen." + screen.nonce + "." + screen.fileId}
-                gameId={gameId} channel="screen" cue={screen} sound={hearing} level={level} />}
+                gameId={gameId} channel="screen" cue={screen} sound={hearing} level={level}
+                onSound={heard => setFilm({ nonce: screen.nonce, sound: heard })} />}
       </div>
       {gameId && hearing && music && music.kind !== "handout" && <TableFile key={"music." + music.nonce + "." + music.fileId}
         gameId={gameId} channel="music" cue={music} sound={hearing} level={level} />}
@@ -79,10 +93,10 @@ export function HunterTable({ gameId, table, active, expanded, onExpand, onClose
   );
 }
 
-function TableFile({ gameId, channel, cue, sound, level }: {
-  gameId: string; channel: CueChannel; cue: Track; sound: boolean; level: number;
+function TableFile({ gameId, channel, cue, sound, level, onSound }: {
+  gameId: string; channel: CueChannel; cue: Track; sound: boolean; level: number; onSound?: (sound: boolean) => void;
 }) {
-  const { url, failed, fail, retry } = useTableFile(gameId, channel, cue);
+  const { url, failed, fail, retry } = useTableFile(gameId, channel, cue, onSound);
   const photo = useRef<HTMLDialogElement | null>(null);
   const [frame, setFrame] = useState("");
   const playback = useTablePlayback(url, cue, channel, sound, level);

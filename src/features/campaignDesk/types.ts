@@ -18,6 +18,8 @@ export interface CampaignMedia {
   contentType: string;
   size: number;
   createdAt: number;
+  /** Videos only: whether the file has a soundtrack. Unset until checked. */
+  sound?: boolean;
 }
 
 /** Only information the DM has chosen to share with the table. */

@@ -1,3 +1,4 @@
+import { noteMediaSound } from "@/api/campaignMedia";
 import type { CampaignMedia, CampaignScope, CueChannel } from "../../types";
 import { Player } from "./player";
 import type { LiveTable } from "./liveTable";
@@ -78,8 +79,13 @@ export class DisplaySession extends Store<Presentation> {
     this.update({ notice: "Couldn’t open that media. Choose it again or try another file." });
   };
 
+  // An older video learns whether it has sound the first time it is shown.
+  private heard = (media: CampaignMedia, sound: boolean) => {
+    void noteMediaSound(this.scope, media.id, sound).catch(() => undefined);
+  };
+
   readonly players = {
-    screen: new Player("screen", this.failed, this.permission),
+    screen: new Player("screen", this.failed, this.permission, this.heard),
     music: new Player("music", this.failed, this.permission),
   };
 
@@ -207,7 +213,7 @@ export class DisplaySession extends Store<Presentation> {
   /** The video on screen has sound, so it is the audio. */
   get videoSound() {
     const { kind, sound } = this.players.screen.snapshot();
-    return kind === "video" && sound;
+    return kind === "video" && sound === true;
   }
 
   show = (scene: "battle" | "handout" | "shop", text = "", source = "", offers?: Offer[]) => {

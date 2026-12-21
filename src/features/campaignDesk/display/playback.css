@@ -90,3 +90,16 @@
   .desk-audio-title { order: 0; flex: 1; font-size: 1rem; }
 }
 .desk-audio-title[data-idle] { font: italic .94rem/1.2 var(--font-body); color: var(--ink-faint, var(--ink-dim)); }
+.desk-playback-line {
+  order: 1;
+  flex: 0 0 100%;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.desk-playback-line .desk-audio-title { order: 0; flex: 0 1 auto; }
+.desk-playback-head .desk-playback-note { flex: none; font-style: italic; color: var(--ink-faint, var(--ink-dim)); }
+@media (width < 980px) and (height <= 640px) {
+  .desk-playback-line { order: 0; flex: 1; }
+}

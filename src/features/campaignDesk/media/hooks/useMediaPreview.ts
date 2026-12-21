@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { loadCampaignMedia } from "@/api/campaignMedia";
+import { loadCampaignMedia, noteMediaSound } from "@/api/campaignMedia";
+import { hasSoundtrack } from "@/lib/audio/videoSound";
 import type { CampaignMedia, CampaignScope } from "../../types";
 import { mediaErrorMessage } from "../lib/mediaFiles";
 
@@ -37,6 +38,11 @@ export function useMediaPreview({ uid, worldId, preview }: CampaignScope, media:
         if (disposed) return;
         objectUrl = URL.createObjectURL(file);
         setUrl(objectUrl);
+        // An older video learns whether it has sound when first previewed.
+        if (source.kind === "video" && source.sound === undefined) {
+          const scope = { uid, worldId, preview };
+          void hasSoundtrack(file).then(sound => noteMediaSound(scope, source.id, sound)).catch(() => undefined);
+        }
       } catch (reason) {
         if (!disposed) setError(mediaErrorMessage(reason, "Couldn’t load the preview. Check your connection and try again."));
       }

@@ -41,7 +41,7 @@ export function useTableDisplay(
       <div hidden className="desk-output" ref={host => session.remote(host)} aria-hidden="true" />
       {projection}
       {view.host && view.scene !== "battle" && view.notice === autoplay && createPortal(
-        <button type="button" className="table-unlock">Click for sound</button>,
+        <button type="button" className="table-unlock">{film.sound === false ? "Click to play" : "Click for sound"}</button>,
         view.host.ownerDocument.body,
       )}
       {view.host && view.scene !== "shop" && scope.joinCode && createPortal(
@@ -55,6 +55,6 @@ export function useTableDisplay(
     open: session.open, isOpen: !!view.host, cue: session.cue,
     showBattle, showText, ready: session.ready,
     scene: view.scene, hasBattle, session,
-    output, notice: view.notice, looks, videoSound: film.kind === "video" && film.sound,
+    output, notice: view.notice, looks, videoSound: film.kind === "video" && !!film.sound,
   };
 }
