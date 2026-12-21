@@ -40,7 +40,7 @@ export function CharacterSheetAttacks({ entry }: { entry?: string }) {
     </section>}
 
     {dice.length > 0 && <section aria-labelledby="attacks-class">
-      <h3 id="attacks-class">Class dice</h3>
+      <h3 id="attacks-class">Class actions</h3>
       <ul className="attacks-dice">
         {dice.map((die) => <ClassDieCard key={die.key} die={die} />)}
       </ul>

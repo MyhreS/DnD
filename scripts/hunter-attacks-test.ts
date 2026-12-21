@@ -78,7 +78,7 @@ assert.equal(cleaver.toHit.text, "+6");
 assert.equal(cleaver.damage.text, "1d8 + 4 slashing");
 assert.equal(cleaver.recorded, true);
 
-// --- Class dice from the Features tables ---
+// --- Class features from the Features tables ---
 const stalker = classDice(hunter({ classId: "stalker", level: 5 }));
 assert.equal(stalker.find((die) => die.label === "Sneak Attack")?.roll, "+3d6", "Sneak Attack is 3d6 at Stalker 5");
 const warden = classDice(hunter({ classId: "warden", level: 5, abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 16, cha: 10 } }));
@@ -86,7 +86,7 @@ const bands = warden.find((die) => die.label === "Bands Directive");
 assert.equal(bands?.roll, "1d8", "Bands Directive die is a d8 at Warden 5");
 assert.equal(bands?.uses, "9 per Short or Long Rest", "Wisdom +3 × 3 uses at level 5, back on a Short Rest (Effectiveness)");
 const bloodbound = hunter({ classId: "bloodbound", level: 5, abilities: { str: 16, dex: 10, con: 14, int: 10, wis: 10, cha: 10 }, inventory: [{ itemId: "greataxe", qty: 1 }] });
-assert.equal(classDice(bloodbound).find((die) => die.label === "Blood Frenzy")?.roll, "+2 damage");
+assert.equal(classDice(bloodbound).find((die) => die.label === "Blood Frenzy")?.roll, "+2");
 assert.ok(weaponDamageBonuses(bloodbound, getClass("bloodbound")!).some((bonus) => bonus.label === "Blood Frenzy" && bonus.value === "+2"), "Blood Frenzy Damage is a weapon rider");
 assert.ok(byName(bloodbound, "Greataxe").riders.some((rider) => rider.label === "Blood Frenzy"));
 assert.equal(classDice(hunter({ classId: "scout", level: 20 })).find((die) => die.label === "Hunter's Mark")?.roll, "+1d10", "Hunter's Mark becomes a d10 at level 20");

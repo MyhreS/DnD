@@ -2,7 +2,7 @@ import type { ClassDie } from "../../lib/classDice";
 import { RulesButton } from "./ClassDieRules";
 import { ExplainValue } from "./CharacterSheetExplain";
 
-/** One class die: what to roll, how many uses and how they come back, then
+/** One class feature (a die, uses or a bonus): what to roll, how many uses and how they come back, then
  * every way this hunter can spend it now (tap one for its rules text) and a
  * muted teaser for the next use still to unlock. */
 export function ClassDieCard({ die }: { die: ClassDie }) {
@@ -10,7 +10,7 @@ export function ClassDieCard({ die }: { die: ClassDie }) {
   return <li className="class-die" data-testid={`class-die-${die.key}`}>
     <div className="class-die-head">
       <span><b>{die.label}</b><small>{die.detail}</small></span>
-      <ExplainValue className="attack-die" breakdown={die.breakdown}><strong>{die.roll}</strong><small>{die.uses}</small></ExplainValue>
+      <ExplainValue className="attack-die" breakdown={die.breakdown}><small>{die.caption}</small><strong>{die.roll}</strong><small>{die.uses}</small></ExplainValue>
     </div>
     {(die.usesDetail || rest) && <p className="class-die-recharge">
       {die.usesDetail && <span>{die.usesDetail}</span>}
