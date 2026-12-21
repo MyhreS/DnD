@@ -34,6 +34,14 @@
   .table-battle.is-compact .table-next .table-portrait { display: none; }
   .table-battle.is-compact .table-next { grid-template-columns: minmax(0, 1fr); }
   .table-battle.is-compact .table-next strong { overflow-wrap: anywhere; }
+  /* Hit points and Madness side by side only when both fit; otherwise one per line. */
+  .table-battle.is-compact .table-vitals { display: flex; flex-wrap: wrap; gap: .25em .6em; }
+  .table-battle.is-compact .table-vitals > div { flex: 1 1 6em; min-width: 0; }
+}
+/* The narrowest phone tile: the acting fighter's name takes its portrait's room. */
+@container table-battle (width < 200px) {
+  .table-battle.is-compact .table-now .table-portrait { display: none; }
+  .table-battle.is-compact .table-now { grid-template-columns: minmax(0, 1fr); }
 }
 /* Round on its own line, then who acts and who is next side by side. */
 .table-battle.is-compact .table-acting { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); row-gap: 4px; }
