@@ -1,4 +1,4 @@
-/** Fetch public art in the workshop. The disconnected TV can only display
+/** Fetch public art in the workshop. The disconnected session screen can only display
  * local blobs and never needs cookies, campaign URLs or a network policy. */
 export function paint(host: HTMLElement, asset: string, property: string) {
   const load = new AbortController();

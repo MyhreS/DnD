@@ -18,11 +18,11 @@ export function useHall(looks: string[]) {
   const lineup = looks.join(",");
   useLayoutEffect(() => {
     const host = group.current;
-    const tv = host?.ownerDocument.defaultView;
-    if (!host || !tv || !lineup) return;
+    const screenWindow = host?.ownerDocument.defaultView;
+    if (!host || !screenWindow || !lineup) return;
     const ids = lineup.split(",");
     const figures = Array.from(host.querySelectorAll<HTMLElement>(".hall-hunter"));
-    const still = tv.matchMedia("(prefers-reduced-motion: reduce)");
+    const still = screenWindow.matchMedia("(prefers-reduced-motion: reduce)");
     let scene: ReturnType<typeof animateHall>;
     let places: Place[] = [];
     let mounted = true;
@@ -53,7 +53,7 @@ export function useHall(looks: string[]) {
       }).catch(() => { /* The illustrated lineup also works without 3D. */ });
     }
 
-    const resize = new tv.ResizeObserver(position);
+    const resize = new screenWindow.ResizeObserver(position);
     resize.observe(host);
     position();
     still.addEventListener("change", motion);

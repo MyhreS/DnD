@@ -16,7 +16,7 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
-      // screen.html is the DM's table display window (see display/lib/window.ts).
+      // screen.html is the session screen window (see display/lib/window.ts).
       input: {
         main: fileURLToPath(new URL("./index.html", import.meta.url)),
         screen: fileURLToPath(new URL("./screen.html", import.meta.url)),
@@ -30,10 +30,10 @@ export default defineConfig({
     },
   },
   plugins: [
-    // The table display only shows blobs the DM desk hands it. Lock it down in
+    // The session screen only shows blobs the DM desk hands it. Lock it down in
     // builds (the dev server needs inline scripts for hot reload).
     {
-      name: "screen-csp",
+      name: "session-screen-csp",
       apply: "build",
       enforce: "post",
       generateBundle(_, bundle) {

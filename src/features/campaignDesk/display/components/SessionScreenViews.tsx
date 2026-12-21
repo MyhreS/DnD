@@ -1,19 +1,19 @@
 import type { CSSProperties } from "react";
 import type { PublicBattle } from "../../types";
-import { useHandoutPages } from "../hooks/useTableLayout";
+import { useHandoutPages } from "../hooks/useSessionScreenLayout";
 
 export function Battle({ battle }: { battle: PublicBattle }) {
   // Observe in the presentation window. An observer created by the workshop
-  // misses a resize or rotation when only the TV changes size.
+  // misses a resize or rotation when only the session screen changes size.
   function followCurrent(turn: HTMLDivElement | null) {
     const list = turn?.closest("section");
-    const tv = list?.ownerDocument.defaultView;
-    if (!turn || !list || !tv) return;
+    const screenWindow = list?.ownerDocument.defaultView;
+    if (!turn || !list || !screenWindow) return;
     const center = () => {
       list.scrollTop = turn.offsetTop - Math.max(0, (list.clientHeight - turn.offsetHeight) / 2);
     };
     center();
-    const observer = new tv.ResizeObserver(center);
+    const observer = new screenWindow.ResizeObserver(center);
     observer.observe(list);
     observer.observe(turn);
     return () => observer.disconnect();

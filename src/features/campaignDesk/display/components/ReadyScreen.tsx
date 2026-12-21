@@ -5,7 +5,7 @@ function Portrait({ look }: { look: string }) {
   return <div className="hall-hunter" ref={ref} />;
 }
 
-/** A cleared TV only receives a list of public costumes. Neither the
+/** A cleared session screen only receives a list of public costumes. Neither the
  * workshop's current selection nor a player's sheet belongs here. */
 export function ReadyScreen({ looks, children }: { looks: string[]; children?: import("react").ReactNode }) {
   const group = useHall(looks);

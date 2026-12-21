@@ -1,26 +1,26 @@
 import { useEffect, useLayoutEffect, useMemo, useSyncExternalStore } from "react";
 import type { CampaignScope } from "../../types";
 import { useAuthStore } from "@/features/auth/store/authStore";
-import { DisplaySession } from "../lib/session";
+import { SessionScreenController } from "../lib/session";
 import { paint } from "../lib/painting";
-import { LiveTable } from "../lib/liveTable";
+import { LiveSessionScreen } from "../lib/liveSessionScreen";
 
-export function useDisplaySession(
+export function useSessionScreenController(
   { uid, worldId, preview }: CampaignScope, battleSource: string, liveId?: string, title = "",
 ) {
-  const session = useMemo(() => new DisplaySession({ uid, worldId, preview }), [uid, worldId, preview]);
+  const session = useMemo(() => new SessionScreenController({ uid, worldId, preview }), [uid, worldId, preview]);
   useLayoutEffect(() => session.rename(title), [session, title]);
   const view = useSyncExternalStore(session.subscribe, session.snapshot);
   useLayoutEffect(() => {
     if (preview || !liveId) return;
-    const live = new LiveTable(liveId, () => session.missing("Couldn’t reach the hunters. Check the connection and share again."));
+    const live = new LiveSessionScreen(liveId, () => session.missing("Couldn’t reach the hunters. Check the connection and share again."));
     return session.share(live);
   }, [liveId, session, preview]);
   const painting = view.scene === "ready" || view.scene === "shop" ? "gathering" : view.scene === "handout" ? "archive"
     : view.scene === "battle" ? "council" : null;
-  useTablePainting(view.host, painting, "--table-painting");
-  useTablePainting(view.host, view.scene === "ready" ? "title" : null, "--table-title");
-  useTablePainting(view.host, view.scene === "ready" || view.scene === "shop" ? "hall-mist" : null, "--hall-mist");
+  useSessionScreenPainting(view.host, painting, "--table-painting");
+  useSessionScreenPainting(view.host, view.scene === "ready" ? "title" : null, "--table-title");
+  useSessionScreenPainting(view.host, view.scene === "ready" || view.scene === "shop" ? "hall-mist" : null, "--hall-mist");
 
   useLayoutEffect(() => {
     // Reloading or updating the DM tab keeps the TV window for the next page.
@@ -58,7 +58,7 @@ export function useDisplaySession(
 
 /** The TV only consumes local blobs. Load the game's public artwork here so
  * a blank popup never needs network access, cookies or the app's base URL. */
-function useTablePainting(
+function useSessionScreenPainting(
   host: HTMLElement | null,
   painting: "archive" | "council" | "gathering" | "title" | "hall-mist" | null,
   property: "--table-painting" | "--table-title" | "--hall-mist",

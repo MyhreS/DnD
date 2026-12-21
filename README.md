@@ -35,7 +35,7 @@ Ordinary edits save automatically. Earned levels can wait. Select the level seal
 
 A campaign can contain many sessions. A session can include multiple battles. Choose **Play as DM** from the main menu to create or continue a campaign. Under **My sessions**, you can search by campaign, session or DM and choose **Previous** to revisit earlier sessions.
 
-The campaign code stays at the top right of the desk and the TV. Select the code on the desk to copy it. Open **Controls → Players** to see everyone who has joined, check who is in the current session and read their character sheets. Create a session and choose **Start session** when the table is ready.
+The campaign code stays at the top right of the desk and the session screen. Select the code on the desk to copy it. Open **Controls → Players** to see everyone who has joined, check who is in the current session and read their character sheets. Create a session and choose **Start session** when the table is ready.
 
 To try both roles online, use two browser profiles with different accounts. Sign in as DM in one. In the other, choose **Play as Hunter**, select a hunter and join with the DM’s code. Each account can play in one live session at a time.
 
@@ -45,19 +45,19 @@ In your campaign, open **Media** and select **PDFs** to find a book or sheet. Us
 
 In **Sessions**, create a session or choose one from the list. Add media, journal entries and prepared encounters, or make an artifact or a note. **Organize** lets you reorder or remove materials. Your prep is private, stays with that session after a reload and is available during play. **Start session** lets Hunters in. Saving an item never starts playback or shares anything.
 
-**Controls** stays open beside your work or below it on a phone. Choose **Collapse** to hide it and **Controls** to bring it back. **Display** has three sections, **On screen**, **Audio** and **Battle**. **Handout** gives you room to write a message for the table. You can switch to **Players** to check a sheet and come back to your draft.
+**Controls** stays open beside your work or below it on a phone. Choose **Collapse** to hide it and **Controls** to bring it back. Switch between the **Session screen** (what the table sees and hears) and your private **DM screen** at the top. On the Session screen, **Overview** has four sections: **On the session screen**, **Video**, **Audio** and **Battle**. **Handout** gives you room to write a message for the table. You can switch to **Players** to check a sheet and come back to your draft.
 
-- **On screen** shows what the audience sees. Choose **Open TV** to put the hall and campaign code in a separate window. Move that window to the table display and use the window controls for full screen. **Blank** returns to the hall. **Close TV** closes the window. Both leave audio playing.
-- **Audio** plays one sound at a time through the DM’s device and any connected Hunters who have enabled sound. You can play, pause, loop, seek, mute and change the volume with the TV closed. Select the **Audio** heading to open Media.
-- **Battle** shows the current turn, even while the TV shows a map. Use the arrows to step through turns. Enter an amount to deal damage, heal, grant temporary HP or adjust a Hunter’s Madness. An empty amount means one. Choose **Conditions** to add or remove an effect. Changes to a Hunter’s health and Madness also update their sheet.
+- **On the session screen** shows what the audience sees. Choose **Open session screen** to put the hall and campaign code in a separate window. Move that window to the TV and use the window controls for full screen. The **×** clears the session screen back to the hall. Closing the window leaves audio playing too.
+- **Audio** plays one sound at a time through the DM’s device and any connected Hunters who have enabled sound. You can play, pause, loop, seek, mute and change the volume with the session screen closed. Select the **Audio** heading to open Media.
+- **Battle** shows the current turn, even while the session screen shows a map. Use the arrows to step through turns. Enter an amount to deal damage, heal, grant temporary HP or adjust a Hunter’s Madness. An empty amount means one. Choose **Conditions** to add or remove an effect. Changes to a Hunter’s health and Madness also update their sheet.
 
 Select the **Battle** heading to open **Battles**. Choose **Review** on a prepared encounter and **Start battle** when ready. During a fight, select a name in the turn order to jump to that turn in the same round. Drag the numbered grip in either list to reorder, or focus a name in the turn order and use Alt with an arrow key. The current turn and initiative rolls stay the same. Choose **Battle options → Restore initiative order** to return to the rolled order.
 
-Choose **Show on screen** to present the battle. The TV shows the current turn, the full lineup and public stats. Keep private notes on the desk and use the enemy’s menu to choose whether to show HP or armor class.
+Choose **Show on session screen** to present the battle. The session screen shows the current turn, the full lineup and public stats. Keep private notes on the desk and use the enemy’s menu to choose whether to show HP or armor class.
 
-Use the filters in **Journal** and **Media** to narrow the list or choose **By type** to group it. Open a file for a private preview. Choose **Save to session** to keep it handy. The action beside each file starts it immediately and brings its controls into view. Playing a new sound replaces the previous one. Images and video use the screen separately.
+Use the filters in **Journal** and **Media** to narrow the list or choose **By type** to group it. Open a file for a private preview. Choose **Save to session** to keep it handy. The action beside each file starts it immediately and brings its controls into view. Playing a new sound replaces the previous one. Images and video use the session screen separately.
 
-Check the audience beside the action before sharing. Connected Hunters can follow along without a TV. When you present a journal entry, artifact or note, the audience sees only the player handout.
+Check the audience beside the action before sharing. Connected Hunters can follow along without a session screen window. When you present a journal entry, artifact or note, the audience sees only the player handout.
 
 ## Install on a phone
 
@@ -73,11 +73,11 @@ With Node 22, Bun, the Firebase CLI and Java 21 installed, run `bun install --fr
 2. On port 5461, choose **Play as DM** and **The Last Ferry · Test**. Choose **Journal → Start here · The Last Ferry** for a walkthrough.
 3. On port 5462, choose **Play as Hunter** and open **Silas Reed**.
 4. Enter the DM’s campaign code in the hunter tab. Open **Players** on the DM’s desk to check Silas’s sheet. Create and start the session as DM.
-5. Send a handout, try a purchase, or open **Battles → 01 · Something on the line → Review**. **Open TV** presents a separate player screen. **Blank** returns to Silas in the hall with the join code.
+5. Send a handout, try a purchase, or open **Battles → 01 · Something on the line → Review**. **Open session screen** presents a separate window for the players. Clearing it returns to Silas in the hall with the join code.
 
 The two local test accounts share a temporary set of Firebase emulators. Stop with Ctrl+C. Restart for a fresh adventure. Only one emulator suite can use these ports at a time.
 
-For an automated walkthrough, stop the interactive arena and run `bunx playwright install chromium webkit` once. Run `bun run e2e:arena` for Chromium or `bun run e2e:arena --webkit` for WebKit. Both exercise the two roles and a separate TV window. Check the screenshots in `screenshots/arena/`.
+For an automated walkthrough, stop the interactive arena and run `bunx playwright install chromium webkit` once. Run `bun run e2e:arena` for Chromium or `bun run e2e:arena --webkit` for WebKit. Both exercise the two roles and a separate session screen window. Check the screenshots in `screenshots/arena/`.
 
 ### References
 

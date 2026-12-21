@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from "react";
-import type { DisplaySession } from "../lib/session";
+import type { SessionScreenController } from "../lib/session";
 import { Playback } from "./Playback";
 
 /** The film on the Session screen. Its sound belongs to the Audio section. */
-export function VideoControls({ session, onOpen }: { session: DisplaySession; onOpen: () => void }) {
+export function VideoControls({ session, onOpen }: { session: SessionScreenController; onOpen: () => void }) {
   const screen = session.players.screen;
   const film = useSyncExternalStore(screen.subscribe, screen.snapshot);
   const note = film.kind === "video" && film.sound === false ? "No sound in this video" : undefined;

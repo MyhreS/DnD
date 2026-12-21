@@ -74,7 +74,7 @@ function useSectionJump(body: RefObject<HTMLDivElement | null>, jump: { to: Sess
 }
 
 /** A local volume on top of the DM's. Sound itself always starts off. */
-export function useScreenVolume() {
+export function useSessionScreenVolume() {
   const [level, setLevel] = useState(() => {
     const saved = Number(read(levelKey));
     return read(levelKey) !== null && Number.isFinite(saved) ? Math.min(1, Math.max(0, saved)) : 1;

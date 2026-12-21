@@ -138,7 +138,7 @@ export function EnemyForm({ choice, library, onSaved, onCancel }: {
       </div>
       <div className="bestiary-tactics">
         <label htmlFor="bestiary-tactics">DM tactics</label>
-        <p id="bestiary-private">Private to you. Never copied to a combatant or the table display.</p>
+        <p id="bestiary-private">Private to you. Never copied to a combatant or the session screen.</p>
         <textarea className="input" id="bestiary-tactics" aria-describedby="bestiary-private" maxLength={tacticsLimit}
           placeholder="Ambushes, weaknesses, phase changes or when to flee…"
           value={fields.tactics} disabled={busy} onChange={(event) => change({ tactics: event.target.value })} />

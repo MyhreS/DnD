@@ -13,7 +13,7 @@ interface Props {
 }
 
 function Hall({ looks }: { looks: string[] }) {
-  return <div className="screen-hall">
+  return <div className="desk-session-screen-hall">
     {arrangeHunters(looks, 16 / 9).map(({ x, feet, height }, i) =>
       <i key={i} style={{
         top: feet * 100 + "%", left: x * 100 + "%", height: height * 100 + "%",
@@ -25,7 +25,7 @@ function Hall({ looks }: { looks: string[] }) {
 function Initiative({ battle }: { battle: PublicBattle }) {
   const start = Math.max(0, Math.min(battle.activeIndex - 1, battle.rows.length - 4));
   return (
-    <div className="screen-battle">
+    <div className="desk-session-screen-battle">
       <small>Round {battle.round}</small>
       <ol start={start + 1}>
         {battle.rows.slice(start, start + 4).map((row, i) => (
@@ -43,13 +43,13 @@ export function ScreenPreview({ scene, screen, text, looks, battle }: Props) {
   const { artwork, loading, kind, playing } = screen;
   if (artwork) {
     return <>
-      <img className="screen-art" src={artwork} alt="" draggable={false} />
-      {kind === "video" && !playing && <span className="screen-badge">{loading ? "Loading" : "Paused"}</span>}
+      <img className="desk-session-screen-art" src={artwork} alt="" draggable={false} />
+      {kind === "video" && !playing && <span className="desk-session-screen-badge">{loading ? "Loading" : "Paused"}</span>}
     </>;
   }
-  if (loading) return <span className="screen-badge">Loading</span>;
-  if (scene === "shop") return <span className="screen-badge">Shop</span>;
-  if (scene === "handout") return <p className="screen-handout" dir="auto">{text}</p>;
+  if (loading) return <span className="desk-session-screen-badge">Loading</span>;
+  if (scene === "shop") return <span className="desk-session-screen-badge">Shop</span>;
+  if (scene === "handout") return <p className="desk-session-screen-handout" dir="auto">{text}</p>;
   if (scene === "battle") return battle?.rows.length ? <Initiative battle={battle} /> : null;
   if (scene === "ready") return <Hall looks={looks} />;
   return null;

@@ -1,8 +1,8 @@
 import { useRef, type ReactNode } from "react";
 import type { Game, HunterCard } from "@/types";
 import { useCompactEquipment } from "@/features/hunter/hooks/useCompactEquipment";
-import { useTableFeed } from "../hooks/useHunterTable";
-import { useScreenNudge } from "../hooks/useScreenNudge";
+import { useSessionScreenFeed } from "../hooks/useSessionScreenFeed";
+import { useSessionScreenNudge } from "../hooks/useSessionScreenNudge";
 import { useSessionPanel } from "../hooks/useSessionPanel";
 import { SessionPanel } from "./SessionPanel";
 import { SessionRail } from "./SessionRail";
@@ -29,8 +29,8 @@ export function SessionStage({ game, hunter, live: online = true, heading, actio
   const panel = useSessionPanel(body);
   const compact = useCompactEquipment();
   const gameId = session && online ? session.id : null;
-  const table = useTableFeed(gameId);
-  const fresh = useScreenNudge(gameId, table.feed, table.ready, panel.screen);
+  const table = useSessionScreenFeed(gameId);
+  const fresh = useSessionScreenNudge(gameId, table.feed, table.ready, panel.screen);
   const playing = !!table.feed.screen || (table.feed.music?.kind === "audio" && table.feed.music.playing);
   return (
     <div className="session-stage" data-live={session ? "" : undefined} data-collapsed={session && panel.collapsed ? "" : undefined}>

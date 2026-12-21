@@ -80,75 +80,75 @@ async function run(browser) {
     await page.getByTestId("session-battle-screen").waitFor();
 
     const dock = page.getByRole("complementary", { name: "Presentation controls" });
-    const overview = dock.getByRole("region", { name: "Table display" });
-    assert.equal(await button(overview, "Open screen").count(), 1);
-    assert.equal(await button(overview, "Clear screen").count(), 0, "Nothing is shown, so there is nothing to clear");
+    const overview = dock.getByRole("region", { name: "Session screen" });
+    assert.equal(await button(overview, "Open session screen").count(), 1);
+    assert.equal(await button(overview, "Clear session screen").count(), 0, "Nothing is shown, so there is nothing to clear");
     await button(page, "Collapse controls").click();
     assert.equal(await page.getByRole("button", { name: /^(Open|Clear) screen$/ }).count(), 0);
     await checkDeskBounds(page);
     await button(page, "Presentation controls").click();
     const opened = context.waitForEvent("page");
-    await button(page, "Open screen").click();
-    const tv = await opened;
-    await tv.locator("main").waitFor({ state: "attached" });
-    const ready = tv.locator(".table-ready");
+    await button(page, "Open session screen").click();
+    const sessionScreen = await opened;
+    await sessionScreen.locator("main").waitFor({ state: "attached" });
+    const ready = sessionScreen.locator(".table-ready");
     await ready.waitFor();
     await dock.getByText("Hall · 2 Hunters", { exact: true }).waitFor();
-    assert.equal(await dock.locator(".screen-hall i").count(), 2);
-    await tv.evaluate(() => {
+    assert.equal(await dock.locator(".desk-session-screen-hall i").count(), 2);
+    await sessionScreen.evaluate(() => {
       document.documentElement.requestFullscreen = async () => { window.fullscreenRequested = true; };
     });
-    await tv.mouse.click(320, 240);
-    await tv.keyboard.press("Enter");
-    assert.equal(await tv.evaluate(() => !!window.fullscreenRequested), false, "Focusing the TV must leave the window size alone");
+    await sessionScreen.mouse.click(320, 240);
+    await sessionScreen.keyboard.press("Enter");
+    assert.equal(await sessionScreen.evaluate(() => !!window.fullscreenRequested), false, "Focusing the session screen must leave the window size alone");
     await checkDeskBounds(page);
     // The screen opens at its real route (never about:blank) and its title
     // names the campaign; nothing else private reaches the window.
-    assert.equal(await tv.evaluate(() => location.pathname), "/screen.html");
-    assert.equal(await tv.title(), "The Ashen Marches — Screen");
-    assert.doesNotMatch(await tv.locator("body").innerHTML(), /Ashen Marches/);
-    assert.doesNotMatch(await tv.content(), /preview-world|preview-game|Sunless Vault|Cleric Beast|preview-uid|preview-p2|Eileen|Gascoigne|@local/);
-    await tv.waitForFunction(() => ["--table-title", "--table-painting", "--hall-mist"].every(key =>
+    assert.equal(await sessionScreen.evaluate(() => location.pathname), "/screen.html");
+    assert.equal(await sessionScreen.title(), "The Ashen Marches — Session screen");
+    assert.doesNotMatch(await sessionScreen.locator("body").innerHTML(), /Ashen Marches/);
+    assert.doesNotMatch(await sessionScreen.content(), /preview-world|preview-game|Sunless Vault|Cleric Beast|preview-uid|preview-p2|Eileen|Gascoigne|@local/);
+    await sessionScreen.waitForFunction(() => ["--table-title", "--table-painting", "--hall-mist"].every(key =>
       document.querySelector("main").style.getPropertyValue(key).includes("blob:")));
-    await tv.waitForFunction(() => {
+    await sessionScreen.waitForFunction(() => {
       const figures = document.querySelectorAll(".hall-hunter");
       return figures.length === 2 && [...figures].every(node => node.style.getPropertyValue("--portrait").includes("blob:"));
     });
     assert.equal(await ready.locator("canvas").count(), 0, "Reduced motion starts with the illustrations");
     await checkMist(ready, false);
-    await tv.emulateMedia({ reducedMotion: "no-preference" });
+    await sessionScreen.emulateMedia({ reducedMotion: "no-preference" });
     await checkMist(ready, true);
-    const webGL = await tv.evaluate(() => !!document.createElement("canvas").getContext("webgl2"));
+    const webGL = await sessionScreen.evaluate(() => !!document.createElement("canvas").getContext("webgl2"));
     if (webGL) {
-      await tv.waitForFunction(() => document.querySelectorAll(".hall-hunter[data-painted]").length === 2);
+      await sessionScreen.waitForFunction(() => document.querySelectorAll(".hall-hunter[data-painted]").length === 2);
       assert.equal(await ready.locator("canvas").count(), 1, "The party shares a single surface");
       assert.deepEqual(await ready.locator(".hall-hunter").evaluateAll(nodes => nodes.map(n => n.dataset.model)),
         ["wayfinder", "crimson"], "Use the selected costume including legacy class fallbacks");
       // Before any resize or animation can force a second draw, the
       // arch must still be visible above these two motionless Hunters.
-      const sky = await tv.evaluate(() => ({
+      const sky = await sessionScreen.evaluate(() => ({
         x: Math.round(innerWidth * .47), y: Math.round(innerHeight * .14),
         width: Math.round(innerWidth * .06), height: Math.round(innerHeight * .1),
       }));
-      const { channels } = await sharp(await tv.screenshot({ clip: sky })).stats();
+      const { channels } = await sharp(await sessionScreen.screenshot({ clip: sky })).stats();
       assert.ok(channels[2].mean > 5, "The first draw must not cover the hall with opaque black");
     }
     for (const [width, height] of [[1280, 720], [390, 844], [844, 390], [1920, 1080]]) {
-      await tv.setViewportSize({ width, height });
-      await tv.waitForFunction(() => {
+      await sessionScreen.setViewportSize({ width, height });
+      await sessionScreen.waitForFunction(() => {
         const code = document.querySelector(".table-code").getBoundingClientRect();
         const figures = [...document.querySelectorAll(".hall-hunter")].map(node => node.getBoundingClientRect());
         return figures.length === 2 && Math.abs(figures[0].bottom - figures[1].bottom) < 1 && figures.every(({ x, top, width, bottom }) =>
           width > innerHeight * .25 && top > code.bottom && bottom < innerHeight && x + width / 2 > 0 &&
           x + width / 2 < innerWidth) && document.documentElement.scrollWidth <= innerWidth;
       });
-      assert.equal((await tv.locator("body > :not(.screen-controls)").allInnerTexts()).join("").trim(), "3DE-393");
+      assert.equal((await sessionScreen.locator("body > :not(.session-screen-controls)").allInnerTexts()).join("").trim(), "3DE-393");
       await checkMist(ready, true);
-      if (browser === chromium) await tv.screenshot({ path: "screenshots/table-ready-" + width + ".png" });
+      if (browser === chromium) await sessionScreen.screenshot({ path: "screenshots/table-ready-" + width + ".png" });
     }
-    await tv.setViewportSize({ width: 1280, height: 720 });
-    await tv.emulateMedia({ reducedMotion: "reduce" });
-    await tv.locator(".hall-party canvas").waitFor({ state: "detached" });
+    await sessionScreen.setViewportSize({ width: 1280, height: 720 });
+    await sessionScreen.emulateMedia({ reducedMotion: "reduce" });
+    await sessionScreen.locator(".hall-party canvas").waitFor({ state: "detached" });
     assert.equal(await ready.evaluate(e => e.getAnimations({ subtree: true }).length), 0);
     assert.equal(await ready.locator(".hall-hunter").count(), 2);
     const hideDesk = () => page.evaluate(() => {
@@ -158,34 +158,34 @@ async function run(browser) {
       document.dispatchEvent(new Event("visibilitychange"));
     });
     await hideDesk();
-    assert.ok(await ready.isVisible(), "Focusing the TV can hide the DM tab");
+    assert.ok(await ready.isVisible(), "Focusing the session screen can hide the DM tab");
     // Chromium may name the blank launcher frame, never the DM's page.
-    assert.ok(["", "about:srcdoc"].includes(await tv.evaluate(() => document.referrer)));
-    await testBattleShortcut(page, tv, browser);
-    await button(page, "Display").click();
-    const status = page.getByRole("region", { name: "Table display" }).getByRole("status");
+    assert.ok(["", "about:srcdoc"].includes(await sessionScreen.evaluate(() => document.referrer)));
+    await testBattleShortcut(page, sessionScreen, browser);
+    await button(page, "Session screen").click();
+    const status = page.getByRole("region", { name: "Session screen" }).getByRole("status");
     await status.filter({ hasText: /^LiveHall · 2 Hunters$/ }).waitFor();
     assert.equal(await overview.getByRole("button").count(), 0, "An open, idle screen needs no buttons");
-    await button(page, "Show battle on screen").click();
-    await tv.locator(".table-battle").waitFor();
+    await button(page, "Show battle on session screen").click();
+    await sessionScreen.locator(".table-battle").waitFor();
     // The join code and frame are local even if the decorative art is unavailable.
-    await tv.waitForFunction(() => !document.querySelector("main").style.getPropertyValue("--hall-mist"));
+    await sessionScreen.waitForFunction(() => !document.querySelector("main").style.getPropertyValue("--hall-mist"));
     const paintings = /\/world\/(gathering|title|hall-mist)\.webp$/;
     await page.route(paintings, route => route.abort());
     const missingArt = page.waitForEvent("requestfailed", req => paintings.test(req.url()));
-    await button(page, "Clear screen").click();
+    await button(page, "Clear session screen").click();
     await missingArt;
     await ready.waitFor();
-    assert.equal((await tv.locator("body > :not(.screen-controls)").allInnerTexts()).join("").trim(), "3DE-393");
+    assert.equal((await sessionScreen.locator("body > :not(.session-screen-controls)").allInnerTexts()).join("").trim(), "3DE-393");
     await page.unroute(paintings);
-    await button(page, "Show battle on screen").click();
+    await button(page, "Show battle on session screen").click();
     await ready.waitFor({ state: "detached" });
-    await tv.getByRole("heading", { name: "The Sunless Vault" }).waitFor();
-    const monster = tv.locator(".table-turn").filter({ hasText: "Cleric Beast" });
+    await sessionScreen.getByRole("heading", { name: "The Sunless Vault" }).waitFor();
+    const monster = sessionScreen.locator(".table-turn").filter({ hasText: "Cleric Beast" });
     await monster.waitFor();
     assert.doesNotMatch(await monster.innerText(), /Claws|howl|52|80|14 AC/i);
     await hideDesk();
-    await testTableBattle(page, tv, chapter, browser);
+    await testTableBattle(page, sessionScreen, chapter, browser);
 
     await chapter("Journal");
     await button(page, "New entry").first().click();
@@ -202,26 +202,26 @@ async function run(browser) {
     assert.equal(await dock.locator(".desk-board-frame").count(), 0, "Adding a tile leaves Controls on the Session screen");
     await button(dock, "DM screen 1").click();
     await page.frameLocator(".desk-board-frame").getByRole("button", { name: "Secret plans", exact: true }).waitFor();
-    assert.doesNotMatch(await tv.content(), /Secret plans|behind the altar/);
+    assert.doesNotMatch(await sessionScreen.content(), /Secret plans|behind the altar/);
     await button(dock, "Close DM screen").click();
     await dock.locator(".desk-board-frame").waitFor({ state: "detached" });
     await button(page, "Player handout").click();
     await textBox(page, "Player handout").fill(handout);
-    await tv.locator(".table-battle").waitFor();
+    await sessionScreen.locator(".table-battle").waitFor();
     await button(page, "Present handout").click();
-    await tv.getByText(handout, { exact: true }).waitFor();
+    await sessionScreen.getByText(handout, { exact: true }).waitFor();
     await textBox(page, "Player handout").fill("This edit is still a draft.");
-    assert.equal((await tv.locator("main").textContent()).trim(), handout);
-    assert.doesNotMatch(await tv.content(), /Secret plans|behind the altar|preview-game/);
+    assert.equal((await sessionScreen.locator("main").textContent()).trim(), handout);
+    assert.doesNotMatch(await sessionScreen.content(), /Secret plans|behind the altar|preview-game/);
 
     await hideDesk();
-    await tv.locator(".table-handout").waitFor({ state: "detached" });
+    await sessionScreen.locator(".table-handout").waitFor({ state: "detached" });
     await ready.waitFor();
-    assert.doesNotMatch(await tv.content(), /A bell sounds|Secret plans|behind the altar/);
+    assert.doesNotMatch(await sessionScreen.content(), /A bell sounds|Secret plans|behind the altar/);
     await button(page, "Present handout").click();
-    await tv.getByText("This edit is still a draft.", { exact: true }).waitFor();
-    assert.deepEqual(await dock.locator(".desk-control-sections button").allTextContents(), ["Display", "Handout", "Shop", "Players"]);
-    assert.deepEqual(await dock.locator("h3").allTextContents(), ["On screen", "Video", "Audio", "Battle", "Select items for the store · 0"]);
+    await sessionScreen.getByText("This edit is still a draft.", { exact: true }).waitFor();
+    assert.deepEqual(await dock.locator(".desk-control-sections button").allTextContents(), ["Session screen", "Handout", "Shop", "Players"]);
+    assert.deepEqual(await dock.locator("h3").allTextContents(), ["On the session screen", "Video", "Audio", "Battle", "Select items for the store · 0"]);
     await button(dock, "Handout").click();
     await textBox(dock, "Handout text").fill("A private draft");
     assert.equal(await dock.locator(".desk-overview").count(), 0);
@@ -235,22 +235,22 @@ async function run(browser) {
     await page.getByRole("dialog").waitFor({ state: "hidden" });
     await button(dock, "Handout").click();
     assert.equal(await textBox(dock, "Handout text").inputValue(), "A private draft");
-    await tv.getByText("This edit is still a draft.", { exact: true }).waitFor();
-    await button(dock, "Display").click();
+    await sessionScreen.getByText("This edit is still a draft.", { exact: true }).waitFor();
+    await button(dock, "Session screen").click();
     await button(dock, "Audio").click();
     await page.getByLabel("Choose media files").setInputFiles(map);
     await page.getByRole("button", { name: /Secret-map/i }).click();
-    await tv.getByText("This edit is still a draft.", { exact: true }).waitFor();
-    await button(page, "Show on screen").click();
-    await tv.waitForFunction(() => document.images.length === 1 && document.images[0].naturalWidth === 1);
-    assert.doesNotMatch(await tv.content(), /Secret-map|preview-game|behind the altar/);
-    await button(page, "Clear screen").click();
-    await tv.locator("body > img").waitFor({ state: "detached" });
+    await sessionScreen.getByText("This edit is still a draft.", { exact: true }).waitFor();
+    await button(page, "Show on session screen").click();
+    await sessionScreen.waitForFunction(() => document.images.length === 1 && document.images[0].naturalWidth === 1);
+    assert.doesNotMatch(await sessionScreen.content(), /Secret-map|preview-game|behind the altar/);
+    await button(page, "Clear session screen").click();
+    await sessionScreen.locator("body > img").waitFor({ state: "detached" });
     await ready.waitFor();
     await button(page.getByRole("region", { name: "Private preview" }), "Save to session").click();
     await button(page.getByRole("region", { name: "Private preview" }), "Saved to session").waitFor();
     assert.ok(await ready.isVisible(), "Saving a file must never present it");
-    await button(page, "Display").click();
+    await button(page, "Session screen").click();
     await button(page, "Collapse controls").click();
     assert.equal(await page.getByRole("button", { name: /^(Open|Clear) screen$/ }).count(), 0);
     await hideDesk();
@@ -260,13 +260,13 @@ async function run(browser) {
     await button(page, "Private notes").click();
     assert.equal(await textBox(page, "Private notes").inputValue(), privateText);
 
-    await tv.close();
-    await button(dock, "Open screen").waitFor();
+    await sessionScreen.close();
+    await button(dock, "Open session screen").waitFor();
     const reopened = context.waitForEvent("page");
-    await button(dock, "Open screen").click();
+    await button(dock, "Open session screen").click();
     const next = await reopened;
     await next.locator(".table-ready").waitFor();
-    assert.equal((await next.locator("body > :not(.screen-controls)").allInnerTexts()).join("").trim(), "3DE-393");
+    assert.equal((await next.locator("body > :not(.session-screen-controls)").allInnerTexts()).join("").trim(), "3DE-393");
     // Leaving for the Campaigns list keeps the Session screen running.
     await page.getByRole("link", { name: /Campaigns/ }).click();
     await textBox(page, "New campaign").waitFor();
@@ -294,7 +294,7 @@ async function run(browser) {
       .some(data => data.includes(value)), privateText));
     assert.deepEqual(errors, []);
     await context.close();
-    console.log(browser.name() + " passed campaign isolation, drafts, session creation, explicit TV cues and cleanup.");
+    console.log(browser.name() + " passed campaign isolation, drafts, session creation, explicit session screen cues and cleanup.");
   } finally {
     await close();
   }

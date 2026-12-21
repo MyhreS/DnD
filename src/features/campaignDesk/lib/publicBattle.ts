@@ -4,7 +4,7 @@ import type { Combatant, Game, HunterCard } from "@/types";
 import { initiativeOrder, playerRow } from "../battles/lib/battle";
 import type { PublicBattle } from "../types";
 
-/** The TV never receives a private combatant, a character sheet or a DM note. */
+/** The session screen never receives a private combatant, a character sheet or a DM note. */
 export function publicBattle(game: Game | null, combatants: Combatant[], characters: HunterCard[]): PublicBattle | null {
   if (game?.status !== "active" || !game.combat?.active) return null;
   const combat = game.combat;

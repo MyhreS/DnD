@@ -13,7 +13,7 @@ export function Chevron({ back }: { back?: boolean }) {
 }
 
 const icons: Record<Section, ReactNode> = {
-  Display: <><rect x="3" y="4.5" width="18" height="12" rx="1" /><path d="M9 20h6M12 16.5V20" /></>,
+  Overview: <><rect x="3" y="4.5" width="18" height="12" rx="1" /><path d="M9 20h6M12 16.5V20" /></>,
   Handout: <><path d="M6 3.5h9l3.5 3.5v13.5H6z" /><path d="M14.5 3.5V7.5h4M9 11h6.5M9 14h6.5M9 17h4" /></>,
   Shop: <path d="M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM5 13v7h14v-7M10 20v-5h4v5" />,
   Players: <><circle cx="9" cy="8.5" r="3" /><path d="M3.5 19.5c.5-3.4 2.6-5.3 5.5-5.3s5 1.9 5.5 5.3" />

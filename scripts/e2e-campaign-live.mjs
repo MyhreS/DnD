@@ -76,7 +76,7 @@ try {
   const link = dm.getByRole("link", { name: "Download PDF" });
   const url = await link.getAttribute("href");
   assert.match(url, /^blob:/);
-  assert.equal(await button(dm, "Show on screen").count(), 0);
+  assert.equal(await button(dm, "Show on session screen").count(), 0);
   await choose("Organize");
   await dm.getByLabel("Folder", { exact: true }).fill("Rules");
   await choose("Save changes");
@@ -156,7 +156,7 @@ try {
   await choose("Players");
   await wait("View Aster character sheet");
   assert.equal(await dm.getByText("Marlowe").count(), 0);
-  await choose("Display");
+  await choose("Overview");
   assert.deepEqual((await older.get()).data(), original);
   assert.equal(await hunter.getByRole("searchbox", { name: "Search campaigns" }).count(), 0);
   assert.equal(await hunter.getByRole("button", { name: "Show previous campaigns" }).count(), 0);
@@ -170,7 +170,7 @@ try {
   assert.equal(await hunter.getByLabel("Table message").count(), 0);
   await choose("Players");
   await dm.getByRole("list", { name: "Joined players" }).getByText("In session", { exact: true }).waitFor();
-  await choose("Display");
+  await choose("Overview");
   await chapter("Battles");
   await wait("Start battle");
   await choose("Edit");

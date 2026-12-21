@@ -9,14 +9,14 @@ const controls = {
   music: ".desk-mixer:not(.desk-video)",
 };
 
-export const sections = ["Display", "Handout", "Shop", "Players"] as const;
+export const sections = ["Overview", "Handout", "Shop", "Players"] as const;
 export type Section = typeof sections[number];
 
 // The desk is keyed by campaign. Only the two explicit buttons change the
-// panel's visibility. Neither a new session nor closing the TV changes it.
+// panel's visibility. Neither a new session nor closing the session screen changes it.
 export function useControlPanel(battle?: string) {
   const [collapsed, setCollapsed] = useState(false);
-  const [section, setSection] = useState<Section>("Display");
+  const [section, setSection] = useState<Section>("Overview");
   // Session screen (the table controls) or the DM's private board. Kept per device.
   const [screen, setScreen] = useState<Screen>(savedScreen);
   const [lastBattle, setLastBattle] = useState(battle);
@@ -59,7 +59,7 @@ export function useControlPanel(battle?: string) {
 
   // Cues follow the table, but never pull the DM off their private board.
   function reveal(target: Target) {
-    if (!collapsed && screen === "session") choose("Display", target);
+    if (!collapsed && screen === "session") choose("Overview", target);
   }
 
   if (lastBattle !== battle) {

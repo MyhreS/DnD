@@ -127,26 +127,26 @@ async function sessionPrep(engine) {
     assert.equal(await panel.isVisible(), false);
     await click("Presentation controls");
     assert.equal(await text.inputValue(), "Secret draft");
-    await click("Display", panel);
+    await click("Overview", panel);
     await click("Sessions", nav);
     await fit("live");
     assert.equal(context.pages().length, 1, "Saving, switching chapters and editing never present anything");
 
     const popup = context.waitForEvent("page");
     await items.getByRole("button", { name: /^Show handout/ }).click();
-    const tv = await popup;
-    await tv.getByText(key, { exact: true }).waitFor();
+    const sessionScreen = await popup;
+    await sessionScreen.getByText(key, { exact: true }).waitFor();
     await panel.getByText(key, { exact: true }).waitFor();
-    assert.doesNotMatch(await tv.content(), /Silver bell|hidden passage|draft|Missing pages|West ridge/);
+    assert.doesNotMatch(await sessionScreen.content(), /Silver bell|hidden passage|draft|Missing pages|West ridge/);
     await click("Open Silver bell");
     await click("Edit artifact");
     await dialog.getByLabel(/Player handout/).fill("Changed copy");
     await click("Save artifact");
-    assert.ok(await tv.getByText(key, { exact: true }).isVisible());
-    await click("Clear screen");
+    assert.ok(await sessionScreen.getByText(key, { exact: true }).isVisible());
+    await click("Clear session screen");
 
     // Hold decoding through a scene change. Late frames must not replace the welcome screen.
-    await tv.evaluate(() => {
+    await sessionScreen.evaluate(() => {
       const decode = HTMLImageElement.prototype.decode;
       HTMLImageElement.prototype.decode = async function () {
         await decode.call(this);
@@ -154,28 +154,28 @@ async function sessionPrep(engine) {
       };
     });
     const show = () => items.getByRole("button", { name: /^Show image/ }).click();
-    const pending = () => tv.waitForFunction(() => !!window.finishMap);
-    const release = () => tv.evaluate(() => {
+    const pending = () => sessionScreen.waitForFunction(() => !!window.finishMap);
+    const release = () => sessionScreen.evaluate(() => {
       window.finishMap();
       delete window.finishMap;
     });
     await show();
     await pending();
-    assert.ok(await tv.locator(".table-ready").isVisible());
-    await click("Clear screen");
+    assert.ok(await sessionScreen.locator(".table-ready").isVisible());
+    await click("Clear session screen");
     await release();
-    assert.equal(await tv.locator("img").count(), 0);
+    assert.equal(await sessionScreen.locator("img").count(), 0);
     await show();
     await pending();
-    assert.equal((await tv.locator("body > :not(.screen-controls)").allInnerTexts()).join("").trim(), "3DE-393");
+    assert.equal((await sessionScreen.locator("body > :not(.session-screen-controls)").allInnerTexts()).join("").trim(), "3DE-393");
     await release();
-    await tv.waitForFunction(() => document.images[0]?.naturalWidth === 200);
+    await sessionScreen.waitForFunction(() => document.images[0]?.naturalWidth === 200);
     await page.setViewportSize({ width: 320, height: 568 });
     await click("Handout", panel);
     await items.getByRole("listitem").filter({ hasText: "Private-cue" }).getByRole("button", { name: /^Play/ }).click();
     await page.waitForFunction(() => [...window.__loopTracks][0]?.readyState > 0);
-    assert.equal(await tv.locator("audio").count(), 0);
-    assert.equal(await tv.locator("img").count(), 1);
+    assert.equal(await sessionScreen.locator("audio").count(), 0);
+    assert.equal(await sessionScreen.locator("img").count(), 1);
     const volume = panel.getByLabel("Audio volume");
     await volume.waitFor();
     assert.ok(await volume.evaluate(node => {
@@ -183,7 +183,7 @@ async function sessionPrep(engine) {
       return rect.bottom <= innerHeight && node.contains(document.elementFromPoint(rect.x + 5, rect.y + 5));
     }), "Starting audio reveals its controls even on a short phone");
     await items.getByRole("button", { name: /^Play video/ }).click();
-    await tv.waitForFunction(() => document.querySelector("video")?.videoWidth === 128);
+    await sessionScreen.waitForFunction(() => document.querySelector("video")?.videoWidth === 128);
     await panel.getByRole("region", { name: "Video" }).getByRole("button", { name: "Stop video" }).waitFor();
     const audio = panel.getByRole("region", { name: "Audio" });
     await audio.getByLabel("Audio volume").waitFor();
@@ -191,11 +191,11 @@ async function sessionPrep(engine) {
     await click("Handout", panel);
     assert.equal(await text.inputValue(), "Secret draft");
     assert.equal(await audio.count(), 0);
-    await click("Display", panel);
+    await click("Overview", panel);
     assert.equal(await page.evaluate(() => window.__loopTracks.size), 1);
-    assert.doesNotMatch(await tv.content(), /hidden passage|Silver bell|Private-cue|Hidden-storm|draft|preview-world/);
-    await tv.close();
-    await button("Open screen").waitFor();
+    assert.doesNotMatch(await sessionScreen.content(), /hidden passage|Silver bell|Private-cue|Hidden-storm|draft|preview-world/);
+    await sessionScreen.close();
+    await button("Open session screen").waitFor();
     assert.ok(await panel.isVisible());
     assert.equal(await items.getByRole("listitem").count(), 4);
     assert.deepEqual(errors, []);

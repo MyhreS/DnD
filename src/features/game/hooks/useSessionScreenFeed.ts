@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import {
-  receiveTableMedia, watchTable, type MediaCue, type PresentationFeed,
-} from "@/api/tablePresentation";
+  receiveSessionScreenMedia, watchSessionScreen, type MediaCue, type PresentationFeed,
+} from "@/api/sessionScreen";
 import type { CueChannel } from "@/features/campaignDesk/types";
 import { primeAudio } from "@/lib/audio/context";
 import { LoopTrack } from "@/lib/audio/loopTrack";
@@ -11,13 +11,13 @@ import { finalFrame, playbackTarget } from "../lib/playbackTarget";
 const nothing: PresentationFeed = {};
 
 /** Follow what the DM shows. Without a live game the screen is simply dark. */
-export function useTableFeed(gameId: string | null) {
+export function useSessionScreenFeed(gameId: string | null) {
   const [received, setFeed] = useState<{ gameId: string; feed: PresentationFeed } | null>(null);
   const [lost, setLost] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!gameId) return;
-    return watchTable(gameId, feed => setFeed({ gameId, feed }), () => {
+    return watchSessionScreen(gameId, feed => setFeed({ gameId, feed }), () => {
       setFeed(null);
       setLost(true);
     });
@@ -25,11 +25,11 @@ export function useTableFeed(gameId: string | null) {
   const feed = gameId && received?.gameId === gameId ? received.feed : nothing;
   return { feed, ready: !!gameId && received?.gameId === gameId, lost: !!gameId && lost, reconnect: () => { setLost(false); setAttempt(x => x + 1); } };
 }
-export type TableFeed = ReturnType<typeof useTableFeed>;
+export type SessionScreenFeed = ReturnType<typeof useSessionScreenFeed>;
 
 type Track = MediaCue & { stamp: number };
 
-export function useTableFile(gameId: string, channel: CueChannel, cue: Track, onSound?: (sound: boolean) => void) {
+export function useSessionScreenFile(gameId: string, channel: CueChannel, cue: Track, onSound?: (sound: boolean) => void) {
   const heard = useEffectEvent((sound: boolean) => onSound?.(sound));
   const [url, setUrl] = useState("");
   const [failed, setFailed] = useState(false);
@@ -38,7 +38,7 @@ export function useTableFile(gameId: string, channel: CueChannel, cue: Track, on
   useEffect(() => {
     const abort = new AbortController();
     let local: string | undefined;
-    void receiveTableMedia(gameId, channel, { fileId, nonce, kind, size, contentType }, abort.signal).then(async file => {
+    void receiveSessionScreenMedia(gameId, channel, { fileId, nonce, kind, size, contentType }, abort.signal).then(async file => {
       if (abort.signal.aborted) return;
       local = URL.createObjectURL(file);
       if (kind === "image") {
@@ -70,7 +70,7 @@ export function useTableFile(gameId: string, channel: CueChannel, cue: Track, on
 
 // A track is mounted once per nonce. Volume, a seek and the switch from
 // session to combat must not throw away the already decoded file.
-export function useTablePlayback(url: string, cue: Track, channel: CueChannel, hearing: boolean, level = 1) {
+export function useSessionScreenPlayback(url: string, cue: Track, channel: CueChannel, hearing: boolean, level = 1) {
   const video = useRef<HTMLVideoElement | null>(null);
   // Sound goes through Web Audio: gapless, crossfaded loops and soft fades.
   const audio = useRef<LoopTrack | null>(null);

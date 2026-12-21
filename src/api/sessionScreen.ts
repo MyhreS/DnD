@@ -25,7 +25,7 @@ export type Cue = MediaCue | { kind: "handout"; nonce: string; text: string };
 export type ReceivedCue = Cue & { stamp: number };
 export type PresentationFeed = Partial<Record<CueChannel, ReceivedCue>>;
 
-export function sendToTable(gameId: string, channel: CueChannel, cue: Cue | null, starting = false) {
+export function sendToSessionScreen(gameId: string, channel: CueChannel, cue: Cue | null, starting = false) {
   const output = doc(db, "games", gameId, "presentation", channel);
   const data = cue && { ...cue, stamp: serverTimestamp() };
   if (channel === "music" && (starting || !data)) {
@@ -41,7 +41,7 @@ export function sendToTable(gameId: string, channel: CueChannel, cue: Cue | null
   return data ? setDoc(output, data) : deleteDoc(output);
 }
 
-export function watchTable(gameId: string, receive: (feed: PresentationFeed) => void, fail: () => void) {
+export function watchSessionScreen(gameId: string, receive: (feed: PresentationFeed) => void, fail: () => void) {
   const outputs = collection(db, "games", gameId, "presentation");
   return onSnapshot(outputs, { includeMetadataChanges: true }, snapshot => {
     // Wait for the server to confirm this seat and this session. Never play a
@@ -61,7 +61,7 @@ export function watchTable(gameId: string, receive: (feed: PresentationFeed) => 
 // Each chunk must still be the live cue. The browser never sees a Storage
 // path, long-lived download token, DM library or server-supplied URL.
 const chunkSize = 6 * 1024 * 1024;
-export async function receiveTableMedia(gameId: string, channel: CueChannel,
+export async function receiveSessionScreenMedia(gameId: string, channel: CueChannel,
   cue: Pick<MediaCue, "kind" | "fileId" | "nonce" | "size" | "contentType">, signal: AbortSignal) {
   const user = auth.currentUser;
   if (!user || !["image", "audio", "video"].includes(cue.kind)

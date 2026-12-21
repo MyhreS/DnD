@@ -16,14 +16,14 @@ async function run(engine) {
   };
   try {
     await page.goto(BASE + "/play/dm?preview=admin.dm&world=preview-world");
-    await button("Open screen").waitFor({ timeout: 60000 });
+    await button("Open session screen").waitFor({ timeout: 60000 });
     const video = await film(page);
-    const openTV = async () => {
+    const openSessionScreen = async () => {
       const popup = context.waitForEvent("page");
-      await click("Open screen");
-      const tv = await popup;
-      await tv.locator(".table-ready").waitFor();
-      return tv;
+      await click("Open session screen");
+      const sessionScreen = await popup;
+      await sessionScreen.locator(".table-ready").waitFor();
+      return sessionScreen;
     };
     const panel = page.getByRole("complementary", { name: "Presentation controls" });
     const audio = panel.getByRole("region", { name: "Audio", exact: true });
@@ -58,15 +58,15 @@ async function run(engine) {
     assert.equal(await sound.evaluate(el => el.loop), true);
     await audio.getByText("Private-cue", { exact: true }).waitFor();
     await shot("playing");
-    assert.equal(context.pages().length, 1, "Sound must not create a TV");
+    assert.equal(context.pages().length, 1, "Sound must not create a session screen");
     const original = await page.evaluateHandle(() => [...window.__loopTracks][0]);
-    const first = await openTV();
+    const first = await openSessionScreen();
     assert.equal(await first.locator("audio").count(), 0);
     await first.close();
-    await button("Open screen").waitFor();
-    assert.ok(await original.evaluate(el => !el.released && !el.paused && !el.muted), "Closing the TV must not disturb music");
-    const tv = await openTV();
-    assert.equal(await tv.locator("audio").count(), 0);
+    await button("Open session screen").waitFor();
+    assert.ok(await original.evaluate(el => !el.released && !el.paused && !el.muted), "Closing the session screen must not disturb music");
+    const sessionScreen = await openSessionScreen();
+    assert.equal(await sessionScreen.locator("audio").count(), 0);
     await click("Journal");
     assert.ok(await panel.isVisible());
     await panel.getByLabel("Audio volume").fill("26");
@@ -95,18 +95,18 @@ async function run(engine) {
     await click("Loop audio");
     await page.getByRole("button", { name: /Hidden-storm/ }).click();
     await page.locator(".media-stage video").waitFor();
-    await preview.getByRole("button", { name: "Show on screen" }).click();
-    await tv.waitForFunction(() => document.querySelector("video")?.videoWidth === 128);
-    assert.doesNotMatch(await tv.content(), /Private-cue|Hidden-storm|Ambience|Second cue|preview-world/);
+    await preview.getByRole("button", { name: "Show on session screen" }).click();
+    await sessionScreen.waitForFunction(() => document.querySelector("video")?.videoWidth === 128);
+    assert.doesNotMatch(await sessionScreen.content(), /Private-cue|Hidden-storm|Ambience|Second cue|preview-world/);
     await page.setViewportSize({ width: 1301, height: 768 });
     // The video's sound is set in the Audio section; this film is silent.
-    assert.equal(await panel.getByRole("region", { name: "Table display" }).getByLabel("Video volume").count(), 0);
+    assert.equal(await panel.getByRole("region", { name: "Session screen" }).getByLabel("Video volume").count(), 0);
     assert.equal(await audio.getByLabel("Audio volume").count(), 1);
     await click("Open Private-cue");
     await play();
     await audio.getByText("Private-cue", { exact: true }).waitFor();
     await playing();
-    assert.equal(await tv.locator("audio,video").count(), 1);
+    assert.equal(await sessionScreen.locator("audio,video").count(), 1);
     assert.equal(await tracks(), 1);
     await shot("video-and-audio");
     // Battle and other sections may scroll below; both live transports must be
@@ -119,16 +119,16 @@ async function run(engine) {
         return r.top >= box.top - 1 && r.bottom <= box.bottom + 1;
       });
     }), "Audio and video controls must fit in the open panel on a laptop");
-    await click("Clear screen");
-    assert.equal(await tv.locator("video").count(), 0);
+    await click("Clear session screen");
+    assert.equal(await sessionScreen.locator("video").count(), 0);
     await playing();
-    assert.equal((await tv.locator("body > :not(.screen-controls)").allInnerTexts()).join("").trim(), "3DE-393");
-    await tv.locator(".table-ready").waitFor();
-    await click("Display");
+    assert.equal((await sessionScreen.locator("body > :not(.session-screen-controls)").allInnerTexts()).join("").trim(), "3DE-393");
+    await sessionScreen.locator(".table-ready").waitFor();
+    await click("Overview");
     await click("Stop audio");
     assert.equal(await tracks(), 0);
-    await tv.locator(".table-ready").waitFor();
-    assert.equal(await tv.locator("audio,video,img").count(), 0);
+    await sessionScreen.locator(".table-ready").waitFor();
+    assert.equal(await sessionScreen.locator("audio,video,img").count(), 0);
     assert.equal(await panel.locator(".desk-playback[data-active=true]").count(), 0);
     await page.setViewportSize({ width: 320, height: 568 });
     await click("Media");
@@ -141,7 +141,7 @@ async function run(engine) {
     await click("Stop audio");
     assert.equal(await tracks(), 0);
     assert.deepEqual(errors, []);
-    console.log(engine.name() + " passed media folders, silent preview, one desk audio player, replacement, TV independence and transport controls.");
+    console.log(engine.name() + " passed media folders, silent preview, one desk audio player, replacement, session screen independence and transport controls.");
   } catch (error) {
     await shot("failure");
     console.error(await page.locator("body").innerText().catch(() => ""));

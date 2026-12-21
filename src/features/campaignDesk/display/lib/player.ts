@@ -47,7 +47,7 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
   }
 
   private get transport() {
-    // Elements belong to the TV's realm, so instanceof checks would fail.
+    // Elements belong to the session screen's realm, so instanceof checks would fail.
     return this.track ?? (this.node && "play" in this.node ? this.node : null);
   }
 
@@ -57,7 +57,7 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
   // the desk, whether or not the DM has opened a second window.
   private get silent() { return this.channel === "screen" && this.outlet?.ownerDocument === document; }
 
-  // A video whose sound the TV window has not allowed yet plays muted, so
+  // A video whose sound the session screen window has not allowed yet plays muted, so
   // the picture never waits for a click. The first click there unmutes it.
   private get hush() { return this.silent || this.state.muted || this.noSound || (this.state.blocked && !this.track); }
 
@@ -202,7 +202,7 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
     });
   };
 
-  /** A click or key press in the TV window: turn its sound on. */
+  /** A click or key press in the session screen window: turn its sound on. */
   unlock = () => {
     const player = this.transport;
     if (!player || !this.state.blocked) return;
