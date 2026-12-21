@@ -7,12 +7,20 @@ import { title, journal } from "./adventure.mjs";
 import { observePage, refresh } from "./reload.mjs";
 import { remote } from "./remote.mjs";
 import { checkEquipment, checkSharedEquipment } from "./equipment.mjs";
+import { audible, sound, tracks } from "./sound.mjs";
 
 const button = (root, name) => root.getByRole("button", { name, exact: true });
 const click = (root, name) => button(root, name).click();
 const chapter = (dm, name) => click(dm.getByRole("navigation", { name: "Campaign chapters" }), name);
 const resize = (page, width, height) => page.setViewportSize({ width, height });
 const secrets = /Senn locked|Six men breathing|Allow ten minutes|cloak of clay|strip of grey cloth|lantern hand next/i;
+
+// The visible text of the session screen, without its one-time "drag me to
+// the TV" hint for a browser that has never opened the screen before.
+const screenText = page => page.evaluate(() => {
+  const hint = document.getElementById("session-screen-hint");
+  return document.body.innerText.replace(hint && !hint.hidden ? hint.innerText : "", "").trim();
+});
 
 async function shot(page, label) {
   await page.evaluate(() => document.fonts.ready);
@@ -64,9 +72,9 @@ async function presentation(dm, context) {
   await sessionScreen.locator(".table-code").filter({ hasText: code }).waitFor();
   await sessionScreen.waitForFunction(() => ["--table-title", "--table-painting"].every(key =>
     document.querySelector("main").style.getPropertyValue(key).includes("blob:")));
-  assert.equal((await sessionScreen.locator("body").innerText()).trim(), code);
+  assert.equal(await screenText(sessionScreen), code);
   assert.equal(await ready.locator(".hall-hunter").count(), 0);
-  await dm.getByText("Empty hall", { exact: true }).waitFor();
+  await dm.getByText("Hall · Empty hall", { exact: true }).waitFor();
   await shot(sessionScreen, "welcome");
   await chapter(dm, "Journal");
   const handout = dm.getByRole("button", { name: /^Player handout/ });
@@ -79,7 +87,7 @@ async function presentation(dm, context) {
   await shot(sessionScreen, "handout");
   await click(dm, "Clear session screen");
   await sessionScreen.locator(".table-handout").waitFor({ state: "detached" });
-  assert.equal((await sessionScreen.locator("body").innerText()).trim(), code);
+  assert.equal(await screenText(sessionScreen), code);
   await ready.waitFor();
   await chapter(dm, "Media");
   const select = title => dm.getByRole("group", { name: "Media files" })
@@ -97,7 +105,6 @@ async function presentation(dm, context) {
   await page(4);
   await click(dm, "Close");
   await click(dm, "Back to files");
-  await select("Ferry chart");
   await select("Water beneath");
   await select("Rain at Lantern");
   assert.ok(await ready.isVisible(), "Previews must not take over the session screen");
@@ -106,11 +113,14 @@ async function presentation(dm, context) {
   await dm.waitForFunction(() => document.querySelector(".media-stage video")?.readyState >= 1);
   await shot(dm, "before-show");
   const file = name => dm.getByRole("group", { name, exact: true });
+  // Maps have their own chapter.
+  await chapter(dm, "Maps");
   await click(file("Lowmere · Ferry chart"), "Show image now");
   await checkMap(dm, sessionScreen);
+  await chapter(dm, "Media");
   await select("Water beneath");
   await click(dm.getByRole("region", { name: "Private preview" }), "Play");
-  await dm.waitForFunction(() => (document.querySelector(".desk-output audio")?.currentTime ?? 0) > .05);
+  await audible(dm);
   assert.equal(await sessionScreen.locator("audio").count(), 0);
   assert.equal(await sessionScreen.locator("img").count(), 1);
   await click(file("Rain at Lantern Quay"), "Play video now");
@@ -118,11 +128,11 @@ async function presentation(dm, context) {
   assert.equal(await sessionScreen.locator("video").evaluate(el => el.videoWidth), 1280);
   await click(dm, "Clear session screen");
   await sessionScreen.locator("video").waitFor({ state: "detached" });
-  assert.equal(await dm.locator(".desk-output audio").evaluate(el => el.paused), false);
+  assert.equal(await sound(dm, el => el.paused), false);
   await ready.waitFor();
   await sessionScreen.close();
   await button(dm, "Open session screen").waitFor();
-  assert.equal(await dm.locator(".desk-output audio").evaluate(el => el.paused || el.muted), false);
+  assert.equal(await sound(dm, el => el.paused || el.muted), false);
   await click(dm, "Stop audio");
   await chapter(dm, "Sessions");
   console.log("DM notes stayed private. PDF search, handout, private previews, audio, video, welcome and session screen toggle passed.");
@@ -155,7 +165,7 @@ async function join(dm, hunter) {
     return figure?.style.getPropertyValue("--portrait").includes("blob:") &&
       (!document.querySelector(".hall-party canvas") || figure.dataset.painted);
   });
-  assert.equal((await sessionScreen.locator("body").innerText()).trim(), code);
+  assert.equal(await screenText(sessionScreen), code);
   assert.doesNotMatch(await sessionScreen.content(), /Silas Reed|Hugo Ash|arena-hunter|arena-silas|example.test/);
   await dm.getByText("Hall · 1 Hunter", { exact: true }).waitFor();
   await shot(sessionScreen, "lobby");
@@ -231,8 +241,8 @@ async function join(dm, hunter) {
   await saved.click();
   await waiting.waitFor();
   await click(dm, "Start session");
-  await hunter.getByText("Live session", { exact: true }).waitFor();
-  await hunter.locator(".hunter-session-info").filter({ hasText: /The Last Ferry.*Martin.*1 Hunter/ }).waitFor();
+  // A live session brings the Hunter's session panel: Shop, notes and the screen.
+  await hunter.getByRole("navigation", { name: "Session panel" }).waitFor();
   assert.equal(await hunter.getByLabel("Table message").count(), 0);
   await shot(hunter, "live-hunter");
   await click(dm, "Players");
@@ -274,12 +284,12 @@ async function shop(dm, hunter) {
   await inView(button(dialog, "Cancel"));
   await resize(dm, 980, 540);
   await click(dialog, "Open shop");
+  // The hunter's shop is a section of the session panel; on a phone its Shop entry slides it up.
+  await click(hunter.getByRole("navigation", { name: "Session panel" }), "Shop");
   await hunter.getByText("A coil of tarred rope.").waitFor();
   await hunter.getByText("3.5 GP", { exact: true }).waitFor();
   await shot(hunter, "shop");
   await click(dm.getByRole("dialog", { name: "Shop & loot" }), "Close");
-  // The hunter's shop is a section of the session panel; on a phone its Shop entry slides it up.
-  await click(hunter, "Shop");
   await click(hunter, "Ask to buy");
   await click(dm, "Shop · 1 request");
   await button(dm, "Approve").waitFor();
@@ -300,47 +310,54 @@ async function shop(dm, hunter) {
   await click(dm.getByRole("dialog", { name: "Shop & loot" }), "Close");
   await hunter.getByRole("region", { name: "Merrit's Chandlery" }).waitFor({ state: "hidden" });
   await hunter.getByText("The shop is closed").waitFor();
-  // The sheet's own Close slides the panel back down.
-  await click(hunter.locator("#session-panel"), "Close");
+  // The sheet's Close slides it back down.
+  await hunter.locator('#session-panel button[aria-label="Close"][aria-expanded]').click();
+  await hunter.locator("#session-panel:not([data-sheet])").waitFor({ state: "attached" });
   console.log("DM opened the shop, hunter paid exactly 3.5 GP after approval.");
 }
+
+// The Hunter keeps their own sheet during a battle. They follow it through
+// the compact battle in their session-screen mirror instead.
+const tileOf = hunter => hunter.locator(".session-screen-mirror .table-battle");
+const actingOn = page => page.locator(".battle-live-status strong, .session-screen-mirror .table-now strong").first().innerText();
+const hunterTurn = (hunter, n) => tileOf(hunter).locator(".table-order-heading").getByText(`Turn ${n} of 2`, { exact: true }).waitFor();
+const dmTurn = (dm, n) => dm.getByRole("region", { name: "Current turn" }).getByText(new RegExp(`Turn ${n} of 2`, "i")).waitFor();
+const fighterRow = (hunter, name) => tileOf(hunter).locator(".table-turn").filter({ hasText: name });
+const vital = (hunter, name, text) => hunter.locator(`.ledger-vital[data-vital="${name}"] b`).filter({ hasText: text }).first().waitFor();
 
 async function battle(dm, hunter) {
   await resize(dm, 1280, 720);
   await chapter(dm, "Media");
   await click(dm.getByRole("group", { name: "Night crossing", exact: true }), "Play now");
   await dm.getByRole("region", { name: "Audio", exact: true }).getByText("Night crossing", { exact: true }).waitFor();
-  const music = hunter.locator(".session-screen-mirror audio");
-  await hunter.waitForFunction(() => {
-    const el = document.querySelector(".session-screen-mirror audio");
-    return el && !el.paused && !el.muted && el.currentTime > .05;
-  });
-  const originalTrack = await music.evaluate(el => el.currentSrc);
+  await audible(hunter);
+  // Mark the track, so a restarted copy of the same music fails the check.
+  await sound(hunter, track => { track.arenaMark = "night-crossing"; });
   const checkMusic = async () => assert.deepEqual(
-    await music.evaluate(el => [el.currentSrc, el.paused, el.muted]),
-    [originalTrack, false, false], "The same music must keep playing across battle transitions",
+    await sound(hunter, track => [track.arenaMark, track.paused, track.muted]),
+    ["night-crossing", false, false], "The same music must keep playing across battle transitions",
   );
+  const tile = tileOf(hunter);
   await chapter(dm, "Battles");
   await dm.getByRole("heading", { name: /Something on the line/ }).waitFor();
-  await dm.getByRole("button", { name: /^Review battle, .*Something on the line/ }).click();
+  await dm.getByRole("button", { name: /^Start battle, .*Something on the line/ }).click();
   const picker = dm.getByRole("dialog", { name: "Choose enemies" });
   await click(picker, "Start battle");
-  await hunter.getByTestId("session-battle-screen").waitFor();
+  await dm.getByTestId("session-battle-screen").waitFor();
+  await tile.waitFor();
   await checkMusic();
-  const own = hunter.getByRole("region", { name: "Your battle" });
-  const acting = page => page.locator(".battle-live-status strong").innerText();
-  await hunter.getByRole("region", { name: "Current turn" }).getByText(/Turn 1 of 2/i).waitFor();
-  const first = await acting(hunter);
+  await hunterTurn(hunter, 1);
+  await dmTurn(dm, 1);
+  const first = await actingOn(hunter);
   assert.ok(["Silas Reed", "Cable Leech"].includes(first));
-  const hunterFirst = first === "Silas Reed";
-  await own.getByText(hunterFirst ? "Your turn" : "You’re next", { exact: true }).waitFor();
-  await shot(hunter, hunterFirst ? "your-turn" : "next-turn");
-  await click(own, "Open your character sheet");
-  await hunter.getByRole("dialog", { name: "Character sheet" }).waitFor();
-  await hunter.keyboard.press("Escape");
+  assert.equal(await actingOn(dm), first);
+  // The battle no longer takes over the Hunter's page.
+  assert.equal(await hunter.getByTestId("session-battle-screen").count(), 0);
+  await button(hunter, "Open equipment slots").waitFor();
+  await shot(hunter, "battle-tile");
   await checkSharedEquipment(dm, hunter, shot);
   await resize(hunter, 320, 568);
-  await shot(hunter, "your-turn-small");
+  await shot(hunter, "battle-tile-small");
   await resize(hunter, 390, 844);
   const controls = dm.locator(".battle-health-actions button");
   await button(dm, "Damage Cable Leech").waitFor();
@@ -350,27 +367,22 @@ async function battle(dm, hunter) {
   await dm.getByTestId("session-battle-screen").getByLabel("Add condition to Cable Leech").selectOption({ label: "Blinded" });
   await click(dm, "Next turn");
   // The DM and the hunter hear about the same transaction independently.
-  for (const page of [dm, hunter]) {
-    await page.getByRole("region", { name: "Current turn" }).getByText(/Turn 2 of 2/i).waitFor();
-  }
-  await own.getByText(hunterFirst ? "You’re next" : "Your turn", { exact: true }).waitFor();
-  assert.equal(await acting(dm), await acting(hunter));
-  assert.notEqual(await acting(hunter), first);
-  await shot(hunter, hunterFirst ? "next-turn" : "your-turn");
-  await hunter.locator(".battle-condition").filter({ hasText: /^Blinded/ }).waitFor();
-  await hunter.locator('[aria-label="Cable Leech health"][aria-valuenow="6"]').waitFor();
+  await dmTurn(dm, 2);
+  await hunterTurn(hunter, 2);
+  assert.equal(await actingOn(dm), await actingOn(hunter));
+  assert.notEqual(await actingOn(hunter), first);
+  await fighterRow(hunter, "Cable Leech").locator(".table-chips li").filter({ hasText: /^Blinded/ }).waitFor();
+  await fighterRow(hunter, "Cable Leech").getByText("6 / 7 HP", { exact: true }).waitFor();
   assert.doesNotMatch(await hunter.locator("body").innerText(), secrets);
-  await hunter.getByRole("navigation", { name: "Turn order overview" }).getByRole("button", { name: /Cable Leech/ }).click();
-  await hunter.waitForFunction(() => {
-    const chip = document.querySelector(".battle-condition");
-    return chip && chip.getBoundingClientRect().bottom <= innerHeight;
-  });
   await shot(dm, "battle-dm");
   await shot(hunter, "battle-hunter");
+  await click(hunter, "Expand session screen");
+  await shot(hunter, "battle-hunter-expanded");
+  await click(hunter, "Minimize session screen");
   await dm.getByLabel("Battle options").click();
   await click(dm.locator(".battle-popover:popover-open"), "End battle");
   await click(dm.getByRole("alertdialog"), "End battle");
-  await hunter.getByText("Live session", { exact: true }).waitFor();
+  await tile.waitFor({ state: "detached" });
   await dm.getByText("No ongoing battle", { exact: true }).waitFor();
   await checkMusic();
   assert.equal(await hunter.getByText("A threat appears").count(), 0);
@@ -396,13 +408,15 @@ async function battle(dm, hunter) {
   await click(dm, "Resume session");
   await chapter(dm, "Battles");
   await click(dm, "Resume battle");
-  await hunter.getByTestId("session-battle-screen").waitFor();
-  await hunter.getByText("Table sound", { exact: true }).waitFor();
-  assert.equal(await music.count(), 0, "Old tracks must not return on resume");
-  await hunter.locator('[aria-label="Cable Leech health"][aria-valuenow="6"]').waitFor();
-  await hunter.locator(".battle-condition").filter({ hasText: /^Blinded/ }).waitFor();
+  await dm.getByTestId("session-battle-screen").waitFor();
+  // The Hunter's choice to watch the screen is remembered; its sound is not.
+  await tile.waitFor();
+  await button(hunter, "Enable sound").waitFor();
+  assert.equal(await tracks(hunter), 0, "Old tracks must not return on resume");
+  await fighterRow(hunter, "Cable Leech").getByText("6 / 7 HP", { exact: true }).waitFor();
+  await fighterRow(hunter, "Cable Leech").locator(".table-chips li").filter({ hasText: /^Blinded/ }).waitFor();
   await refresh(hunter);
-  await hunter.locator('[aria-label="Cable Leech health"][aria-valuenow="6"]').waitFor();
+  await fighterRow(hunter, "Cable Leech").getByText("6 / 7 HP", { exact: true }).waitFor();
   await checkEquipment(hunter, true, shot);
   assert.equal(await button(hunter, "Next turn").count(), 0);
   assert.equal(await dm.getByLabel("Battle options").count(), 1);
@@ -419,17 +433,18 @@ async function battle(dm, hunter) {
   assert.equal(await sessionScreen.locator("button, input, summary, [role=button]").count(), 0);
   await shot(sessionScreen, "battle-overview");
   assert.doesNotMatch(await sessionScreen.content(), secrets);
-  const second = await acting(hunter);
+  const second = await actingOn(hunter);
   await click(dm, "Next battle turn");
-  await hunter.getByRole("region", { name: "Current turn" }).getByText(/Turn 1 of 2/i).waitFor();
-  await dm.locator(".desk-quick-turn").getByText(/Turn 1\/2/i).waitFor();
+  await hunterTurn(hunter, 1);
+  await dm.locator(".desk-quick-turn").getByText(/Turn 1 of 2/i).waitFor();
   await chapter(dm, "Battles");
-  await dm.getByRole("region", { name: "Current turn" }).getByText(/Turn 1 of 2/i).waitFor();
-  assert.equal(await acting(dm), await acting(hunter), "Both seats must keep receiving live turns after a reload");
+  await dmTurn(dm, 1);
+  assert.equal(await actingOn(dm), await actingOn(hunter), "Both seats must keep receiving live turns after a reload");
   await click(dm, "Previous battle turn");
+  await dmTurn(dm, 2);
+  await hunterTurn(hunter, 2);
   for (const seat of [dm, hunter]) {
-    await seat.getByRole("region", { name: "Current turn" }).getByText(/Turn 2 of 2/i).waitFor();
-    assert.equal(await acting(seat), second, "Correcting the turn must bring both seats back to the previous round");
+    assert.equal(await actingOn(seat), second, "Correcting the turn must bring both seats back to the previous round");
   }
   assert.equal(await button(hunter, "Previous turn").count(), 0);
   await checkBattleControls(dm, hunter, sessionScreen);
@@ -441,8 +456,9 @@ async function checkBattleControls(dm, hunter, sessionScreen) {
   const panel = dm.locator(".desk-quick-battle");
   const order = dm.getByRole("navigation", { name: "Turn order overview" });
   const silas = order.getByRole("button", { name: /Silas Reed/ });
+  const tile = tileOf(hunter);
   await silas.click();
-  await hunter.locator(".battle-live-status strong").getByText("Silas Reed").waitFor();
+  await tile.locator(".table-now strong").getByText("Silas Reed").waitFor();
   await sessionScreen.locator(".table-turn[aria-current] .table-fighter strong").getByText("Silas Reed").waitFor();
   const points = panel.getByLabel("Battle amount for Silas Reed");
   const change = async (action, amount) => {
@@ -451,19 +467,22 @@ async function checkBattleControls(dm, hunter, sessionScreen) {
     await panel.locator('[aria-busy=false]').waitFor();
     assert.equal(await panel.getByRole("alert").count(), 0);
   };
-  const pc = hunter.locator(".battle-row").filter({ hasText: "Silas Reed" });
+  // The DM's changes reach the Hunter's own sheet, not a separate battle view.
   await change("Temp HP", 5);
   await sessionScreen.getByText("+5 temp").waitFor();
+  await vital(hunter, "health", "+5 temp");
   await change("Damage", 8);
   await sessionScreen.getByText("19 / 31 HP").waitFor();
-  await pc.getByLabel("Silas Reed hit points 19 of 31").waitFor();
+  await vital(hunter, "health", /^19 \/ 31/);
   await change("Heal", 1);
-  await pc.getByLabel("Silas Reed hit points 20 of 31").waitFor();
+  await vital(hunter, "health", /^20 \/ 31/);
+  await fighterRow(hunter, "Silas Reed").getByText("20 / 31 HP").waitFor();
   await change("Add Madness", 3);
-  await pc.getByLabel("Madness 7 of 13").waitFor();
+  await vital(hunter, "madness", /^7 \/ 13/);
   await change("Remove Madness", 1);
-  await pc.getByLabel("Madness 6 of 13").waitFor();
+  await vital(hunter, "madness", /^6 \/ 13/);
   await sessionScreen.getByText("6 / 13 Madness").waitFor();
+  await fighterRow(hunter, "Silas Reed").getByText("6 / 13 Madness").waitFor();
   await shot(dm, "battle-controls");
   await shot(sessionScreen, "battle-hunter-turn");
   const names = (await order.locator("button > span:last-of-type").allTextContents()).reverse();
@@ -473,12 +492,13 @@ async function checkBattleControls(dm, hunter, sessionScreen) {
       .map(el => el.textContent).join("|") === expected.join("|"), names);
   }
   await refresh(hunter);
-  await pc.getByLabel("Silas Reed hit points 20 of 31").waitFor();
-  await pc.getByLabel("Madness 6 of 13").waitFor();
-  assert.deepEqual(await hunter.locator(".battle-name > strong").allTextContents(), names);
-  assert.equal(await hunter.locator(".battle-live-status strong").textContent(), "Silas Reed");
+  await vital(hunter, "health", /^20 \/ 31/);
+  await vital(hunter, "madness", /^6 \/ 13/);
+  await tile.waitFor();
+  assert.deepEqual(await tile.locator(".table-fighter strong").allTextContents(), names);
+  assert.equal(await tile.locator(".table-now strong").textContent(), "Silas Reed");
   assert.equal(await hunter.locator("[data-grip]").count(), 0);
-  console.log("DM changes to HP, temp HP, Madness and turn order reached the Hunter and session screen and survived a reload.");
+  console.log("DM changes to HP, temp HP, Madness and turn order reached the Hunter's sheet, their screen and the session screen, and survived a reload.");
 }
 
 export async function play({ DM, Hunter }) {
