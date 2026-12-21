@@ -1,3 +1,4 @@
+import { Rules } from "../rules/Rules";
 import { BoardProvider } from "./board/Board";
 import { RestContext, type RestRolls } from "./battles/lib/restOrder";
 import { RestInitiative } from "./battles/RestInitiative";
@@ -38,7 +39,7 @@ import { BoardAdded } from "./display/components/DmScreenButton";
 import { useBoardNotice } from "./display/hooks/useBoardNotice";
 import "./sessions.css";
 
-const chapters = ["Sessions", "Journal", "Battles", "Bestiary", "Items", "Rites", "Maps", "Media"] as const;
+const chapters = ["Sessions", "Journal", "Battles", "Bestiary", "Items", "Rites", "Maps", "Media", "Rules"] as const;
 type Chapter = typeof chapters[number];
 
 interface Props {
@@ -162,6 +163,9 @@ export function CampaignDesk(props: Props) {
         </div>}
         {visited.has("Items") && <div className="desk-leaf" hidden={chapter !== "Items"}><Library /></div>}
         {visited.has("Rites") && <div className="desk-leaf" hidden={chapter !== "Rites"}><Rites /></div>}
+        {chapter === "Rules" && <div className="desk-leaf">
+          <Rules scope={scope} extras={shelf.data.dmBooks} />
+        </div>}
         <MediaChapters chapter={chapter} visited={visited} preparing={prep.busy} scope={scope} audience={audience} onCue={cue}
             prepared={new Set(prep.items?.filter(item => item.kind === "media").map(item => item.id))}
             onPrepare={materials ? file => void prep.save([...materials, { kind: "media", id: file.id }]) : undefined} />

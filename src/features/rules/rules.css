@@ -1,0 +1,29 @@
+.rule-shelf {
+  height: 100%; min-height: 0; overflow: auto; padding: clamp(10px, 3vw, 32px);
+  color: #ece1ca; text-align: left; font: 16px/1.4 var(--font-body, serif);
+}
+.rule-shelf > div { max-width: 840px; margin: auto; display: grid; gap: 12px; }
+.rule-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; }
+.rule-shelf button, .rule-quick, .rule-shelf input {
+  box-sizing: border-box; display: grid; gap: 5px; width: 100%; min-width: 0;
+  border: 1px solid #82674599; border-radius: 6px; padding: 14px;
+  text-align: left; background: #14161beb; color: #eee2cd; font-size: 16px; overflow-wrap: anywhere;
+}
+.rule-shelf button, .rule-quick { cursor: pointer; }
+.rule-shelf button:is(:hover,:focus-visible), .rule-quick:hover { border-color: #e1bb78; }
+.rule-shelf small, .rule-quick { color: #e6bf84; letter-spacing: .035em; }
+.rule-shelf strong { font: 600 20px/1.2 var(--font-display, serif); }
+.rule-shelf .rule-cover {
+  padding: 18px; background: linear-gradient(115deg,#38281c,#141318); border-color: #bb945c;
+}
+.rule-cover strong { font-size: clamp(26px, 3vw, 38px); }
+.rule-cover span { justify-self: end; font-size: 15px; }
+.rule-shelf mark { color: #18100a; background: #edcd96; }
+.rule-document {
+  --ink: #eee5d2; --ink-dim: #cec2aa; --gold: #ebc386; --border-strong: #765738;
+  background: #090b10; color: #eee5d2;
+}
+.rule-document > p { padding: 16px; }
+.rule-document header button { color: #ebc386; min-height: 44px; }
+
+.rule-session .rule-shelf { height: auto; padding: 6px; }

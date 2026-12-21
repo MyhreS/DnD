@@ -29,6 +29,10 @@ const chapters = [
     page: "Origin",
     engraving: "M16 4v24m-6 2 6-6 6 6M6 27l10-7 10 7M5 8l11 11L27 8M3 14l7-1 1-7m18 8-7-1-1-7M16 2l3 4-3 5-3-5zM2 18l7 1m21-1-7 1",
   },
+  {
+    page: "Rules",
+    engraving: "M16 9Q10 4 2 6v19q8-2 14 3 6-5 14-3V6q-8-2-14 3v19M6 11l6 2m-6 3 6 2m8-5 6-2m-6 7 6-2",
+  },
 ] as const;
 
 export type Chapter = typeof chapters[number]["page"];

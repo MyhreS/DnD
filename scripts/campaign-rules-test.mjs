@@ -154,6 +154,11 @@ async function run() {
     await denied(upload(actor, doc(collection(dm.db, path + "/media")).path));
   }
   for (const actor of [dm, other, player, pending, guest]) {
+    const shelf = "publishedRules/beta4";
+    await denied(listAll(actor.file(shelf)));
+    await denied(upload(actor, shelf + "/card.pdf"));
+    await denied(getBytes(actor.file(shelf + "/unknown.pdf")));
+    if (actor === guest || actor === pending) await denied(getBytes(actor.file(shelf + "/card.pdf")));
     const key = "privateCampaignBooks/current";
     await denied(actor.get(key));
     await denied(actor.list("privateCampaignBooks"));

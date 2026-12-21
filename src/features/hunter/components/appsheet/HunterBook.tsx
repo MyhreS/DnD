@@ -1,3 +1,4 @@
+import { Rules } from "../../../rules/Rules";
 import { useContext, useId, useState, type ReactNode, type RefObject } from "react";
 import { useBookFocus } from "../../hooks/useOverlayFocus";
 import { ArtworkChapter } from "@/world/artwork/ArtworkChapter";
@@ -120,6 +121,7 @@ export function HunterBook({ model, directModel, open, covered, backRef, onBack,
         onChange={text => directModel.setFields({ pageNotes: text }, { notes: text })}
         footer={<small>{saveMsg || (directModel.readOnly ? "Read only" : "Saves automatically")}</small>} />
     } right={<SessionNotesLeaf id={id + "-session"} card={card} readOnly={directModel.readOnly} />} />,
+    Rules: <Rules />,
     Origin: <OriginChapter open={open} />,
   };
   const index = Object.keys(pages).indexOf(active);
