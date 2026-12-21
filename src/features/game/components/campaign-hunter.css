@@ -233,9 +233,11 @@
   @container campaign-bar (min-width: 1450px) {
     .hunter-waiting-heading .previous-sessions summary i { display: inline; }
   }
-  /* The session panel and its rail run the window's full height. */
-  .hunter-waiting .session-panel { grid-area: 1 / 2; padding: calc(var(--safe-top) + 12px) 12px 0; }
-  .hunter-waiting .session-rail { grid-area: 1 / 3; padding-top: calc(var(--safe-top) + 4px); }
+  /* The session panel, or its rail, runs the window's full height. */
+  .hunter-waiting .session-panel,
+  .hunter-waiting .session-rail { grid-area: 1 / 2; margin: calc(var(--safe-top) + 10px) 10px 10px 0; }
+  .hunter-waiting .session-stage[data-live] { grid-template-columns: minmax(0, 1fr) calc(var(--session-panel-w) + 10px); }
+  .hunter-waiting .session-stage[data-live][data-collapsed] { grid-template-columns: minmax(0, 1fr) calc(var(--session-rail-w) + 10px); }
 
   .hunter-waiting .campaign-sheet.view-app {
     --leaf-wing: clamp(280px, 31.3%, 572px);
@@ -279,11 +281,11 @@
      the sheet as it narrows, a little smaller, on the panel's own clock: a
      transform, so the figure's canvas never resizes while the panel moves. */
   body:has(.hunter-waiting .session-stage[data-live] .campaign-sheet) .artwork-panel[data-place="sheet"] {
-    --dock-shift: calc(-.5 * (var(--session-panel-w) + var(--session-rail-w)));
+    --dock-shift: calc(-.5 * (var(--session-panel-w) + 10px));
     --dock-scale: .86;
   }
   body:has(.hunter-waiting .session-stage[data-live][data-collapsed] .campaign-sheet) .artwork-panel[data-place="sheet"] {
-    --dock-shift: calc(-.5 * var(--session-rail-w));
+    --dock-shift: calc(-.5 * (var(--session-rail-w) + 10px));
     --dock-scale: 1;
   }
   .artwork-panel[data-place="sheet"] .artwork-paint {

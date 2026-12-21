@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState, type RefObject } from "react";
 
-export type SessionView = "notes" | "shop";
+/** The panel's sections, top to bottom. */
+export type SessionSection = "screen" | "shop" | "notes";
 
-const viewKey = "cs-session-view";
 const screenKey = "cs-session-screen";
 const foldKey = "cs-session-collapsed";
 const levelKey = "cs-screen-volume";
@@ -14,44 +14,64 @@ function write(key: string, value: string) {
   try { window.localStorage.setItem(key, value); } catch { /* storage may be unavailable */ }
 }
 
-/** The player's session panel: which page it shows (notes or shop), whether
- * the session screen is on, whether the desktop panel is folded into its rail
- * and, on phones, whether the slide-up sheet is open. The page, the screen and
- * the fold are remembered on this device; the panel starts open, the screen
- * off and minimized. */
-export function useSessionPanel() {
-  const [view, setView] = useState<SessionView>(() => read(viewKey) === "shop" ? "shop" : "notes");
+/** The player's session panel, laid out as the DM's Controls: every section
+ * stacked in one scrolling column. Tracks whether the session screen is on,
+ * whether the desktop panel is folded into its rail and, on phones, which
+ * section the slide-up sheet was opened on. The screen and the fold are
+ * remembered on this device; the panel starts open, the screen off.
+ * `body` is the panel's scrolling column, scrolled to a chosen section. */
+export function useSessionPanel(body: RefObject<HTMLDivElement | null>) {
   const [screen, setScreen] = useState(() => read(screenKey) === "1");
   const [expanded, setExpanded] = useState(false);
-  const [sheet, setSheet] = useState(false);
+  const [sheet, setSheet] = useState<SessionSection | null>(null);
   const [collapsed, setCollapsed] = useState(() => read(foldKey) === "1");
+  const [jump, setJump] = useState<{ to: SessionSection; smooth: boolean } | null>(null);
+  useSectionJump(body, jump);
   function fold(next: boolean) {
     setCollapsed(next);
     write(foldKey, next ? "1" : "0");
   }
+  function turnScreen(next: boolean) {
+    setScreen(next);
+    setExpanded(false);
+    write(screenKey, next ? "1" : "0");
+  }
   return {
-    view, screen, expanded, sheet, collapsed,
-    /** Rail press: opens the panel on that page. On phones, pressing the open page again closes the sheet. */
-    show(next: SessionView) {
-      setSheet(!(sheet && next === view));
-      setView(next);
-      write(viewKey, next);
+    screen, expanded, sheet, collapsed,
+    /** A rail entry on desktop: unfolds the panel at that section. The
+     * screen's entry also turns the screen on. */
+    open(section: SessionSection) {
+      if (section === "screen" && !screen) turnScreen(true);
+      setJump({ to: section, smooth: !collapsed });
       if (collapsed) fold(false);
     },
-    toggleCollapsed: () => fold(!collapsed),
-    closeSheet: () => setSheet(false),
-    toggleScreen() {
-      const next = !screen;
-      setScreen(next);
-      setExpanded(false);
-      write(screenKey, next ? "1" : "0");
-      if (next && collapsed) fold(false);
+    /** A bar entry on phones: slides the sheet up at that section, or down
+     * again when it is already open there. */
+    toggleSheet(section: SessionSection) {
+      const next = sheet === section ? null : section;
+      setSheet(next);
+      if (next) setJump({ to: next, smooth: sheet !== null });
     },
+    toggleCollapsed: () => fold(!collapsed),
+    closeSheet: () => setSheet(null),
+    toggleScreen: () => turnScreen(!screen),
     toggleExpanded: () => setExpanded(!expanded),
   };
 }
 
 export type SessionPanelState = ReturnType<typeof useSessionPanel>;
+
+/** Scrolls the panel's column so the chosen section starts at its top. */
+function useSectionJump(body: RefObject<HTMLDivElement | null>, jump: { to: SessionSection; smooth: boolean } | null) {
+  useEffect(() => {
+    const box = body.current;
+    const target = jump && box?.querySelector<HTMLElement>(`[data-section="${jump.to}"]`);
+    if (!box || !target) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const top = box.scrollTop + target.getBoundingClientRect().top - box.getBoundingClientRect().top;
+    box.scrollTo({ top, behavior: jump.smooth && !still ? "smooth" : "auto" });
+  }, [body, jump]);
+}
 
 /** A local volume on top of the DM's. Sound itself always starts off. */
 export function useScreenVolume() {

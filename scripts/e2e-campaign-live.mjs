@@ -158,7 +158,9 @@ try {
   assert.equal(await hunter.getByLabel("Table message").count(), 0);
   await choose("Start session");
   // A live session puts the session panel (notes, shop, screen) beside the sheet.
-  await hunter.getByRole("navigation", { name: "Session panel" }).waitFor();
+  // Desktop shows the panel itself; phones show its entries in the bar.
+  await hunter.getByRole("navigation", { name: "Session panel" })
+    .or(hunter.getByRole("complementary", { name: "Session", exact: true })).waitFor();
   assert.equal(await hunter.getByLabel("Table message").count(), 0);
   await choose("Players");
   await dm.getByRole("list", { name: "Joined players" }).getByText("In session", { exact: true }).waitFor();

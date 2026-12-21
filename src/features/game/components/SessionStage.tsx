@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import type { Game, HunterCard } from "@/types";
+import { useCompactEquipment } from "@/features/hunter/hooks/useCompactEquipment";
 import { useTableFeed } from "../hooks/useHunterTable";
 import { useScreenNudge } from "../hooks/useScreenNudge";
 import { useSessionPanel } from "../hooks/useSessionPanel";
@@ -24,7 +25,9 @@ export function SessionStage({ game, hunter, live: online = true, heading, actio
   children: ReactNode;
 }) {
   const session = game?.status === "active" ? game : null;
-  const panel = useSessionPanel();
+  const body = useRef<HTMLDivElement>(null);
+  const panel = useSessionPanel(body);
+  const compact = useCompactEquipment();
   const gameId = session && online ? session.id : null;
   const table = useTableFeed(gameId);
   const fresh = useScreenNudge(gameId, table.feed, table.ready, panel.screen);
@@ -37,8 +40,9 @@ export function SessionStage({ game, hunter, live: online = true, heading, actio
       </div>
       <div className="session-stage-main">{children}</div>
       {session && <>
-        <SessionRail panel={panel} fresh={fresh} playing={playing} shopOpen={!!session.shop?.open} />
-        <SessionPanel panel={panel} game={session} hunter={hunter} gameId={gameId} table={table} live={online} />
+        <SessionRail panel={panel} compact={compact} fresh={fresh} playing={playing} shopOpen={!!session.shop?.open} />
+        <SessionPanel panel={panel} body={body} compact={compact} game={session} hunter={hunter} gameId={gameId} table={table}
+          live={online} fresh={fresh} />
       </>}
     </div>
   );
