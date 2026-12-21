@@ -26,6 +26,10 @@ const engravings = {
     <path d="m29 2-19 25 11-1-4 20 22-28-13 2Z" fill="currentColor" fillOpacity=".14" />
     <path d="m23 18-4 5 5-1-2 10 8-10M6 31a19 19 0 0 1 12-25m24 11a19 19 0 0 1-13 25M5 14l5 2m29 16 5 2M12 6l3 4m18 28 3 4" />
   </>,
+  load: <>
+    <path d="M9 19q0-5 5-5h20q5 0 5 5v19q0 6-6 6H15q-6 0-6-6Z" fill="currentColor" fillOpacity=".12" />
+    <path d="M17 14v-4q0-6 7-6t7 6v4M9 24h30M20 24v6h8v-6m-4 6v3M14 32v7m20-7v7" />
+  </>,
 };
 
 export type Insignia = keyof typeof engravings;
