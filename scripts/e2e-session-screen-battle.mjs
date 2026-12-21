@@ -12,11 +12,13 @@ const hiddenHp = 137;
 async function seed(page, { houndHp = 8, beastHp = 41, beastProne = false } = {}) {
   await page.evaluate(async ({ hiddenHp, houndHp, beastHp, beastProne }) => {
     const { useCombatStore } = await import(new URL("/src/features/play/store/combatStore.ts", location.origin).href);
-    const { combatants } = useCombatStore.getState();
+    const { playerRow } = await import(new URL("/src/features/campaignDesk/battles/lib/battle.ts", location.origin).href);
+    const { combatants, _publicView: publicView } = useCombatStore.getState();
     const eileen = combatants.find(c => c.name === "Eileen the Crow");
     const gascoigne = combatants.find(c => c.name === "Gascoigne");
     const now = Date.now();
-    useCombatStore.setState({ combatants: [
+    // A player's store holds sanitized rows, as the battleView projection does.
+    const rows = [
       { ...combatants.find(c => c.name === "Cleric Beast"), maxHp: hiddenHp, currentHp: beastHp, tempHp: 0,
         revealHp: false, revealStats: false, defeated: false,
         conditions: beastProne ? ["poisoned", "prone"] : ["poisoned"], conditionSince: { poisoned: 1, prone: 2 } },
@@ -25,7 +27,8 @@ async function seed(page, { houndHp = 8, beastHp = 41, beastProne = false } = {}
         currentHp: houndHp, tempHp: 0, conditions: [], conditionSince: {}, note: "Bites ankles", revealHp: true,
         revealStats: false, createdAt: now },
       { ...gascoigne, conditions: [] },
-    ] });
+    ];
+    useCombatStore.setState({ combatants: publicView ? rows.map(playerRow) : rows });
   }, { hiddenHp, houndHp, beastHp, beastProne });
 }
 
@@ -48,10 +51,10 @@ try {
   await page.goto(BASE + "/play/dm?preview=admin.dm&world=preview-world&session=preview-game&game=history");
   await button(page, "Collapse controls").waitFor({ timeout: 60_000 });
   const opened = context.waitForEvent("page");
-  await button(page, "Open screen").click();
+  await button(page, "Open session screen").click();
   const screen = await opened;
   await screen.locator(".table-ready").waitFor();
-  await button(page, "Show battle on screen").click();
+  await button(page, "Show battle on session screen").click();
   await screen.locator(".table-battle").waitFor();
   await seed(page);
   const battle = screen.locator(".table-battle");
