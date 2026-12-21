@@ -264,7 +264,7 @@ export function GamePage({ world, onDelete }: {
     };
   }, [preview]);
 
-  async function createSession(title: string) {
+  async function createSession(title: string, start = false) {
     if (!user) return;
     if (openAt(world?.id)) {
       setError("End or discard this campaign’s current session first.");
@@ -296,11 +296,12 @@ export function GamePage({ world, onDelete }: {
         invitedUids: [],
         inviteRoster: [],
         attendeeRoster: roster,
-        status: "lobby",
+        status: start ? "active" : "lobby",
         combat: emptyEncounter(),
         createdAt: Date.now(),
-        clockRunning: false,
-        clockStartedAt: null,
+        ...(start ? { startedAt: Date.now() } : {}),
+        clockRunning: start,
+        clockStartedAt: start ? Date.now() : null,
         clockElapsedMs: 0,
       };
       setPreviewRosters((current) => ({ ...current, [id]: roster }));
@@ -313,7 +314,14 @@ export function GamePage({ world, onDelete }: {
       const id = await createGameSession(input);
       setSelectedId(id);
       setCreating(false);
-    }, "Could not create the session.");
+      if (start) await startCampaignSession({ gameId: id });
+    }, start ? "Could not start the session." : "Could not create the session.");
+  }
+
+  /** One click from an encounter: start the waiting session, or open a new one. */
+  async function startTable() {
+    if (selected?.status === "lobby") return beginSession();
+    if (selected?.status !== "active") await createSession(DEFAULT_TITLE(), true);
   }
 
   async function respondToInvite(game: Game, action: "accept" | "decline") {
@@ -556,6 +564,7 @@ export function GamePage({ world, onDelete }: {
       catalogue={catalogue} renderBattle={renderBattle} setup={combat}
       onPrepare={plan => { if (selected) setReview({ session: selected.id, plan }); }}
       onAdd={canAdd ? addEnemyToBattle : undefined}
+      onStartTable={() => void startTable()} onBattle={() => setDismissedBattleKey(null)}
       onOpen={(id) => { setError(null); setSelectedId(id); }}
       onCreate={() => { setError(null); setCreating(true); }}
       battle={publicBattle(selected, combatants, characters ?? [])}

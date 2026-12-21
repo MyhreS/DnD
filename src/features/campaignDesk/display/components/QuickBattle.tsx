@@ -21,7 +21,8 @@ export function QuickBattle({ battle, commands, showing, onShow, onOpen }: Props
         {battle && commands
           ? <button type="button" className="game-text-button" aria-pressed={showing} aria-label="Show battle on screen"
               onClick={onShow}>{showing ? "On screen" : "Show on screen"}</button>
-          : <span>No ongoing battle</span>}
+          : <button type="button" className="game-text-button" title="Start a battle from an encounter" onClick={onOpen}>
+              <span>No ongoing battle</span> · Start one ›</button>}
       </div>
       {battle && commands && <Turn key={commands.target.key + ":" + battle.round} commands={commands} battle={battle} />}
     </section>

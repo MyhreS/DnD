@@ -143,6 +143,15 @@
   .cs-battle-tabs .battle-entrance-actions { flex-direction: row; }
 }
 .cs-battle-tabs { flex-wrap: wrap; }
+.desk-choice-shortcuts .cs-card-start {
+  color: #fff3df; letter-spacing: .04em;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--blood) 85%, #000), var(--blood-deep));
+  border-color: color-mix(in srgb, var(--blood-bright) 55%, var(--border-strong));
+}
+.desk-choice-shortcuts .cs-card-start:hover:enabled { background: var(--blood); }
+.desk-choice-shortcuts .cs-card-start:disabled {
+  opacity: 1; color: var(--ink-dim); background: #06080d70; border-color: var(--border-strong);
+}
 .rest-order { overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: clamp(12px,3cqw,32px); }
 .rest-order > * { flex: none; margin: 0; }
 .rest-order .btn { width: auto; min-height: 44px; }
@@ -152,3 +161,25 @@
 .rest-block { padding: 12px; border-left: 3px solid var(--gold); background: #c18f4012; }
 .rest-block strong, .rest-order h2 { color: var(--gold); }
 .rest-view .rest-order { height: 100%; overflow-y: auto; }
+.rest-view:not([hidden]) { display: flex; flex-direction: column; gap: clamp(5px, 1dvh, 12px); }
+.rest-view .rest-order { flex: 1; height: auto; min-height: 0; }
+.rest-view > .cs-battle-pointer {
+  flex: none; height: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
+  padding: 10px clamp(12px, 3cqw, 32px);
+}
+.cs-battle-pointer p { margin: 0; color: var(--ink-dim); }
+.cs-battle-pointer strong { color: var(--gold); }
+.cs-battle-pointer .btn { width: auto; min-height: 44px; }
+.cs-encounter-start {
+  flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 12px;
+  padding: clamp(10px, 1.6dvh, 16px) 14px; border: 1px solid var(--border-strong); border-left: 3px solid var(--gold);
+  background: #c18f4012;
+}
+.cs-encounter-start[data-state=battle] { border-left-color: var(--blood-bright); }
+.cs-encounter-start p { flex: 1 1 100%; }
+.cs-encounter-start p strong { color: var(--gold); }
+.cs-encounter-start p > strong:first-child { margin-right: .35em; }
+.cs-encounter-start .btn { width: auto; min-width: 11em; min-height: 44px; }
+@media (width < 980px) {
+  .cs-encounter-start .btn { flex: 1 1 100%; }
+}

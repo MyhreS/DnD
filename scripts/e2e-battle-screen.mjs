@@ -190,9 +190,14 @@ try {
   const dmChapter = (name) => dmPage.getByRole("navigation", { name: "Campaign chapters" }).getByRole("button", { name, exact: true }).click();
 
   await dmChapter("Battles");
-  await dmPage.getByRole("button", { name: "Start battle" }).click();
+  // The encounter's own Start battle button is the DM's path into a fight.
+  await dmPage.getByRole("button", { name: "New encounter", exact: true }).click();
+  await dmPage.getByLabel("Encounter name").fill("Grave ambush");
+  await dmPage.getByRole("button", { name: /Grave Hound/ }).click();
+  await dmPage.getByRole("button", { name: "Save encounter", exact: true }).click();
+  await dmPage.getByRole("button", { name: "Start battle, Grave ambush", exact: true }).click();
   const battlePicker = dmPage.getByRole("dialog", { name: "Choose enemies" });
-  await battlePicker.getByLabel(/Grave Hound/).check();
+  await battlePicker.getByText(/Grave Hound/).first().waitFor();
   await battlePicker.getByRole("button", { name: "Start battle", exact: true }).click();
   await Promise.all([
     dmPage.getByTestId("session-battle-screen").waitFor(),
