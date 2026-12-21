@@ -91,11 +91,15 @@
     clip-path: polygon(0 0, 100% 0, 100% 100%, calc(100% - var(--leaf-wing)) 100%,
       calc(100% - var(--leaf-wing)) 0, var(--leaf-wing) 0, var(--leaf-wing) 100%, 0 100%);
   }
+  /* A lane for the scrollbar: overlay bars (macOS, iPadOS) take no layout
+     space and would sit on the right-aligned values (skill modifiers, costs). */
   .leaf-list {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    padding-inline-end: 12px;
   }
 }
 .view-app .sheet-side :where(h2, h3, h4, p, ul, ol) {
