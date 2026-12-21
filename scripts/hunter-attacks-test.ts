@@ -10,7 +10,7 @@ import { CLASS_DIE_RULES } from "../src/data/classDieUses";
 import { CLASSES } from "../src/data/classes";
 import { weaponDamageBonuses } from "../src/features/hunter/lib/weaponDamageBonuses";
 import { attackAction } from "../src/features/hunter/lib/attackAction";
-import { ammoKind, ammoSupply, pickUpWeapon, throwWeapon, thrownList } from "../src/features/hunter/lib/attackSupplies";
+import { ammoKind, ammoSupply, loadedStack, withLoadedAmmo, pickUpWeapon, throwWeapon, thrownList } from "../src/features/hunter/lib/attackSupplies";
 import { WEAPON_FACTS } from "../src/data/weapons";
 import { totalCarriedWeight } from "../src/lib/inventory";
 import { getClass } from "../src/data/classes";
@@ -203,6 +203,15 @@ const gunner = hunter({ classId: "scout", inventory: [{ itemId: "hunter-rifle", 
 assert.deepEqual(ammoSupply(gunner, WEAPON_FACTS["hunter-rifle"])?.stacks.map(({ id, count }) => [id, count]), [["bullets", 11], ["silver-bullets", 3]],
   "the rifle fires Bullets and Silver Bullets, regular first; rope is not ammunition");
 assert.equal(byName(gunner, "Hunter Rifle").supply?.stacks[0].count, 11);
+const rifleSupply = ammoSupply(gunner, WEAPON_FACTS["hunter-rifle"])!;
+assert.equal(loadedStack(gunner, "hunter-rifle", rifleSupply)?.id, "bullets", "regular Bullets are loaded by default");
+assert.equal(rifleSupply.stacks[0].effect, undefined, "plain Bullets add nothing");
+assert.equal(rifleSupply.stacks[1].effect?.damage, "+4d6 Acid", "Silver Bullets show their extra damage");
+const silver = { ...gunner, loadedAmmo: withLoadedAmmo(gunner, "hunter-rifle", "silver-bullets") };
+assert.equal(loadedStack(silver, "hunter-rifle", rifleSupply)?.id, "silver-bullets", "the chosen ammunition is remembered per weapon");
+assert.equal(loadedStack(silver, "pistol", rifleSupply)?.id, "bullets", "another weapon keeps its own choice");
+const silverSpent = { ...silver, inventory: silver.inventory.filter((entry) => entry.itemId !== "silver-bullets") };
+assert.equal(loadedStack(silverSpent, "hunter-rifle", ammoSupply(silverSpent, WEAPON_FACTS["hunter-rifle"])!)?.id, "bullets", "out of the chosen kind, it falls back to what is left");
 const empty = hunter({ classId: "scout", inventory: [{ itemId: "pistol", qty: 1 }] });
 const emptySupply = byName(empty, "Pistol").supply;
 assert.equal(emptySupply?.stacks.length, 0, "no bullets in the pack");

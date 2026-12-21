@@ -239,3 +239,14 @@ li[data-proficient] .weapon-tick { color: #b8dca0; }
   color: #fbe4bf;
 }
 .character-app-sheet .attacks-undo button { min-height: 40px; padding: 4px 16px; border: 1px solid #e2b56b; border-radius: 2px; background: #e2b56b26; color: #ffe2ac; font: 600 1em var(--font-display); cursor: pointer; }
+
+/* Which ammunition is loaded, when the pack holds more than one kind. */
+.attack-ammo-choice { display: flex; flex-wrap: wrap; gap: 6px; }
+.character-app-sheet .attack-ammo-choice button {
+  display: inline-flex; align-items: baseline; gap: 6px; min-height: 40px; padding: 4px 12px;
+  border: 1px solid #c89e5f55; border-radius: 999px; background: none; color: #e2d3bc; font: 500 max(15px, .9em) var(--font-body); cursor: pointer;
+}
+.attack-ammo-choice button b { color: #ffe2ac; }
+.character-app-sheet .attack-ammo-choice button[aria-checked="true"] { border-color: #e2b56b; background: #e2b56b26; color: #fff3d8; box-shadow: inset 0 0 0 1px #e2b56b; }
+.attack-supplies .attack-ammo-effect { display: block; } .attack-ammo-effect { margin: 0; color: #e2d3bc; font-size: max(14px, .88em); }
+.attack-ammo-effect b { color: #b8dca0; font-weight: 700; white-space: nowrap; }

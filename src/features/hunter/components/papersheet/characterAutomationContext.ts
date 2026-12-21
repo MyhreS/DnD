@@ -45,6 +45,8 @@ export interface CharacterAutomationController {
   throwWeapon: (id: string, count?: number) => void;
   /** Pick thrown weapons back up; `slots` restores where one was carried. */
   pickUpWeapon: (id: string, count?: number, slots?: Array<SlotAssignment | null>) => void;
+  /** Choose (and remember) which ammunition a weapon fires. */
+  loadAmmo: (weaponId: string, ammoId: string) => void;
   setBloodvialPurity: (from: BloodvialPurity, to: BloodvialPurity) => void;
   /** One Bloodvial of this purity is drunk or administered: it becomes an empty Vial. */
   spendBloodvial: (purity: BloodvialPurity) => void;

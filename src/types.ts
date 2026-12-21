@@ -131,6 +131,9 @@ export interface Item {
   unique?: boolean;
   /** Pinned slot location, e.g. Hunter Rifle = "Significant Item (back)". */
   slotLocation?: SlotLocation;
+  /** Ammunition only: what firing this round adds, shown on the Attacks
+   * page when it is loaded. */
+  ammoEffect?: { damage?: string; when: string };
 }
 
 /** A named item found during play that is not part of the app catalog.
@@ -714,6 +717,9 @@ export interface HunterCard {
    * `inventory` (and its weight) when thrown; "Pick up" on the Attacks page
    * puts them back. */
   thrownWeapons?: Record<string, number>;
+  /** The ammunition last chosen for each Ammunition weapon, weapon item id →
+   * ammo item id (Bullets vs Silver Bullets). */
+  loadedAmmo?: Record<string, string>;
   /** WORN storage items (sack/backpack/bandolier/tool belt/…), by catalog item
    * id. A worn storage item leaves `inventory` (like worn armor); its weight
    * still counts. Missing on legacy docs → nothing equipped. */

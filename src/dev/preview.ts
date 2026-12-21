@@ -341,6 +341,7 @@ export function previewCard(uid: string): import("@/types").HunterCard {
       { itemId: "pistol", qty: 1 },
       { itemId: "dagger", qty: 2 },
       { itemId: "bullets", qty: 12 },
+      { itemId: "silver-bullets", qty: 3 },
       { itemId: "blood-vial", qty: 3, purity: "stirred" },
       { itemId: "rope", qty: 1 },
       { itemId: "lantern", qty: 1 },

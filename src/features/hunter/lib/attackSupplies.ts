@@ -14,6 +14,8 @@ export interface AmmoStack {
   id: string;
   name: string;
   count: number;
+  /** What this round adds when fired (Silver Bullets: +4d6 Acid). */
+  effect?: { damage?: string; when: string };
 }
 
 export interface AmmoSupply {
@@ -39,10 +41,22 @@ export function ammoSupply(card: HunterCard, facts: Pick<WeaponFacts, "propertie
   const regular = (name: string) => name.toLowerCase() === `${kind.toLowerCase()}s`;
   const stacks = resolveInventory(card)
     .filter(({ item }) => item.category === "Ammunition" && firesKind(item.name, kind))
-    .map(({ item, qty }) => ({ id: item.id, name: item.name, count: qty }))
+    .map(({ item, qty }) => ({ id: item.id, name: item.name, count: qty, ...(item.ammoEffect ? { effect: item.ammoEffect } : {}) }))
     .sort((a, b) => Number(regular(b.name)) - Number(regular(a.name)));
   const defaultId = ITEMS.find((item) => item.category === "Ammunition" && regular(item.name))?.id;
   return { kind, stacks, defaultId };
+}
+
+/** The stack the weapon fires: the one last chosen for it while any is
+ * left, otherwise the first (regular) stack. */
+export function loadedStack(card: Pick<HunterCard, "loadedAmmo">, weaponId: string, supply: AmmoSupply): AmmoStack | undefined {
+  const chosen = card.loadedAmmo?.[weaponId];
+  return supply.stacks.find((stack) => stack.id === chosen) ?? supply.stacks[0];
+}
+
+/** Remember which ammunition this weapon fires. */
+export function withLoadedAmmo(card: Pick<HunterCard, "loadedAmmo">, weaponId: string, ammoId: string): Record<string, string> {
+  return { ...(card.loadedAmmo ?? {}), [weaponId]: ammoId };
 }
 
 /** A weapon with the Thrown property can be thrown and picked up again. */
