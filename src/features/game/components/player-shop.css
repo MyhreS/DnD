@@ -1,0 +1,142 @@
+/* The DM's open shop as a player sees it: one quiet surface, a slim row per
+   ware (name and facts, a modest price, a small "Ask"), set with the same
+   type and fading rules as the Hunter's ledger lists. */
+.player-shop {
+  --shop-rule: linear-gradient(90deg, transparent, #c89e5f66 12%, #e3c89880 50%, #c89e5f66 88%, transparent);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.player-shop-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 10px;
+}
+.player-shop-head h3 {
+  min-width: 0;
+  margin: 0;
+  color: var(--ink);
+  font: 500 1.08rem/1.2 var(--font-body);
+}
+.player-shop-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  color: var(--ink-faint);
+  font: 600 .72rem/1 var(--font-body);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.player-shop-open::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--ok) 70%, transparent);
+}
+.player-shop-purse {
+  flex: none;
+  margin-left: auto;
+  padding: 3px 9px;
+  border: 1px solid #c39a6355;
+  border-radius: 999px;
+  color: var(--gold);
+  font: 600 .88rem/1.2 var(--font-display);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.player-shop-new {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 6px;
+  padding: 6px 0 6px 10px;
+  border-left: 2px solid var(--gold);
+  background: linear-gradient(90deg, #d5964522, transparent);
+}
+.player-shop-new p { flex: 1; min-width: 0; margin: 0; color: var(--ink-dim); font-size: .92rem; line-height: 1.3; }
+.player-shop-new b { color: var(--gold); font-weight: 600; }
+.player-shop-new button,
+.player-shop-ask {
+  flex: none;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid #c89e5f77;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--gold);
+  font: 600 .86rem/1 var(--font-display);
+  letter-spacing: .04em;
+  cursor: pointer;
+}
+.player-shop-message { margin: 0 0 6px; color: var(--ink-dim); font-size: .92rem; }
+
+.player-shop-group h4 {
+  margin: 14px 0 0;
+  padding-bottom: 4px;
+  color: var(--gold-dim);
+  font: 600 .74rem/1.2 var(--font-body);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.player-shop-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid;
+  border-image: var(--shop-rule) 1;
+}
+.player-shop-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 52px;
+  padding: 8px 0;
+  border-bottom: 1px solid;
+  border-image: var(--shop-rule) 1;
+}
+.player-shop-what { min-width: 0; }
+.player-shop-what strong {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--ink);
+  font: 500 1.04rem/1.25 var(--font-body);
+}
+.player-shop-what small {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-faint);
+  font-size: .84rem;
+  line-height: 1.3;
+}
+.player-shop-badge {
+  flex: none;
+  color: var(--gold);
+  font: 600 .66rem/1 var(--font-body);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.player-shop-status { display: block; margin-top: 3px; color: var(--ink-dim); font-size: .84rem; font-style: italic; }
+.player-shop-status.is-approved { color: #8fc49a; font-style: normal; }
+.player-shop-status.is-declined { color: #e39a8c; }
+.player-shop-price {
+  color: #e7c78d;
+  font: 600 1rem/1 var(--font-display);
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+.player-shop-item.is-short .player-shop-price { color: var(--ink-faint); opacity: .7; }
+.player-shop-item.is-new { background: linear-gradient(90deg, transparent, #d5964514 20%, #d5964514 80%, transparent); }
+@media (hover: hover) {
+  .player-shop-item:hover { background: linear-gradient(90deg, transparent, #d596451c 15%, #d5964514 75%, transparent); }
+  .player-shop-ask:hover:enabled, .player-shop-new button:hover { color: #12100c; background: var(--gold); border-color: var(--gold); }
+}
+.player-shop-ask:focus-visible, .player-shop-new button:focus-visible { outline: 1px solid var(--gold); outline-offset: 2px; }
+.player-shop-ask:disabled { border-color: #c89e5f2e; color: var(--ink-faint); opacity: .7; cursor: default; }
+@media (pointer: coarse) {
+  .player-shop-ask { min-height: 36px; }
+}

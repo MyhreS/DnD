@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { requestShopPurchase } from "@/api/shopRequests";
 import { lineItem, matchesShopRequest } from "@/features/play/lib/shop";
-import type { Game, ShopLine } from "@/types";
+import type { Game, ShopLine, ShopRequest } from "@/types";
+import "./player-shop.css";
 import { useRequestStatusHaptics } from "../hooks/useRequestStatusHaptics";
 import { useSeenShopLines } from "../hooks/useSeenShopLines";
 import { useShopRequests } from "../hooks/useShopRequests";
@@ -36,34 +37,59 @@ export function PlayerShopPanel({ game, characterId, coins, live, closed = null 
     }
   }
 
-  return <section className="game-focus-panel player-shop" aria-labelledby="player-shop-title">
-    <header>
-      <div><p className="eyebrow">Shop open</p><h3 id="player-shop-title">{shop.name || "The shop"}</h3></div>
-      <span className="player-shop-purse">{coins} GP</span>
+  // A long list is grouped by type, once it holds more than one kind.
+  const groups = new Map<string, ShopLine[]>();
+  for (const line of lines) {
+    const kind = lineItem(line)?.category ?? "Curiosities";
+    groups.set(kind, [...groups.get(kind) ?? [], line]);
+  }
+  const grouped = groups.size > 1 && lines.length >= 6;
+
+  return <section className="player-shop" aria-labelledby="player-shop-title">
+    <header className="player-shop-head">
+      <h3 id="player-shop-title">{shop.name || "The shop"}</h3>
+      <span className="player-shop-open">Open</span>
+      <span className="player-shop-purse" title="Your gold">{coins} GP</span>
     </header>
     {freshNames.length > 0 && <div className="player-shop-new" role="status">
-      <span aria-hidden="true">✦</span>
-      <p><b>{game.dmName} just added</b> {freshNames.join(", ")}</p>
+      <p><b>{game.dmName} added</b> {freshNames.join(", ")}</p>
       <button type="button" onClick={markSeen}>Got it</button>
     </div>}
     {message && <p className="player-shop-message" role="status">{message}</p>}
-    <div className="player-shop-grid">
-      {lines.map((line) => {
-        const item = lineItem(line);
-        const latest = requests.find((request) => matchesShopRequest(line, request));
-        const pending = latest?.status === "pending";
-        const tooPoor = coins < line.priceGp;
-        return <article key={line.id} className={`player-shop-item${fresh.has(line.id) ? " is-new" : ""}`}>
-          {fresh.has(line.id) && <span className="player-shop-badge">New</span>}
-          <div><strong>{line.name}</strong><small>{item ? `${item.category} · ${item.carry} · ${item.weightLb} lb` : "Curiosity"}</small>{line.note && <em>{line.note}</em>}</div>
-          <b className="player-shop-price">{line.priceGp} GP</b>
-          {latest?.status === "approved" && <span className="player-shop-status is-approved">Bought ✓ — in your inventory</span>}
-          {latest?.status === "declined" && <span className="player-shop-status is-declined">{game.dmName} said no</span>}
-          <button type="button" className="btn btn-primary" data-haptic="light" disabled={!live || !characterId || pending || tooPoor || asking === line.id} onClick={() => void ask(line)}>
-            {pending ? `Waiting for ${game.dmName}…` : asking === line.id ? "Asking…" : tooPoor ? "Not enough gold" : latest?.status === "approved" ? "Ask to buy another" : latest ? "Ask again" : "Ask to buy"}
-          </button>
-        </article>;
-      })}
-    </div>
+    {[...groups].map(([kind, wares]) => <div className="player-shop-group" key={kind}>
+      {grouped && <h4>{kind}</h4>}
+      <ul className="player-shop-list">
+        {wares.map((line) => <ShopRow key={line.id} line={line} grouped={grouped} isNew={fresh.has(line.id)} dm={game.dmName}
+          latest={requests.find((request) => matchesShopRequest(line, request))} coins={coins}
+          blocked={!live || !characterId} asking={asking === line.id} onAsk={() => void ask(line)} />)}
+      </ul>
+    </div>)}
   </section>;
+}
+
+/** One ware: name and facts, its price, and a small "Ask" to buy it. */
+function ShopRow({ line, grouped, isNew, dm, latest, coins, blocked, asking, onAsk }: {
+  line: ShopLine; grouped: boolean; isNew: boolean; dm: string; latest: ShopRequest | undefined; coins: number;
+  blocked: boolean; asking: boolean; onAsk: () => void;
+}) {
+  const item = lineItem(line);
+  const pending = latest?.status === "pending";
+  const tooPoor = coins < line.priceGp;
+  // Under a type heading the row leaves the type out.
+  const meta = [!grouped && item?.category, item?.weightLb ? `${item.weightLb} lb` : null, line.note].filter(Boolean).join(" · ");
+  const name = pending ? `Waiting for ${dm}…` : asking ? "Asking…" : tooPoor ? "Not enough gold"
+    : latest?.status === "approved" ? "Ask to buy another" : latest ? "Ask again" : "Ask to buy";
+  const label = pending ? "Waiting" : asking ? "Asking…" : latest?.status === "approved" ? "Again" : "Ask";
+  return <li className={`player-shop-item${isNew ? " is-new" : ""}${tooPoor ? " is-short" : ""}`}>
+    <div className="player-shop-what">
+      <strong>{line.name}{isNew && <span className="player-shop-badge">New</span>}</strong>
+      {meta && <small>{meta}</small>}
+      {pending && <span className="player-shop-status">Asked · waiting for {dm}</span>}
+      {latest?.status === "approved" && <span className="player-shop-status is-approved">Bought ✓ — in your inventory</span>}
+      {latest?.status === "declined" && <span className="player-shop-status is-declined">{dm} said no</span>}
+    </div>
+    <b className="player-shop-price" title={tooPoor ? "Not enough gold" : undefined}>{line.priceGp} GP</b>
+    <button type="button" className="player-shop-ask" data-haptic="light" aria-label={name} title={name}
+      disabled={blocked || pending || tooPoor || asking} onClick={onAsk}>{label}</button>
+  </li>;
 }

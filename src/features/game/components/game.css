@@ -420,31 +420,12 @@ dialog.game-dialog-backdrop .game-dialog footer { flex-wrap: wrap; }
 }
 
 /* --- Player view of the DM's shop --- */
-.player-shop header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.player-shop-purse { flex: none; padding: 8px 14px; border: 1px solid var(--gold-dim); border-radius: 2px; color: var(--gold); font: 600 1rem/1 var(--font-display); font-variant-numeric: tabular-nums lining-nums; }
-.player-shop-new { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; margin: 14px 0 0; padding: 12px 14px; border-left: 2px solid var(--gold); background: color-mix(in srgb, var(--gold) 10%, transparent); }
-.player-shop-new span { color: var(--gold); font-size: 1.3rem; }
-.player-shop-new p { margin: 0; font-size: 0.95rem; }
-.player-shop-new button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 2px; background: var(--gold); color: #12100c; font: 600 0.875rem/1 var(--font-display); letter-spacing: .04em; cursor: pointer; }
-.player-shop-message { margin: 12px 0 0; color: var(--ink-dim); font-size: 0.95rem; }
-.player-shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; margin-top: 16px; }
-.player-shop-item { position: relative; display: grid; gap: 10px; padding: 16px; border: 1px solid var(--border-strong); border-radius: 2px; background: var(--veil-strong); }
-.player-shop-item.is-new { border-color: var(--gold); }
-.player-shop-item strong { display: block; font: 600 1.1rem/1.2 var(--font-display); }
-.player-shop-item small { display: block; margin-top: 4px; color: var(--ink-faint); font-size: 0.85rem; }
-.player-shop-item em { display: block; margin-top: 4px; color: var(--ink-dim); font-size: 0.875rem; }
-.player-shop-price { color: var(--gold); font: 700 1.4rem/1 var(--font-display); }
-.player-shop-badge { position: absolute; top: -10px; right: 12px; padding: 4px 10px; border-radius: 2px; background: var(--gold); color: #12100c; font: 600 0.75rem/1 var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; }
-.player-shop-status { font-size: 0.875rem; font-weight: 700; }
-.player-shop-status.is-approved { color: var(--ok); }
-.player-shop-status.is-declined { color: var(--blood-bright); }
-.player-shop-item .btn { width: 100%; min-height: 44px; }
 
 /* --- DM: purchase requests --- */
 .shop-requests-slot { flex-basis: 100%; }
 .shop-requests-slot:empty { display: none; }
 .game-shop-stage:has(.shop-requests) .shop-requests-slot { order: -1; }
-.player-shop, .shop-requests-slot { min-width: 0; overflow-wrap: anywhere; }
+.shop-requests-slot { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 420px) {
   .shop-requests article > span { overflow-wrap: anywhere; }
 .shop-requests article small { display: block; margin-top: 4px; color: var(--ink-dim); }

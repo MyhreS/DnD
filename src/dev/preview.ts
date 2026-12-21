@@ -172,14 +172,22 @@ export function previewEnemyTemplates(): import("@/types").EnemyTemplate[] {
 /** Sample participants so the lobby / DM board look populated in preview.
  * Gascoigne is a legacy sheet-only Hunter: classId "" plus a saved class line. */
 /** `?game=live`: the sample campaign's session, live and out of battle
- * (`?game=battle` keeps the battle). `&shop=closed` closes its shop. */
+ * (`?game=battle` keeps the battle). `&shop=closed` closes its shop and
+ * `&shop=many` stocks it with a long list of wares. */
 export function livePreviewGame(battle: boolean): import("@/types").Game {
   const game = previewGame();
-  const closed = new URLSearchParams(window.location.search).get("shop") === "closed";
+  const shopMode = new URLSearchParams(window.location.search).get("shop");
+  const more = shopMode === "many" ? [
+    { id: "line-6", itemId: "dagger", name: "Dagger", priceGp: 2 },
+    { id: "line-7", itemId: "poisoners-kit", name: "Poisoner's kit", priceGp: 50 },
+    { id: "line-8", itemId: "torch", name: "Torch", priceGp: 1, note: "Bundle of five" },
+    { id: "line-10", itemId: "crowbar", name: "Crowbar", priceGp: 2 },
+    { id: "line-11", name: "Vial of quicksilver", priceGp: 18, note: "Sealed with black wax" },
+  ] : [];
   return {
     ...game, worldId: "preview-world", dmUid: "preview-dm",
     combat: game.combat && { ...game.combat, active: battle },
-    shop: game.shop && { ...game.shop, open: !closed },
+    shop: game.shop && { ...game.shop, open: shopMode !== "closed", lines: [...game.shop.lines, ...more] },
   };
 }
 
