@@ -184,8 +184,9 @@ try {
   await dmPage.getByText("1 at the table").waitFor();
   await dmPage.getByRole("button", { name: "Start session", exact: true }).click();
   // A live session puts the session panel (notes, shop, screen) beside the sheet.
-  const sessionPanel = playerPage.getByRole("navigation", { name: "Session panel" });
-  await sessionPanel.waitFor();
+  // Desktop shows the panel itself; phones show its entries in the bar.
+  await playerPage.getByRole("navigation", { name: "Session panel" })
+    .or(playerPage.getByRole("complementary", { name: "Session", exact: true })).waitFor();
   gameId = new URL(dmPage.url()).searchParams.get("session");
   const worldId = (await db.collection(`users/${dmUid}/worlds`).get()).docs[0].id;
   await seedSessionEnemy(worldId);
@@ -509,8 +510,11 @@ try {
   await db.doc(`games/${gameId}`).update({ shop: { open: true, name: "The Grey Market", lines: [
     { id: "line-lantern", itemId: "lantern", name: "Lantern, Hooded", priceGp: 11 },
   ] } });
-  // The shop lives in the session panel, behind its Shop entry.
-  await sessionPanel.getByRole("button", { name: "Shop", exact: true }).click();
+  // The shop is a section of the session panel: open beside the sheet on
+  // desktop, slid up from the bar's Shop entry on phones.
+  const shopEntry = playerPage.getByRole("navigation", { name: "Session panel" }).getByRole("button", { name: "Shop", exact: true });
+  if (await shopEntry.isVisible()) await shopEntry.click();
+  await playerPage.getByRole("region", { name: "Shop", exact: true }).waitFor();
   const playerShop = playerPage.locator(".player-shop");
   await playerShop.getByText("The Grey Market", { exact: true }).waitFor();
   await playerShop.getByText("20 GP", { exact: true }).waitFor();

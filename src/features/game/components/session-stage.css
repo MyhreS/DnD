@@ -48,7 +48,6 @@
 .session-rail button:hover { color: var(--ink); background: #b78c401c; }
 .session-rail button:focus-visible { outline: 1px solid var(--gold); outline-offset: -3px; }
 .session-rail .session-rail-screen[aria-pressed=true] { color: var(--gold); }
-.session-rail-fold { display: none !important; }
 .session-rail-dot { position: absolute; top: 6px; right: 8px; }
 .session-rail-dot.is-shop {
   width: 7px;
@@ -91,77 +90,163 @@
 
 
 
-/* The panel's pages: a quiet head, then notes or the shop, which scroll. */
+/* The panel, as the DM's Controls: a "Session" header with its fold arrow,
+   then every section stacked in one column that scrolls when it must. */
+.session-panel { --inset: clamp(12px, 1.1vw, 20px); }
 .session-sheet { display: flex; flex-direction: column; min-height: 0; }
-.session-sheet-head {
-  display: flex;
+.session-panel-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
   align-items: center;
-  gap: 8px;
   min-height: 48px;
-  padding: 0;
+  margin-inline: var(--inset);
   border-bottom: 1px solid var(--border-strong);
 }
-.session-sheet-head h2 { flex: 1; margin: 0; color: var(--gold); font: 600 1.15rem/1.1 var(--font-display); letter-spacing: .03em; }
-.session-sheet-tabs { display: none; }
-.session-sheet-close { display: none; }
-.session-sheet-body {
+.session-panel-head h2 { margin: 0; color: var(--gold); font-size: 1.2rem; text-shadow: 0 1px 3px #000; }
+.session-fold {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  margin-right: -12px;
+  color: var(--gold-dim);
+  cursor: pointer;
+}
+.session-fold:hover { color: var(--ink); }
+.session-fold:focus-visible { outline: 1px solid var(--gold); outline-offset: -3px; }
+.session-panel-body {
+  --pad-top: 12px;
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 12px 0 16px;
+  padding: var(--pad-top) var(--inset) 18px;
+  scrollbar-color: var(--gold-dim) transparent;
   scrollbar-width: thin;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .session-sheet-body { animation: session-page-in .22s ease-out; }
-  @keyframes session-page-in { from { opacity: 0; transform: translateY(6px); } }
+.session-section { flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.session-section + .session-section { padding-top: 14px; border-top: 1px solid var(--border); }
+/* Each section keeps its heading in view while its content passes under it. */
+.session-section-head {
+  position: sticky;
+  top: calc(-1 * var(--pad-top));
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  margin-block: -6px -4px;
+  background: #0d1118;
 }
+.session-section-head h3 { margin: 0; color: var(--gold); font-size: clamp(1rem, 1.35vw, 1.16rem); text-shadow: 0 1px 3px #000; }
+.session-section-note { margin: 0; color: var(--ink-dim); font: 1rem/1.4 var(--font-body); }
+.session-section-note strong { color: var(--ink); font-weight: 600; }
+
+/* The screen's on/off switch, in its section's heading. */
+.session-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 2px 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-dim);
+  font: 500 .98rem var(--font-body);
+  cursor: pointer;
+}
+.session-switch b {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: #07090d;
+}
+.session-switch b::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ink-dim);
+}
+.session-switch[aria-pressed=true] { color: var(--gold); }
+.session-switch[aria-pressed=true] b { border-color: var(--gold-dim); background: #b78c4033; }
+.session-switch[aria-pressed=true] b::after { left: 19px; background: var(--gold); }
+.session-switch:hover { color: var(--ink); }
+.session-switch:focus-visible { outline: 1px solid var(--gold); outline-offset: 2px; }
+.session-switch .session-rail-dot { position: absolute; top: 6px; left: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .session-switch b::after { transition: left .18s ease; }
+}
+
 .session-empty {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
   margin: 0;
-  padding: 36px 16px;
+  padding: 18px 12px 8px;
   text-align: center;
   color: var(--ink-dim);
   font: 1rem/1.35 var(--font-body);
 }
 .session-empty svg { color: var(--gold-dim); opacity: .75; }
-.session-empty p { margin: 0; color: var(--ink); font: 500 1.12rem/1.25 var(--font-display); }
+.session-empty p { margin: 0; color: var(--ink); font: 500 1.08rem/1.25 var(--font-display); }
 .session-empty small { font-size: .92rem; }
 
-/* Session notes, on the same ruled leaf as the Hunter's journal. */
-.session-panel .ledger-session-notes { display: flex; flex-direction: column; gap: 10px; }
+/* Session notes: a comfortable editor and a clear Add note. */
+.session-panel .ledger-session-notes { display: flex; flex-direction: column; gap: 8px; }
 .session-panel .leaf-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.session-panel .ledger-session-pick { align-self: stretch; max-width: 100%; color: var(--ink-dim); font: .92rem var(--font-body); }
 .session-panel .ledger-notes {
   width: 100%;
-  min-height: 132px;
-  padding: 0 2px;
-  border-inline: 0;
+  min-height: 112px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  background: #07090dcc;
   resize: vertical;
   color: var(--ink);
   font: 1rem/1.5 var(--font-body);
   outline: none;
 }
-.session-panel .ledger-notes:focus-visible { border-color: var(--gold-dim); }
+.session-panel .ledger-notes::placeholder { color: var(--ink-dim); opacity: .8; }
+.session-panel .ledger-notes:focus-visible { border-color: var(--gold-dim); box-shadow: 0 0 0 1px #c89e5f55; }
 .session-panel .ledger-notes-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--ink-dim); font-size: .9rem; }
 .session-panel .ledger-session-add {
-  min-height: 36px;
-  padding: 0 14px;
-  border: 1px solid #c89e5f88;
+  flex: none;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--gold-dim);
   border-radius: 2px;
-  background: transparent;
-  color: var(--gold);
-  font: 600 .95rem var(--font-display);
+  background: linear-gradient(#3a2c18, #251c10);
+  color: var(--ink);
+  font: 600 1rem var(--font-display);
+  letter-spacing: .03em;
   cursor: pointer;
 }
-.session-panel .ledger-session-add:disabled { opacity: .45; cursor: default; }
-.session-panel .ledger-list { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.session-panel .ledger-session-add:hover:enabled { border-color: var(--gold); background: linear-gradient(#4a3820, #2e2213); }
+.session-panel .ledger-session-add:focus-visible { outline: 1px solid var(--gold); outline-offset: 2px; }
+.session-panel .ledger-session-add:disabled { opacity: .55; cursor: progress; }
+.session-panel .ledger-list { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+.session-panel .ledger-list > small { color: var(--ink-dim); }
 .session-panel .ledger-list article { padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.session-panel .ledger-list article:last-child { border-bottom: 0; }
 .session-panel .ledger-list p { margin: 4px 0 0; color: var(--ink); }
 
+/* The shop inside its section: the section names it, so its own head is a quiet line. */
+.session-panel .player-shop-head { padding-bottom: 6px; }
 
 .session-scrim {
   position: fixed;
@@ -293,10 +378,18 @@
 .session-screen:not([data-expanded]) .hunter-screen-view-head h2 { min-width: 0; overflow: hidden; font-size: 1rem; white-space: nowrap; text-overflow: ellipsis; }
 .session-screen:not([data-expanded]) .hunter-screen-view-head button { width: 38px; height: 40px; }
 
+
+/* Docked beside the panel's column, the tile needs no title or close: the
+   section's heading and switch carry both. */
+.session-section .session-screen:not([data-expanded]) .hunter-screen-view-head { grid-template-columns: minmax(0, 1fr) auto auto; padding-left: 10px; }
+.session-section .session-screen:not([data-expanded]) .hunter-screen-view-head :is(h2, .hunter-screen-close) { display: none; }
+.session-section .session-screen:not([data-expanded]) .hunter-screen-frame { margin: 8px; }
+
 @media (min-width: 980px) {
-  :root { --session-panel-w: clamp(264px, 24vw, 400px); --session-rail-w: 52px; }
-  /* As the DM's Controls: the panel's column narrows to the rail and the
-     view beside it grows. The panel keeps its width, so nothing rewraps. */
+  :root { --session-panel-w: clamp(282px, 26vw, 424px); --session-rail-w: 52px; }
+  /* As the DM's Controls: the open panel takes the column; folded, the column
+     narrows to the rail and the view beside it grows. The panel keeps its
+     width, so nothing inside it rewraps. */
   .session-stage {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -304,29 +397,46 @@
     min-height: 0;
   }
   .session-stage[data-live] {
-    grid-template-columns: minmax(0, 1fr) var(--session-panel-w) var(--session-rail-w);
+    grid-template-columns: minmax(0, 1fr) var(--session-panel-w);
     overflow-x: clip;
   }
-  .session-stage[data-live][data-collapsed] { grid-template-columns: minmax(0, 1fr) 0px var(--session-rail-w); }
+  .session-stage[data-live][data-collapsed] { grid-template-columns: minmax(0, 1fr) var(--session-rail-w); }
   .session-stage-bar { grid-area: 1 / 1; margin-bottom: clamp(6px, 1dvh, 10px); }
   .session-stage-main { grid-area: 2 / 1; min-height: 0; }
+  .session-panel, .session-rail {
+    background: linear-gradient(120deg, #121823f7, #090b10e8 55%, #11151df7);
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 14px 52px #0005, inset 0 0 0 3px #080b1066, inset 0 0 0 4px #c39a6326;
+  }
   .session-panel {
+    position: relative;
     grid-area: 1 / 2 / 3 / 3;
     justify-self: start;
     width: var(--session-panel-w);
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    padding: 10px 12px 0;
-    background: linear-gradient(90deg, #05070bc4, #05070beb 40%);
-    border-left: 1px solid;
-    border-image: linear-gradient(#aa794700, #d6ad6f99 18%, #aa794766 80%, #aa794700) 1;
   }
-  .session-stage[data-collapsed] .session-panel { visibility: hidden; opacity: 0; }
+  /* The gold corners of the DM's panels. */
+  .session-panel::before, .session-panel::after {
+    content: "";
+    position: absolute;
+    z-index: 3;
+    width: 30px;
+    height: 30px;
+    pointer-events: none;
+    background:
+      linear-gradient(var(--gold), var(--gold)) top left / 100% 1px no-repeat,
+      linear-gradient(var(--gold), var(--gold)) top left / 1px 100% no-repeat,
+      linear-gradient(135deg, transparent 15%, var(--gold-dim) 16% 18%, transparent 19%);
+  }
+  .session-panel::before { top: -1px; left: -1px; }
+  .session-panel::after { bottom: -1px; right: -1px; transform: rotate(180deg); }
+  .session-panel[data-collapsed] { visibility: hidden; opacity: 0; }
   .session-sheet { flex: 1; }
   .session-rail {
-    grid-area: 1 / 3 / 3 / 4;
+    grid-area: 1 / 2 / 3 / 3;
+    justify-self: end;
     position: relative;
     z-index: 2;
     width: var(--session-rail-w);
@@ -335,15 +445,10 @@
     align-items: center;
     gap: 6px;
     padding-top: 4px;
-    background: linear-gradient(180deg, #121823f7, #090b10e8 55%, #11151df7);
-    border-left: 1px solid var(--border-strong);
-    box-shadow: 0 14px 52px #0005, inset 0 0 0 3px #080b1066, inset 0 0 0 4px #c39a6326;
   }
+  .session-stage:not([data-collapsed]) .session-rail { display: none; }
   .session-rail button { width: 44px; min-width: 0; height: 44px; padding: 0; }
-  .session-rail button > span { display: none; }
-  .session-rail .session-rail-fold { display: grid !important; width: 100%; margin-bottom: 4px; color: var(--gold-dim); border-bottom: 1px solid var(--border-strong); }
-  .session-rail .session-rail-page[aria-current] { color: var(--gold); box-shadow: inset 2px 0 var(--gold); }
-  .session-stage[data-collapsed] .session-rail .session-rail-page[aria-current] { color: var(--ink-dim); box-shadow: none; }
+  .session-rail .session-rail-expand { width: 100%; margin-bottom: 4px; color: var(--gold-dim); border-bottom: 1px solid var(--border-strong); }
   .session-rail-dot { top: 7px; right: 7px; }
   .session-scrim.is-sheet { display: none; }
   .realm-body > .hunter-session-battle { height: 100%; }
@@ -352,8 +457,14 @@
   @media (prefers-reduced-motion: no-preference) {
     .session-stage[data-live] { transition: grid-template-columns .28s var(--screen-ease); }
     .session-panel { transition: opacity .28s var(--screen-ease), visibility 0s; }
-    .session-stage[data-collapsed] .session-panel { transition: opacity .2s ease-in .06s, visibility 0s .28s; }
+    .session-panel[data-collapsed] { transition: opacity .2s ease-in .06s, visibility 0s .28s; }
+    .session-rail { animation: session-rail-in .2s ease-out .12s backwards; }
+    @keyframes session-rail-in { from { opacity: 0; } }
   }
+}
+@media (min-width: 980px) and (max-height: 880px) {
+  .session-panel-body { gap: 12px; --pad-top: 9px; padding-block: 9px 12px; }
+  .session-section + .session-section { padding-top: 10px; }
 }
 
 @media (max-width: 979px) {
@@ -374,14 +485,15 @@
   .session-screen:not([data-expanded]) .hunter-screen-view-head button { width: 36px; height: 36px; }
   .session-screen:not([data-expanded]) .hunter-screen-frame { margin: 4px; }
   .session-screen .hunter-display { box-shadow: 0 12px 30px #000c, inset 0 0 0 3px #080b1066; }
-  /* The sheet slides up from the bottom and slides away when closed. */
+  /* The column slides up from the bottom as a sheet and away when closed. */
   .session-sheet {
+    --inset: max(16px, env(safe-area-inset-left));
     position: fixed;
     z-index: 42;
     inset: auto 0 0;
     height: min(78dvh, 640px);
-    padding: 4px max(14px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(14px, env(safe-area-inset-left));
-    background: linear-gradient(#0d1118, #07090e);
+    padding-bottom: env(safe-area-inset-bottom);
+    background: #0d1118;
     border-top: 1px solid var(--border-strong);
     border-radius: 12px 12px 0 0;
     box-shadow: 0 -18px 50px #000c;
@@ -389,29 +501,7 @@
     visibility: hidden;
   }
   .session-panel[data-sheet] .session-sheet { transform: none; visibility: visible; }
-  .session-sheet-head h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .session-sheet-tabs { flex: 1; display: flex; gap: 4px; }
-  .session-sheet-tabs button {
-    min-height: 40px;
-    padding: 0 14px;
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(--ink-dim);
-    font: 600 1rem var(--font-display);
-    cursor: pointer;
-  }
-  .session-sheet-tabs button[aria-pressed=true] { color: var(--gold); border-bottom-color: var(--gold); }
-  .session-sheet-close {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--ink-dim);
-    cursor: pointer;
-  }
+  .session-fold svg { transform: rotate(90deg); }
   .session-rail .session-rail-page[data-open] { color: var(--gold); }
   @media (prefers-reduced-motion: no-preference) {
     .session-sheet { transition: transform .28s var(--screen-ease), visibility 0s .28s; }

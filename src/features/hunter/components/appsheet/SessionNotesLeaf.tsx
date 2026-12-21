@@ -15,15 +15,20 @@ const stamp = (at: number) => at
 /** The table's shared log for one session, written on the same ruled leaf as
  * the personal journal. Opens on the given or running session, else the latest one.
  * Entries are attributed and immutable, so a note is added rather than edited. */
-export function SessionNotesLeaf({ id, card, readOnly, sessionId }: {
+export function SessionNotesLeaf({ id, card, readOnly, sessionId, pinned = false, addLabel = "Add to session" }: {
   id: string; card: HunterCard; readOnly: boolean;
   /** Open on this session first, e.g. the live one the page is showing. */
   sessionId?: string;
+  /** Stay on that session: no session picker. */
+  pinned?: boolean;
+  addLabel?: string;
 }) {
   const user = useAuthStore((state) => state.user);
   const member = useAuthStore((state) => state.member);
   const { sessions, error: sessionsError } = useCharacterSessions(card);
   const [chosenId, setChosenId] = useState("");
+  // Set when Add was pressed with nothing written, so the footer can say why.
+  const [empty, setEmpty] = useState(false);
   const selected = sessions.find((s) => s.id === (chosenId || sessionId)) ?? sessions.find((s) => s.status !== "ended") ?? sessions[0] ?? null;
   const { notes, body, setBody, sending, error, submit } = useCharacterSheetSessionNotes(selected?.id ?? null);
   const writable = Boolean(selected && selected.status !== "ended" && !readOnly && user?.uid);
@@ -31,12 +36,17 @@ export function SessionNotesLeaf({ id, card, readOnly, sessionId }: {
 
   function add(event?: FormEvent) {
     event?.preventDefault();
+    if (!body.trim()) {
+      setEmpty(true);
+      document.getElementById(id)?.focus();
+      return;
+    }
     if (writable && user?.uid) void submit(user.uid, authorName);
   }
 
   const placeholder = !selected ? "No session yet. Notes open once this hunter joins a session."
     : writable ? "What should the table remember?" : "This session has ended. Its notes are kept below.";
-  const status = sessionsError || error || (sending ? "Saving…" : !selected ? "No session yet"
+  const status = sessionsError || error || (sending ? "Saving…" : empty && !body.trim() ? "Write a note first" : !selected ? "No session yet"
     : selected.status === "ended" ? "Finished session · read only" : "Shared with the table");
 
   return <form className="ledger-session-notes" onSubmit={add}>
@@ -45,9 +55,9 @@ export function SessionNotesLeaf({ id, card, readOnly, sessionId }: {
       onKeyDown={(event) => { if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) add(); }}
       footer={<>
         <small role={sessionsError || error ? "alert" : undefined} aria-live="polite">{status}</small>
-        {writable && <button type="submit" className="ledger-session-add" disabled={!body.trim() || sending}>Add to session</button>}
+        {writable && <button type="submit" className="ledger-session-add" disabled={sending}>{addLabel}</button>}
       </>}>
-      {sessions.length > 1 ? <RealmSelect className="ledger-session-pick" aria-label="Session" value={selected?.id ?? ""}
+      {pinned ? null : sessions.length > 1 ? <RealmSelect className="ledger-session-pick" aria-label="Session" value={selected?.id ?? ""}
         onChange={(event) => setChosenId(event.currentTarget.value)}>
         {sessions.map((s) => <option key={s.id} value={s.id}>{s.title} · {day(s)}</option>)}
       </RealmSelect> : selected && <small className="ledger-session-pick">{selected.title} · {day(selected)}</small>}
