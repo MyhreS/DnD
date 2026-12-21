@@ -21,7 +21,7 @@ const icons: Record<Section, ReactNode> = {
 };
 
 /** On desktop a collapsed Controls panel folds into this rail on the right edge. */
-export function ControlRail({ panel, onEndBattle }: { panel: ReturnType<typeof useControlPanel>; onEndBattle?: () => void }) {
+export function ControlRail({ panel, onEndBattle, added }: { panel: ReturnType<typeof useControlPanel>; onEndBattle?: () => void; added?: boolean }) {
   const { rail, toggle, expand, section } = panel;
   return (
     <nav className="desk-rail" aria-label="Controls rail">
@@ -35,8 +35,8 @@ export function ControlRail({ panel, onEndBattle }: { panel: ReturnType<typeof u
           <svg width="22" height="22" viewBox="0 0 24 24" {...stroke} aria-hidden="true">{icons[item]}</svg>
         </button>
       ))}
-      <button type="button" onClick={panel.openBoard} aria-controls="desk-controls"
-        aria-current={panel.screen === "dm" ? "true" : undefined} aria-label="Open DM screen" title="DM screen">
+      <button type="button" onClick={panel.openBoard} aria-controls="desk-controls" data-added={added ? "" : undefined}
+        aria-current={panel.screen === "dm" ? "true" : undefined} aria-label="Open DM screen" title={added ? "Added to DM screen. Open it" : "DM screen"}>
         <svg width="22" height="22" viewBox="0 0 24 24" {...stroke} aria-hidden="true"><path d="M3 4.5h18v12H3zM9 20h6M12 16.5V20M7 8.5h5m-5 3h8" /></svg>
       </button>
       {onEndBattle && <button type="button" className="desk-rail-end" onClick={onEndBattle}
@@ -49,10 +49,10 @@ export function ControlRail({ panel, onEndBattle }: { panel: ReturnType<typeof u
   );
 }
 
-export function RestoreControls({ panel }: { panel: ReturnType<typeof useControlPanel> }) {
+export function RestoreControls({ panel, added }: { panel: ReturnType<typeof useControlPanel>; added?: boolean }) {
   const { restore, toggle } = panel;
   return (
-    <button type="button" ref={restore} className="desk-panel-toggle" onClick={toggle}
+    <button type="button" ref={restore} className="desk-panel-toggle" onClick={toggle} data-added={added ? "" : undefined}
       aria-expanded={false} aria-controls="desk-controls" aria-label="Presentation controls"
       title="Show controls">
       <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" aria-hidden="true">

@@ -3,13 +3,15 @@ import { useBoard } from "../../board/context";
 const screenIcon = <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"
   strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 4.5h18v12H3zM9 20h6M12 16.5V20M7 8.5h5m-5 3h8" /></svg>;
 
-/** A quiet way into the DM's private board, off by default. */
-export function OpenDmScreen({ onOpen }: { onOpen: () => void }) {
+/** A quiet way into the DM's private board, off by default. Right after an add
+ *  it reads "Added · Open" in place, so the confirmation never covers a control. */
+export function OpenDmScreen({ onOpen, added }: { onOpen: () => void; added?: string }) {
   const count = useBoard()?.count ?? 0;
   return (
-    <button type="button" className="desk-dm-chip" onClick={onOpen} aria-label={"DM screen" + (count ? " " + count : "")}
-      title="Open your private DM screen. Players never see it.">
-      {screenIcon}<span>DM screen</span>{!!count && <>{" "}<b>{count}</b></>}
+    <button type="button" className="desk-dm-chip" onClick={onOpen} data-added={added ? "" : undefined}
+      aria-label={"DM screen" + (count ? " " + count : "")}
+      title={added ? `Added ${added}. Open your private DM screen.` : "Open your private DM screen. Players never see it."}>
+      {screenIcon}{added ? <span>Added · Open</span> : <span>DM screen</span>}{!!count && <>{" "}<b>{count}</b></>}
     </button>
   );
 }
@@ -22,12 +24,7 @@ export function CloseDmScreen({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** "Added to DM screen · Open": confirms an add without taking over Controls. */
-export function BoardAdded({ title, onOpen, onDismiss }: { title?: string; onOpen: () => void; onDismiss: () => void }) {
-  return (
-    <p className="desk-notice desk-board-added" role="status" hidden={!title}>
-      {title && <>{screenIcon}<span>Added <b>{title}</b> to DM screen</span>
-        <button type="button" onClick={() => { onDismiss(); onOpen(); }}>Open</button></>}
-    </p>
-  );
+/** Announces each add to assistive tech; the chip or rail shows it visually. */
+export function BoardAdded({ title }: { title?: string }) {
+  return <p className="desk-board-added" role="status">{title && `Added ${title} to DM screen`}</p>;
 }
