@@ -14,41 +14,41 @@ for (const engine of [chromium, webkit]) {
     context.on("page", page => page.on("pageerror", error => errors.push(error.message)));
     const page = await context.newPage();
     await page.goto(BASE + "/play/dm?preview=admin.dm&world=preview-world");
-    const open = page.getByRole("button", { name: "Open screen" });
+    const open = page.getByRole("button", { name: "Open session screen" });
     await open.waitFor({ timeout: 60000 });
     const opened = context.waitForEvent("page");
     await open.click();
-    const tv = await opened;
-    await tv.locator(".table-ready").waitFor();
-    assert.equal(await tv.evaluate(() => location.pathname), "/screen.html");
-    assert.deepEqual(await tv.evaluate(() => ({
+    const sessionScreen = await opened;
+    await sessionScreen.locator(".table-ready").waitFor();
+    assert.equal(await sessionScreen.evaluate(() => location.pathname), "/screen.html");
+    assert.deepEqual(await sessionScreen.evaluate(() => ({
       toolbar: window.toolbar.visible, locationbar: window.locationbar.visible, menubar: window.menubar.visible,
     })), { toolbar: true, locationbar: true, menubar: true }, "The screen is a normal window or tab, not a popup");
-    assert.equal(await tv.evaluate(() => window.name), "cs-table-screen");
-    await tv.getByText("Drag the Session screen onto your TV display, then use the green button for fullscreen.").waitFor();
+    assert.equal(await sessionScreen.evaluate(() => window.name), "cs-table-screen");
+    await sessionScreen.getByText("Drag the Session screen onto your TV display, then use the green button for fullscreen.").waitFor();
 
     // The browser owns fullscreen now: no in-page fullscreen chrome or shortcuts.
-    assert.equal(await tv.locator(".screen-controls button").count(), 0);
-    await tv.evaluate(() => {
+    assert.equal(await sessionScreen.locator(".session-screen-controls button").count(), 0);
+    await sessionScreen.evaluate(() => {
       document.documentElement.requestFullscreen = async () => { window.fullscreenRequested = true; };
     });
-    await tv.mouse.dblclick(640, 400);
-    await tv.keyboard.press("f");
-    assert.equal(await tv.evaluate(() => !!window.fullscreenRequested), false, "Fullscreen is the browser's own");
-    await tv.locator("#screen-hint").waitFor({ state: "hidden" });
+    await sessionScreen.mouse.dblclick(640, 400);
+    await sessionScreen.keyboard.press("f");
+    assert.equal(await sessionScreen.evaluate(() => !!window.fullscreenRequested), false, "Fullscreen is the browser's own");
+    await sessionScreen.locator("#session-screen-hint").waitFor({ state: "hidden" });
 
     // A DM reload re-attaches to the same tab: no second screen opens.
     let extra = 0;
     context.on("page", () => { extra++; });
-    await tv.evaluate(() => { window.keepMe = true; });
+    await sessionScreen.evaluate(() => { window.keepMe = true; });
     await page.reload();
     await page.getByRole("button", { name: "Collapse controls" }).waitFor({ timeout: 60000 });
-    await page.getByRole("region", { name: "Table display" }).getByRole("status")
+    await page.getByRole("region", { name: "Session screen" }).getByRole("status")
       .filter({ hasText: /^Live/ }).waitFor({ timeout: 15000 });
     assert.equal(extra, 0, "Reloading the DM tab must not open another screen");
-    assert.equal(await tv.evaluate(() => window.keepMe), true, "The same screen document is reused");
-    await tv.locator(".table-ready").waitFor();
-    assert.equal(tv.isClosed(), false);
+    assert.equal(await sessionScreen.evaluate(() => window.keepMe), true, "The same screen document is reused");
+    await sessionScreen.locator(".table-ready").waitFor();
+    assert.equal(sessionScreen.isClosed(), false);
     assert.equal(context.pages().length, 2);
     assert.deepEqual(errors, []);
     console.log(engine.name(), "screen opens as a normal tab with browser-owned fullscreen, and a DM reload re-attaches.");

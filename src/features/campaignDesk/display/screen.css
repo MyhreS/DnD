@@ -32,7 +32,7 @@
 .desk-session-screen[data-scene="ready"] .desk-session-screen-frame::before { background: #05070acc; }
 .desk-session-screen-art { width: 100%; height: 100%; object-fit: contain; background: #000; }
 
-/* Closed: the frame itself is the "Open screen" button. */
+/* Closed: the frame itself is the "Open session screen" button. */
 button.desk-session-screen-frame { cursor: pointer; border-style: dashed; border-color: var(--border-strong);
   background: radial-gradient(ellipse at 50% 55%, #c3985214, transparent 70%), #05070a; transition: border-color .15s, background-color .15s; }
 .desk-session-screen-open {

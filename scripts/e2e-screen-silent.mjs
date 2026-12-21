@@ -31,12 +31,12 @@ for (const engine of [chromium, webkit]) {
     const note = video.getByText("No sound in this video", { exact: true });
 
     await page.goto(BASE + "/play/dm?preview=admin.dm&world=preview-world");
-    await button("Open screen").waitFor({ timeout: 60000 });
+    await button("Open session screen").waitFor({ timeout: 60000 });
     const popup = context.waitForEvent("page");
-    await button("Open screen").click();
-    const tv = await popup;
-    await tv.locator(".table-ready").waitFor();
-    await tv.evaluate(policy);
+    await button("Open session screen").click();
+    const sessionScreen = await popup;
+    await sessionScreen.locator(".table-ready").waitFor();
+    await sessionScreen.evaluate(policy);
 
     await button("Media").click();
     const files = [await film(page), await film(page, { sound: true })];
@@ -49,11 +49,11 @@ for (const engine of [chromium, webkit]) {
 
     // The silent film: a calm note, a muted screen and no sound prompt.
     await row("Hidden-storm").getByRole("button", { name: "Play video now" }).click();
-    await tv.waitForFunction(() => { const v = document.querySelector("video"); return v && !v.paused && v.muted; });
+    await sessionScreen.waitForFunction(() => { const v = document.querySelector("video"); return v && !v.paused && v.muted; });
     await note.waitFor();
     await page.waitForTimeout(500);
-    assert.equal(await tv.locator(".table-unlock").count(), 0, "No 'Click for sound' for a silent film");
-    assert.equal(await page.getByText("The screen needs one click to turn on sound.").count(), 0);
+    assert.equal(await sessionScreen.locator(".table-unlock").count(), 0, "No 'Click for sound' for a silent film");
+    assert.equal(await page.getByText("The session screen needs one click to turn on sound.").count(), 0);
     await shot("desktop");
     await page.setViewportSize({ width: 393, height: 852 });
     await page.waitForTimeout(300);
@@ -64,7 +64,7 @@ for (const engine of [chromium, webkit]) {
     // The film with sound replaces it: no note.
     await row("Loud-storm").getByRole("button", { name: "Play video now" }).click();
     await video.getByText("Loud-storm", { exact: true }).waitFor();
-    await tv.waitForFunction(() => !!document.querySelector("video"));
+    await sessionScreen.waitForFunction(() => !!document.querySelector("video"));
     await page.waitForTimeout(300);
     assert.equal(await note.count(), 0, "A film with sound has no note");
     assert.deepEqual(errors, []);
