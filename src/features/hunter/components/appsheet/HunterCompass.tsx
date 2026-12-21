@@ -75,13 +75,14 @@ export function HunterCompass({ active, change, id, without }: {
           data-page={page}
           aria-controls={`${id}-${page}`}
           aria-pressed={active === page}
+          title={page}
           onClick={() => open(page)}
           onKeyDown={(event) => move(event, index)}
         >
           <svg viewBox="0 0 32 32" aria-hidden="true">
             <path d={engraving} />
           </svg>
-          {page}
+          <span className="hunter-compass-label">{page}</span>
         </button>
       ))}
     </nav>

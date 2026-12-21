@@ -251,15 +251,26 @@
      so the figure between them keeps its room. */
   .hunter-waiting .session-stage:not([data-collapsed]) .campaign-sheet.view-app { --leaf-wing: clamp(266px, 31.3%, 572px); }
   .hunter-waiting .campaign-sheet .hunter-compass { padding-inline: clamp(210px, 22%, 330px); }
-  /* A docked screen on a small window leaves each chapter ~40px: the labels
-     shrink with their tab ("Journal" is ~4.6em) rather than run together. */
+  /* The labels shrink with their tab ("Journal" is ~4.65em, so 5em keeps
+     a gap) rather than run together; a row too narrow for 11px labels shows
+     the engravings alone, named by their tooltip and accessible name. */
   .hunter-waiting .campaign-sheet .hunter-compass { container: campaign-tabs / inline-size; }
-  /* With the screen docked on a small window the actions stack (~124px),
+  @container campaign-tabs (max-width: 384px) {
+    .hunter-waiting .campaign-sheet .hunter-compass-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+  /* With the screen docked on a small window the actions stack (~93px),
      so the tabs take the rest of the right corner. Below a 1220px column
      the bar is always under 1200px, so they are always stacked here. */
   .hunter-waiting .session-stage-main { container: campaign-main / inline-size; }
   @container campaign-main (max-width: 1219px) {
-    .hunter-waiting .session-stage:not([data-collapsed]) .campaign-sheet .hunter-compass { padding-right: calc(var(--campaign-inset) + 142px); }
+    .hunter-waiting .session-stage:not([data-collapsed]) .campaign-sheet .hunter-compass { padding-right: calc(var(--campaign-inset) + 110px); }
     /* No room left in the bar there, so the save note sits just under it. */
     .hunter-waiting .session-stage:not([data-collapsed]) .campaign-sheet .hunter-save {
       top: calc(var(--safe-top) + var(--campaign-bar) + 4px);
@@ -267,7 +278,7 @@
     }
   }
   .hunter-waiting .campaign-sheet .hunter-compass button {
-    font-size: min(clamp(13px, 1.05vw, 18px), 100cqw / 7 / 4.6);
+    font-size: min(clamp(13px, 1.05vw, 18px), 100cqw / 7 / 5);
     letter-spacing: .03em;
   }
   .hunter-waiting .campaign-sheet .hunter-save {
