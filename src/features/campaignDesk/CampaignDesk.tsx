@@ -33,6 +33,8 @@ import { Library } from "./reference/Library";
 import { MediaChapters } from "./reference/MediaChapters";
 import type { CampaignMedia, CampaignScope, CueChannel, PublicBattle } from "./types";
 import { DeskNotice } from "./display/components/DeskNotice";
+import { BoardAdded } from "./display/components/DmScreenButton";
+import { useBoardNotice } from "./display/hooks/useBoardNotice";
 import "./sessions.css";
 
 const chapters = ["Sessions", "Journal", "Battles", "Bestiary", "Items", "Maps", "Media"] as const;
@@ -97,6 +99,7 @@ export function CampaignDesk(props: Props) {
     display.showText(text);
     panel.reveal("screen");
   }
+  const added = useBoardNotice();
   const audience = mediaAudience(display.isOpen, !!liveId, display.videoSound);
   function pausePreview() {
     main.current?.querySelectorAll("video, audio").forEach((node) => (node as HTMLMediaElement).pause());
@@ -116,7 +119,11 @@ export function CampaignDesk(props: Props) {
   return (
     <RestContext.Provider value={rolls && hunters.length && hunters.every(h => rolls[h.id]) ? rolls : null}>
       <ReferenceContext.Provider value={{ ...shelf, audience: audience.screen, show: file => cue(file, "screen") }}>
-    <BoardProvider key={scope.uid+":"+scope.worldId} onOpen={panel.openBoard}>
+    <BoardProvider key={scope.uid+":"+scope.worldId} onOpen={tile => {
+      // Adding a tile confirms it and leaves Controls alone. Only "Open" shows the board.
+      if (!tile) panel.openBoard();
+      else if (panel.collapsed || panel.screen !== "dm") added.flash(tile.title);
+    }}>
     <div className="campaign-desk">
       <RealmHeader className="desk-bar" back="/play/dm" label="Campaigns">
         <nav aria-label="Campaign chapters">
@@ -170,6 +177,7 @@ export function CampaignDesk(props: Props) {
         players={<CampaignParty roster={props.roster} cards={props.cards} active={active} />} />
       {panel.collapsed && <ControlRail panel={panel} onEndBattle={props.commands?.end} />}
       {display.notice && panel.collapsed && <DeskNotice className="desk-notice" notice={display.notice} open={display.open} />}
+      <BoardAdded title={added.title} onOpen={panel.openBoard} onDismiss={added.dismiss} />
       {prep.error && chapter !== "Sessions" && <p className="desk-notice" role="alert">{prep.error}</p>}
       {props.children}
       {display.output}

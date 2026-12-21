@@ -1,41 +1,49 @@
-/* Controls switches between the Session screen and the DM's private board. */
-.desk-screen-toggle {
-  grid-column: 1/-1;
-  grid-row: 2;
-  display: flex;
-  margin: 2px 0 6px;
-  padding: 2px;
-  border: 1px solid var(--border-strong);
-  background: #080b1099;
-}
-.desk-console > header .desk-control-sections { grid-row: 3; }
-.desk-screen-toggle button {
-  flex: 1;
+/* The DM screen is off by default: a quiet chip in the Controls header opens it. */
+.desk-console > header { grid-template-columns: minmax(0, 1fr) auto auto; }
+.desk-dm-chip, .desk-dm-close {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 6px;
-  min-height: 36px;
+  min-height: 32px;
   padding: 0 8px;
   border: 0;
   background: transparent;
   color: var(--ink-dim);
-  font: 600 .84rem/1.1 var(--font-display);
-  letter-spacing: .03em;
+  font: 600 .76rem/1.1 var(--font-display);
+  letter-spacing: .04em;
   white-space: nowrap;
-  transition: color .15s, background-color .15s;
 }
-.desk-screen-toggle button:hover { color: var(--ink); }
-.desk-screen-toggle button[aria-pressed=true] { color: var(--bg); background: var(--gold); }
-.desk-screen-toggle button:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
-.desk-screen-toggle b {
-  min-width: 18px;
+.desk-dm-chip { opacity: .78; }
+.desk-dm-chip:hover, .desk-dm-close:hover { color: var(--ink); opacity: 1; }
+.desk-dm-chip:focus-visible, .desk-dm-close:focus-visible { outline: 1px solid var(--gold); outline-offset: -2px; opacity: 1; }
+.desk-dm-chip b {
+  min-width: 16px;
   padding: 2px 4px;
-  font: 600 11px/1 var(--font-display);
+  font: 600 10px/1 var(--font-display);
   color: var(--bg);
-  background: var(--gold);
+  background: var(--gold-dim);
 }
-.desk-screen-toggle [aria-pressed=true] b { color: var(--gold); background: var(--bg); }
+.desk-dm-close { justify-self: start; padding-left: 0; color: var(--gold); font-size: .86rem; }
+.desk-dm-close span { font-size: 1.2rem; line-height: 1; }
+
+/* "Added to DM screen · Open" */
+.desk-board-added:not([hidden]) { display: flex; align-items: center; gap: 8px; pointer-events: auto; }
+.desk-board-added > svg { flex: none; color: var(--gold); }
+.desk-board-added span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.desk-board-added b { color: var(--gold); font-weight: 600; }
+.desk-board-added button {
+  flex: none;
+  min-height: 32px;
+  padding: 0 10px;
+  color: var(--gold);
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  font: 600 .8rem/1 var(--font-display);
+}
+.desk-board-added button:hover { color: var(--ink); border-color: var(--gold); }
+@media (prefers-reduced-motion: no-preference) {
+  .desk-board-added:not([hidden]) { animation: desk-board-in .2s ease-out; }
+}
 
 /* The board brings its own document; the frame just fills what is left of the panel. */
 .desk-board {
@@ -57,29 +65,19 @@
     --console-w: clamp(420px, min(68vw, 100vw - var(--desk-pad-left) - var(--desk-pad-right) - 600px), 1180px);
   }
 }
-/* Phones: the toggle tops the panel; on the DM screen the board fills it. */
+/* Phones: the header stays one row; the chip shrinks to its icon and count. */
 @media (width < 980px) {
-  .desk-console > header .desk-screen-toggle { grid-area: 1/1; margin: 5px 0 3px; }
-  .desk-screen-toggle button { min-height: 32px; }
-  .desk-console > header .desk-control-sections { grid-row: 2; grid-column: 1/-1; }
+  .desk-console > header { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .desk-dm-chip { min-height: 44px; padding-inline: 8px 4px; }
+  .desk-dm-chip span { display: none; }
+  .desk-dm-close { min-height: 44px; grid-area: 1/1; }
   .desk-board { margin: 0 0 4px; }
 }
-/* Portrait phones stack Controls under the chapter. The toggle adds a row, so the
-   panel grows by it; the DM screen grows further to give its tiles room. */
+/* On the DM screen the board fills the panel, which grows to give its tiles room. */
 @media (width < 980px) and (height >= 550px) {
-  .campaign-desk:has(> .desk-console[data-screen=session]:not([data-collapsed])) {
-    grid-template-rows: auto minmax(0, 1fr) clamp(200px, calc(34dvh + 40px), 362px);
-  }
   .campaign-desk:has(> .desk-console[data-screen=dm]:not([data-collapsed])) {
     grid-template-rows: auto minmax(96px, 1fr) clamp(260px, 58dvh, 620px);
   }
-}
-/* Short phones keep panel.css's split and slim the two header rows instead. */
-@media (width < 980px) and (550px <= height <= 640px) {
-  .campaign-desk:has(> .desk-console[data-screen=session]:not([data-collapsed])) { grid-template-rows: auto minmax(0, 1fr) min(206px, 40dvh); }
-  .desk-console > header .desk-screen-toggle { margin: 3px 0 1px; }
-  .desk-screen-toggle button { min-height: 28px; }
-  .desk-console > header .desk-control-sections button { min-height: 34px; }
 }
 @media (width < 680px) and (height < 550px) {
   .campaign-desk:has(> .desk-console[data-screen=dm]:not([data-collapsed])) { grid-template-rows: auto minmax(0, 1fr) 70dvh; }
