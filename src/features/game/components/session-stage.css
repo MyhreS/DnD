@@ -120,6 +120,10 @@
   scrollbar-color: var(--gold-dim) transparent;
   scrollbar-width: thin;
 }
+/* The last section can always scroll to the top, so a rail entry lands on it
+   even while it is short (e.g. the Players Card with its pages folded). */
+.session-panel-body { container-type: size; }
+.session-panel-body > .session-section:last-child { min-height: calc(100cqh + var(--pad-top)); }
 .session-section { flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .session-section + .session-section { padding-top: 14px; border-top: 1px solid var(--border); }
 /* Each section keeps its heading in view while its content passes under it. */
@@ -382,15 +386,12 @@
      width, so nothing inside it rewraps. */
   .session-stage {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) var(--session-panel-w);
     grid-template-rows: auto minmax(0, 1fr);
     min-height: 0;
-  }
-  .session-stage[data-live] {
-    grid-template-columns: minmax(0, 1fr) var(--session-panel-w);
     overflow-x: clip;
   }
-  .session-stage[data-live][data-collapsed] { grid-template-columns: minmax(0, 1fr) var(--session-rail-w); }
+  .session-stage[data-collapsed] { grid-template-columns: minmax(0, 1fr) var(--session-rail-w); }
   .session-stage-bar { grid-area: 1 / 1; margin-bottom: clamp(6px, 1dvh, 10px); }
   .session-stage-main { grid-area: 2 / 1; min-height: 0; }
   .session-panel, .session-rail {
@@ -442,7 +443,7 @@
   .session-rail-dot { top: 7px; right: 7px; }
   .session-scrim.is-sheet { display: none; }
   @media (prefers-reduced-motion: no-preference) {
-    .session-stage[data-live] { transition: grid-template-columns .28s var(--screen-ease); }
+    .session-stage { transition: grid-template-columns .28s var(--screen-ease); }
     .session-panel { transition: opacity .28s var(--screen-ease), visibility 0s; }
     .session-panel[data-collapsed] { transition: opacity .2s ease-in .06s, visibility 0s .28s; }
     .session-rail { animation: session-rail-in .2s ease-out .12s backwards; }

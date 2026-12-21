@@ -9,10 +9,11 @@ import { SessionPanel } from "./SessionPanel";
 import { SessionRail } from "./SessionRail";
 import "./session-stage.css";
 
-/** The player's view and, during a live session, the session panel beside it:
- * notes, the shop and the optional session screen. On desktop the panel docks
+/** The player's view and the session panel beside it: during a live session
+ * the optional session screen, the shop and notes, and always the Players
+ * Card. On desktop the panel docks
  * on the right with its rail; on phones the rail sits in the top bar and the
- * panel slides up as a sheet. Outside a session the view has the full width. */
+ * panel slides up as a sheet. */
 export function SessionStage({ game, hunter, live: online = true, heading, actions, battle = null, children }: {
   /** The live session, or null when there is none. */
   game: Game | null;
@@ -29,24 +30,22 @@ export function SessionStage({ game, hunter, live: online = true, heading, actio
 }) {
   const session = game?.status === "active" ? game : null;
   const body = useRef<HTMLDivElement>(null);
-  const panel = useSessionPanel(body);
+  const panel = useSessionPanel(body, !!session);
   const compact = useCompactEquipment();
   const gameId = session && online ? session.id : null;
   const table = useSessionScreenFeed(gameId);
   const fresh = useSessionScreenNudge(gameId, table.feed, table.ready, panel.screen);
   const playing = !!table.feed.screen || (table.feed.music?.kind === "audio" && table.feed.music.playing);
   return (
-    <div className="session-stage" data-live={session ? "" : undefined} data-collapsed={session && panel.collapsed ? "" : undefined}>
+    <div className="session-stage" data-live={session ? "" : undefined} data-collapsed={panel.collapsed ? "" : undefined}>
       <div className="session-stage-bar">
         {heading}
         <div className="session-stage-actions">{actions}</div>
       </div>
       <div className="session-stage-main">{children}</div>
-      {session && <>
-        <SessionRail panel={panel} compact={compact} fresh={fresh} playing={playing} shopOpen={!!session.shop?.open} />
-        <SessionPanel panel={panel} body={body} compact={compact} game={session} hunter={hunter} gameId={gameId} table={table}
-          live={online} fresh={fresh} battle={battle} />
-      </>}
+      <SessionRail panel={panel} compact={compact} live={!!session} fresh={fresh} playing={playing} shopOpen={!!session?.shop?.open} />
+      <SessionPanel panel={panel} body={body} compact={compact} game={session} hunter={hunter} gameId={gameId} table={table}
+        live={online} fresh={fresh} battle={battle} />
     </div>
   );
 }

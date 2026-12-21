@@ -1,7 +1,7 @@
 import { useEffect, useState, type RefObject } from "react";
 
 /** The panel's sections, top to bottom. */
-export type SessionSection = "screen" | "shop" | "notes";
+export type SessionSection = "screen" | "shop" | "notes" | "card";
 
 const screenKey = "cs-session-screen";
 const foldKey = "cs-session-collapsed";
@@ -19,16 +19,21 @@ function write(key: string, value: string) {
  * whether the desktop panel is folded into its rail and, on phones, which
  * section the slide-up sheet was opened on. The screen and the fold are
  * remembered on this device; the panel starts open, the screen off.
- * `body` is the panel's scrolling column, scrolled to a chosen section. */
-export function useSessionPanel(body: RefObject<HTMLDivElement | null>) {
+ * `body` is the panel's scrolling column, scrolled to a chosen section.
+ * Outside a live session the panel only holds the Players Card: it starts
+ * folded and its fold is not remembered. */
+export function useSessionPanel(body: RefObject<HTMLDivElement | null>, live: boolean) {
   const [screen, setScreen] = useState(() => read(screenKey) === "1");
   const [expanded, setExpanded] = useState(false);
   const [sheet, setSheet] = useState<SessionSection | null>(null);
-  const [collapsed, setCollapsed] = useState(() => read(foldKey) === "1");
+  const [folded, setFolded] = useState(() => read(foldKey) === "1");
+  const [idleOpen, setIdleOpen] = useState(false);
+  const collapsed = live ? folded : !idleOpen;
   const [jump, setJump] = useState<{ to: SessionSection; smooth: boolean } | null>(null);
   useSectionJump(body, jump);
   function fold(next: boolean) {
-    setCollapsed(next);
+    if (!live) return setIdleOpen(!next);
+    setFolded(next);
     write(foldKey, next ? "1" : "0");
   }
   function turnScreen(next: boolean) {
@@ -68,7 +73,7 @@ function useSectionJump(body: RefObject<HTMLDivElement | null>, jump: { to: Sess
     const target = jump && box?.querySelector<HTMLElement>(`[data-section="${jump.to}"]`);
     if (!box || !target) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const top = box.scrollTop + target.getBoundingClientRect().top - box.getBoundingClientRect().top;
+    const top = box.scrollTop + target.getBoundingClientRect().top - box.getBoundingClientRect().top + 1;
     box.scrollTo({ top, behavior: jump.smooth && !still ? "smooth" : "auto" });
   }, [body, jump]);
 }

@@ -236,8 +236,8 @@
   /* The session panel, or its rail, runs the window's full height. */
   .hunter-waiting .session-panel,
   .hunter-waiting .session-rail { grid-area: 1 / 2; margin: calc(var(--safe-top) + 10px) 10px 10px 0; }
-  .hunter-waiting .session-stage[data-live] { grid-template-columns: minmax(0, 1fr) calc(var(--session-panel-w) + 10px); }
-  .hunter-waiting .session-stage[data-live][data-collapsed] { grid-template-columns: minmax(0, 1fr) calc(var(--session-rail-w) + 10px); }
+  .hunter-waiting .session-stage { grid-template-columns: minmax(0, 1fr) calc(var(--session-panel-w) + 10px); }
+  .hunter-waiting .session-stage[data-collapsed] { grid-template-columns: minmax(0, 1fr) calc(var(--session-rail-w) + 10px); }
 
   .hunter-waiting .campaign-sheet.view-app {
     --leaf-wing: clamp(280px, 31.3%, 572px);
@@ -246,7 +246,7 @@
   }
   /* Beside the open session panel a small window keeps the leaves narrower,
      so the figure between them keeps its room. */
-  .hunter-waiting .session-stage[data-live]:not([data-collapsed]) .campaign-sheet.view-app { --leaf-wing: clamp(266px, 31.3%, 572px); }
+  .hunter-waiting .session-stage:not([data-collapsed]) .campaign-sheet.view-app { --leaf-wing: clamp(266px, 31.3%, 572px); }
   .hunter-waiting .campaign-sheet .hunter-compass { padding-inline: clamp(210px, 22%, 330px); }
   /* A docked screen on a small window leaves each chapter ~40px: the labels
      shrink with their tab ("Journal" is ~4.6em) rather than run together. */
@@ -256,9 +256,9 @@
      the bar is always under 1200px, so they are always stacked here. */
   .hunter-waiting .session-stage-main { container: campaign-main / inline-size; }
   @container campaign-main (max-width: 1219px) {
-    .hunter-waiting .session-stage[data-live]:not([data-collapsed]) .campaign-sheet .hunter-compass { padding-right: calc(var(--campaign-inset) + 142px); }
+    .hunter-waiting .session-stage:not([data-collapsed]) .campaign-sheet .hunter-compass { padding-right: calc(var(--campaign-inset) + 142px); }
     /* No room left in the bar there, so the save note sits just under it. */
-    .hunter-waiting .session-stage[data-live]:not([data-collapsed]) .campaign-sheet .hunter-save {
+    .hunter-waiting .session-stage:not([data-collapsed]) .campaign-sheet .hunter-save {
       top: calc(var(--safe-top) + var(--campaign-bar) + 4px);
       right: var(--campaign-inset);
     }
@@ -280,11 +280,11 @@
   /* The session panel docks on the right. The figure follows the middle of
      the sheet as it narrows, a little smaller, on the panel's own clock: a
      transform, so the figure's canvas never resizes while the panel moves. */
-  body:has(.hunter-waiting .session-stage[data-live] .campaign-sheet) .artwork-panel[data-place="sheet"] {
+  body:has(.hunter-waiting .session-stage .campaign-sheet) .artwork-panel[data-place="sheet"] {
     --dock-shift: calc(-.5 * (var(--session-panel-w) + 10px));
     --dock-scale: .86;
   }
-  body:has(.hunter-waiting .session-stage[data-live][data-collapsed] .campaign-sheet) .artwork-panel[data-place="sheet"] {
+  body:has(.hunter-waiting .session-stage[data-collapsed] .campaign-sheet) .artwork-panel[data-place="sheet"] {
     --dock-shift: calc(-.5 * (var(--session-rail-w) + 10px));
     --dock-scale: 1;
   }
@@ -325,6 +325,13 @@
     background: linear-gradient(#04050af2, #04050ae0 62%, #04050a8c 84%, transparent);
   }
   .hunter-waiting-heading h1 { font-size: 17px; }
+  /* Keep the title and Previous sessions clear of the rail's entries beside them. */
+  .hunter-waiting .session-stage-bar .hunter-waiting-heading { max-width: calc(100% - 60px); }
+  .hunter-waiting .session-stage[data-live] .session-stage-bar .hunter-waiting-heading { max-width: calc(100% - 4 * 48px - 14px); }
+  .hunter-waiting-heading h1 { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  @media (max-width: 399px) {
+    .hunter-waiting .session-stage[data-live] .previous-sessions summary i { display: none; }
+  }
   .hunter-waiting-heading p { font-size: 13px; -webkit-line-clamp: 1; }
   /* The rail's entries sit in the bar's corner, under Leave campaign. */
   .hunter-waiting .session-rail {

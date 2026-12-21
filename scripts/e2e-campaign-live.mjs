@@ -40,6 +40,31 @@ async function hunterKeepsSheet() {
   assert.equal(await hunter.getByTestId("session-battle-screen").count(), 0, "A battle must not replace the hunter's sheet");
   assert.equal(await hunter.getByRole("button", { name: "Return to battle" }).count(), 0);
 }
+// The Players Card opens from its bar entry with every page, block and row
+// filled in, filters, and its sheet closes again.
+async function checkPlayersCard(page) {
+  const entry = page.getByRole("navigation", { name: "Session panel" }).getByRole("button", { name: "Players Card", exact: true });
+  await entry.click();
+  const card = page.locator('[data-section="card"]');
+  await card.getByLabel("Filter the Players Card").waitFor();
+  const pages = card.locator(".players-card-page");
+  assert.equal(await pages.count(), 4, "The Players Card has four pages");
+  for (const summary of await pages.locator("summary").all()) await summary.click();
+  const stats = await card.evaluate(root => ({
+    groups: root.querySelectorAll(".players-card-group").length,
+    rows: root.querySelectorAll(".players-card-row").length,
+    empty: [...root.querySelectorAll(".players-card-group h4, .players-card-row dt, .players-card-row dd")].filter(node => !node.textContent.trim()).length,
+    bare: [...root.querySelectorAll(".players-card-group")].filter(group => !group.querySelector(".players-card-row")).length,
+  }));
+  assert.ok(stats.groups >= 50 && stats.rows >= 300, `The Players Card is incomplete: ${JSON.stringify(stats)}`);
+  assert.equal(stats.empty + stats.bare, 0, `The Players Card has empty content: ${JSON.stringify(stats)}`);
+  await card.getByLabel("Filter the Players Card").fill("grapple");
+  await card.locator(".players-card-row").filter({ hasText: "Grapple" }).first().waitFor();
+  assert.ok(await card.locator(".players-card-row").count() < 20, "The filter narrows the card");
+  await card.getByLabel("Filter the Players Card").fill("");
+  await page.locator("#session-panel").getByRole("button", { name: "Close", exact: true }).click();
+  await card.waitFor({ state: "hidden" });
+}
 try {
   // A sparse pre-sheet character without a mirrored id or ability map used
   // to abort the subscription, making every other hunter disappear as well.
@@ -152,6 +177,8 @@ try {
   await hunter.getByLabel("Campaign code").fill(code.toLowerCase());
   await click(hunter, "Join campaign");
   await hunter.getByText("The session hasn’t started yet.").waitFor();
+  // Outside a session the panel holds only the Players Card.
+  await checkPlayersCard(hunter);
   await dm.getByText("1 at the table").waitFor();
   await choose("Players");
   await wait("View Aster character sheet");
@@ -168,6 +195,7 @@ try {
   await hunter.getByRole("navigation", { name: "Session panel" })
     .or(hunter.getByRole("complementary", { name: "Session", exact: true })).waitFor();
   assert.equal(await hunter.getByLabel("Table message").count(), 0);
+  await checkPlayersCard(hunter);
   await choose("Players");
   await dm.getByRole("list", { name: "Joined players" }).getByText("In session", { exact: true }).waitFor();
   await choose("Session screen");
