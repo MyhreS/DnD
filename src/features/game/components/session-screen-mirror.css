@@ -55,7 +55,7 @@
 
 /* A battle fills a taller frame: the order scrolls inside it. */
 .session-screen-frame.is-battle { aspect-ratio: auto; height: clamp(240px, 46dvh, 460px); }
-.session-screen[data-expanded] .session-screen-frame.is-battle { height: auto; aspect-ratio: 16 / 9; max-height: 72dvh; }
+.session-screen[data-expanded] .session-screen-frame.is-battle { height: auto; }
 
 /* Nothing shared: the hall, as on the table and in the DM's preview. */
 .session-screen-lobby {

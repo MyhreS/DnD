@@ -34,6 +34,8 @@
   .table-battle.is-compact .table-next .table-portrait { display: none; }
   .table-battle.is-compact .table-next { grid-template-columns: minmax(0, 1fr); }
   .table-battle.is-compact .table-next strong { overflow-wrap: anywhere; }
+  /* So narrow a column needs a third line to keep a name whole. */
+  .table-battle.is-compact .table-acting strong { -webkit-line-clamp: 3; }
   /* Hit points and Madness side by side only when both fit; otherwise one per line. */
   .table-battle.is-compact .table-vitals { display: flex; flex-wrap: wrap; gap: .25em .6em; }
   .table-battle.is-compact .table-vitals > div { flex: 1 1 6em; min-width: 0; }
@@ -53,14 +55,27 @@
   .table-battle.is-compact { padding: 3cqh 3cqw; }
   .table-battle.is-compact .table-acting span { font-size: 13px; }
   .table-battle.is-compact .table-acting .table-round { font-size: 16px; }
-  .table-battle.is-compact .table-acting .table-now strong { font-size: 30px; }
-  .table-battle.is-compact .table-next strong { font-size: 20px; }
+  /* Long names shrink with the stage and stop at two lines (table-battle.css). */
+  .table-battle.is-compact .table-acting .table-now strong { font-size: clamp(18px, min(3.1cqw, 5.6cqh), 30px); }
+  .table-battle.is-compact .table-next strong { font-size: clamp(14px, min(2.1cqw, 3.8cqh), 20px); }
   .table-battle.is-compact .table-now .table-portrait { width: 64px; }
   .table-battle.is-compact .table-next .table-portrait { width: 40px; }
   .table-battle.is-compact .table-order { font-size: clamp(15px, min(2.4cqw, 24cqh / var(--turns)), 24px); }
+  /* Two columns: scale with the stage by the taller column. */
+  .table-battle.is-compact[data-many] .table-order {
+    align-self: stretch;
+    font-size: clamp(15px, min(1.6cqw, 17cqh / var(--half)), 24px);
+  }
+  /* The rows share the stage's height instead of leaving a gap above the list. */
+  .table-battle.is-compact[data-many] .table-order section { grid-template-rows: repeat(var(--half), minmax(max-content, 1fr)); }
   .table-battle.is-compact .table-order-heading { font-size: 12px; }
   .table-battle.is-compact .table-turn { padding-block: 10px; }
   .table-battle.is-compact .table-vitals { font-size: .75em; }
   .table-battle.is-compact .table-chips { font-size: .72em; }
   .table-battle.is-compact .table-now .table-chips { font-size: 15px; }
+}
+/* With the header above it, the list starts right under it (a tall phone
+   stage would otherwise leave a gap between the two). */
+@container table-battle (width < 890px) or (aspect-ratio < 5/4) or (height < 420px) {
+  .table-battle.is-compact .table-order { align-self: start; }
 }
