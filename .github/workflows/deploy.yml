@@ -142,6 +142,9 @@ jobs:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           projectId: dandd-ea955
           target: app
+          # Expire previews after a day so merged PRs free their channel slot
+          # (the site caps preview channels at 50).
+          expires: 1d
           firebaseToolsVersion: "15.22.0"
 
       - name: Deploy database and upload rules
