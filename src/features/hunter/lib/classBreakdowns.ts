@@ -113,7 +113,7 @@ export function weaponDamageBreakdown(card: HunterCard, name: string, facts: Wea
     lines,
     total: `${facts.damage} ${formatModifier(parts.abilityMod)}`,
     totalLabel: "Roll",
-    note: "You add the same ability modifier you use for the attack to the damage roll ([page 43]). Class extras, such as Hunter's Mark, are listed under Damage bonuses.",
+    note: "You add the same ability modifier you use for the attack to the damage roll ([page 43]). Class extras, such as Hunter's Mark, are listed separately.",
   };
 }
 

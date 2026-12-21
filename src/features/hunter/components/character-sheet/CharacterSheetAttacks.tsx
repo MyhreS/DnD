@@ -1,0 +1,49 @@
+import { classDice } from "../../lib/classDice";
+import { weaponAttacks } from "../../lib/hunterAttacks";
+import { riteAttacks } from "../../lib/riteAttacks";
+import { useCharacterAutomation } from "../papersheet/characterAutomationContext";
+import { AttackCard } from "./AttackCard";
+import { ExplainValue } from "./CharacterSheetExplain";
+import "./attacks.css";
+
+/** Attacks: a roll guide for every weapon, Rite and class die, each number
+ * calculated from the hunter and tappable for its breakdown. */
+export function CharacterSheetAttacks({ entry }: { entry?: string }) {
+  const { card } = useCharacterAutomation();
+  const weapons = weaponAttacks(card);
+  const rites = riteAttacks(card);
+  const dice = classDice(card);
+  return <div className="attacks-page" data-testid="attacks-page">
+    <p className="attacks-hint">Roll the dice shown. Tap any number to see how it is calculated.</p>
+    <section aria-labelledby="attacks-weapons">
+      <h3 id="attacks-weapons">Weapons</h3>
+      <div className="attacks-list">
+        {weapons.map((attack) => <AttackCard key={attack.id} attack={attack} focused={attack.id === entry} />)}
+      </div>
+    </section>
+    {rites.length > 0 && <section aria-labelledby="attacks-rites">
+      <h3 id="attacks-rites">Rites &amp; Whispers</h3>
+      <div className="attacks-list">
+        {rites.map((rite) => <article key={rite.id} className="attack-card is-rite">
+          <header><span><b>{rite.name}</b><small>{[rite.kind, rite.range, rite.madness && `You suffer ${rite.madness} Madness`].filter(Boolean).join(" · ")}</small></span></header>
+          <div className="attack-rolls">
+            {rite.attack && <ExplainValue className="attack-roll" breakdown={rite.attack.breakdown}><small>Rite attack</small><strong>{rite.attack.text}</strong></ExplainValue>}
+            {rite.save && <ExplainValue className="attack-roll" breakdown={rite.save.breakdown}><small>Target saves</small><strong>{rite.save.text}</strong><em>{rite.save.ability} save</em></ExplainValue>}
+            {rite.damage.text && <ExplainValue className="attack-roll" breakdown={rite.damage.breakdown}><small>Damage</small><strong>{rite.damage.text}</strong>{rite.damageType && <em>{rite.damageType}</em>}</ExplainValue>}
+          </div>
+        </article>)}
+      </div>
+    </section>}
+
+    {dice.length > 0 && <section aria-labelledby="attacks-class">
+      <h3 id="attacks-class">Class dice</h3>
+      <ul className="attacks-dice">
+        {dice.map((die) => <li key={die.label}>
+          <span><b>{die.label}</b><small>{die.detail}</small></span>
+          <ExplainValue className="attack-die" breakdown={die.breakdown}><strong>{die.roll}</strong><small>{die.uses}</small></ExplainValue>
+        </li>)}
+      </ul>
+    </section>}
+
+  </div>;
+}

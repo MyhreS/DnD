@@ -23,10 +23,11 @@ import { CharacterSheetPageStack } from "./CharacterSheetPageStack";
 import { CharacterSheetProgress } from "./CharacterSheetProgress";
 import { CharacterSheetResources } from "./CharacterSheetResources";
 import { CharacterSheetRites } from "./CharacterSheetRites";
+import { CharacterSheetAttacks } from "./CharacterSheetAttacks";
 import { CharacterSheetSanity } from "./CharacterSheetSanity";
 import { CharacterSheetUpgrade } from "./CharacterSheetUpgrade";
 
-export type CharacterSheetPanel = "profile" | "abilities" | "skills" | "classAbilities" | "ac" | "speed" | "passive" | "initiative" | "inventory" | "equipment" | "health" | "sanity" | "progress" | "resources" | "rites" | "upgrade";
+export type CharacterSheetPanel = "profile" | "abilities" | "skills" | "classAbilities" | "ac" | "speed" | "passive" | "initiative" | "inventory" | "equipment" | "health" | "sanity" | "progress" | "resources" | "rites" | "attacks" | "upgrade";
 const PANELS: Record<CharacterSheetPanel, { title: string }> = {
   profile: { title: "Hunter & build" },
   abilities: { title: "Abilities" },
@@ -43,6 +44,7 @@ const PANELS: Record<CharacterSheetPanel, { title: string }> = {
   progress: { title: "Insight & level" },
   resources: { title: "Resources" },
   rites: { title: "Rites & Whispers" },
+  attacks: { title: "Attacks" },
   upgrade: { title: "Upgrade character" },
 };
 export function CharacterSheetHome({ model, directModel, panel, onPanelChange, onBack, backRef, saveMsg }: { model: AppSheetModel; directModel: AppSheetModel; panel: CharacterSheetPanel | null; onPanelChange: (panel: CharacterSheetPanel | null) => void; onBack: () => void; backRef: RefObject<HTMLButtonElement | null>; saveMsg: string }) {
@@ -116,6 +118,7 @@ export function CharacterSheetHome({ model, directModel, panel, onPanelChange, o
             {panel === "progress" && <CharacterSheetProgress model={model} upgradePending={upgradePending} onUpgrade={() => onPanelChange("upgrade")} />}
             {panel === "resources" && <CharacterSheetResources model={model} />}
             {panel === "rites" && <CharacterSheetRites />}
+            {panel === "attacks" && <CharacterSheetAttacks entry={entry} />}
             {panel === "upgrade" && <CharacterSheetUpgrade model={model} onComplete={(summary) => { setCompletedUpgrade((value) => value + 1); setCelebration(summary); onPanelChange(null); }} />}
           </>,
         }}

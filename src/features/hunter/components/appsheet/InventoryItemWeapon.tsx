@@ -5,39 +5,20 @@ import { useCharacterAutomation } from "../papersheet/characterAutomationContext
 import { ExplainValue } from "../character-sheet/CharacterSheetExplain";
 import { weaponBreakdown } from "../../lib/calculationBreakdowns";
 import { weaponDamageBreakdown } from "../../lib/classBreakdowns";
-import { weaponDamageBonuses } from "../../lib/weaponDamageBonuses";
+import { propertyNames, weaponRange, weaponRiders } from "../../lib/hunterAttacks";
 import { ItemStat } from "./InventoryItemParts";
-
-/** "Ammunition (100/400; Bullet), Two-Handed" → ["Ammunition", "Range", "Two-Handed"],
- * the names the property glossary knows. */
-function propertyNames(properties: string): string[] {
-  const names = Object.keys(WEAPON_PROPERTY_DESCRIPTIONS).filter((name) => name !== "Range" && new RegExp(`\\b${name}\\b`).test(properties));
-  return /\(\d+\/\d+/.test(properties) ? [...names, "Range"] : names;
-}
-
-function rangeOf(facts: WeaponFacts): { value: string; caption: string } {
-  const range = /\((\d+)\/(\d+)/.exec(facts.properties);
-  if (range && facts.attack === "Ranged") return { value: `${range[1]} ft`, caption: `Long range ${range[2]} ft` };
-  const reach = /\bReach\b/.test(facts.properties) ? "10 ft" : "5 ft";
-  return { value: reach, caption: range ? `Thrown ${range[1]}/${range[2]} ft` : "Melee reach" };
-}
 
 /** A weapon's item page: the numbers you roll, what its properties and
  * mastery do, and the bonuses this hunter can add. */
 export function InventoryItemWeapon({ name, facts, custom }: { name: string; facts: WeaponFacts; custom?: { attackBonus?: string; damage?: string } }) {
   const { card, klass, state } = useCharacterAutomation();
   const parts = weaponAttackParts(card, facts);
-  const range = rangeOf(facts);
+  const range = weaponRange(facts);
   const mastered = (state.weaponMasteries ?? []).includes(name);
   const hasMastery = facts.mastery && facts.mastery !== "—";
   const classCovers = klass ? isWeaponProficient(klass.weaponProficiencies, facts) : true;
   const heavy = /Heavy/.test(facts.properties) && (facts.attack === "Melee" ? card.abilities.str < 13 : card.abilities.dex < 13);
-  const light = /\bLight\b/.test(facts.properties);
-  const bonuses = klass ? weaponDamageBonuses(card, klass).filter((bonus) =>
-    bonus.label !== "Ability modifier"
-    && !(facts.attack === "Ranged" && /Blood-Tensed|Brutal Strike|Frenzy|Charger/.test(bonus.label))
-    && !(bonus.label === "Off-hand Attack" && !light)
-    && !(bonus.label === "Great Weapon Master" && !/Heavy/.test(facts.properties))) : [];
+  const bonuses = weaponRiders(card, klass, facts);
 
   return <>
     <div className="item-detail-stats">

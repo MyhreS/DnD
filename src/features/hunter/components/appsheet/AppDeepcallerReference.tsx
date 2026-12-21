@@ -1,11 +1,5 @@
-import {
-  ALWAYS_PREPARED_ZEALOT_IDS,
-  DEEPCALLER_RITES,
-  DEEPCALLER_WHISPERS,
-  forbiddenRevelationLevel,
-  forbiddenRevelationOptions,
-  type DeepcallerReference,
-} from "@/data/characterOptions";
+import { ALWAYS_PREPARED_ZEALOT_IDS, type DeepcallerReference } from "@/data/characterOptions";
+import { deepcallerLists } from "../../lib/riteAttacks";
 import type { ReactNode } from "react";
 import { referenceEntry } from "./riteEntry";
 import { useCharacterAutomation } from "../papersheet/characterAutomationContext";
@@ -20,31 +14,11 @@ function numberOf(value: unknown): number {
 }
 
 export function AppDeepcallerReference({ swap }: { swap?: ReactNode }) {
-  const { card, klass, result, state, whisperLimit } = useCharacterAutomation();
-  const deepcaller = klass?.id === "deepcaller";
-  // A Zealot "can no longer perform Rites of Level 2 or higher" ([page 75]):
-  // their Level 1 Rites are prepared as Zealot Whispers instead.
-  const showRites = deepcaller && !(card.subclassId === "hunter-zealot" && card.level >= 3);
+  const { card, result, whisperLimit } = useCharacterAutomation();
+  const { deepcaller, zealot, showRites, prepared, rites, revelations } = deepcallerLists(card);
   if (!deepcaller && whisperLimit === 0) return null;
   const strainLevel = String(result.fields.strainLevel ?? "—");
   const currentStrainLevel = numberOf(strainLevel);
-  // A Zealot's prepared list may hold Level 1 Rites as well as Whispers, and
-  // always includes the two Carved entries (core-rulebook.txt [pages 76–77]).
-  const zealot = card.subclassId === "hunter-zealot" && card.level >= 3;
-  const preparedIds = [
-    ...(zealot ? ALWAYS_PREPARED_ZEALOT_IDS : []),
-    ...(card.preparedWhispers ?? []).filter((id) => !zealot || !ALWAYS_PREPARED_ZEALOT_IDS.includes(id)),
-  ];
-  const prepared = preparedIds
-    .map((id) => DEEPCALLER_WHISPERS.find((entry) => entry.id === id) ?? DEEPCALLER_RITES.find((entry) => entry.id === id))
-    .filter((entry): entry is DeepcallerReference => entry != null);
-  const rites = DEEPCALLER_RITES.filter((rite) => rite.level != null && rite.level <= currentStrainLevel);
-  const revelations = Object.entries(state.levelChoices ?? {}).flatMap(([key, value]) => {
-    const level = forbiddenRevelationLevel(key);
-    if (level == null) return [];
-    const entry = forbiddenRevelationOptions(level).find((rite) => rite.name === value);
-    return entry ? [{ entry, level }] : [];
-  });
   const entryFor = (entry: DeepcallerReference) =>
     referenceEntry({ entry, characterLevel: card.level, strainLevel: currentStrainLevel });
   const sections: Record<string, ReactNode> = {

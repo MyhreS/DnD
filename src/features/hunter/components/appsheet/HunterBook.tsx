@@ -7,6 +7,7 @@ import { OriginChapter, SkillChapter, TalentChapter } from "./TrainingChapters";
 import { LedgerAction, SheetLink, type OpenSheet } from "./SheetNav";
 import { insightProgress } from "@/lib/insight";
 import { HunterInsignia, LevelSeal } from "./HunterInsignia";
+import { LedgerAttacks } from "./LedgerAttacks";
 import { useCharacterAutomation } from "../papersheet/characterAutomationContext";
 import type { CharacterSheetPanel } from "../character-sheet/CharacterSheetHome";
 import type { CharacterSheetIconName } from "../character-sheet/CharacterSheetIcons";
@@ -87,6 +88,7 @@ export function HunterBook({ model, directModel, open, covered, backRef, onBack,
         {readout("initiative", "Initiative", value("initiative"))}
       </div>
       <div className="ledger-actions">
+        <LedgerAttacks open={open} />
         {action("resources", "Resources", "resources")}
         {action("equipment", "Equipment", "armor", "Open equipment slots")}
         {action("inventory", "Inventory", "inventory")}
