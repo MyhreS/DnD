@@ -128,7 +128,9 @@ async function run(browser) {
     assert.doesNotMatch(await sessionScreen.content(), /Omen at the lighthouse|tide changes|vs\.|Cinder bite|Circle the last|Stay under the bell/);
     const projection = sessionScreen.locator(".table-turn").filter({ hasText: "Lantern Shade" });
     await projection.getByText("Poisoned").waitFor();
-    assert.equal(await projection.locator(".table-vitals").count(), 0);
+    // Enemy vitals are shown to players by default (#649): the shade's 9 damage and its new AC.
+    await projection.locator(".table-vitals").getByText("9 damage", { exact: true }).waitFor();
+    await projection.locator(".table-ac").getByText("18 AC", { exact: true }).waitFor();
     await sessionScreen.mouse.move(160, 240);
     // Only the window's own Fullscreen chrome may be interactive.
     assert.equal(await sessionScreen.evaluate(() => [...document.querySelectorAll("button, input, summary, [role=button]")]
