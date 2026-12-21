@@ -401,8 +401,8 @@ export function automationFor(storedCard: HunterCard): CharacterAutomationResult
   const special = [card.mainArmorId ? armorFor(card, card.mainArmorId)?.special : null, ...addons.map((id) => armorFor(card, id)?.special), ...extras.map((piece) => piece.special)].filter(Boolean);
   put(fields, reasons, "special", [...new Set(special)].join("\n"), SOURCE.armor);
   put(fields, reasons, "impressions", extras.map((piece) => piece.impression).filter(Boolean).join("\n"), SOURCE.armor);
-  put(fields, reasons, "weight", `${weight} lb`, `${SOURCE.equipment}; inventory + worn armor + worn storage`);
-  put(fields, reasons, "weightCondition", condition.label, `${SOURCE.creation}; compared with Strength ${card.abilities.str}`);
+  put(fields, reasons, "weight", `${weight} lb`, `${SOURCE.equipment}; inventory + worn armor + worn storage + coins (50 per lb)`);
+  put(fields, reasons, "weightCondition", condition.label, `${SOURCE.creation}; compared with Strength ${card.abilities.str}${condition.maxLb == null ? "" : ` (up to ${condition.maxLb} lb)`}`);
   equipmentFields(card, fields, reasons);
 
   if (klass?.caster) {

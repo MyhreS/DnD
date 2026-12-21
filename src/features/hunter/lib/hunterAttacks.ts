@@ -14,6 +14,7 @@ import { weaponBreakdown, type Breakdown } from "./calculationBreakdowns";
 import { weaponDamageBreakdown } from "./classBreakdowns";
 import { isTrainedWeapon, weaponFactsFor } from "./trainedWeapons";
 import { weaponDamageBonuses } from "./weaponDamageBonuses";
+import { weaponBadgeBreakdown } from "./weaponTraining";
 
 export interface Roll {
   /** What to roll, e.g. "1d20 + 5" or "1d10 + 3". */
@@ -35,6 +36,9 @@ export interface WeaponAttack {
   held: boolean;
   kind: string;
   proficient: boolean;
+  /** Why the weapon is (or is not) trained, for its badge. A found weapon
+   * with recorded numbers has none: the table already wrote its bonus. */
+  training?: Breakdown;
   /** The ability the attack uses, abbreviated ("DEX"). */
   ability: string;
   toHit: Roll;
@@ -162,6 +166,7 @@ function attackFor(card: HunterCard, id: string, name: string, qty: number, held
     id, name, qty, held,
     kind: unarmed ? "Unarmed" : `${facts.category} ${facts.attack}`,
     proficient: parts.proficient,
+    training: weaponBadgeBreakdown(card, name, facts),
     ability: parts.ability.slice(0, 3).toUpperCase(),
     toHit: custom?.attackBonus ? { text: custom.attackBonus, breakdown: recorded(name, "attack bonus", custom.attackBonus) } : toHit,
     damage: custom?.damage ? { text: custom.damage, breakdown: recorded(name, "damage", custom.damage) } : damage,
@@ -169,7 +174,7 @@ function attackFor(card: HunterCard, id: string, name: string, qty: number, held
     twoHanded: versatile ? withModifier(versatile, parts.abilityMod) : undefined,
     critical: unarmed ? undefined : withModifier(doubledDice(facts.damage), parts.abilityMod),
     range: rangeLabel(facts),
-    properties: unarmed ? [] : [...(isTrainedWeapon(card, id) ? ["Trained (Deadly Rifleman)"] : []), ...propertyNames(facts.properties)],
+    properties: unarmed ? [] : [...(isTrainedWeapon(card, id) ? ["Deadly Rifleman upgrade"] : []), ...propertyNames(facts.properties)],
     mastery: mastered ? { name: facts.mastery, effect: WEAPON_MASTERY_DESCRIPTIONS[facts.mastery] ?? "" } : undefined,
     ammo: ammoFor(card, facts),
     riders: unarmed ? [] : weaponRiders(card, klass, facts).map((bonus) => ({ label: bonus.label, value: bonus.value, breakdown: riderBreakdown(name, bonus) })),

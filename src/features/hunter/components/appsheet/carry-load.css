@@ -1,0 +1,65 @@
+/* Carrying capacity: the load, a labelled four-band scale in this hunter's
+   pounds, and what every band does. */
+.carry-load { display: grid; gap: 10px; color: var(--app-warm); }
+.carry-load .carry-load-headline {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px;
+  width: 100%; text-align: left; font-size: max(16px, 1em);
+}
+.carry-load-headline b { font: 600 1.35em/1.1 var(--font-display); color: #ffe1aa; }
+.carry-load-headline strong { font-weight: 600; color: #f3d9a8; }
+.carry-load-headline strong[data-band="Featherweight"] { color: #b8dca0; }
+.carry-load-headline strong[data-band="Encumbered"],
+.carry-load-headline strong[data-band="Heavily Encumbered"],
+.carry-load-headline strong[data-band="Over Capacity"] { color: #f09a83; }
+
+.carry-scale { display: grid; gap: 5px; }
+.carry-scale-track {
+  position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px;
+  height: 12px; padding: 1px; background: #0b0a0b; border: 1px solid #9d7a4d; box-shadow: 0 0 0 2px #0009;
+}
+.carry-scale-track span { opacity: .45; }
+.carry-scale-track span[data-current] { opacity: 1; }
+.carry-scale-track span[data-band="Featherweight"] { background: linear-gradient(#5f7d4c, #a7c98c); }
+.carry-scale-track span[data-band="Normal"] { background: linear-gradient(#ac7546, #efc684); }
+.carry-scale-track span[data-band="Encumbered"] { background: linear-gradient(#a65a2e, #e29a5c); }
+.carry-scale-track span[data-band="Heavily Encumbered"] { background: linear-gradient(#8f2f22, #d9694c); }
+.carry-scale[data-over] .carry-scale-track { border-color: #d9694c; }
+.carry-scale-track i {
+  position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1.5px;
+  background: #fff1d2; box-shadow: 0 0 0 1px #05080d, 0 0 6px #ffe1aa;
+}
+.carry-scale-labels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; margin: 0; padding: 0; list-style: none; }
+.carry-scale-labels li { position: relative; display: grid; text-align: center; line-height: 1.15; color: var(--app-muted); min-width: 0; padding-top: 14px; }
+.carry-scale-labels b { font-weight: 600; font-size: max(13px, .82em); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.carry-scale-labels em { font-style: normal; font-size: max(12px, .74em); }
+/* The pound limit sits under the boundary it marks. */
+.carry-scale-labels small {
+  position: absolute; top: 0; right: 0; transform: translateX(50%); font-size: max(12px, .76em);
+  color: #e8cfa2; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.carry-scale-labels li:last-child small { transform: none; }
+.carry-scale-labels li[data-current] { color: #ffe1aa; }
+.carry-scale-track span + span { box-shadow: -2px 0 0 #e0bc82; }
+
+.carry-load-room { margin: 0; color: #e2d3bc; font-size: max(15px, .92em); }
+.carry-load-room[data-over] { color: #f09a83; }
+.carry-load-effect { margin: 0; color: #f09a83; font-size: max(14px, .86em); }
+.carry-load-foot { margin: 0; color: var(--app-muted); font-size: max(13px, .8em); }
+
+/* The Hunter page's one-line load readout under Speed. */
+.sheet-explain-value.ledger-load {
+  display: flex; align-items: baseline; gap: 10px; width: 100%; margin-top: 6px; padding: 6px 4px;
+  text-align: left; font-size: max(15px, .92em); color: #e2d3bc;
+  border-top: 1px solid; border-image: var(--hunter-rule) 1;
+}
+.ledger-load small { flex-shrink: 0; text-transform: uppercase; letter-spacing: .08em; color: var(--app-muted); font-size: max(12px, .78em); }
+.ledger-load b { color: #ffe1aa; font-weight: 600; }
+.ledger-load strong { font-weight: 600; color: #f3d9a8; }
+.ledger-load strong[data-band="Featherweight"] { color: #b8dca0; }
+.ledger-load strong[data-band="Encumbered"],
+.ledger-load strong[data-band="Heavily Encumbered"],
+.ledger-load strong[data-band="Over Capacity"] { color: #f09a83; }
+
+/* The inventory page's narrow index column. */
+.pack-scale-bands .carry-scale-labels b { font-size: 12px; }
+.pack-scale-bands .carry-scale-labels small, .pack-scale-bands .carry-scale-labels em { font-size: 11px; }

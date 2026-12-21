@@ -4,6 +4,9 @@ import { armorFor } from "@/lib/customItems";
 import { computeSlots, SLOT_LOCATION_LABEL } from "@/lib/slots";
 import { resolveUnassignedInventory, wornEquipment } from "../../lib/inventoryPlacement";
 import { useCharacterAutomation } from "../papersheet/characterAutomationContext";
+import { weaponTag } from "../../lib/weaponTrainingList";
+import { CarryLoadPanel } from "./CarryLoad";
+import { WeaponMark } from "./WeaponMark";
 import { CatalogCategoryIcon } from "./CatalogIcons";
 import { HunterInsignia } from "./HunterInsignia";
 import { ItemEngraving } from "./ItemEngraving";
@@ -22,9 +25,11 @@ export function PackChapter({ open }: { open: OpenSheet }) {
       {items.map(({ item, qty, purity }) => {
         const id = lineId(item.id, purity);
         const title = item.name + (purity ? " · " + BLOODVIAL_PURITY_BY_ID[purity].name : "");
+        const weapon = item.category === "Weapon" ? weaponTag(card, item.id) : null;
         return <button key={id} type="button" onClick={() => open("inventory", id)}>
           <ItemEngraving name={item.name} category={item.category} purity={purity} />
-          <span>{title}<small>{item.category} · {Math.round(item.weightLb * qty * 10) / 10} lb</small></span>
+          <span>{title}<small>{weapon?.kind ?? item.category} · {Math.round(item.weightLb * qty * 10) / 10} lb
+            {weapon && <> · <WeaponMark proficient={weapon.proficient} /></>}</small></span>
           <strong>× {qty}</strong>
         </button>;
       })}
@@ -33,12 +38,13 @@ export function PackChapter({ open }: { open: OpenSheet }) {
     <SheetLink open={open} page="inventory" label={readOnly ? "View inventory" : "Manage inventory"} icon="inventory" />
   </>} right={<>
     <h2 className="leaf-title">Load &amp; coin</h2>
+    <CarryLoadPanel />
     <div className="ledger-grid">
       <button className="ledger-number" type="button" onClick={() => open("inventory")}>
         <CatalogCategoryIcon category="Coins" /><b>{card.coins ?? 0}</b><span>Gold</span>
       </button>
-      <button className="ledger-number" type="button" onClick={() => open("equipment", "Carrying")}>
-        <b>{result.fields.weight}</b><span>{result.fields.weightCondition || "Weight"}</span>
+      <button className="ledger-number" type="button" onClick={() => open("speed")}>
+        <HunterInsignia name="speed" /><b>{result.fields.speed}</b><span>Speed with this load</span>
       </button>
     </div>
     <div className="leaf-list ledger-list">

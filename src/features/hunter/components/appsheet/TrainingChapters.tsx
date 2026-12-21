@@ -3,7 +3,7 @@ import { classCreatureId } from "@/data/creatures";
 import { ABILITIES } from "@/data/abilities";
 import { FEATS } from "@/data/feats";
 import { SHEET_SKILL_FIELD, SKILLS } from "@/data/skills";
-import { featsOf } from "@/lib/character";
+import { featsOf, weaponProficienciesOf } from "@/lib/character";
 import { skillProficiencyState } from "../../lib/characterAutomation";
 import { classAbilitiesThroughLevel, abilityChoice } from "../../lib/classAbilityChoices";
 import { useCharacterAutomation } from "../papersheet/characterAutomationContext";
@@ -73,7 +73,7 @@ export function TalentChapter({ open }: { open: OpenSheet }) {
         <h3>{name}</h3><p>{FEATS.find(feat => feat.name === name)?.description}</p>
       </article>)}
       {klass && <dl className="chapter-facts">
-        <div><dt>Weapons</dt><dd>{klass.weaponProficiencies}</dd></div>
+        <div><dt>Weapons</dt><dd>{weaponProficienciesOf(card)}</dd></div>
         <div><dt>Armor</dt><dd>{klass.armorTraining.join(", ") || "None"}</dd></div>
         {!!state.weaponMasteries?.length && <div><dt>Mastery</dt><dd>{state.weaponMasteries.join(", ")}</dd></div>}
       </dl>}

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { weaponProficienciesOf } from "@/lib/character";
 import type { ItemCategory } from "@/types";
 import { useCharacterAutomation } from "../papersheet/characterAutomationContext";
 import { useCharacterSheetPageNavigation } from "../character-sheet/characterSheetPageNavigation";
@@ -78,6 +79,7 @@ export function AppGearSection({ model }: { model: AppSheetModel }) {
         const entries = shown.filter(line => (line.worn ? "Worn" : line.item.category) === key);
         return entries.length > 0 && <section key={key} className="inventory-group" aria-label={title}>
           <h3>{title}<small>{countCopies(entries, filter)}</small></h3>
+          {key === "Weapon" && <p className="inventory-training" data-testid="inventory-weapon-training">Proficient with <b>{weaponProficienciesOf(card) || "choose a class"}</b></p>}
           {entries.map(line => <InventoryCard key={line.id} line={line} />)}
         </section>;
       })}

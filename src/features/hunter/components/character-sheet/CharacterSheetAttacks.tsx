@@ -2,21 +2,30 @@ import { attackAction } from "../../lib/attackAction";
 import { classDice } from "../../lib/classDice";
 import { weaponAttacks } from "../../lib/hunterAttacks";
 import { riteAttacks } from "../../lib/riteAttacks";
+import { weaponTraining } from "../../lib/weaponTraining";
 import { useCharacterAutomation } from "../papersheet/characterAutomationContext";
 import { AttackCard } from "./AttackCard";
 import { ClassDieCard } from "./ClassDieCard";
 import { ExplainValue } from "./CharacterSheetExplain";
+import { useCharacterSheetPageNavigation } from "./characterSheetPageNavigation";
+import { WeaponTrainingPage } from "./WeaponTrainingPage";
 import "./attacks.css";
 
 /** Attacks: a roll guide for every weapon, Rite and class die, each number
  * calculated from the hunter and tappable for its breakdown. */
 export function CharacterSheetAttacks({ entry }: { entry?: string }) {
   const { card } = useCharacterAutomation();
+  const navigation = useCharacterSheetPageNavigation();
   const weapons = weaponAttacks(card);
   const rites = riteAttacks(card);
   const dice = classDice(card);
   const action = attackAction(card);
   return <div className="attacks-page" data-testid="attacks-page">
+    <button type="button" className="attacks-training" data-testid="attacks-training" onClick={() => navigation.pushPage({ id: "weapon-training", title: "Weapon proficiency", content: <WeaponTrainingPage /> })}>
+      <small>Weapon proficiency</small>
+      <span>Proficient with <b>{weaponTraining(card).summary}</b></span>
+      <em>See every weapon ›</em>
+    </button>
     <p className="attacks-hint">Roll the dice shown. Tap any number to see how it is calculated.</p>
     {action.attacks > 1 && <p className="attacks-action" data-testid="attacks-action"><b>{action.attacks} attacks</b> each time you take the Attack action <small>({action.source})</small></p>}
     <section aria-labelledby="attacks-weapons">

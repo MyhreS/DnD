@@ -1,6 +1,6 @@
 import { WEAPON_MASTERY_DESCRIPTIONS, WEAPON_PROPERTY_DESCRIPTIONS, type WeaponFacts } from "@/data/weapons";
 import { formatModifier } from "@/data/abilities";
-import { isWeaponProficient, weaponAttackBonus, weaponAttackParts } from "@/lib/character";
+import { isWeaponProficient, weaponAttackBonus, weaponAttackParts, weaponProficienciesOf } from "@/lib/character";
 import { useCharacterAutomation } from "../papersheet/characterAutomationContext";
 import { ExplainValue } from "../character-sheet/CharacterSheetExplain";
 import { weaponBreakdown } from "../../lib/calculationBreakdowns";
@@ -33,12 +33,12 @@ export function InventoryItemWeapon({ name, facts, custom }: { name: string; fac
     </div>
 
     <p className={`item-detail-callout ${parts.proficient ? "is-good" : "is-warning"}`}>
-      <b>{parts.proficient ? "Proficient" : "Not proficient"}</b>
+      <b>{parts.proficient ? "Proficient ✓" : "Not proficient"} · {facts.category} {facts.attack}</b>
       {parts.proficient
         ? classCovers
           ? `${klass?.title ?? "Your class"} is trained in ${klass?.weaponProficiencies ?? "this weapon"}, and this is a ${facts.category} weapon. Your Proficiency Bonus is added to hit.`
           : "Your Zealot path or a feat gives you Martial weapon training. Your Proficiency Bonus is added to hit."
-        : `${klass?.title ?? "Your class"} is trained in ${klass?.weaponProficiencies ?? "other weapons"}. You can still use it, without your Proficiency Bonus.`}
+        : `You are proficient with ${weaponProficienciesOf(card) || "other weapons"}; this is a ${facts.category} weapon. You can still use it, without your Proficiency Bonus.`}
     </p>
     {heavy && <p className="item-detail-callout is-warning"><b>Too heavy for you</b>Heavy needs {facts.attack === "Melee" ? "Strength" : "Dexterity"} 13. Below that, attack rolls with it have Disadvantage.</p>}
 

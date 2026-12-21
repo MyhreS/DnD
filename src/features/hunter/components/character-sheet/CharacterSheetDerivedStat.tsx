@@ -1,7 +1,7 @@
 import { HunterInsignia } from "../appsheet/HunterInsignia";
 import { abilityModifier, formatModifier } from "@/data/abilities";
 import { armorClassFor, featsOf, proficiencyBonus } from "@/lib/character";
-import { carryCondition, totalCarriedWeight } from "@/lib/inventory";
+import { carryLoad } from "../../lib/carryLoad";
 import { skillProficiencyState } from "../../lib/characterAutomation";
 import type { AppSheetModel } from "../appsheet/appSheetShared";
 import { sheetText } from "../appsheet/appSheetValues";
@@ -35,7 +35,7 @@ export function CharacterSheetDerivedStat({ model, kind }: { model: AppSheetMode
   const perception = expertise.has("Perception") ? ["Perception Expertise", 2 * prof]
     : allSkills.has("Perception") ? ["Perception proficiency", prof]
     : experience ? ["Experience (half proficiency)", experience] : ["Perception proficiency", 0];
-  const condition = carryCondition(card.abilities.str, totalCarriedWeight(card));
+  const { condition } = carryLoad(card);
   const roving = klass?.id === "scout" && card.level >= 6 && armor.category !== "Heavy Armor" ? 10 : 0;
   // core-rulebook.txt [page 40]: heavy armor states a Strength requirement with
   // no penalty attached, so this is advisory only — nothing is blocked.

@@ -458,6 +458,16 @@ export function isWeaponProficient(
     .some((word) => new RegExp(`\\b${word}\\b`, "i").test(facts.properties));
 }
 
+/** The weapons a hunter is proficient with: the class table's text, widened
+ * to every Martial weapon by Zealot Training (Hunter Zealot, level 3) or the
+ * Martial Weapon Training feat. */
+export function weaponProficienciesOf(card: Pick<HunterCard, "classId" | "subclassId" | "level" | "backgroundId" | "feats">): string {
+  const klass = getClass(card.classId);
+  if (!klass) return "";
+  const martial = isZealot(card) || featsOf({ backgroundId: card.backgroundId, feats: card.feats ?? [] }).includes("Martial Weapon Training");
+  return martial ? "Simple and Martial weapons" : klass.weaponProficiencies;
+}
+
 /** Attack bonus for a carried weapon: the ability the weapon uses, plus the
  * Proficiency Bonus only when the hunter is actually proficient with it.
  * core-rulebook.txt [page 43]: melee weapons use Strength, ranged weapons use
@@ -482,8 +492,7 @@ export function weaponAttackParts(
   const zealot = isZealot(card);
   // Zealot Training grants martial weapons; Eldritch Armament lets a proficient
   // weapon use the Rite Performing ability, Intelligence ([page 76]).
-  const martialFeat = featsOf({ backgroundId: card.backgroundId, feats: card.feats ?? [] }).includes("Martial Weapon Training");
-  const proficient = !facts || !klass || isWeaponProficient(zealot || martialFeat ? `${klass.weaponProficiencies}, Martial weapons` : klass.weaponProficiencies, facts);
+  const proficient = !facts || !klass || isWeaponProficient(weaponProficienciesOf(card), facts);
   const prof = proficient ? proficiencyBonus(card.level || 1) : 0;
   const str = abilityModifier(card.abilities?.str ?? 10);
   const dex = abilityModifier(card.abilities?.dex ?? 10);
