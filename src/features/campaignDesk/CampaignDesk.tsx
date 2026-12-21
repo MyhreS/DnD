@@ -30,6 +30,7 @@ import { CampaignJournal } from "./journal/CampaignJournal";
 import { ReferenceContext } from "./reference/model";
 import { useReferences } from "./hooks/useReferences";
 import { Library } from "./reference/Library";
+import { Rites } from "./reference/Rites";
 import { MediaChapters } from "./reference/MediaChapters";
 import type { CampaignMedia, CampaignScope, CueChannel, PublicBattle } from "./types";
 import { DeskNotice } from "./display/components/DeskNotice";
@@ -37,7 +38,7 @@ import { BoardAdded } from "./display/components/DmScreenButton";
 import { useBoardNotice } from "./display/hooks/useBoardNotice";
 import "./sessions.css";
 
-const chapters = ["Sessions", "Journal", "Battles", "Bestiary", "Items", "Maps", "Media"] as const;
+const chapters = ["Sessions", "Journal", "Battles", "Bestiary", "Items", "Rites", "Maps", "Media"] as const;
 type Chapter = typeof chapters[number];
 
 interface Props {
@@ -160,6 +161,7 @@ export function CampaignDesk(props: Props) {
           <Bestiary scope={scope} library={library} onAdd={props.onAdd} />
         </div>}
         {visited.has("Items") && <div className="desk-leaf" hidden={chapter !== "Items"}><Library /></div>}
+        {visited.has("Rites") && <div className="desk-leaf" hidden={chapter !== "Rites"}><Rites /></div>}
         <MediaChapters chapter={chapter} visited={visited} preparing={prep.busy} scope={scope} audience={audience} onCue={cue}
             prepared={new Set(prep.items?.filter(item => item.kind === "media").map(item => item.id))}
             onPrepare={materials ? file => void prep.save([...materials, { kind: "media", id: file.id }]) : undefined} />

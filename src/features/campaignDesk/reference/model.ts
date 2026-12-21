@@ -10,6 +10,8 @@ export interface Album {
   id: string; name: string; kind: string; scope: string; images: string[]; text: string;
 }
 export interface Catalogue {
+  rites?: import("./riteIndex").Reading[];
+  performers?: Record<string, string[]>;
   items: Item[];
   albums: Album[];
   links: Record<string, { images: string[]; bio: string }>;

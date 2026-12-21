@@ -175,3 +175,18 @@ function filesUnder(root: string): string[] {
 }
 
 console.log(`Current-source Codex tests passed (${CODEX_ENTRIES.length} player entries, 5 current sources, ${checkedWindows} DM-only phrases checked)`);
+
+import { riteIndex } from "../src/features/campaignDesk/reference/riteIndex";
+import { empty } from "../src/features/campaignDesk/reference/model";
+import { CURRENT_RITES, CURRENT_WHISPERS } from "../src/data/codex";
+const base = riteIndex(empty);
+assert.equal(base.length, CURRENT_RITES.length + CURRENT_WHISPERS.length);
+assert.equal(new Set(base.map(r => r.id)).size, base.length);
+const sample = { id:"demo", name:"Sample", type:"Test", group:"NPCs", facts:[], rules:["Example"], source:"Test" };
+const item = { id:"test", name:"Scroll · Sample", category:"Test", type:"Rite Scrolls", price:"", carry:"", weight:"", aliases:"",
+  facts:[], rules:["Level 2 · Test · Action · Self · Instantaneous","Sample effect"], notes:["Private note"], source:"Test", images:[] };
+const index = riteIndex({ ...empty, rites:[sample], items:[item, {...item, id:"script", name:"Sample Script", type:"Gear"}] });
+assert.equal(index.length, base.length + 3);
+assert.equal(index.filter(r => r.name === "Sample").length, 2);
+assert.deepEqual(index.find(r => r.group === "Scrolls")?.rules, ["Sample effect","Private note"]);
+assert.equal(riteIndex(empty).length, base.length);
