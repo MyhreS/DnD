@@ -3,12 +3,15 @@ import type { SessionSection } from "../hooks/useSessionPanel";
 import { SessionIcon } from "./SessionRail";
 
 /** The live-only sections before a session starts: the session screen, the
- * shop and the notes stay in their places, dimmed and out of reach under a
+ * battle, the shop and the notes stay in their places, dimmed and out of reach under a
  * "Session has not started" veil, so the panel keeps its shape. */
 export function SessionIdleSections({ dm }: { dm: string }) {
   return <>
     <IdleSection section="screen" title="Session screen" dm={dm}>
       <div className="session-idle-screen"><SessionIcon section="screen" size={30} /></div>
+    </IdleSection>
+    <IdleSection section="battle" title="Battle" dm={dm}>
+      <p className="session-battle-none">No battle</p>
     </IdleSection>
     <IdleSection section="shop" title="Shop" dm={dm}>
       <div className="session-empty">

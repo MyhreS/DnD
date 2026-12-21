@@ -102,6 +102,45 @@ try {
   await button(player, "Expand session screen").click().catch(() => button(player, "Expand screen").click());
   await player.waitForTimeout(600);
   await player.screenshot({ path: "screenshots/session-screen-battle-tile-expanded-1440x900.png" });
+  await player.keyboard.press("Escape");
+
+  // The panel's Battle section: round and turn during a battle, "No battle"
+  // when it ends, back again when it resumes, all without a reload.
+  const section = player.locator('.session-section[data-section="battle"]');
+  await section.getByText("Round 2").waitFor();
+  const summary = await section.innerText();
+  assert.match(summary, /up next/i);
+  for (const want of ["Now acting", "Cleric Beast", "Grave Hound", "Eileen the Crow", "Gascoigne", "8 / 18"]) {
+    assert.ok(summary.includes(want), `Battle section: missing ${want}`);
+  }
+  assert.doesNotMatch(await section.innerHTML(), new RegExp(`\\b${hiddenHp}\\b|\\b41\\b|Bites ankles|HP hidden`),
+    "Battle section: hidden enemy data leaked");
+  await player.waitForTimeout(300);
+  await section.screenshot({ path: "screenshots/session-panel-battle-1440x900.png" });
+  const store = new URL("/src/features/play/store/combatStore.ts", BASE).href;
+  await player.evaluate(async href => {
+    const { useCombatStore } = await import(href);
+    window.__keptRows = useCombatStore.getState().combatants;
+    useCombatStore.setState({ combatants: [] });
+  }, store);
+  await section.getByText("No battle", { exact: true }).waitFor();
+  await player.evaluate(async href => (await import(href)).useCombatStore.setState({ combatants: window.__keptRows }), store);
+  await section.getByText("Round 2").waitFor();
+  await button(player, "Collapse the session panel").click();
+  await player.waitForTimeout(400);
+  await player.screenshot({ path: "screenshots/session-panel-battle-collapsed-1440x900.png" });
+  await button(player, "Battle").click();
+  await section.getByText("Now acting").waitFor();
+  for (const [width, height] of [[1024, 768], [393, 852]]) {
+    await player.setViewportSize({ width, height });
+    if (width < 900) {
+      await player.waitForTimeout(400);
+      await button(player, "Battle").click();
+      await section.getByText("Round 2").waitFor();
+    }
+    await player.waitForTimeout(500);
+    await player.screenshot({ path: `screenshots/session-panel-battle-${width}x${height}.png` });
+  }
   assert.deepEqual(errors, []);
   console.log("Session screen battle e2e passed.");
 } finally {

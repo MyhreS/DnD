@@ -13,10 +13,11 @@ import { PlayersCardPdf, Rules } from "@/features/rules/Rules";
 import { SessionIcon } from "./SessionRail";
 import { SessionIdleSections } from "./SessionIdleSections";
 import { useScreenDialog } from "../hooks/useScreenDialog";
+import { SessionBattleSection } from "./SessionBattleSection";
 
 /** The session panel, laid out as the DM's Controls: a header with its fold
  * arrow, then one scrolling column of headed sections: the session screen
- * (desktop), the shop, the session notes, the Players Card and the Rules
+ * (desktop), the battle, the shop, the session notes, the Players Card and the Rules
  * library. Before a session starts the first three stay in place, disabled
  * under a "Session has not started" veil. On phones the column slides up as
  * a sheet and the screen floats under the top bar. */
@@ -53,7 +54,7 @@ export function SessionPanel({ panel, body, compact, game, dm, hunter, gameId, t
           </button>
         </header>
         <div className="session-panel-body" ref={body}>
-          {game ? <LiveSections panel={panel} compact={compact} game={game} hunter={hunter} tile={tile} live={live} fresh={fresh} />
+          {game ? <LiveSections panel={panel} compact={compact} game={game} hunter={hunter} tile={tile} live={live} fresh={fresh} battle={battle} />
             : <SessionIdleSections dm={dm || "the DM"} />}
           <section className="session-section" data-section="card" aria-labelledby="session-card-title">
             <header className="session-section-head">
@@ -86,10 +87,10 @@ function SessionScreenTile({ expanded, onMinimize, children }: {
   </dialog>;
 }
 
-/** What only a live session adds: the screen (desktop), the shop and notes. */
-function LiveSections({ panel, compact, game, hunter, tile, live, fresh }: {
+/** What only a live session adds: the screen (desktop), the battle, the shop and notes. */
+function LiveSections({ panel, compact, game, hunter, tile, live, fresh, battle }: {
   panel: SessionPanelState; compact: boolean; game: Game; hunter?: HunterCard;
-  tile: ReactNode; live: boolean; fresh: boolean;
+  tile: ReactNode; live: boolean; fresh: boolean; battle: PublicBattle | null;
 }) {
   const { screen } = panel;
   const dm = game.dmName || "the DM";
@@ -108,6 +109,7 @@ function LiveSections({ panel, compact, game, hunter, tile, live, fresh }: {
           : <>Off. Turn it on to follow what {dm} shows the table.</>}
       </p>}
     </section>}
+    <SessionBattleSection battle={battle} characterId={hunter?.id} />
     <section className="session-section" data-section="shop" aria-labelledby="session-shop-title">
       <header className="session-section-head"><h3 id="session-shop-title">Shop</h3></header>
       <PlayerShopPanel game={game} characterId={hunter?.id} coins={hunter?.coins ?? 0} live={live}

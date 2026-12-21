@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState, type RefObject } from "react";
 
 /** The panel's sections, top to bottom. */
-export type SessionSection = "screen" | "shop" | "notes" | "card" | "rules";
+export type SessionSection = "screen" | "battle" | "shop" | "notes" | "card" | "rules";
 
 const screenKey = "cs-session-screen";
 const foldKey = "cs-session-collapsed";
