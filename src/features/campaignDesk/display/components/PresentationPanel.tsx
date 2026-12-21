@@ -13,7 +13,7 @@ import { VideoControls } from "./VideoControls";
 import { QuickBattle } from "./QuickBattle";
 import "../display.css";
 import { DeskNotice } from "./DeskNotice";
-import { ScreenToggle } from "./ScreenToggle";
+import { CloseDmScreen, OpenDmScreen } from "./DmScreenButton";
 import { BoardFrame } from "../../board/BoardFrame";
 import "../panel.css";
 import "../controls-screen.css";
@@ -36,8 +36,10 @@ export function PresentationPanel({ display, panel, live, players, battle, comma
     <aside id="desk-controls" className="desk-panel desk-console" aria-label="Presentation controls"
       data-collapsed={collapsed || undefined} data-screen={screen} inert={collapsed}>
       <header>
-        <h2>Controls</h2>
-        <ScreenToggle screen={screen} onChange={panel.show} />
+        {screen === "dm" ? <CloseDmScreen onClose={() => panel.show("session")} /> : <>
+          <h2>Controls</h2>
+          <OpenDmScreen onOpen={() => panel.show("dm")} />
+        </>}
         {screen === "session" && <div className="desk-control-sections" role="group" aria-label="Control sections">
           {sections.map(item => (
             <button type="button" key={item} aria-pressed={section === item} onClick={() => panel.choose(item)}>{item}</button>

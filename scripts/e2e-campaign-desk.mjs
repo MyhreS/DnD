@@ -191,13 +191,18 @@ async function run(browser) {
     await button(page, "New entry").first().click();
     await textBox(page, "Entry title").fill("Secret plans");
     await textBox(page, "Private notes").fill(privateText);
-    // The private DM screen lives in Controls. Adding a tile switches to it;
-    // Session screen brings the table controls back. Nothing reaches the TV.
+    // The private DM screen is off by default. Adding a tile only confirms it;
+    // "Open" shows the board and "Close DM screen" brings the table controls back.
+    assert.equal(await dock.locator(".desk-board-frame").count(), 0);
     await button(page, "Add to DM screen").click();
+    const added = page.getByRole("status").filter({ hasText: "to DM screen" });
+    await added.getByText("Secret plans", { exact: true }).waitFor();
     await button(dock, "DM screen 1").waitFor();
+    assert.equal(await dock.locator(".desk-board-frame").count(), 0, "Adding a tile leaves Controls on the Session screen");
+    await button(added, "Open").click();
     await page.frameLocator(".desk-board-frame").getByRole("button", { name: "Secret plans", exact: true }).waitFor();
     assert.doesNotMatch(await tv.content(), /Secret plans|behind the altar/);
-    await button(dock, "Session screen").click();
+    await button(dock, "Close DM screen").click();
     await dock.locator(".desk-board-frame").waitFor({ state: "detached" });
     await button(page, "Player handout").click();
     await textBox(page, "Player handout").fill(handout);

@@ -24,8 +24,8 @@ export function BoardButton({tile,label}: {tile:Tile;label?:string}) {
 }
 
 // A private view of this desk, shown in the DM's Controls panel. No broadcast, persisted data or player channel.
-// onOpen brings the board into view when a tile is added.
-export function BoardProvider({ children, onOpen }:{ children:ReactNode; onOpen:()=>void }) {
+// onOpen hears every add (with its tile) so the desk can confirm it or bring the board into view.
+export function BoardProvider({ children, onOpen }:{ children:ReactNode; onOpen:(tile?:Tile)=>void }) {
   const [tiles,setTiles]=useState<Tile[]>([]);
   const [host,setHost]=useState<HTMLElement|null>(null);
   const [large,select]=useState<string[]>([]);
@@ -36,7 +36,7 @@ export function BoardProvider({ children, onOpen }:{ children:ReactNode; onOpen:
       soloId("");
       select(tiles.some(t=>t.id===tile.id)?[tile.id]:[]);
     }
-    onOpen();
+    onOpen(tile);
   }
   function remove(id:string) {
     setTiles(old=>old.filter(t=>t.id!==id));select(old=>old.filter(i=>i!==id));
