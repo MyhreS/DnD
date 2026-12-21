@@ -195,7 +195,6 @@ try {
   await click(peer, "Create item");
   const unsent = peer.getByRole("dialog", { name: "Create an item" });
   await unsent.getByLabel("Name", { exact: true }).fill("Unpublished loot");
-  await dm.getByLabel("Session options").click();
   await choose("End session");
   await click(dm.getByRole("alertdialog"), "End session");
   await wait("Resume session");

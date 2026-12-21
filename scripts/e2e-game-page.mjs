@@ -229,7 +229,7 @@ try {
     throw new Error("The battle launcher should stay in Battles");
   }
   const sessionOptions = owner.getByLabel("Session options", { exact: true });
-  for (const label of ["Manage players", "Create item", "Manage enemies", "End session"]) {
+  for (const label of ["Manage players", "Create item", "Manage enemies"]) {
     if (await owner.getByRole("button", { name: label, exact: true }).isVisible()) {
       throw new Error(`${label} should stay hidden until Session options is opened`);
     }
@@ -245,7 +245,9 @@ try {
   if (await owner.getByRole("button", { name: "Manage players", exact: true }).count()) throw new Error("Manual seating available");
   await managePlayersButton.waitFor();
   await owner.getByRole("button", { name: "Create item", exact: true }).waitFor();
-  await owner.getByRole("button", { name: "End session", exact: true }).waitFor();
+  if (await owner.locator(".game-session-options-menu").getByRole("button", { name: "End session" }).count()) {
+    throw new Error("End session belongs in the heading, not in Session options");
+  }
   await owner.screenshot({ path: "screenshots/game-session-options-desktop.png", fullPage: true });
   await owner.setViewportSize({ width: 390, height: 844 });
   await assertNoHorizontalOverflow(owner, "Mobile session options");
@@ -321,15 +323,13 @@ try {
   await owner.getByTestId("session-battle-screen").waitFor({ state: "detached" });
   await chapter("Sessions");
 
-  await sessionOptions.click();
-  await owner.getByRole("button", { name: "End session" }).click();
-  const endSessionDialog = owner.getByRole("alertdialog", { name: "End session?" });
-  await endSessionDialog.getByText("The party, enemies, and damage will be saved in session history.", { exact: true }).waitFor();
+  await owner.getByRole("button", { name: "End session", exact: true }).click();
+  const endSessionDialog = owner.getByRole("alertdialog", { name: /^End “.+”\?$/ });
+  await endSessionDialog.getByText("Players leave the table and the session moves to history.", { exact: true }).waitFor();
   await owner.keyboard.press("Escape");
   await endSessionDialog.waitFor({ state: "detached" });
-  await sessionOptions.click();
-  await owner.getByRole("button", { name: "End session" }).click();
-  await owner.getByRole("alertdialog", { name: "End session?" }).getByRole("button", { name: "End session" }).click();
+  await owner.getByRole("button", { name: "End session", exact: true }).click();
+  await endSessionDialog.getByRole("button", { name: "End session" }).click();
   await owner.getByText("Session history", { exact: true }).waitFor();
   await prep.getByText(/^1 attended/).waitFor();
   await owner.getByRole("button", { name: "Resume session", exact: true }).waitFor();

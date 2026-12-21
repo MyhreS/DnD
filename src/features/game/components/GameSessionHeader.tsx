@@ -29,7 +29,8 @@ export function GameSessionHeader({
   canCreateItem: boolean;
   onCreateItem: () => void;
   onManageEnemies: () => void;
-  onEndSession: () => void;
+  /** Omitted where the page shows its own End session button. */
+  onEndSession?: () => void;
   /** Set while a battle runs: the header shows the Battle ⇄ Session switch. */
   onReturnToBattle?: () => void;
 }) {
@@ -72,7 +73,7 @@ export function GameSessionHeader({
           <div className="game-session-options-menu">
             {canCreateItem && <button type="button" aria-label="Create item" disabled={disabled} onClick={() => runAction(onCreateItem)}><ItemIcon /><span><strong>Create item</strong><small>Put new loot into play</small></span></button>}
             <button type="button" aria-label="Manage enemies" disabled={disabled} onClick={() => runAction(onManageEnemies)}><EnemyIcon /><span><strong>Manage enemies</strong><small>Prepare foes for battle</small></span></button>
-            <button className="game-session-end" type="button" aria-label="End session" disabled={disabled} onClick={() => runAction(onEndSession)}><EndIcon /><span><strong>End session</strong><small>Save the session and leave</small></span></button>
+            {onEndSession && <button className="game-session-end" type="button" aria-label="End session" disabled={disabled} onClick={() => runAction(onEndSession)}><EndIcon /><span><strong>End session</strong><small>Save the session and leave</small></span></button>}
           </div>
         </details>
       )}

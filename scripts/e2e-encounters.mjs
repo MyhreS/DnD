@@ -171,7 +171,6 @@ async function run(browser) {
     await fit("history");
     await chapter("Sessions");
     assert.equal(await page.getByTestId("session-battle-screen").filter({visible:true}).count(), 0);
-    await page.getByLabel("Session options").click();
     await click("End session");
     await click("End session", page.getByRole("alertdialog"));
     await click("Resume session");

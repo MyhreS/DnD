@@ -486,8 +486,9 @@ export function GamePage({ world, onDelete }: {
     confirmLabel: "End battle",
     cancelLabel: "Keep battling",
   } : dialog?.kind === "finish-session" ? {
-    title: "End session?",
-    description: "The party, enemies, and damage will be saved in session history.",
+    title: selected ? `End “${selected.title}”?` : "End session?",
+    description: "Players leave the table and the session moves to history."
+      + (selected?.combat?.active ? " The running battle ends too." : ""),
     confirmLabel: "End session",
     cancelLabel: "Keep playing",
   } : dialog?.kind === "discard-session" ? {
