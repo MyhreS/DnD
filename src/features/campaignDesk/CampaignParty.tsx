@@ -46,13 +46,11 @@ export function CampaignParty({ roster, cards, active }: {
       {roster.failed ? <p role="alert">Couldn’t load the party. <button className="game-text-button" onClick={roster.retry}>Try again</button></p>
         : !members ? <p>Loading players…</p> : !members.length
           ? <p>No players yet. Share the campaign code so they can join from Play as Hunter.</p>
-          : <>
-            <p>{members.length} joined{active && ` · ${active.participantRoster.length} in this session`}</p>
-            <ul aria-label="Joined players">
+          : <ul aria-label="Joined players">
               {members.map(player => {
                 const card = cards.find(c => c.id === player.characterId && c.ownerUid === player.uid);
                 const art = card && hunterArt(portraitLook(card)?.id);
-                return <li key={player.uid}>
+                return <li key={player.uid} className={player.characterId ? "hunter-choice" : undefined}>
                   <button type="button" disabled={!card} onClick={() => setViewing(card?.id)}
                     aria-label={`View ${card?.name ?? player.hunterName} character sheet`}>
                     {art ? <img src={art} alt="" /> : <span aria-hidden="true">◇</span>}
@@ -67,8 +65,7 @@ export function CampaignParty({ roster, cards, active }: {
                   <PartyMemberActions member={player} hunter={card?.name ?? player.hunterName} />
                 </li>;
               })}
-            </ul>
-          </>}
+            </ul>}
       {selected && <PaperSheetModal readOnly card={selected} onClose={() => setViewing(undefined)} />}
     </section>
   );

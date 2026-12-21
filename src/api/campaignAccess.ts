@@ -42,7 +42,8 @@ export const enterCampaign = httpsCallable<
   { tableId: string; gameId: string | null; characterId?: string }, { ok: true }
 >(functions, "enterCampaign");
 /** Unbinds a Hunter from a campaign (the member stays), or with `remove`
- * (DM only) removes the player. Without `playerUid` it acts on yourself. */
+ * (DM only) removes the player, as the guided campaign clean-up does.
+ * Without `playerUid` it acts on yourself. */
 export const removeFromCampaign = httpsCallable<
   { tableId: string; playerUid?: string; remove?: boolean }, { ok: true }
 >(functions, "removeFromCampaign");

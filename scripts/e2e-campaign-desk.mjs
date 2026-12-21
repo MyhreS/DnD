@@ -207,14 +207,14 @@ async function run(browser) {
     await button(page, "Present handout").click();
     await tv.getByText("This edit is still a draft.", { exact: true }).waitFor();
     assert.deepEqual(await dock.locator(".desk-control-sections button").allTextContents(), ["Display", "Handout", "Shop", "Players"]);
-    assert.deepEqual(await dock.locator("h3").allTextContents(), ["On screen", "Audio", "Battle", "Select items for the store · 0"]);
+    assert.deepEqual(await dock.locator("h3").allTextContents(), ["On screen", "Video", "Audio", "Battle", "Select items for the store · 0"]);
     await button(dock, "Handout").click();
     await textBox(dock, "Handout text").fill("A private draft");
     assert.equal(await dock.locator(".desk-overview").count(), 0);
     await button(dock, "Players").click();
     assert.equal(await dock.locator(".desk-overview").count(), 0);
     const party = dock.getByRole("region", { name: "Players" });
-    await party.getByText("2 joined · 2 in this session").waitFor();
+    await party.getByText("In session", { exact: true }).nth(1).waitFor();
     await button(party, "View Eileen the Crow character sheet").click();
     await page.getByRole("dialog").waitFor();
     await page.keyboard.press("Escape");

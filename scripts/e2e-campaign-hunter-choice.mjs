@@ -144,29 +144,27 @@ try {
   // The DM removes the Hunter while the player has the campaign open.
   await choose("Players");
   await dm.getByRole("button", { name: "Remove Brann from the campaign" }).click();
-  await click(dm.getByRole("alertdialog"), "Remove hunter");
+  const removal = dm.getByRole("alertdialog", { name: /Remove Brann \(.+\) from this campaign\?/ });
+  await removal.waitFor();
+  await shot(dm, "remove-confirm-desktop");
+  await click(removal, "Remove");
   await until(bound, value => value === "", "The DM unbinds the Hunter");
+  await until(roster, value => value === "", "Removal frees the seat");
   await hunter.getByText("Choose a Hunter to bring into this campaign.").waitFor();
   await new Promise(resolve => setTimeout(resolve, 1500));
   assert.equal(await bound(), "", "An open campaign must not pull the Hunter straight back");
+  assert.equal(await member.get().then(snap => snap.size), 1, "The player stays a member");
+  assert.equal((await db.doc("characters/brann").get()).exists, true, "The Hunter is kept");
   await dm.getByText("Waiting to bring a Hunter").waitFor();
+  assert.equal(await dm.getByRole("button", { name: /^Remove .* from the campaign$/ }).count(), 0, "No Remove without a Hunter");
   await shot(dm, "dm-players-desktop");
 
-  // The player brings Brann back, then the DM removes the player.
+  // The player brings Brann back.
   await click(hunter, "Play as Brann");
   await until(bound, value => value === "brann", "The player brings the Hunter back");
-  await dm.getByRole("button", { name: "Remove Drifter Tester from the campaign" }).click();
-  const removal = dm.getByRole("alertdialog");
-  await removal.waitFor();
-  await shot(dm, "remove-player-confirm-desktop");
-  await click(removal, "Remove Drifter Tester");
-  await until(() => member.get().then(snap => snap.size), size => size === 0, "The membership is gone");
-  await until(roster, value => value === "", "Removal frees the seat");
-  await hunter.getByText("You’re no longer in The Sunken City.").waitFor();
-  assert.equal(await hunter.getByRole("button", { name: /The Sunken City/ }).count(), 0);
-  await shot(hunter, "removed-mobile");
+  await dm.getByRole("button", { name: "Remove Brann from the campaign" }).waitFor();
   assert.deepEqual(errors, []);
-  console.log("Selected Hunter is brought in and shown; Leave, DM Remove hunter and Remove player passed, and outsiders were refused.");
+  console.log("Selected Hunter is brought in and shown; Leave and DM Remove passed, and outsiders were refused.");
 } catch (error) {
   for (const page of [dm, hunter]) if (page) console.error((await page.locator("body").innerText().catch(() => "")).slice(0, 900));
   console.error(errors);
