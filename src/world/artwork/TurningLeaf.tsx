@@ -10,7 +10,9 @@ interface Props {
 }
 
 const editor = "body > .character-editor-modal.view-app";
-const surfaces = "#root > :is(.realm, .title-screen, .campaign-desk, .party-board, .turn-hunter), body > .game-dialog-backdrop";
+// The DM desk sits in wrappers that keep it mounted (hidden) away from the workshop.
+const desk = "#root > .kept-desk:not([hidden]) > :is(.campaign-desk, .kept-campaign:not([hidden]) > .campaign-desk)";
+const surfaces = "#root > :is(.realm, .title-screen, .campaign-desk, .party-board, .turn-hunter), " + desk + ", body > .game-dialog-backdrop";
 
 // Only the old ink is needed. Its painting and effects stay on the stage.
 // Never mount another live form, subscription, video or hidden chapter.

@@ -28,6 +28,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { isPreviewActive, livePreviewGame, previewGame, previewParticipants } from "@/dev/preview";
 import { useTableCharacters } from "@/features/game/hooks/useTableCharacters";
 import { useSessionLinkCheck, useSessionScroll } from "@/features/game/hooks/useSessionNavigation";
+import { useResumeLiveSession } from "@/features/campaignDesk/hooks/useResumeLiveSession";
 import { useEnemyLibrary } from "@/features/game/hooks/useEnemyLibrary";
 import { templateStats } from "@/features/game/lib/enemies";
 import { useAuthStore } from "@/features/auth/store/authStore";
@@ -167,6 +168,7 @@ export function GamePage({ world, onDelete }: {
   const snapshot = deskGame ?? requested ?? null;
   const missing = !play.key && !loading && !preview && !requested ? selectedId : null;
   useSessionLinkCheck(missing, user?.uid, world?.id, setSelectedId);
+  useResumeLiveSession(!!world, loading, sessions, sessionLink, setSelectedId);
   const turn = useCombatStore(state => currentTurn(state, snapshot, user?.uid));
   const selected = snapshot && turn && turn !== snapshot.combat ? { ...snapshot, combat: turn } : snapshot;
   const canAdd = selected?.status === "active" && (selected.combat?.active || !hasSavedBattle(selected.combat ?? emptyEncounter()));

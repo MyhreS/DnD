@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 type Next = string | null | ((current: string | null) => string | null);
 
@@ -11,7 +11,11 @@ type Next = string | null | ((current: string | null) => string | null);
 export function useUrlState(key: string): [string | null, (next: Next) => void] {
   const [params] = useSearchParams();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const set = useCallback((next: Next) => {
+    // A view kept mounted at an earlier address (the hidden DM desk) must
+    // never rewrite the address of the page actually on screen.
+    if (window.location.pathname !== pathname) return;
     const current = new URLSearchParams(window.location.search);
     const resolved = typeof next === "function" ? next(current.get(key)) : next;
     if ((current.get(key) ?? null) === (resolved ?? null)) return;
@@ -19,6 +23,6 @@ export function useUrlState(key: string): [string | null, (next: Next) => void] 
     else current.delete(key);
     const search = current.toString();
     navigate({ pathname: window.location.pathname, search: search ? `?${search}` : "", hash: window.location.hash }, { replace: true });
-  }, [key, navigate]);
+  }, [key, navigate, pathname]);
   return [params.get(key), set];
 }

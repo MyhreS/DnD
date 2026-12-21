@@ -14,6 +14,7 @@ import { Onboarding } from "@/features/auth/components/Onboarding";
 import { MainMenu } from "@/features/campaigns/components/MainMenu";
 import { CharacterPage } from "@/features/hunter/components/CharacterPage";
 import { ProfilePage } from "@/features/profile/components/ProfilePage";
+import { KeptDesk } from "@/features/campaignDesk/KeptDesk";
 
 // Heavy, rarely-first routes are code-split so their content data
 // (generated Codex data / creature art / play scene) defers out of
@@ -27,9 +28,6 @@ const CodexDocumentsPage = lazy(() =>
 );
 const GamePage = lazy(() =>
   import("@/features/game/components/GamePage").then((m) => ({ default: m.GamePage })),
-);
-const CampaignRoute = lazy(() =>
-  import("@/features/campaignDesk/CampaignRoute").then((m) => ({ default: m.CampaignRoute })),
 );
 const StatusPage = lazy(() =>
   import("@/features/status/components/StatusPage").then((m) => ({ default: m.StatusPage })),
@@ -92,12 +90,14 @@ function AuthedApp() {
           <Route path="profile" element={<ProfilePage />} />
           {PrimitivesGallery && <Route path="dev/primitives" element={<PrimitivesGallery />} />}
         </Route>
-        <Route path="play/dm" element={<CampaignRoute />} />
+        {/* The workshop itself is the kept desk below: hidden, not unmounted, elsewhere. */}
+        <Route path="play/dm" element={null} />
         {/* Chrome-less big-screen status board (its own full-bleed layout). */}
         <Route path="status" element={<StatusPage />} />
         <Route path="play/dm/board" element={<StatusPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <KeptDesk />
     </Suspense>
   );
 }

@@ -183,7 +183,7 @@ try {
       window.sheetReturn = stage.dataset.direction === "backward" &&
         front?.querySelector(".hunter-render")?.dataset.hunter === hunter &&
         front.querySelector("[data-ink] .hunter-stage h1")?.textContent === "Gascoigne" &&
-        document.querySelector("#root > .campaign-desk")?.checkVisibility({ visibilityProperty: true });
+        document.querySelector(".kept-campaign:not([hidden]) > .campaign-desk")?.checkVisibility({ visibilityProperty: true });
     });
     observer.observe(stage, { attributeFilter: ["data-direction"] });
   });

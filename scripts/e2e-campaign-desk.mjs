@@ -266,13 +266,19 @@ async function run(browser) {
     const next = await reopened;
     await next.locator(".table-ready").waitFor();
     assert.equal((await next.locator("body > :not(.screen-controls)").allInnerTexts()).join("").trim(), "3DE-393");
-    const leftCampaign = next.waitForEvent("close");
+    // Leaving for the Campaigns list keeps the Session screen running.
     await page.getByRole("link", { name: /Campaigns/ }).click();
-    await leftCampaign;
+    await textBox(page, "New campaign").waitFor();
+    await page.waitForTimeout(500);
+    assert.equal(next.isClosed(), false, "Leaving the campaign keeps the Session screen open");
+    assert.match(await next.locator("body").innerText(), /3DE-393/);
     await page.setViewportSize({ width: 390, height: 844 });
     await textBox(page, "New campaign").fill("Another journey");
     await button(page, "Create campaign").click();
     assert.equal(await page.locator(".desk-console").getByText(/Secret-map/).count(), 0);
+    // Another campaign takes the same window over: nothing of the first stays on it.
+    await next.waitForFunction(() => !document.body.innerText.includes("3DE-393"));
+    assert.equal(next.isClosed(), false);
     await button(page, "New session").click();
     await textBox(page, "Session name").fill("The last crossing");
     await chapter("Journal");

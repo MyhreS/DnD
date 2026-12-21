@@ -6,6 +6,7 @@ import { useAuthStore } from "@/features/auth/store/authStore";
 import { GamePage } from "@/features/game/components/GamePage";
 import { Mark } from "./journal/components/JournalArt";
 import { useWorlds } from "./hooks/useWorlds";
+import { DeskVisit, useVisitScope } from "./lib/visit";
 import "./desk.css";
 import "./library.css";
 
@@ -24,12 +25,28 @@ function Library({ uid }: { uid: string }) {
   const id = params.get("world");
   // Resolve only from this DM's library. A URL alone never opens a desk.
   const world = worlds?.find((entry) => entry.id === id);
-  if (world) return <GamePage key={world.id} world={world}
-    onDelete={() => discard(world, () => navigate("/play/dm", { replace: true, viewTransition: true }))} />;
+  // The last campaign's desk stays mounted behind this list (and the rest of
+  // the app), so its Session screen and DM screen keep running.
+  const [last, setLast] = useState<string | null>(null);
+  if (world && last !== world.id) setLast(world.id);
+  const kept = worlds?.find((entry) => entry.id === (world?.id ?? last));
+  const visit = useVisitScope(!!world);
+  const desk = kept && (
+    <div className="kept-campaign" hidden={!world} style={world ? { display: "contents" } : undefined}>
+      <DeskVisit.Provider value={visit}>
+        <GamePage key={kept.id} world={kept}
+          onDelete={() => discard(kept, () => navigate("/play/dm", { replace: true, viewTransition: true }))} />
+      </DeskVisit.Provider>
+    </div>
+  );
+  // Same position in both returns, so opening or leaving a campaign never remounts its desk.
+  if (world) return <>{desk}{null}</>;
 
   const term = search.trim().toLocaleLowerCase();
   const matches = worlds && worlds.length > 1 ? worlds.filter(entry => entry.name.toLocaleLowerCase().includes(term)) : worlds;
   return (
+    <>
+    {desk}
     <div className="campaign-desk desk-library-page">
       <RealmHeader back="/" />
       <main className="campaign-chapter desk-library">
@@ -79,5 +96,6 @@ function Library({ uid }: { uid: string }) {
         </section>
       </main>
     </div>
+    </>
   );
 }
