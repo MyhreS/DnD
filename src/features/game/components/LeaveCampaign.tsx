@@ -3,7 +3,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import type { CampaignPlay } from "../hooks/useCampaignPlay";
 import "./leave-campaign.css";
 
-/** A quiet "Leave campaign" above the screen toggle: takes the Hunter out. */
+/** A quiet "Leave campaign" above the screen toggle: the player leaves, also mid-session. */
 export function LeaveCampaign({ play, hunter }: { play: CampaignPlay; hunter: string }) {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -28,8 +28,8 @@ export function LeaveCampaign({ play, hunter }: { play: CampaignPlay; hunter: st
     </button>
     {error && <p role="alert" className="leave-campaign-error">{error}</p>}
     {asking && <ConfirmDialog
-      title={`Take ${hunter || "your Hunter"} out of ${campaign.name}?`}
-      description="You stay in the campaign and can bring a Hunter back any time from your campaigns."
+      title={`Leave ${campaign.name}?`}
+      description={`${hunter || "Your Hunter"} leaves the table, even mid-session. You can rejoin any time with the campaign code.`}
       confirmLabel="Leave campaign"
       cancelLabel="Stay"
       onConfirm={() => void confirm()}
