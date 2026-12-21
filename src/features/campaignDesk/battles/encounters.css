@@ -143,6 +143,15 @@
   .cs-battle-tabs .battle-entrance-actions { flex-direction: row; }
 }
 .cs-battle-tabs { flex-wrap: wrap; }
+.desk-choice-shortcuts .cs-card-start {
+  color: #fff3df; letter-spacing: .04em;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--blood) 85%, #000), var(--blood-deep));
+  border-color: color-mix(in srgb, var(--blood-bright) 55%, var(--border-strong));
+}
+.desk-choice-shortcuts .cs-card-start:hover:enabled { background: var(--blood); }
+.desk-choice-shortcuts .cs-card-start:disabled {
+  opacity: 1; color: var(--ink-dim); background: #06080d70; border-color: var(--border-strong);
+}
 .rest-order { overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: clamp(12px,3cqw,32px); }
 .rest-order > * { flex: none; margin: 0; }
 .rest-order .btn { width: auto; min-height: 44px; }

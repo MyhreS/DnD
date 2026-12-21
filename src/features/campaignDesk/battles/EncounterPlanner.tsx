@@ -33,6 +33,8 @@ export function EncounterPlanner({ game, catalogue, enemies, onPrepare, onBestia
   const party = (game?.participantRoster ?? []).filter(pc => pc.characterId);
   const rows = resolveMatchups(active?.slots ?? [], enemies, party);
   const missing = rows.some(row => !row.enemy);
+  const live = game?.status === "active";
+  const fighting = live && !!game.combat?.active;
   const canSave = editing && validEncounter(editing.draft) && !missing;
 
   function choose(plan: EncounterPlan | null) {
@@ -97,6 +99,13 @@ export function EncounterPlanner({ game, catalogue, enemies, onPrepare, onBestia
               <DeskChoice key={plan.id} title={plan.title} art={<BattleEmblem />} caption={count} detail={detail}
                 aria-label={"Open " + plan.title} aria-description={count + " · " + detail}
                 aria-current={selected ? "true" : undefined} onClick={() => choose(plan)}>
+                {fighting ? <button type="button" className="cs-card-start" aria-label={"Go to battle, " + plan.title}
+                  title="A battle is in progress" onClick={table.onGoToBattle}>Go to battle</button>
+                  : <button type="button" className="cs-card-start" disabled={!live || busy || table.busy || foes.includes(undefined)}
+                    aria-label={"Start battle, " + plan.title}
+                    aria-description={live ? "Review the lineup, then start" : "Start a session first"}
+                    title={live ? "Review the lineup, then start" : "Start a session first"}
+                    onClick={() => { setId(plan.id); onPrepare(plan.id); }}>Start</button>}
                 <button type="button" disabled={busy} aria-label={selected ? "Edit" : "Edit " + plan.title}
                   aria-description={plan.title} onClick={() => open(plan)}>Edit</button>
                 <button type="button" disabled={busy} aria-label={selected ? "Delete" : "Delete " + plan.title}

@@ -46,6 +46,7 @@ async function run(browser) {
     await page.getByLabel("Private notes", { exact: true }).fill("The tide changes at midnight.");
     await fit("plan");
     await click("Save encounter");
+    assert.ok(await button("Start battle, Omen at the lighthouse").isDisabled(), "A battle needs a live session");
     assert.ok(await button("Start battle with Omen at the lighthouse").isDisabled(), "A battle needs a live session");
     await button("Start new session").waitFor();
     await chapter("Sessions");
@@ -74,7 +75,7 @@ async function run(browser) {
     await click("Edit");
     await page.getByLabel("Opponent for enemy 1").selectOption({ index: 1 });
     await click("Save encounter");
-    await click("Start battle with Omen at the lighthouse");
+    await click("Start battle, Omen at the lighthouse");
     assert.ok(!await page.getByTestId("session-battle-screen").isVisible(), "Start battle reviews the lineup first");
     const dialog = page.getByRole("dialog");
     await dialog.getByText(/2 enemies/).waitFor();

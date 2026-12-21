@@ -195,7 +195,7 @@ try {
   await dmPage.getByLabel("Encounter name").fill("Grave ambush");
   await dmPage.getByRole("button", { name: /Grave Hound/ }).click();
   await dmPage.getByRole("button", { name: "Save encounter", exact: true }).click();
-  await dmPage.getByRole("button", { name: "Start battle with Grave ambush", exact: true }).click();
+  await dmPage.getByRole("button", { name: "Start battle, Grave ambush", exact: true }).click();
   const battlePicker = dmPage.getByRole("dialog", { name: "Choose enemies" });
   await battlePicker.getByText(/Grave Hound/).first().waitFor();
   await battlePicker.getByRole("button", { name: "Start battle", exact: true }).click();
