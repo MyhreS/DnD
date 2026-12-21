@@ -19,8 +19,8 @@ export function QuickBattle({ battle, commands, showing, onShow, onOpen }: Props
       <div className="desk-display-heading">
         <h3><button type="button" title="Open Battles" onClick={onOpen}>Battle</button></h3>
         {battle && commands
-          ? <button type="button" className="game-text-button" aria-pressed={showing} aria-label="Show battle on screen"
-              onClick={onShow}>{showing ? "On screen" : "Show on screen"}</button>
+          ? <button type="button" className="game-text-button" aria-pressed={showing} aria-label="Show battle on session screen"
+              onClick={onShow}>{showing ? "On the session screen" : "Show on session screen"}</button>
           : <button type="button" className="game-text-button" title="Start a battle from an encounter" onClick={onOpen}>
               <span>No ongoing battle</span> · Start one ›</button>}
       </div>

@@ -1,17 +1,17 @@
-import { sendToTable, type Cue } from "@/api/tablePresentation";
+import { sendToSessionScreen, type Cue } from "@/api/sessionScreen";
 import type { CampaignMedia, CueChannel } from "../../types";
 import type { Player } from "./player";
 
 /** Only start following a track after an explicit, successful presentation.
  * Opening the desk, preparing the next cue or starting a session sends nothing. */
-export class LiveTable {
+export class LiveSessionScreen {
   private slots = new Map<CueChannel, () => void>();
   private closed = false;
 
   constructor(private gameId: string, private failed: () => void) {}
 
   private send(channel: CueChannel, cue: Cue | null, starting = false) {
-    void sendToTable(this.gameId, channel, cue, starting).catch(() => {
+    void sendToSessionScreen(this.gameId, channel, cue, starting).catch(() => {
       if (!this.closed) this.failed();
     });
   }

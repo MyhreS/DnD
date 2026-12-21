@@ -4,7 +4,7 @@ import type { PublicBattle } from "../../types";
 import { sections, type useControlPanel } from "../hooks/useControlPanel";
 import { Chevron } from "./ControlRail";
 import { audienceFor } from "../lib/audience";
-import type { useTableDisplay } from "../useTableDisplay";
+import type { useSessionScreen } from "../useTableDisplay";
 import { HandoutComposer } from "./HandoutComposer";
 import { ShopPicker } from "./Shop";
 import { Mixer } from "./Mixer";
@@ -19,7 +19,7 @@ import "../panel.css";
 import "../controls-screen.css";
 
 interface Props {
-  display: ReturnType<typeof useTableDisplay>;
+  sessionScreen: ReturnType<typeof useSessionScreen>;
   panel: ReturnType<typeof useControlPanel>;
   live: boolean;
   players: ReactNode;
@@ -31,8 +31,8 @@ interface Props {
   added?: string;
 }
 
-export function PresentationPanel({ display, panel, live, players, battle, commands, onChapter, pausePreview, added }: Props) {
-  const { session, isOpen } = display;
+export function PresentationPanel({ sessionScreen, panel, live, players, battle, commands, onChapter, pausePreview, added }: Props) {
+  const { session, isOpen } = sessionScreen;
   const { section, collapsed, fold, toggle, body, screen } = panel;
   return (
     <aside id="desk-controls" className="desk-panel desk-console" aria-label="Presentation controls"
@@ -50,23 +50,23 @@ export function PresentationPanel({ display, panel, live, players, battle, comma
         <button type="button" className="desk-fold" aria-label="Collapse controls" aria-controls="desk-controls"
           aria-expanded ref={fold} onClick={toggle} title="Collapse controls"><span>Collapse</span> <b aria-hidden="true"><Chevron /></b></button>
       </header>
-      {display.notice && <DeskNotice className="desk-console-notice" notice={display.notice} open={display.open} />}
+      {sessionScreen.notice && <DeskNotice className="desk-console-notice" notice={sessionScreen.notice} open={sessionScreen.open} />}
       {screen === "dm" && <div className="desk-board"><BoardFrame /></div>}
       <div className="desk-console-body" ref={body} data-section={section} hidden={screen !== "session"}>
-        {section === "Display" && <>
-          <section className="desk-overview" aria-label="Table display">
-            <OnScreen session={session} live={live} looks={display.looks} battle={battle} />
+        {section === "Session screen" && <>
+          <section className="desk-overview" aria-label="Session screen">
+            <OnScreen session={session} live={live} looks={sessionScreen.looks} battle={battle} />
           </section>
           <VideoControls session={session} onOpen={() => onChapter("Media")} />
           <Mixer session={session} onOpen={() => onChapter("Media")} />
           <QuickBattle battle={battle} commands={commands} onOpen={() => onChapter("Battles")}
-            showing={display.scene === "battle"} onShow={display.showBattle} />
+            showing={sessionScreen.scene === "battle"} onShow={sessionScreen.showBattle} />
         </>}
         <div hidden={section !== "Handout"} className="desk-write">
-          <HandoutComposer audience={audienceFor(isOpen, live)} showText={text => { pausePreview(); display.showText(text); }} />
+          <HandoutComposer audience={audienceFor(isOpen, live)} showText={text => { pausePreview(); sessionScreen.showText(text); }} />
         </div>
         <div hidden={section !== "Shop"}>
-          <ShopPicker active={display.scene === "shop"} close={session.ready} open={items => {
+          <ShopPicker active={sessionScreen.scene === "shop"} close={session.ready} open={items => {
             pausePreview();
             session.show("shop", "", "", items);
           }} />

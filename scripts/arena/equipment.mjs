@@ -27,7 +27,7 @@ export async function checkSharedEquipment(dm, hunter, shot) {
   await dm.keyboard.press("Escape");
   await pack.waitFor({ state: "detached" });
   await dm.keyboard.press("Escape");
-  await button(dm, "Display").click();
+  await button(dm, "Session screen").click();
   console.log("The DM’s open, read-only sheet followed the Hunter’s rope and gold changes.");
 }
 

@@ -1,10 +1,10 @@
-// Chrome for the table display (screen.html). It opens as a normal browser
+// Chrome for the session screen (screen.html). It opens as a normal browser
 // tab (never a popup), so the DM drags it to the TV and uses the browser's
 // own fullscreen (the macOS green button). The DM desk fills #table from the
 // opener; this file only shows a one-time hint and keeps the window findable.
-import "./screen.css";
+import "./session-screen.css";
 
-const hint = document.getElementById("screen-hint") as HTMLElement;
+const hint = document.getElementById("session-screen-hint") as HTMLElement;
 const seenKey = "screen-hint-seen";
 
 // One-time hint for the first launch on this browser. It goes at the first

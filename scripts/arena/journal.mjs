@@ -4,7 +4,7 @@ export const journal = [
     `A flooded town, six missing men and one crossing before dawn. Allow ten minutes for a practice fight or about an hour for the whole mystery.
 
 1. Read the campaign code at the top of the desk. On the other account, choose a hunter and join with that code. Create Night Crossing in Sessions, check who is at the table and start the session.
-2. Open TV. In Media, preview Lantern Quay and show it. Play Water beneath the quay. Save the Lowmere map to this session. Play Single toll when you hear the bell. It replaces the water.
+2. Open session screen. In Media, preview Lantern Quay and show it. Play Water beneath the quay. Save the Lowmere map to this session. Play Single toll when you hear the bell. It replaces the water.
 3. Open the Player handout tab and read it aloud. Ask the hunter what they do next. The mooring rope jerks. Choose the first plan in Battles to try one enemy. End the battle to keep exploring.
 4. Show the map and offer the Toll House or the Broken Span. Both point to the Drowned Bell. For a short game, skip to Reed Gate.
 5. At the end, return to Sessions. End the session to release both seats. You can resume from its history.

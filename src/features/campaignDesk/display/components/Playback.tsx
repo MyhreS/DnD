@@ -53,7 +53,7 @@ export function Playback({ name, heading, track, stop, silent, locked, note }: P
     useSyncExternalStore(track.subscribe, track.snapshot);
   const active = kind === "video" || kind === "audio";
   const time = `${clock(position)} / ${clock(duration)}`;
-  const status = locked ? locked : loading ? "Loading…" : blocked ? (playing ? "Muted until the screen is clicked" : "Press Play for sound") : playing ? "Playing" : track.ended ? "Ended" : "Paused";
+  const status = locked ? locked : loading ? "Loading…" : blocked ? (playing ? "Muted until the session screen is clicked" : "Press Play for sound") : playing ? "Playing" : track.ended ? "Ended" : "Paused";
   return (
     <div className="desk-playback" data-active={active} role="group" aria-label={name + " controls"}>
       {heading && <div className="desk-display-heading desk-playback-head">

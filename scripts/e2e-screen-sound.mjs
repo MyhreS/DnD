@@ -1,4 +1,4 @@
-// A video cued from the DM tab must start on the TV without anyone clicking
+// A video cued from the DM tab must start on the session screen without anyone clicking
 // the screen window: muted while the browser blocks its sound, then with
 // sound after one click there (and for every later cue). A film without a
 // soundtrack never asks: it plays muted, which every browser allows.
@@ -28,12 +28,12 @@ for (const engine of [chromium, webkit]) {
     const page = await context.newPage();
     const click = name => page.getByRole("button", { name, exact: true }).click();
     await page.goto(BASE + "/play/dm?preview=admin.dm&world=preview-world");
-    await page.getByRole("button", { name: "Open screen" }).waitFor({ timeout: 60000 });
+    await page.getByRole("button", { name: "Open session screen" }).waitFor({ timeout: 60000 });
     const popup = context.waitForEvent("page");
-    await click("Open screen");
-    const tv = await popup;
-    await tv.locator(".table-ready").waitFor();
-    await tv.evaluate(policy);
+    await click("Open session screen");
+    const sessionScreen = await popup;
+    await sessionScreen.locator(".table-ready").waitFor();
+    await sessionScreen.evaluate(policy);
     await click("Media");
     await page.getByLabel("Choose media files").setInputFiles([await film(page, { sound: true })]);
     await page.getByText("File added.").waitFor();
@@ -41,7 +41,7 @@ for (const engine of [chromium, webkit]) {
     const cue = async () => {
       await click("Videos");
       await click("Play video now");
-      await tv.waitForFunction(() => {
+      await sessionScreen.waitForFunction(() => {
         const video = document.querySelector("video");
         return video && !video.paused && video.currentTime > 0;
       });
@@ -49,18 +49,18 @@ for (const engine of [chromium, webkit]) {
     };
 
     await cue();
-    assert.equal(await tv.locator("video").evaluate(video => video.muted), true, "Blocked sound starts the picture muted");
-    await page.getByText("The screen needs one click to turn on sound.").first().waitFor();
-    await tv.locator(".table-unlock").waitFor();
+    assert.equal(await sessionScreen.locator("video").evaluate(video => video.muted), true, "Blocked sound starts the picture muted");
+    await page.getByText("The session screen needs one click to turn on sound.").first().waitFor();
+    await sessionScreen.locator(".table-unlock").waitFor();
     await page.screenshot({ path: "screenshots/cs-screen-sound-" + engine.name() + "-locked.png" });
 
-    await tv.mouse.click(300, 300);
-    await tv.waitForFunction(() => !document.querySelector("video").muted && !document.querySelector("video").paused);
-    await tv.locator(".table-unlock").waitFor({ state: "detached" });
-    assert.equal(await page.getByText("The screen needs one click to turn on sound.").count(), 0);
+    await sessionScreen.mouse.click(300, 300);
+    await sessionScreen.waitForFunction(() => !document.querySelector("video").muted && !document.querySelector("video").paused);
+    await sessionScreen.locator(".table-unlock").waitFor({ state: "detached" });
+    assert.equal(await page.getByText("The session screen needs one click to turn on sound.").count(), 0);
 
     await cue();
-    assert.equal(await tv.locator("video").evaluate(video => video.muted), false, "Later cues keep their sound");
+    assert.equal(await sessionScreen.locator("video").evaluate(video => video.muted), false, "Later cues keep their sound");
     assert.deepEqual(errors, []);
     console.log(engine.name(), "screen video starts muted without a click and keeps sound after one click.");
   } finally {

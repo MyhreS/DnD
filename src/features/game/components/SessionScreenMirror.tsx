@@ -1,11 +1,11 @@
 import { useRef, useState } from "react";
-import type { MediaCue } from "@/api/tablePresentation";
+import type { MediaCue } from "@/api/sessionScreen";
 import type { CueChannel } from "@/features/campaignDesk/types";
 import { primeAudio } from "@/lib/audio/context";
-import { useTableFile, useTablePlayback, type TableFeed } from "../hooks/useHunterTable";
-import { useScreenVolume } from "../hooks/useSessionPanel";
+import { useSessionScreenFile, useSessionScreenPlayback, type SessionScreenFeed } from "../hooks/useSessionScreenFeed";
+import { useSessionScreenVolume } from "../hooks/useSessionPanel";
 import { useBriefNote } from "../hooks/useBriefNote";
-import "./hunter-table.css";
+import "./session-screen-mirror.css";
 
 type Track = MediaCue & { stamp: number };
 const labels = { music: "Audio", screen: "Film" };
@@ -14,13 +14,13 @@ const noSound = "This video has no sound";
 
 /** A read-only mirror of the DM's screen and, once the player opts in, its
  * sound. Minimized it is a small tile; expanded it floats larger. */
-export function HunterTable({ gameId, table, active, expanded, onExpand, onClose }: {
-  gameId: string | null; table: TableFeed; active: boolean;
+export function SessionScreenMirror({ gameId, table, active, expanded, onExpand, onClose }: {
+  gameId: string | null; table: SessionScreenFeed; active: boolean;
   expanded: boolean; onExpand: () => void; onClose: () => void;
 }) {
   const { feed, lost, reconnect } = table;
   const [sound, setSound] = useState(false);
-  const { level, setLevel } = useScreenVolume();
+  const { level, setLevel } = useSessionScreenVolume();
   const hearing = sound && active && !lost;
   const screen = feed.screen;
   const music = feed.music;
@@ -39,11 +39,11 @@ export function HunterTable({ gameId, table, active, expanded, onExpand, onClose
     setSound(!sound);
   };
   return (
-    <section className="hunter-display" aria-label="Session screen">
-      <header className="hunter-screen-view-head">
+    <section className="session-screen-mirror" aria-label="Session screen">
+      <header className="session-screen-view-head">
         <h2>Session screen</h2>
         <span role="status">{status}</span>
-        <button type="button" className="hunter-screen-sound" onClick={toggle} aria-pressed={sound}
+        <button type="button" className="session-screen-sound" onClick={toggle} aria-pressed={sound}
           data-silent={silent || undefined} disabled={!gameId || lost} aria-label={label} title={label}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
             strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -51,61 +51,61 @@ export function HunterTable({ gameId, table, active, expanded, onExpand, onClose
             <path d={sound ? "M16 8q4 4 0 8M19 5q7 7 0 14" : "M16 9l6 6m0-6-6 6"} />
           </svg>
         </button>
-        <button type="button" className="hunter-screen-expand" onClick={onExpand} aria-expanded={expanded}
-          aria-label={expanded ? "Minimize screen" : "Expand screen"} title={expanded ? "Minimize screen" : "Expand screen"}>
+        <button type="button" className="session-screen-expand" onClick={onExpand} aria-expanded={expanded}
+          aria-label={expanded ? "Minimize session screen" : "Expand session screen"} title={expanded ? "Minimize session screen" : "Expand session screen"}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"
             strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d={expanded ? "M10 4v6H4M14 20v-6h6" : "M4 10V4h6M20 14v6h-6"} />
           </svg>
         </button>
-        <button type="button" className="hunter-screen-close" onClick={onClose} aria-label="Turn screen off" title="Turn screen off">
+        <button type="button" className="session-screen-close" onClick={onClose} aria-label="Turn session screen off" title="Turn session screen off">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
             strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
       </header>
-      {sound && !lost && <label className="hunter-screen-volume">
+      {sound && !lost && <label className="session-screen-volume">
         <span>Volume</span>
-        <input type="range" min={0} max={100} value={Math.round(level * 100)} aria-label="Screen volume"
+        <input type="range" min={0} max={100} value={Math.round(level * 100)} aria-label="Session screen volume"
           onChange={event => setLevel(Number(event.currentTarget.value) / 100)} />
       </label>}
-      <div className={screen?.kind === "handout" ? "hunter-screen-frame is-handout" : "hunter-screen-frame"}>
-        {lost ? <div className="hunter-screen-dark" role="alert">
-          <p>The screen lost its connection.</p>
+      <div className={screen?.kind === "handout" ? "session-screen-frame is-handout" : "session-screen-frame"}>
+        {lost ? <div className="session-screen-dark" role="alert">
+          <p>The session screen lost its connection.</p>
           <button type="button" className="btn btn-ghost" onClick={reconnect}>Reconnect</button>
         </div>
-          : !screen ? <div className="hunter-screen-dark">
+          : !screen ? <div className="session-screen-dark">
             <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true">
               <rect x="3" y="5" width="18" height="12" rx="1" /><path d="M8 20h8M12 17v3" />
             </svg>
-            <p>The screen is dark</p>
+            <p>The session screen is dark</p>
             <small>{gameId ? "Nothing is shown right now." : "It lights up when the DM starts the session."}</small>
           </div>
             : screen.kind === "handout" ? <article className="shared-handout" key={screen.nonce} aria-live="polite">
               <h3>Handout</h3><p>{screen.text}</p>
             </article>
-              : gameId && <TableFile key={"screen." + screen.nonce + "." + screen.fileId}
+              : gameId && <SessionScreenFile key={"screen." + screen.nonce + "." + screen.fileId}
                 gameId={gameId} channel="screen" cue={screen} sound={hearing} level={level}
                 onSound={heard => setFilm({ nonce: screen.nonce, sound: heard })} />}
       </div>
-      {gameId && hearing && music && music.kind !== "handout" && <TableFile key={"music." + music.nonce + "." + music.fileId}
+      {gameId && hearing && music && music.kind !== "handout" && <SessionScreenFile key={"music." + music.nonce + "." + music.fileId}
         gameId={gameId} channel="music" cue={music} sound={hearing} level={level} />}
     </section>
   );
 }
 
-function TableFile({ gameId, channel, cue, sound, level, onSound }: {
+function SessionScreenFile({ gameId, channel, cue, sound, level, onSound }: {
   gameId: string; channel: CueChannel; cue: Track; sound: boolean; level: number; onSound?: (sound: boolean) => void;
 }) {
-  const { url, failed, fail, retry } = useTableFile(gameId, channel, cue, onSound);
+  const { url, failed, fail, retry } = useSessionScreenFile(gameId, channel, cue, onSound);
   const photo = useRef<HTMLDialogElement | null>(null);
   const [frame, setFrame] = useState("");
-  const playback = useTablePlayback(url, cue, channel, sound, level);
+  const playback = useSessionScreenPlayback(url, cue, channel, sound, level);
   const { blocked, play, video } = playback;
   const label = cue.kind === "image" ? "Artwork" : labels[channel];
-  if (failed || playback.failed) return <div className="hunter-screen-dark" role="alert">
+  if (failed || playback.failed) return <div className="session-screen-dark" role="alert">
     <p>{label} couldn’t load.</p><button type="button" className="btn btn-ghost" onClick={retry}>Retry</button>
   </div>;
-  if (!url) return channel === "screen" ? <p className="hunter-screen-dark" role="status">Loading {label.toLowerCase()}…</p> : null;
+  if (!url) return channel === "screen" ? <p className="session-screen-dark" role="status">Loading {label.toLowerCase()}…</p> : null;
   if (cue.kind === "image") return <>
     <button className="shared-art" type="button" aria-label="Expand artwork" onClick={() => photo.current?.showModal()}>
       <img src={url} alt="Artwork shared by the DM" onError={fail} />
@@ -128,6 +128,6 @@ function TableFile({ gameId, channel, cue, sound, level, onSound }: {
           })}>⤢</button>}
       </div>
       : null}
-    {blocked && <button className="btn btn-ghost hunter-screen-play" type="button" onClick={play}>Play {label.toLowerCase()}</button>}
+    {blocked && <button className="btn btn-ghost session-screen-play" type="button" onClick={play}>Play {label.toLowerCase()}</button>}
   </>;
 }

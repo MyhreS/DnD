@@ -1,4 +1,4 @@
-.hunter-display { color: var(--ink); }
+.session-screen-mirror { color: var(--ink); }
 .shared-art-large button {
   display: inline-flex;
   min-height: 44px;
@@ -17,7 +17,7 @@
   border: 0;
   background: none;
 }
-.shared-art img, .hunter-display video { display: block; }
+.shared-art img, .session-screen-mirror video { display: block; }
 .shared-film { position: relative; }
 .shared-film > [role="status"] {
   position: absolute;

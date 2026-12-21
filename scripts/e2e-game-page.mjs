@@ -201,7 +201,7 @@ try {
   await characterSheet.waitFor({ state: "hidden" });
 
   if (await managePlayers.locator("input, [aria-label^=Invite]").count()) throw new Error("Campaign roster allows manual changes");
-  await owner.getByRole("button", { name: "Display", exact: true }).click();
+  await owner.getByRole("button", { name: "Session screen", exact: true }).click();
   await assertNoHorizontalOverflow(owner, "Desktop session preparation");
   await owner.screenshot({ path: "screenshots/game-session-prep-desktop.png", fullPage: true });
 
@@ -210,7 +210,7 @@ try {
   await managePlayers.getByText("Preview Hunter · Bloodbound · Level 3", { exact: true }).waitFor();
   await assertNoHorizontalOverflow(owner, "Mobile Players panel");
   await owner.screenshot({ path: "screenshots/manage-players-mobile.png" });
-  await owner.getByRole("button", { name: "Display", exact: true }).click();
+  await owner.getByRole("button", { name: "Session screen", exact: true }).click();
   if (await owner.evaluate(() => document.body.style.overflow === "hidden")) {
     throw new Error("Closing the session roster left document scrolling locked");
   }
@@ -343,7 +343,7 @@ try {
   await owner.setViewportSize({ width: 320, height: 568 });
   await managePlayersButton.click();
   await assertNoHorizontalOverflow(owner, "Small campaign roster");
-  await owner.getByRole("button", { name: "Display", exact: true }).click();
+  await owner.getByRole("button", { name: "Session screen", exact: true }).click();
   await deskCode.waitFor();
   await owner.setViewportSize({ width: 1440, height: 1000 });
   await owner.getByRole("button", { name: "Discard session" }).waitFor();

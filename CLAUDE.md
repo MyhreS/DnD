@@ -26,7 +26,11 @@ The signed-in main menu offers exactly four destinations — **Hunters**, **Game
   autosaved to `/characters/{id}`; older structured records stay usable through
   `legacyMigration`.
 - **Games** (`/game`) — open a live game or revisit a past one; a game's DM runs
-  combat, loot and trades. The full-bleed `/status` board is the table screen.
+  combat, loot and trades. The full-bleed `/status` board is a separate big-screen status board.
+- **Session screen** — the public window the DM puts on the TV (`/screen.html`),
+  previewed in the DM's Controls and mirrored in the Hunters' session panel. Code: `features/campaignDesk/display/` (DM side) + `src/sessionScreen/`
+  (the window's own chrome) + `features/game` (`SessionStage`, `SessionScreenMirror`). Not the DM's
+  private **DM screen** board (`features/campaignDesk/board/`).
 - **Codex** (`/codex`, `/codex/documents`) — a searchable view and download
   library for the four player-facing beta sources: the **Core Rulebook**, the Book
   of the Deepcaller, the character sheet and the Whispers sheet. (The DM-only
@@ -228,7 +232,7 @@ Use `bun run arena` for a real session against disposable local emulators.
 The two loopback ports sign in as separate synthetic users. There is no need
 to access a player's Google account or open a live campaign. See
 [Play both sides locally](README.md#play-both-sides-locally) for setup.
-`bun run e2e:arena` drives both roles and a table display from a fresh seed.
+`bun run e2e:arena` drives both roles and a session screen from a fresh seed.
 Run it separately from other emulator suites.
 
 ### Dev sign-in for testing (two options, both DEV-only)

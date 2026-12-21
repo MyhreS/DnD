@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "entry": ["scripts/*.{mjs,ts}", "src/screen/main.ts"],
+  "entry": ["scripts/*.{mjs,ts}", "src/sessionScreen/main.ts"],
   "project": ["src/**/*.{ts,tsx}"],
   "ignoreExportsUsedInFile": true,
   "ignoreBinaries": ["doppler", "firebase", "gcloud"]

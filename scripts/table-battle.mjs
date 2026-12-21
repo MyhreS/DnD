@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 const button = (root, name) => root.getByRole("button", { name, exact: true });
 
 // Drive the DM's local pop-out with the main desk open on another chapter.
-export async function testTableBattle(page, tv, chapter, browser) {
+export async function testTableBattle(page, sessionScreen, chapter, browser) {
   await chapter("Sessions");
   await button(page, "‹ Sessions").click();
   await page.getByRole("button", { name: /The Old Cathedral/ }).click();
@@ -14,16 +14,16 @@ export async function testTableBattle(page, tv, chapter, browser) {
   await turn.filter({ hasText: "Cleric Beast" }).waitFor();
   await button(page, "Next battle turn").click();
   await turn.filter({ hasText: "Eileen the Crow" }).waitFor();
-  await tv.getByRole("heading", { name: "The Sunless Vault" }).waitFor();
+  await sessionScreen.getByRole("heading", { name: "The Sunless Vault" }).waitFor();
   await button(page, "Previous battle turn").click();
   await turn.filter({ hasText: "Cleric Beast" }).waitFor();
   await button(page, "‹ Sessions").click();
   await page.getByRole("button", { name: /The Sunless Vault/ }).click();
   await button(page, "Add media").waitFor();
-  await tv.mouse.move(260, 400);
+  await sessionScreen.mouse.move(260, 400);
   // Only the window's own Fullscreen chrome may be interactive.
-  assert.equal(await tv.evaluate(() => [...document.querySelectorAll("button, [role=button], input, summary, select")]
-    .filter(node => !node.closest(".screen-controls")).length), 0, "The TV is display-only");
+  assert.equal(await sessionScreen.evaluate(() => [...document.querySelectorAll("button, [role=button], input, summary, select")]
+    .filter(node => !node.closest(".session-screen-controls")).length), 0, "The session screen is display-only");
   const panel = page.locator(".desk-quick-battle");
   const amount = panel.getByLabel("Battle amount for Cleric Beast");
   assert.equal(await button(panel, "Add Madness").count(), 0);
@@ -39,7 +39,7 @@ export async function testTableBattle(page, tv, chapter, browser) {
   await amount.fill("4");
   await button(panel, "Temp HP").click();
   await page.getByLabel("Cleric Beast temporary hit points 4").waitFor();
-  const enemy = tv.locator(".table-turn").filter({ hasText: "Cleric Beast" });
+  const enemy = sessionScreen.locator(".table-turn").filter({ hasText: "Cleric Beast" });
   assert.equal(await enemy.locator(".table-vitals").count(), 0);
   await button(page, "More options for Cleric Beast").click();
   await button(page, "Show HP").click();
@@ -51,7 +51,7 @@ export async function testTableBattle(page, tv, chapter, browser) {
   const rail = page.getByRole("navigation", { name: "Turn order overview" });
   await rail.getByRole("button", { name: /Eileen the Crow/ }).click();
   await turn.filter({ hasText: "Eileen the Crow" }).waitFor();
-  const hunter = tv.locator(".table-turn").filter({ hasText: "Eileen the Crow" });
+  const hunter = sessionScreen.locator(".table-turn").filter({ hasText: "Eileen the Crow" });
   const points = panel.getByLabel("Battle amount for Eileen the Crow");
   await panel.getByText(/Round 2 · Turn 2/).waitFor();
   await hunter.getByText("4 / 13 Madness").waitFor();
@@ -80,32 +80,32 @@ export async function testTableBattle(page, tv, chapter, browser) {
   await button(page, "More options for Cleric Beast").click();
   await button(page, "Hide HP").click();
   await enemy.locator(".table-vitals").waitFor({ state: "detached" });
-  await testReorder(page, tv, rail);
+  await testReorder(page, sessionScreen, rail);
   await button(panel, "Next battle turn").click();
   await turn.filter({ hasText: "Gascoigne" }).waitFor();
   await panel.getByText(/Round 2 · Turn 3/).waitFor();
-  assert.doesNotMatch(await tv.content(), /Claws|howl|prev-monster-1|preview-game|preview-uid-char/);
+  assert.doesNotMatch(await sessionScreen.content(), /Claws|howl|prev-monster-1|preview-game|preview-uid-char/);
 
   for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [844, 390], [1440, 900]]) {
-    await tv.setViewportSize({ width, height });
-    await tv.waitForFunction(() => [...document.querySelectorAll(".table-turn")].every(el => {
+    await sessionScreen.setViewportSize({ width, height });
+    await sessionScreen.waitForFunction(() => [...document.querySelectorAll(".table-turn")].every(el => {
       const rect = el.getBoundingClientRect();
       return rect.top >= 0 && rect.bottom <= innerHeight + 1 && rect.right <= innerWidth + 1
         && el.scrollWidth <= el.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth;
     }));
-    if (browser.name() === "chromium") await tv.screenshot({ path: "screenshots/table-overview-" + width + ".png" });
+    if (browser.name() === "chromium") await sessionScreen.screenshot({ path: "screenshots/table-overview-" + width + ".png" });
   }
-  await checkLargeRoster(page, tv);
+  await checkLargeRoster(page, sessionScreen);
   await page.setViewportSize({ width: 1280, height: 720 });
 }
 
 // Fill the isolated preview without creating real participants. A grid can
 // fit its viewport and still paint one combatant's temporary HP over the next.
-async function checkLargeRoster(page, tv) {
+async function checkLargeRoster(page, sessionScreen) {
   const panel = page.locator(".desk-quick-battle");
   await panel.getByLabel("Battle amount for Gascoigne").fill("6");
   await button(panel, "Temp HP").click();
-  await tv.getByText("+6 temp").waitFor();
+  await sessionScreen.getByText("+6 temp").waitFor();
   const original = await page.evaluate(async () => {
     const { useCombatStore } = await import(new URL("/src/features/play/store/combatStore.ts", location.origin).href);
     const state = useCombatStore.getState();
@@ -118,9 +118,9 @@ async function checkLargeRoster(page, tv) {
     useCombatStore.setState({ combatants });
     return { combatants: state.combatants };
   });
-  await tv.setViewportSize({ width: 1280, height: 720 });
-  await tv.locator(".table-turn[aria-current]").getByText("Hunter 39", { exact: true }).waitFor();
-  await tv.waitForFunction(() => {
+  await sessionScreen.setViewportSize({ width: 1280, height: 720 });
+  await sessionScreen.locator(".table-turn[aria-current]").getByText("Hunter 39", { exact: true }).waitFor();
+  await sessionScreen.waitForFunction(() => {
     const list = document.querySelector(".table-order section");
     const rows = list.querySelectorAll(".table-turn");
     return rows.length === 40 && list.querySelectorAll(".table-health em").length === 40 &&
@@ -131,20 +131,20 @@ async function checkLargeRoster(page, tv) {
     const { useCombatStore } = await import(new URL("/src/features/play/store/combatStore.ts", location.origin).href);
     useCombatStore.setState(state);
   }, original);
-  await tv.locator(".table-turn[aria-current]").getByText("Gascoigne", { exact: true }).waitFor();
+  await sessionScreen.locator(".table-turn[aria-current]").getByText("Gascoigne", { exact: true }).waitFor();
   await button(panel, "Clear temporary HP for Gascoigne").click();
-  await tv.getByText("+6 temp").waitFor({ state: "detached" });
+  await sessionScreen.getByText("+6 temp").waitFor({ state: "detached" });
 }
 
-async function testReorder(page, tv, rail) {
+async function testReorder(page, sessionScreen, rail) {
   const original = ["Cleric Beast", "Eileen the Crow", "Gascoigne"];
   const changed = ["Gascoigne", "Cleric Beast", "Eileen the Crow"];
   const check = async order => {
-    await tv.waitForFunction(names => [...document.querySelectorAll(".table-fighter strong")]
+    await sessionScreen.waitForFunction(names => [...document.querySelectorAll(".table-fighter strong")]
       .map(el => el.textContent).join("|") === names.join("|"), order);
     assert.deepEqual(await rail.locator("button > span:last-of-type").allTextContents(), order);
-    assert.equal(await tv.locator(".table-turn[aria-current] .table-fighter strong").innerText(), "Eileen the Crow");
-    assert.equal(await tv.locator(".table-round").textContent(), "Round 2");
+    assert.equal(await sessionScreen.locator(".table-turn[aria-current] .table-fighter strong").innerText(), "Eileen the Crow");
+    assert.equal(await sessionScreen.locator(".table-round").textContent(), "Round 2");
   };
   const drag = async (from, to) => {
     const a = await from.boundingBox();
@@ -167,22 +167,22 @@ async function testReorder(page, tv, rail) {
   await check(original);
 }
 
-export async function testBattleShortcut(page, tv, browser) {
+export async function testBattleShortcut(page, sessionScreen, browser) {
   const controls = page.locator(".desk-console");
-  const battle = button(controls, "Show battle on screen");
+  const battle = button(controls, "Show battle on session screen");
   for (const width of [1301, 320]) {
     await page.setViewportSize({ width, height: width === 320 ? 568 : 768 });
     assert.ok(await controls.isVisible(), "The panel remains open through a resize");
     await controls.getByRole("status").filter({ hasText: /^LiveHall · / }).waitFor();
-    assert.equal((await tv.locator("body > :not(.screen-controls)").allInnerTexts()).join("").trim(), "3DE-393", "The welcome screen shows only the join code over artwork");
+    assert.equal((await sessionScreen.locator("body > :not(.session-screen-controls)").allInnerTexts()).join("").trim(), "3DE-393", "The welcome screen shows only the join code over artwork");
     await battle.click();
-    await tv.locator(".table-battle").waitFor();
+    await sessionScreen.locator(".table-battle").waitFor();
     assert.equal(await battle.getAttribute("aria-pressed"), "true");
     assert.ok(await controls.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
     assert.equal(await controls.getByText(/Choose media|Full controls|queue/i).count(), 0);
     if (browser.name() === "chromium") await page.screenshot({ path: "screenshots/desk-battle-" + width + ".png" });
-    await button(controls, "Clear screen").click();
-    await tv.locator(".table-ready").waitFor();
+    await button(controls, "Clear session screen").click();
+    await sessionScreen.locator(".table-ready").waitFor();
     await button(page, "Collapse controls").click();
     await button(page, "Presentation controls").click();
     assert.ok(await page.getByTestId("session-battle-screen").isVisible(), "Sharing must leave the DM on the battle");

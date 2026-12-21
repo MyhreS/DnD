@@ -28,16 +28,16 @@ for (const engine of [chromium, webkit]) {
     const show = async name => {
       await button("Back to files").click();
       await button("Open " + name).click();
-      await preview.getByRole("button", { name: "Show on screen" }).click();
-      await tv.waitForFunction(() => !document.querySelector("video")?.paused);
+      await preview.getByRole("button", { name: "Show on session screen" }).click();
+      await sessionScreen.waitForFunction(() => !document.querySelector("video")?.paused);
     };
 
     await page.goto(BASE + "/play/dm?preview=admin.dm&world=preview-world");
-    await button("Open screen").waitFor({ timeout: 60000 });
+    await button("Open session screen").waitFor({ timeout: 60000 });
     const popup = context.waitForEvent("page");
-    await button("Open screen").click();
-    const tv = await popup;
-    await tv.locator(".table-ready").waitFor();
+    await button("Open session screen").click();
+    const sessionScreen = await popup;
+    await sessionScreen.locator(".table-ready").waitFor();
     await button("Media").click();
     await page.getByLabel("Choose media files").setInputFiles([silence(), await film(page), await film(page, { sound: true })]);
     await page.getByText("3 files added.").waitFor();
@@ -47,7 +47,7 @@ for (const engine of [chromium, webkit]) {
     assert.equal(await preview.getByRole("button", { name: /^Play/ }).count(), 1, "One way to play a sound");
     await preview.getByRole("button", { name: "Play", exact: true }).click();
     await playing();
-    assert.deepEqual((await panel.locator("h3").allTextContents()).slice(0, 3), ["On screen", "Video", "Audio"], "One audio section, no voice");
+    assert.deepEqual((await panel.locator("h3").allTextContents()).slice(0, 3), ["On the session screen", "Video", "Audio"], "One audio section, no voice");
 
     // A silent video leaves the audio alone.
     await show("Hidden-storm");
@@ -55,7 +55,7 @@ for (const engine of [chromium, webkit]) {
     await playing();
     await audio.getByText("Private-cue", { exact: true }).waitFor();
     assert.equal(await audio.getByRole("button", { name: "Stop audio" }).isEnabled(), true);
-    const overview = panel.getByRole("region", { name: "Table display" });
+    const overview = panel.getByRole("region", { name: "Session screen" });
     assert.equal(await overview.getByLabel("Video volume").count(), 0, "The video's sound lives in the Audio section");
 
     // A video with sound becomes the audio. The plain track stops.
@@ -68,7 +68,7 @@ for (const engine of [chromium, webkit]) {
     }
     assert.equal(await audio.getByLabel("Seek audio").isDisabled(), true);
     await audio.getByLabel("Audio volume").fill("30");
-    await tv.waitForFunction(() => Math.abs(document.querySelector("video").volume - .3) < .01);
+    await sessionScreen.waitForFunction(() => Math.abs(document.querySelector("video").volume - .3) < .01);
     await button("Back to files").click();
     await button("Open Private-cue").click();
     assert.equal(await preview.getByRole("button", { name: "Play", exact: true }).isDisabled(), true, "No plain audio over the video");
@@ -83,7 +83,7 @@ for (const engine of [chromium, webkit]) {
     await page.setViewportSize({ width: 1440, height: 900 });
 
     // Clearing the screen frees the Audio section for plain audio again.
-    await button("Clear screen").click();
+    await button("Clear session screen").click();
     await audio.getByText("No audio", { exact: true }).waitFor();
     assert.equal(await tracks(), 0, "The stopped track does not come back by itself");
     await preview.getByRole("button", { name: "Play", exact: true }).click();

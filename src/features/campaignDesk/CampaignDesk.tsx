@@ -25,7 +25,7 @@ import { PresentationPanel } from "./display/components/PresentationPanel";
 import { useControlPanel } from "./display/hooks/useControlPanel";
 import { mediaAudience } from "./display/lib/audience";
 import { lobbyLooks } from "./display/lib/hall";
-import { useTableDisplay } from "./display/useTableDisplay";
+import { useSessionScreen } from "./display/useTableDisplay";
 import { CampaignJournal } from "./journal/CampaignJournal";
 import { ReferenceContext } from "./reference/model";
 import { useReferences } from "./hooks/useReferences";
@@ -85,22 +85,22 @@ export function CampaignDesk(props: Props) {
   const materials = session && session.status !== "ended" ? prep.items : null;
   const active = props.sessions.find(session => session.status !== "ended");
   const liveId = !scope.preview && active?.status === "active" ? active.id : undefined;
-  const display = useTableDisplay({
+  const sessionScreen = useSessionScreen({
     ...scope, liveId, joinCode: props.world.joinCode, title: props.world.name, sessionId: selected?.id, encounterId: selected?.combat?.encounterId,
   }, battle, lobbyLooks(active, props.roster.members, props.cards));
   const panel = useControlPanel(
-    display.hasBattle ? selected?.id + ":" + selected?.combat?.encounterId : undefined,
+    sessionScreen.hasBattle ? selected?.id + ":" + selected?.combat?.encounterId : undefined,
   );
   function cue(file: CampaignMedia, channel: CueChannel) {
-    display.cue(file, channel);
+    sessionScreen.cue(file, channel);
     panel.reveal(channel);
   }
   function show(text: string) {
-    display.showText(text);
+    sessionScreen.showText(text);
     panel.reveal("screen");
   }
   const added = useBoardNotice();
-  const audience = mediaAudience(display.isOpen, !!liveId, display.videoSound);
+  const audience = mediaAudience(sessionScreen.isOpen, !!liveId, sessionScreen.videoSound);
   function pausePreview() {
     main.current?.querySelectorAll("video, audio").forEach((node) => (node as HTMLMediaElement).pause());
   }
@@ -172,15 +172,15 @@ export function CampaignDesk(props: Props) {
         </div>}
       </main>
 
-      <PresentationPanel display={display} panel={panel} added={added.title} live={!!liveId} pausePreview={pausePreview}
+      <PresentationPanel sessionScreen={sessionScreen} panel={panel} added={added.title} live={!!liveId} pausePreview={pausePreview}
         onChapter={turn} battle={battle} commands={props.commands}
         players={<CampaignParty roster={props.roster} cards={props.cards} active={active} />} />
       {panel.collapsed && <ControlRail panel={panel} added={!!added.title} onEndBattle={props.commands?.end} />}
-      {display.notice && panel.collapsed && <DeskNotice className="desk-notice" notice={display.notice} open={display.open} />}
+      {sessionScreen.notice && panel.collapsed && <DeskNotice className="desk-notice" notice={sessionScreen.notice} open={sessionScreen.open} />}
       <BoardAdded title={added.title} />
       {prep.error && chapter !== "Sessions" && <p className="desk-notice" role="alert">{prep.error}</p>}
       {props.children}
-      {display.output}
+      {sessionScreen.output}
     </div>
     </BoardProvider></ReferenceContext.Provider>
     </RestContext.Provider>

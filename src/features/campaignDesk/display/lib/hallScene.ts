@@ -8,7 +8,7 @@ import type { Place } from "./hall";
 export function animateHall(host: HTMLElement, figures: HTMLElement[], ids: string[]) {
   const doc = host.ownerDocument;
   if (!doc.defaultView) return;
-  const tv = doc.defaultView;
+  const screenWindow = doc.defaultView;
 
   const canvas = doc.createElement("canvas");
   const context = canvas.getContext("webgl2", { alpha: true, antialias: true });
@@ -28,7 +28,7 @@ export function animateHall(host: HTMLElement, figures: HTMLElement[], ids: stri
   let previous = -Infinity;
   let stopped = false;
   function wake() {
-    if (!next && !stopped && !doc.hidden) next = tv.requestAnimationFrame(draw);
+    if (!next && !stopped && !doc.hidden) next = screenWindow.requestAnimationFrame(draw);
   }
   const actors = ids.map((id, index) => {
     const scene = new T.Scene();
@@ -68,7 +68,7 @@ export function animateHall(host: HTMLElement, figures: HTMLElement[], ids: stri
   function dispose() {
     if (stopped) return;
     stopped = true;
-    tv.cancelAnimationFrame(next);
+    screenWindow.cancelAnimationFrame(next);
     doc.removeEventListener("visibilitychange", wake);
     canvas.removeEventListener("webglcontextlost", dispose);
     canvas.remove();
@@ -84,7 +84,7 @@ export function animateHall(host: HTMLElement, figures: HTMLElement[], ids: stri
       places = layout;
       const w = host.clientWidth;
       const h = host.clientHeight;
-      const ratio = Math.min(tv.devicePixelRatio, 2304 / w, 1440 / h, renderer.capabilities.maxTextureSize / Math.max(w, h));
+      const ratio = Math.min(screenWindow.devicePixelRatio, 2304 / w, 1440 / h, renderer.capabilities.maxTextureSize / Math.max(w, h));
       renderer.setDrawingBufferSize(w, h, ratio);
       actors.forEach(({ stage }, i) => stage.rotate((0.5 - places[i].x) * 0.34));
       previous = -Infinity;

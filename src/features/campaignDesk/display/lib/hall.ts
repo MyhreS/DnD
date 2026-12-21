@@ -2,7 +2,7 @@ import type { Game, HunterCard } from "@/types";
 import { portraitLook } from "@/features/hunter/lib/papersheet";
 import type { CampaignRoster } from "../../hooks/useCampaignRoster";
 
-/** Only built-in appearance keys cross into the TV. An empty session is
+/** Only built-in appearance keys cross into the session screen. An empty session is
  * intentional. Don't fill its places with players from an earlier night. */
 export function lobbyLooks(session: Game | undefined, members: CampaignRoster["members"], cards: HunterCard[]) {
   const seats = session ? session.participantRoster.filter(p => p.role === "player") : members ?? [];
@@ -28,7 +28,7 @@ const silhouettes: Record<string, [number, number]> = {
 };
 
 /** Every seat shares one boot line, scale and depth, even in portrait.
- * Use spare space between small groups and close ranks on a busy TV. */
+ * Use spare space between small groups and close ranks on a busy session screen. */
 export function arrangeHunters(looks: string[], aspect: number): Place[] {
   if (!looks.length || aspect <= 0) return [];
   const sizes = looks.map(id => silhouettes[id] ?? [33, 33]);

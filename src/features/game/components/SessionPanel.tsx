@@ -2,9 +2,9 @@ import type { RefObject } from "react";
 import { Chevron } from "@/features/campaignDesk/display/components/ControlRail";
 import { SessionNotesLeaf } from "@/features/hunter/components/appsheet/SessionNotesLeaf";
 import type { Game, HunterCard } from "@/types";
-import type { TableFeed } from "../hooks/useHunterTable";
+import type { SessionScreenFeed } from "../hooks/useSessionScreenFeed";
 import type { SessionPanelState } from "../hooks/useSessionPanel";
-import { HunterTable } from "./HunterTable";
+import { SessionScreenMirror } from "./SessionScreenMirror";
 import { PlayerShopPanel } from "./PlayerShopPanel";
 import { SessionIcon } from "./SessionRail";
 
@@ -14,12 +14,12 @@ import { SessionIcon } from "./SessionRail";
  * up as a sheet and the screen floats under the top bar. */
 export function SessionPanel({ panel, body, compact, game, hunter, gameId, table, live, fresh }: {
   panel: SessionPanelState; body: RefObject<HTMLDivElement | null>; compact: boolean; game: Game; hunter?: HunterCard;
-  gameId: string | null; table: TableFeed; live: boolean; fresh: boolean;
+  gameId: string | null; table: SessionScreenFeed; live: boolean; fresh: boolean;
 }) {
   const { sheet, screen, expanded, collapsed } = panel;
   const dm = game.dmName || "the DM";
   const tile = screen && <div className="session-screen" data-expanded={expanded ? "" : undefined}>
-    <HunterTable gameId={gameId} table={table} active={screen}
+    <SessionScreenMirror gameId={gameId} table={table} active={screen}
       expanded={expanded} onExpand={panel.toggleExpanded} onClose={panel.toggleScreen} />
   </div>;
   return (

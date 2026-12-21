@@ -179,7 +179,7 @@
 }
 
 
-/* "Add to DM screen" tile buttons match "Show on screen". */
+/* "Add to DM screen" tile buttons match "Show on session screen". */
 .campaign-desk button.dm-add {
   display: inline-flex;
   align-items: center;

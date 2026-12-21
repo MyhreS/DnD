@@ -38,17 +38,17 @@ for (const engine of [chromium, webkit]) {
       if (engine === chromium) await page.screenshot({ path: "screenshots/cs-pdf-" + name + ".png" });
     };
     await page.goto(BASE + "/play/dm?preview=admin.dm&world=preview-world");
-    await button("Open screen").waitFor({ timeout: 60000 });
+    await button("Open session screen").waitFor({ timeout: 60000 });
     const popup = context.waitForEvent("page");
-    await click("Open screen");
-    const tv = await popup;
+    await click("Open session screen");
+    const sessionScreen = await popup;
     await click("Media");
     const upload = page.getByLabel("Choose media files");
     await upload.setInputFiles({ name: "Harbour guide.pdf", mimeType: "application/pdf", buffer: pdf });
     await click("PDFs");
     await page.getByRole("button", { name: /Harbour guide/ }).click();
     await rendered(1);
-    assert.equal(await button("Show on screen").count(), 0);
+    assert.equal(await button("Show on session screen").count(), 0);
     assert.ok(await button("Previous page").isDisabled());
     const link = page.getByRole("link", { name: "Download PDF" });
     assert.equal(await link.getAttribute("download"), "Harbour guide.pdf");
@@ -99,7 +99,7 @@ for (const engine of [chromium, webkit]) {
     await page.getByRole("dialog").waitFor({ state: "hidden" });
     await rendered(3);
     await click("Back to files");
-    assert.doesNotMatch(await tv.content(), /Harbour guide|lantern|Night watch|pdf-reader/);
+    assert.doesNotMatch(await sessionScreen.content(), /Harbour guide|lantern|Night watch|pdf-reader/);
     await upload.setInputFiles({ name: "Broken.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7\ninvalid\n%%EOF\n") });
     await page.getByRole("button", { name: /Broken/ }).click();
     await page.getByText(/Couldn’t read this PDF/).waitFor();
@@ -108,7 +108,7 @@ for (const engine of [chromium, webkit]) {
     await page.getByRole("button", { name: /Harbour guide/ }).click();
     await rendered(1);
     assert.deepEqual(errors, []);
-    console.log(engine.name(), "PDF preview, search, page controls, zoom, screen sizes, recovery and TV isolation passed.");
+    console.log(engine.name(), "PDF preview, search, page controls, zoom, screen sizes, recovery and session screen isolation passed.");
   } finally {
     await close();
   }

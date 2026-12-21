@@ -225,21 +225,21 @@ await assert.rejects(api.loadCampaignMedia(live, { ...pdf, kind: "video" }));
 uid = "another-dm";
 await assert.rejects(api.loadCampaignMedia(live, pdf));
 uid = scope.uid;
-const { DisplaySession } = await import("../src/features/campaignDesk/display/lib/session");
-const display = new DisplaySession(live);
-display.ready();
-assert.equal(display.snapshot().scene, "ready");
+const { SessionScreenController } = await import("../src/features/campaignDesk/display/lib/session");
+const sessionScreen = new SessionScreenController(live);
+sessionScreen.ready();
+assert.equal(sessionScreen.snapshot().scene, "ready");
 const beforeCue = downloads;
 for (const channel of ["screen", "music"] as const) {
-  display.cue(pdf, channel);
-  assert.equal(display.snapshot().host, null);
-  assert.equal(display.snapshot().scene, "ready");
-  await display.players[channel].cue(live, pdf, {} as HTMLElement);
+  sessionScreen.cue(pdf, channel);
+  assert.equal(sessionScreen.snapshot().host, null);
+  assert.equal(sessionScreen.snapshot().scene, "ready");
+  await sessionScreen.players[channel].cue(live, pdf, {} as HTMLElement);
 }
 const image = { ...first, id: "map", title: "Map", kind: "image" as const, contentType: "image/png" };
-display.cue(first, "screen");
-display.cue(image, "music");
-assert.equal(display.snapshot().host, null);
+sessionScreen.cue(first, "screen");
+sessionScreen.cue(image, "music");
+assert.equal(sessionScreen.snapshot().host, null);
 assert.equal(downloads, beforeCue);
 console.log("Campaign media validation, isolation, progress, rollback and deletion passed.");
 
@@ -261,7 +261,7 @@ assert.deepEqual(playbackTarget(track, "screen", 10, 32_000, true), { position: 
 assert.deepEqual(playbackTarget({ ...track, position: 10, playing: false }, "screen", 10, 32_000, true),
   { position: 9.92, finished: true });
 
-// The bytes can arrive on either side of the TV's final cue update.
+// The bytes can arrive on either side of the session screen's final cue update.
 assert.deepEqual(playbackTarget(track, "screen", 10, 19_960, true), { position: 9.92, finished: true });
 assert.deepEqual(playbackTarget({ ...track, position: 9.96, playing: false }, "screen", 10, 19_960, true),
   { position: 9.92, finished: false });
@@ -318,20 +318,20 @@ mock.module("firebase/firestore", () => ({
     return () => {};
   },
 }));
-const { watchTable } = await import("../src/api/tablePresentation");
+const { watchSessionScreen } = await import("../src/api/sessionScreen");
 let heard: string[] = [];
-const detachFeed = watchTable("opening", feed => { heard = Object.keys(feed); }, assert.fail);
+const detachFeed = watchSessionScreen("opening", feed => { heard = Object.keys(feed); }, assert.fail);
 assert.deepEqual(heard, ["screen", "music"], "A returning Hunter hears video and audio and ignores old ambience and voice");
 detachFeed();
-const { LiveTable } = await import("../src/features/campaignDesk/display/lib/liveTable");
-const liveTable = new LiveTable("opening", () => assert.fail("Unexpected publish error"));
-const unshare = display.share(liveTable);
-display.cue(pdf, "screen");
+const { LiveSessionScreen } = await import("../src/features/campaignDesk/display/lib/liveSessionScreen");
+const liveSessionScreen = new LiveSessionScreen("opening", () => assert.fail("Unexpected publish error"));
+const unshare = sessionScreen.share(liveSessionScreen);
+sessionScreen.cue(pdf, "screen");
 assert.equal(sent.length, 0, "Joining and DM documents stay private");
-liveTable.handout("The bell rang");
+liveSessionScreen.handout("The bell rang");
 assert.deepEqual(Object.keys(sent[0].cue!).sort(), ["kind", "nonce", "text"]);
-const musicTrack = display.players.music;
-liveTable.present("music", first, musicTrack);
+const musicTrack = sessionScreen.players.music;
+liveSessionScreen.present("music", first, musicTrack);
 assert.equal(sent[1].channel, "music");
 assert.deepEqual(commits, [["ambience", "effect", "music"]], "Starting audio retires old ambience and voice docs");
 assert.deepEqual(removed, ["ambience", "effect"]);
@@ -348,16 +348,16 @@ assert.equal(sent[2].cue?.volume, 65);
 assert.equal(sent[2].cue?.muted, true);
 assert.equal(commits.length, 1, "A volume change only updates the current track");
 musicTrack.volume(15);
-liveTable.present("music", { ...first, id: "replacement" }, musicTrack);
+liveSessionScreen.present("music", { ...first, id: "replacement" }, musicTrack);
 await new Promise(resolve => setTimeout(resolve, 120));
 assert.equal(sent.length, 4, "A replaced sound cannot send its delayed volume change");
 assert.equal(sent.at(-1)?.cue?.fileId, "replacement");
 assert.notEqual(sent.at(-1)?.cue?.nonce, original.nonce);
-display.stopAudio();
+sessionScreen.stopAudio();
 assert.deepEqual(sent.at(-1), { id: "opening", channel: "music", cue: null });
 assert.deepEqual(commits.at(-1), ["ambience", "effect", "music"]);
-liveTable.present("music", first, musicTrack);
-display.ready();
+liveSessionScreen.present("music", first, musicTrack);
+sessionScreen.ready();
 assert.deepEqual(sent.at(-1), { id: "opening", channel: "screen", cue: null });
 const countBeforeDetach = sent.length;
 musicTrack.volume(40);
@@ -368,11 +368,11 @@ assert.equal(sent.length, countBeforeDetach, "A delayed adjustment cannot cross 
 console.log("Remote playback, channel controls and session isolation passed.");
 
 const { audienceFor } = await import("../src/features/campaignDesk/display/lib/audience");
-assert.equal(audienceFor(false, false), "Opens screen");
-assert.equal(audienceFor(true, false), "Screen only");
+assert.equal(audienceFor(false, false), "Opens session screen");
+assert.equal(audienceFor(true, false), "Session screen only");
 assert.equal(audienceFor(false, true), "Live hunters");
-assert.equal(audienceFor(true, true), "Screen + live hunters");
-const handouts = new DisplaySession(scope);
+assert.equal(audienceFor(true, true), "Session screen + live hunters");
+const handouts = new SessionScreenController(scope);
 assert.equal(handouts.show("handout", "  "), false);
 assert.equal(handouts.show("handout", "x".repeat(50_001)), false);
 const prior = sent.length;
@@ -380,7 +380,7 @@ Object.defineProperty(globalThis, "document", { configurable: true, value: { hid
 try {
   assert.equal(handouts.show("handout", "No popup"), false);
   handouts.remote({ isConnected: true } as HTMLElement);
-  const detach = handouts.share(new LiveTable("remote", () => assert.fail("Unexpected remote failure")));
+  const detach = handouts.share(new LiveSessionScreen("remote", () => assert.fail("Unexpected remote failure")));
   assert.equal(sent.length, prior, "Connecting must never publish a handout");
   assert.equal(handouts.show("handout", "The tower falls at dawn."), true);
   assert.equal(sent.length, prior + 1);

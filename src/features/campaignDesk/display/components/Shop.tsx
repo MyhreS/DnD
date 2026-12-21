@@ -39,7 +39,7 @@ export function ShopPicker({ open, close, active }: {
           </button>;
         })}
     </div>
-    <small>Player screen only · Changes wait until you open the shop.</small>
+    <small>Session screen only · Changes wait until you open the shop.</small>
     <div className="desk-display-heading">
       {active && <button type="button" onClick={close}>Close shop</button>}
       <button className="btn btn-primary" type="button" disabled={!stock.length}

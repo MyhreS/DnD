@@ -32,7 +32,7 @@ export function SessionRail({ panel, compact, fresh, playing, shopOpen }: {
   playing: boolean;
   shopOpen: boolean;
 }) {
-  const nudge = fresh ? <i className="session-rail-dot is-new"><span className="visually-hidden">New on screen</span></i>
+  const nudge = fresh ? <i className="session-rail-dot is-new"><span className="visually-hidden">New on the session screen</span></i>
     : playing && !panel.screen && <i className="session-rail-dot is-live"><span className="visually-hidden">(showing now)</span></i>;
   const screen = compact
     ? <button type="button" className="session-rail-screen" onClick={panel.toggleScreen} aria-pressed={panel.screen}

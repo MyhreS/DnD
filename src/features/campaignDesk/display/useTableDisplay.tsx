@@ -4,19 +4,19 @@ import { createPortal } from "react-dom";
 import type { CampaignScope, PublicBattle } from "../types";
 import { ShopGrid } from "./components/Shop";
 import { ReadyScreen } from "./components/ReadyScreen";
-import { Battle, Handout } from "./components/TableViews";
-import { useDisplaySession } from "./hooks/useDisplaySession";
+import { Battle, Handout } from "./components/SessionScreenViews";
+import { useSessionScreenController } from "./hooks/useDisplaySession";
 import { autoplay } from "./lib/session";
 
-type DisplayScope = CampaignScope & { joinCode?: string; sessionId?: string; encounterId?: number; liveId?: string; title?: string };
+type SessionScreenScope = CampaignScope & { joinCode?: string; sessionId?: string; encounterId?: number; liveId?: string; title?: string };
 
-export function useTableDisplay(
-  scope: DisplayScope, battle: PublicBattle | null,
+export function useSessionScreen(
+  scope: SessionScreenScope, battle: PublicBattle | null,
   looks: string[],
 ) {
   const hasBattle = !!battle?.rows.length;
   const battleSource = hasBattle ? JSON.stringify([scope.sessionId, scope.encounterId]) : "";
-  const { session, view, stale } = useDisplaySession(scope, battleSource, scope.liveId, scope.title);
+  const { session, view, stale } = useSessionScreenController(scope, battleSource, scope.liveId, scope.title);
   const showBattle = () => hasBattle ? session.show("battle", "", battleSource) : session.missing("Start a battle to show initiative.");
   const showText = (text: string) => session.show("handout", text);
   const film = useSyncExternalStore(session.players.screen.subscribe, session.players.screen.snapshot);

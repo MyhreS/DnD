@@ -1,4 +1,4 @@
-// Exercise the library and its TV shortcuts with in-memory fixtures only.
+// Exercise the library and its session screen shortcuts with in-memory fixtures only.
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 import { previewFixture } from "./preview-fixture.mjs";
@@ -37,10 +37,10 @@ for (const engine of [chromium, webkit]) {
     const upload = page.getByLabel("Choose media files");
 
     await page.goto(BASE + "/play/dm?preview=admin.dm&world=preview-world");
-    await button("Open screen").waitFor({ timeout: 60000 });
+    await button("Open session screen").waitFor({ timeout: 60000 });
     const popup = context.waitForEvent("page");
-    await click("Open screen");
-    const tv = await popup;
+    await click("Open session screen");
+    const sessionScreen = await popup;
     await click("Media");
     await upload.setInputFiles([
       silence(), { name: "Harbour guide.pdf", mimeType: "application/pdf", buffer: guide },
@@ -74,7 +74,7 @@ for (const engine of [chromium, webkit]) {
     await folder.waitFor();
     await shot("preview");
     await click("Back to files");
-    assert.equal(await tv.locator("img,video,audio").count(), 0);
+    assert.equal(await sessionScreen.locator("img,video,audio").count(), 0);
     for (const [width, height] of [[1440, 900], [1024, 600], [393, 852], [320, 568]]) await size(width, height);
     await page.setViewportSize({ width: 393, height: 852 });
     await search.fill("HARBOUR");
@@ -100,17 +100,17 @@ for (const engine of [chromium, webkit]) {
     await click("Images");
     await click("Open Harbour chart");
     await page.getByRole("region", { name: "Private preview" }).locator("img").waitFor();
-    assert.equal(await tv.locator("img,video,audio").count(), 0);
+    assert.equal(await sessionScreen.locator("img,video,audio").count(), 0);
     await click("Back to files");
     assert.deepEqual(await headings(), ["Images 1"]);
     await click("Show image now");
-    await tv.waitForFunction(() => document.querySelector("img")?.naturalWidth === 320);
+    await sessionScreen.waitForFunction(() => document.querySelector("img")?.naturalWidth === 320);
     await click("Videos");
     await click("Play video now");
-    await tv.waitForFunction(() => document.querySelector("video")?.videoWidth === 128);
-    assert.doesNotMatch(await tv.content(), /Harbour guide|Harbour chart|The docks|Hidden-storm/);
+    await sessionScreen.waitForFunction(() => document.querySelector("video")?.videoWidth === 128);
+    assert.doesNotMatch(await sessionScreen.content(), /Harbour guide|Harbour chart|The docks|Hidden-storm/);
     assert.deepEqual(errors, []);
-    console.log(engine.name(), "media sorting, type, search and folder filters, preview and TV actions passed.");
+    console.log(engine.name(), "media sorting, type, search and folder filters, preview and session screen actions passed.");
   } finally {
     await close();
   }

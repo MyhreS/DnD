@@ -2,7 +2,7 @@ import hallStyles from "../hall.css?inline";
 import styles from "../table.css?inline";
 import battleStyles from "../table-battle.css?inline";
 
-export interface TableWindow {
+export interface SessionScreenWindow {
   host: HTMLElement;
   focus: () => void;
   available: () => boolean;
@@ -18,7 +18,7 @@ interface Opening {
 
 interface Handlers {
   /** The screen page finished loading and the host is attached. */
-  ready: (tv: TableWindow) => void;
+  ready: (screenWindow: SessionScreenWindow) => void;
   /** The window never loaded (closed early or timed out). */
   failed: () => void;
   /** An open window was closed or navigated away. */
@@ -27,21 +27,21 @@ interface Handlers {
 }
 
 const route = "/screen.html";
-/** The window's name lets a reloaded DM tab find the same TV window again. */
+/** The window's name lets a reloaded DM tab find the same session screen window again. */
 const name = "cs-table-screen";
 const channelName = "cs-table-screen";
 
 /** A screen window left open by an earlier DM page: its handle when it
  * answered through `opener`, or "named" when only its name can find it. */
-export type ExistingScreen = Window | "named";
+export type ExistingSessionScreen = Window | "named";
 
 /** Ask whether a screen window is still open from an earlier DM page. */
-export function findScreen(): Promise<ExistingScreen | null> {
+export function findSessionScreen(): Promise<ExistingSessionScreen | null> {
   if (typeof BroadcastChannel === "undefined") return Promise.resolve(null);
   return new Promise(resolve => {
     const channel = new BroadcastChannel(channelName);
     let named = false;
-    const done = (found: ExistingScreen | null) => {
+    const done = (found: ExistingSessionScreen | null) => {
       clearTimeout(timer);
       channel.close();
       window.removeEventListener("message", answer);
@@ -60,13 +60,13 @@ export function findScreen(): Promise<ExistingScreen | null> {
   });
 }
 
-/** Open the table display at its real route (never about:blank), so the
+/** Open the session screen at its real route (never about:blank), so the
  * window shows the right URL and title from the first frame. The DM desk
  * still renders into it: the page is same-origin and fills in once loaded. */
 export function openWindow(
-  source: HTMLIFrameElement | null, title: string, handlers: Handlers, existing: ExistingScreen | null = null,
+  source: HTMLIFrameElement | null, title: string, handlers: Handlers, existing: ExistingSessionScreen | null = null,
 ): Opening | null {
-  let tv: Window | null = null;
+  let screenWindow: Window | null = null;
   try {
     if (!source?.contentWindow) return null;
     const url = window.location.origin + route;
@@ -77,22 +77,22 @@ export function openWindow(
     // minimal popup whose macOS green button only zooms. Without one, every
     // browser opens a normal tab the DM drags to the TV, where native
     // fullscreen works. The name still finds it again after a DM reload.
-    tv = typeof existing === "object" && existing ? existing
+    screenWindow = typeof existing === "object" && existing ? existing
       : existing ? window.open("", name)
       : withoutReferrer(() => window.open.call(launcher, url, name));
-    if (!tv || tv === window || tv === source.contentWindow || tv.closed) return null;
-    if (existing && tv.location.pathname !== route) {
+    if (!screenWindow || screenWindow === window || screenWindow === source.contentWindow || screenWindow.closed) return null;
+    if (existing && screenWindow.location.pathname !== route) {
       // The old window is gone: never leave a blank one behind.
-      tv.close();
+      screenWindow.close();
       return null;
     }
     // The screen keeps `opener` (it is our own same-origin page) so it can
     // hand its window back to the DM tab after a reload or an app update.
   } catch {
-    if (tv && tv !== window) tv.close();
+    if (screenWindow && screenWindow !== window) screenWindow.close();
     return null;
   }
-  const popup = tv;
+  const popup = screenWindow;
   const started = Date.now();
   let done = false;
   const wait = window.setInterval(() => {
@@ -143,12 +143,12 @@ function withoutReferrer<T>(open: () => T): T {
   }
 }
 
-function attach(popup: Window, host: HTMLElement, title: string, { lost, retryPlayback }: Handlers): TableWindow {
+function attach(popup: Window, host: HTMLElement, title: string, { lost, retryPlayback }: Handlers): SessionScreenWindow {
   const doc = popup.document;
-  doc.title = title ? title + " — Screen" : "Screen";
+  doc.title = title ? title + " — Session screen" : "Session screen";
   // Drop whatever an earlier (reloaded) DM page left behind.
   for (const node of [...doc.querySelectorAll("[data-desk]"), ...doc.body.children]) {
-    if (node !== host && node.id !== "screen-controls" && node.tagName !== "SCRIPT") node.remove();
+    if (node !== host && !["session-screen-controls", "screen-controls"].includes(node.id) && node.tagName !== "SCRIPT") node.remove();
   }
   host.replaceChildren();
   host.removeAttribute("style");
@@ -195,7 +195,7 @@ function attach(popup: Window, host: HTMLElement, title: string, { lost, retryPl
     },
     close: () => {
       release();
-      // Do not close a second time while the browser is unloading the TV.
+      // Do not close a second time while the browser is unloading the session screen.
       if (dismissed || !available()) return;
       popup.removeEventListener("pagehide", dismiss);
       popup.close();

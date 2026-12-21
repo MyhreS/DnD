@@ -41,4 +41,4 @@ for (const aspect of [320 / 844, 390 / 844, 3 / 4, 1, 4 / 3, 16 / 9, 21 / 9, 32 
 const pair = arrangeHunters(["wayfinder", "crimson"], 390 / 844);
 assert.ok(pair[1].x - pair[0].x > 0.3, "The two Hunters should stand side by side");
 assert.ok(arrangeHunters(["bellknight", "gravehand", "wayfinder", "palesaint"], 16 / 9)[0].height > 0.7);
-console.log("TV hall passed. Public looks, party changes, legacy sheets and up to 40 seats at eight aspect ratios.");
+console.log("Session screen hall passed. Public looks, party changes, legacy sheets and up to 40 seats at eight aspect ratios.");

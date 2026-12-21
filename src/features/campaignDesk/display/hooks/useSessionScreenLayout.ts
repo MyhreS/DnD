@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 
 /** The browser flows the handout into full-width columns using the actual
- * TV font and viewport. Only the DM gets a page control. */
+ * session screen font and viewport. Only the DM gets a page control. */
 export function useHandoutPages(text: string, page: number, countPages: (pages: number) => void) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {

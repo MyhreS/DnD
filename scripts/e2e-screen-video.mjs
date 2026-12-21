@@ -1,7 +1,7 @@
 // The Video section in Controls runs whatever film is on the Session screen:
-// play/pause, seek, loop and restart reach the screen window, and Stop clears
+// play/pause, seek, loop and restart reach the session screen window, and Stop clears
 // it. It has no volume: the Audio section owns the sound. With nothing on
-// screen it says so; Media's "Show on screen" puts a film up. Also screenshots the controls.
+// screen it says so; Media's "Show on session screen" puts a film up. Also screenshots the controls.
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 import { previewFixture } from "./preview-fixture.mjs";
@@ -19,14 +19,14 @@ for (const engine of [chromium, webkit]) {
     const panel = page.getByRole("complementary", { name: "Presentation controls" });
     const video = panel.getByRole("region", { name: "Video" });
     const control = name => video.getByRole("button", { name, exact: true });
-    const tvVideo = fn => tv.waitForFunction(fn);
+    const screenVideo = fn => sessionScreen.waitForFunction(fn);
 
     await page.goto(BASE + "/play/dm?preview=admin.dm&world=preview-world");
-    await button("Open screen").waitFor({ timeout: 60000 });
+    await button("Open session screen").waitFor({ timeout: 60000 });
     const popup = context.waitForEvent("page");
-    await button("Open screen").click();
-    const tv = await popup;
-    await tv.locator(".table-ready").waitFor();
+    await button("Open session screen").click();
+    const sessionScreen = await popup;
+    await sessionScreen.locator(".table-ready").waitFor();
 
     // Empty: a clear state, no film to drive.
     await video.getByText("No video", { exact: true }).waitFor();
@@ -42,7 +42,7 @@ for (const engine of [chromium, webkit]) {
     assert.equal(await audio.getByLabel("Audio volume").isDisabled(), true);
     await shot("empty");
     assert.equal(await video.getByLabel("Video volume").count(), 0, "No volume in the Video section");
-    assert.deepEqual((await panel.locator("h3").allTextContents()).slice(0, 3), ["On screen", "Video", "Audio"]);
+    assert.deepEqual((await panel.locator("h3").allTextContents()).slice(0, 3), ["On the session screen", "Video", "Audio"]);
     assert.equal(await panel.getByRole("region", { name: "Table display" }).getByRole("button", { name: /video$/ }).count(), 0,
       "One place for the video's controls");
 
@@ -52,35 +52,35 @@ for (const engine of [chromium, webkit]) {
     await button("Dismiss").click();
     assert.equal(await video.getByLabel("Show a video").count(), 0, "No quick picker in the Video heading");
 
-    // Media's Show on screen puts the film on the screen.
+    // Media's Show on session screen puts the film on the session screen.
     await page.getByRole("button", { name: /Hidden-storm/i }).click();
-    await button("Show on screen").click();
-    await tvVideo(() => !document.querySelector("video")?.paused);
+    await button("Show on session screen").click();
+    await screenVideo(() => !document.querySelector("video")?.paused);
     await video.getByText("Hidden-storm", { exact: true }).waitFor();
     await video.getByText("Playing").waitFor();
 
     await control("Pause video").click();
-    await tvVideo(() => document.querySelector("video").paused);
+    await screenVideo(() => document.querySelector("video").paused);
     await control("Play video").click();
-    await tvVideo(() => !document.querySelector("video").paused);
+    await screenVideo(() => !document.querySelector("video").paused);
 
     await control("Loop video").click();
     assert.equal(await control("Loop video").getAttribute("aria-pressed"), "true");
-    await tvVideo(() => document.querySelector("video").loop);
+    await screenVideo(() => document.querySelector("video").loop);
     await control("Loop video").click();
-    await tvVideo(() => !document.querySelector("video").loop);
+    await screenVideo(() => !document.querySelector("video").loop);
 
     // Let the short film end, then restart it from the top.
-    await tvVideo(() => document.querySelector("video").ended);
+    await screenVideo(() => document.querySelector("video").ended);
     await video.getByText("Ended").waitFor();
     await control("Restart video").click();
-    await tvVideo(() => { const v = document.querySelector("video"); return !v.paused && v.currentTime < 1.2; });
+    await screenVideo(() => { const v = document.querySelector("video"); return !v.paused && v.currentTime < 1.2; });
 
     const seek = video.getByLabel("Seek video");
     if (await seek.isEnabled()) {
       await control("Pause video").click();
       await seek.fill("0.5");
-      await tvVideo(() => Math.abs(document.querySelector("video").currentTime - .5) < .2);
+      await screenVideo(() => Math.abs(document.querySelector("video").currentTime - .5) < .2);
     }
 
     await shot("desktop");
@@ -96,13 +96,13 @@ for (const engine of [chromium, webkit]) {
     await shot("phone");
     await page.setViewportSize({ width: 1440, height: 900 });
 
-    // Stop clears the film from the screen.
+    // Stop clears the film from the session screen.
     await control("Stop video").click();
     await video.getByText("No video", { exact: true }).waitFor();
-    await tvVideo(() => !document.querySelector("video"));
-    await tv.locator(".table-ready").waitFor();
+    await screenVideo(() => !document.querySelector("video"));
+    await sessionScreen.locator(".table-ready").waitFor();
     assert.deepEqual(errors, []);
-    console.log(engine.name(), "video section: play/pause, loop, restart, seek and stop drive the screen.");
+    console.log(engine.name(), "video section: play/pause, loop, restart, seek and stop drive the session screen.");
   } finally {
     await close();
   }

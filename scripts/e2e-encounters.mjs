@@ -11,7 +11,7 @@ async function run(browser) {
   const button = (name, root = page) => root.getByRole("button", { name, exact: true });
   const click = (name, root = page) => button(name, root).click();
   const chapter = name => click(name, page.getByRole("navigation", { name: "Campaign chapters" }));
-  const onTV = () => context.pages().find(window => window !== page);
+  const onSessionScreen = () => context.pages().find(window => window !== page);
   const shot = async name => {
     if (browser !== chromium) return;
     await page.screenshot({ path: "screenshots/cs-" + name + ".png" });
@@ -114,23 +114,23 @@ async function run(browser) {
     await shade.locator(".battle-target").waitFor();
     await fit("battle");
     const popup = context.waitForEvent("page");
-    await click("Open screen");
-    const tv = await popup;
-    await click("Display");
+    await click("Open session screen");
+    const sessionScreen = await popup;
+    await click("Session screen");
     await fit("display");
-    await click("Show battle on screen");
-    await tv.getByText("Ash Hound 2", { exact: true }).first().waitFor();
-    assert.doesNotMatch(await tv.content(), /Omen at the lighthouse|tide changes|vs\.|Cinder bite|Circle the last|Stay under the bell/);
-    const projection = tv.locator(".table-turn").filter({ hasText: "Lantern Shade" });
+    await click("Show battle on session screen");
+    await sessionScreen.getByText("Ash Hound 2", { exact: true }).first().waitFor();
+    assert.doesNotMatch(await sessionScreen.content(), /Omen at the lighthouse|tide changes|vs\.|Cinder bite|Circle the last|Stay under the bell/);
+    const projection = sessionScreen.locator(".table-turn").filter({ hasText: "Lantern Shade" });
     await projection.getByText("Poisoned").waitFor();
     assert.equal(await projection.locator(".table-vitals").count(), 0);
-    await tv.mouse.move(160, 240);
+    await sessionScreen.mouse.move(160, 240);
     // Only the window's own Fullscreen chrome may be interactive.
-    assert.equal(await tv.evaluate(() => [...document.querySelectorAll("button, input, summary, [role=button]")]
-      .filter(node => !node.closest(".screen-controls")).length), 0);
+    assert.equal(await sessionScreen.evaluate(() => [...document.querySelectorAll("button, input, summary, [role=button]")]
+      .filter(node => !node.closest(".session-screen-controls")).length), 0);
     for (const [width, height] of [[320, 568], [568, 320], [844, 390], [1280, 720]]) {
-      await tv.setViewportSize({ width, height });
-      await tv.waitForFunction(() => {
+      await sessionScreen.setViewportSize({ width, height });
+      await sessionScreen.waitForFunction(() => {
         const turn = document.querySelector(".table-turn[aria-current]");
         const row = turn.getBoundingClientRect();
         const list = turn.closest("section").getBoundingClientRect();
@@ -140,7 +140,7 @@ async function run(browser) {
     }
     await chapter("Journal");
     await fit("journal");
-    assert(await tv.locator(".table-battle").isVisible());
+    assert(await sessionScreen.locator(".table-battle").isVisible());
     await chapter("Battles");
     const acting = page.locator(".battle-live-status strong");
     const first = await acting.innerText();
@@ -156,14 +156,14 @@ async function run(browser) {
     await click("End battle", page.locator(".battle-popover:popover-open"));
     await click("End battle", page.getByRole("alertdialog"));
     await button("New battle").waitFor();
-    await tv.locator(".table-battle").waitFor({ state: "detached" });
+    await sessionScreen.locator(".table-battle").waitFor({ state: "detached" });
     await click("New battle");
     assert.equal(await dialog.getByText("Lantern Shade", { exact: true }).count(), 0);
     await dialog.locator("select").selectOption({ index: 1 });
     await click("Start new battle", dialog);
     await page.getByTestId("session-battle-screen").waitFor();
-    await tv.locator(".table-ready").waitFor();
-    assert.equal(await tv.locator(".table-battle").count(), 0, "the next encounter needs another cue");
+    await sessionScreen.locator(".table-ready").waitFor();
+    assert.equal(await sessionScreen.locator(".table-battle").count(), 0, "the next encounter needs another cue");
     await chapter("Battles");
     await click("Battle history");
     await page.getByText("Battle 1", { exact: true }).first().waitFor();
@@ -185,7 +185,7 @@ async function run(browser) {
     }
     await click("Resume battle");
     await page.getByTestId("session-battle-screen").waitFor();
-    assert.equal(onTV(), tv);
+    assert.equal(onSessionScreen(), sessionScreen);
     assert.deepEqual(errors, []);
     console.log(browser.name(), "passed planning, two battles, selective presentation, history and resume");
   } catch (error) {

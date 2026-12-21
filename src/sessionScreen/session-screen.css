@@ -1,6 +1,6 @@
-/* The table display's own chrome: a one-time hint, nothing else. */
+/* The session screen's own chrome: a one-time hint, nothing else. */
 html, body { margin: 0; height: 100%; background: #050608; }
-.screen-controls {
+.session-screen-controls {
   position: fixed;
   z-index: 10;
   top: max(1.5dvh, env(safe-area-inset-top));
@@ -9,7 +9,7 @@ html, body { margin: 0; height: 100%; background: #050608; }
   font: 600 15px/1.25 system-ui, -apple-system, sans-serif;
   pointer-events: none;
 }
-.screen-controls p {
+.session-screen-controls p {
   margin: 0;
   padding: 9px 14px;
   color: #f1e6cc;

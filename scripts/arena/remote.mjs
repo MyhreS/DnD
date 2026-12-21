@@ -34,23 +34,23 @@ export async function remote(dm, hunter, context, shot) {
   const map = player.locator(".shared-art img");
   const select = text => dm.getByRole("group", { name: "Media files" }).getByRole("button").filter({ hasText: text }).click();
   const alive = () => hunter.waitForFunction(() => {
-    const audio = document.querySelector(".hunter-display audio");
+    const audio = document.querySelector(".session-screen-mirror audio");
     return audio && !audio.paused && !audio.muted && audio.currentTime > .05;
   });
   // The session screen is off until the player turns it on from the session panel.
   await click(hunter, "Session screen");
   await button(player, "Enable sound").waitFor();
-  await click(dm, "Display");
+  await click(dm, "Session screen");
   await click(dm, "Stop audio");
   const message = "A second lamp appears over the water.";
   await click(dm, "Handout");
   await dm.getByLabel("Handout text").fill(message);
   await click(dm, "Show handout");
-  await click(dm, "Display");
+  await click(dm, "Session screen");
   await player.getByText(message).waitFor();
-  assert.equal(context.pages().length, 2, "Sharing remotely must not open a TV");
+  assert.equal(context.pages().length, 2, "Sharing remotely must not open a session screen");
   await shot(hunter, "remote-handout");
-  await click(dm, "Clear screen");
+  await click(dm, "Clear session screen");
   await player.getByText(message).waitFor({ state: "detached" });
   await chapter(dm, "Sessions");
   await click(dm, "Open Ferryman’s token");
@@ -77,24 +77,24 @@ export async function remote(dm, hunter, context, shot) {
   assert.equal(await map.count(), 1);
   assert.doesNotMatch(await player.innerHTML(), /Six men breathing|Night crossing|DM guide|Lantern Quay|Ferry chart|Water beneath|users\/|firebasestorage/i);
   console.log("Remote handout, clear, private session prep, expanded artwork, late connection and optional sound passed.");
-  await click(dm, "Display");
+  await click(dm, "Session screen");
   await click(dm, "Pause audio");
-  await hunter.waitForFunction(() => document.querySelector(".hunter-display audio")?.paused);
+  await hunter.waitForFunction(() => document.querySelector(".session-screen-mirror audio")?.paused);
   await dm.getByLabel("Seek audio").fill("2");
-  await hunter.waitForFunction(() => Math.abs(document.querySelector(".hunter-display audio")?.currentTime - 2) < .3);
+  await hunter.waitForFunction(() => Math.abs(document.querySelector(".session-screen-mirror audio")?.currentTime - 2) < .3);
   await click(dm, "Play audio");
   await alive();
   await click(dm, "Mute audio");
-  await hunter.waitForFunction(() => document.querySelector(".hunter-display audio")?.muted);
+  await hunter.waitForFunction(() => document.querySelector(".session-screen-mirror audio")?.muted);
   await click(dm, "Unmute audio");
   await alive();
   await shot(hunter, "remote-sound");
   const popup = context.waitForEvent("page");
-  await click(dm, "Open screen");
-  const tv = await popup;
-  await tv.locator(".table-code").waitFor();
-  await tv.locator("img").waitFor();
-  assert.equal(await tv.locator("audio").count(), 0);
+  await click(dm, "Open session screen");
+  const sessionScreen = await popup;
+  await sessionScreen.locator(".table-code").waitFor();
+  await sessionScreen.locator("img").waitFor();
+  assert.equal(await sessionScreen.locator("audio").count(), 0);
   assert.equal(await dm.locator(".desk-output audio").evaluate(el => el.muted || el.paused), false);
   await alive();
   await chapter(dm, "Media");
@@ -107,7 +107,7 @@ export async function remote(dm, hunter, context, shot) {
   assert.equal(await map.count(), 1);
   assert.doesNotMatch(await player.innerHTML(), /Night crossing|Water beneath/);
   await select("Rain at Lantern");
-  // TV playback and the hunter's Firestore feed update independently. Hold
+  // Session screen playback and the hunter's Firestore feed update independently. Hold
   // the download until this hunter has seen both the live and ended cues.
   const endpoint = "http://127.0.0.1:5001/**/tableMedia";
   const gate = Promise.withResolvers();
@@ -118,9 +118,9 @@ export async function remote(dm, hunter, context, shot) {
   };
   await hunter.route(endpoint, holdFilm);
   try {
-    await click(dm, "Show on screen");
+    await click(dm, "Show on session screen");
     await player.getByText("Film · Audio", { exact: true }).waitFor();
-    await tv.waitForFunction(() => document.querySelector("video")?.ended);
+    await sessionScreen.waitForFunction(() => document.querySelector("video")?.ended);
     await player.getByText("Audio", { exact: true }).waitFor();
     await player.getByText("Loading film…").waitFor();
     gate.resolve();
@@ -130,18 +130,18 @@ export async function remote(dm, hunter, context, shot) {
     await hunter.unroute(endpoint, holdFilm);
   }
   await hunter.waitForFunction(() => {
-    const video = document.querySelector(".hunter-display video");
+    const video = document.querySelector(".session-screen-mirror video");
     return video && video.videoWidth === 1280 && video.readyState >= 2 && !video.paused &&
       !video.seeking && video.currentTime > .05 && video.currentTime < video.duration / 2;
   });
-  await checkPicture(hunter, shot, ".hunter-display video", "remote-video");
+  await checkPicture(hunter, shot, ".session-screen-mirror video", "remote-video");
   const still = () => hunter.waitForFunction(() => {
-    const video = document.querySelector(".hunter-display video");
+    const video = document.querySelector(".session-screen-mirror video");
     return video && video.paused && !video.seeking && video.currentTime > 9.8 && video.currentTime < video.duration;
   });
   await still();
-  await checkPicture(hunter, shot, ".hunter-display video", "remote-still");
-  await click(dm, "Display");
+  await checkPicture(hunter, shot, ".session-screen-mirror video", "remote-still");
+  await click(dm, "Session screen");
   await click(dm, "Pause audio");
   await dm.getByLabel("Seek audio").fill("2");
   await hunter.getByRole("link", { name: "Campaigns", exact: true }).click();
@@ -149,21 +149,21 @@ export async function remote(dm, hunter, context, shot) {
   await still();
   await click(player, "Enable sound");
   await hunter.waitForFunction(() => {
-    const track = document.querySelector(".hunter-display audio");
+    const track = document.querySelector(".session-screen-mirror audio");
     return track && track.paused && Math.abs(track.currentTime - 2) < .3;
   });
-  await checkPicture(hunter, shot, ".hunter-display video", "remote-return");
+  await checkPicture(hunter, shot, ".session-screen-mirror video", "remote-return");
   await click(dm, "Play audio");
   await alive();
   console.log("Slow film playback, visible last frame and rejoining a paused soundtrack passed.");
-  await click(dm, "Clear screen");
+  await click(dm, "Clear session screen");
   await player.locator("video").waitFor({ state: "detached" });
   await alive();
-  await tv.locator(".table-ready").waitFor();
-  await click(dm, "Display");
+  await sessionScreen.locator(".table-ready").waitFor();
+  await click(dm, "Session screen");
   await click(dm, "Stop audio");
   await player.locator("audio").waitFor({ state: "detached" });
-  await tv.close();
+  await sessionScreen.close();
   await chapter(dm, "Sessions");
-  console.log("Remote pause, seek, resume, mute, TV handoff, film, blank and stop passed.");
+  console.log("Remote pause, seek, resume, mute, session screen handoff, film, blank and stop passed.");
 }

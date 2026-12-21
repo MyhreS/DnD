@@ -1,9 +1,9 @@
 import { noteMediaSound } from "@/api/campaignMedia";
 import type { CampaignMedia, CampaignScope, CueChannel } from "../../types";
 import { Player } from "./player";
-import type { LiveTable } from "./liveTable";
+import type { LiveSessionScreen } from "./liveSessionScreen";
 import { Store } from "./store";
-import { findScreen, openWindow, type ExistingScreen, type TableWindow } from "./window";
+import { findSessionScreen, openWindow, type ExistingSessionScreen, type SessionScreenWindow } from "./window";
 
 import type { Offer } from "./offers";
 
@@ -21,28 +21,28 @@ export interface Presentation {
 
 export const handoutLimit = 50_000;
 const waiting = { offers: undefined, scene: "ready" as const, source: "", text: "", page: 0, pages: 1 };
-export const autoplay = "The screen needs one click to turn on sound.";
-const hidden = "Display cleared. Keep the DM tab visible, or use two windows on a computer.";
+export const autoplay = "The session screen needs one click to turn on sound.";
+const hidden = "Session screen cleared. Keep the DM tab visible, or use two windows on a computer.";
 
-export class DisplaySession extends Store<Presentation> {
-  private tv: TableWindow | null = null;
+export class SessionScreenController extends Store<Presentation> {
+  private screenWindow: SessionScreenWindow | null = null;
   private opening: ReturnType<typeof openWindow> = null;
   /** The cue to replay once a window that is still loading is ready. */
   private afterOpen: (() => void) | null = null;
   private source: HTMLIFrameElement | null = null;
   private receiver: HTMLElement | null = null;
-  private live: LiveTable | null = null;
+  private live: LiveSessionScreen | null = null;
 
   launcher = (frame: HTMLIFrameElement | null) => { this.source = frame; };
   remote = (host: HTMLElement | null) => { this.receiver = host; };
 
-  share(table: LiveTable) {
+  share(table: LiveSessionScreen) {
     this.live = table;
     return () => {
       table.detach();
       if (this.live !== table) return;
       this.live = null;
-      if (!this.tv) {
+      if (!this.screenWindow) {
         this.clear();
         this.update({ ...waiting, notice: null });
       }
@@ -50,7 +50,7 @@ export class DisplaySession extends Store<Presentation> {
   }
 
   private target(retry?: () => void) {
-    if (!this.tv && !this.opening && this.live && this.receiver?.isConnected && !document.hidden) return this.receiver;
+    if (!this.screenWindow && !this.opening && this.live && this.receiver?.isConnected && !document.hidden) return this.receiver;
     return this.ensureWindow(retry)?.host;
   }
 
@@ -91,22 +91,22 @@ export class DisplaySession extends Store<Presentation> {
 
   /** The open table window, or null while it is opening. A cue made while
    * the screen page loads is replayed (latest wins) once it is ready. */
-  private ensureWindow(retry?: () => void, reuse: ExistingScreen | null = null) {
+  private ensureWindow(retry?: () => void, reuse: ExistingSessionScreen | null = null) {
     if (document.hidden && !reuse) {
       this.update({ notice: hidden });
       return null;
     }
-    if (this.tv?.available()) return this.tv;
-    if (this.tv) this.close();
+    if (this.screenWindow?.available()) return this.screenWindow;
+    if (this.screenWindow) this.close();
     if (retry) this.afterOpen = retry;
     if (this.opening) return null;
-    let opened: TableWindow | null = null;
+    let opened: SessionScreenWindow | null = null;
     const opening = openWindow(this.source, this.title, {
       ready: (next) => {
         opened = next;
         if (this.opening !== opening) return next.close();
         this.opening = null;
-        this.tv = next;
+        this.screenWindow = next;
         this.players.screen.move(next.host);
         this.update({ host: next.host, notice: null });
         const replay = this.afterOpen;
@@ -118,14 +118,14 @@ export class DisplaySession extends Store<Presentation> {
         this.opening = null;
         this.afterOpen = null;
       },
-      lost: () => { if (opened && this.tv === opened) this.close(); },
+      lost: () => { if (opened && this.screenWindow === opened) this.close(); },
       retryPlayback: () => {
         this.players.screen.unlock();
       },
     }, reuse);
     if (!opening) {
       this.afterOpen = null;
-      if (!reuse) this.update({ notice: "Allow pop-ups for this site, then open the display again." });
+      if (!reuse) this.update({ notice: "Allow pop-ups for this site, then open the session screen again." });
       return null;
     }
     this.opening = opening;
@@ -133,8 +133,8 @@ export class DisplaySession extends Store<Presentation> {
   }
 
   open = () => {
-    const tv = this.ensureWindow();
-    if (tv) tv.focus();
+    const screenWindow = this.ensureWindow();
+    if (screenWindow) screenWindow.focus();
     else this.opening?.focus();
   };
 
@@ -144,14 +144,14 @@ export class DisplaySession extends Store<Presentation> {
   }
 
   close = () => {
-    const tv = this.tv;
-    this.tv = null;
+    const screenWindow = this.screenWindow;
+    this.screenWindow = null;
     this.opening?.cancel();
     this.opening = null;
     this.afterOpen = null;
     this.live?.release("screen");
     this.players.screen.stop();
-    tv?.close();
+    screenWindow?.close();
     this.update({ ...waiting, host: null, notice: null });
   };
 
@@ -160,40 +160,40 @@ export class DisplaySession extends Store<Presentation> {
     this.clear();
   };
 
-  /** The DM page is unloading (reload or app update): blank the TV but keep
+  /** The DM page is unloading (reload or app update): blank the session screen but keep
    * its window, so the next page can take it over without a new window. */
   detach = () => {
-    const tv = this.tv;
-    this.tv = null;
+    const screenWindow = this.screenWindow;
+    this.screenWindow = null;
     this.opening?.cancel();
     this.opening = null;
     this.afterOpen = null;
     this.players.screen.stop();
-    tv?.detach();
+    screenWindow?.detach();
     this.clear();
   };
 
   /** Re-attach to a screen window an earlier DM page left open. */
   reconnect = () => {
-    void findScreen().then(found => {
-      if (found && !this.tv && !this.opening) this.ensureWindow(undefined, found);
+    void findSessionScreen().then(found => {
+      if (found && !this.screenWindow && !this.opening) this.ensureWindow(undefined, found);
     });
   };
 
   hide = () => {
-    if (!this.tv || !document.hidden) return;
+    if (!this.screenWindow || !document.hidden) return;
     // The audience can keep following the public roster while the DM tab
     // is in the background. Pagehide, freeze and sign-out still close it.
-    if (this.state.scene === "battle" && this.tv.available() && !this.tv.host.ownerDocument.hidden) return;
+    if (this.state.scene === "battle" && this.screenWindow.available() && !this.screenWindow.host.ownerDocument.hidden) return;
     // Focusing the popup may hide its opener. Public Hunter appearances
     // and the join code can stay up even if the workshop tab is suspended.
-    const presented = this.tv.host.firstElementChild;
+    const presented = this.screenWindow.host.firstElementChild;
     if (this.state.scene === "ready" && (!presented || presented.classList.contains("table-ready"))) {
       this.players.screen.stop();
       return;
     }
     // Clear synchronously even if the browser immediately freezes React.
-    this.tv.host.hidden = true;
+    this.screenWindow.host.hidden = true;
     this.live?.release("screen");
     this.players.screen.stop();
     this.update({ ...waiting, notice: hidden });
@@ -210,7 +210,7 @@ export class DisplaySession extends Store<Presentation> {
 
   stopAudio = () => this.stop("music");
 
-  /** The video on screen has sound, so it is the audio. */
+  /** The video on the session screen has sound, so it is the audio. */
   get videoSound() {
     const { kind, sound } = this.players.screen.snapshot();
     return kind === "video" && sound === true;
@@ -228,7 +228,7 @@ export class DisplaySession extends Store<Presentation> {
     if (scene === "handout") this.live?.handout(content);
     else this.live?.stop("screen");
     this.players.screen.stop();
-    if (this.tv) this.tv.host.hidden = false;
+    if (this.screenWindow) this.screenWindow.host.hidden = false;
     this.update({ ...waiting, scene, source, offers, text: content, notice: null });
     this.permission();
     return true;
@@ -236,11 +236,11 @@ export class DisplaySession extends Store<Presentation> {
 
   cue = (media: CampaignMedia, channel: CueChannel) => {
     if (channel === "screen" ? media.kind !== "image" && media.kind !== "video" : media.kind !== "audio") {
-      this.update({ notice: "Choose an image or video for the screen, or a sound file for Audio." });
+      this.update({ notice: "Choose an image or video for the session screen, or a sound file for Audio." });
       return;
     }
     if (channel === "music" && this.videoSound) {
-      this.update({ notice: "The video’s sound is playing. Clear the screen to play audio." });
+      this.update({ notice: "The video’s sound is playing. Clear the session screen to play audio." });
       return;
     }
     const host = channel === "screen" ? this.target(() => this.cue(media, channel)) : this.receiver;
@@ -249,7 +249,7 @@ export class DisplaySession extends Store<Presentation> {
     live?.release(channel);
     const scene = media.kind;
     if (scene === "image" || scene === "video") {
-      if (this.tv) this.tv.host.hidden = false;
+      if (this.screenWindow) this.screenWindow.host.hidden = false;
       // Leave the artwork visible until the first new frame is ready.
       this.update({ ...waiting, notice: null });
     } else {

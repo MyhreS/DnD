@@ -1,4 +1,4 @@
-import type { MediaCue } from "@/api/tablePresentation";
+import type { MediaCue } from "@/api/sessionScreen";
 import type { CueChannel } from "@/features/campaignDesk/types";
 
 // WebKit can render an empty surface when seeking to the exact duration.
