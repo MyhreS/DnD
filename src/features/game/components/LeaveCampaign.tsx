@@ -9,7 +9,7 @@ export function LeaveCampaign({ play, hunter }: { play: CampaignPlay; hunter: st
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const campaign = play.campaign;
-  if (!campaign || !campaign.characterId) return null;
+  if (!campaign) return null;
   async function confirm() {
     setBusy(true);
     setError("");
@@ -29,7 +29,8 @@ export function LeaveCampaign({ play, hunter }: { play: CampaignPlay; hunter: st
     </button>
     {asking && <ConfirmDialog
       title={`Leave ${campaign.name}?`}
-      description={`${hunter || "Your Hunter"} leaves the table, even mid-session. You can rejoin any time with the campaign code.`}
+      description={(hunter ? `${hunter} leaves the table, even mid-session. ` : "")
+        + "You can rejoin any time with the campaign code."}
       confirmLabel={busy ? "Leaving…" : "Leave campaign"}
       confirmDisabled={busy}
       cancelLabel="Stay"
