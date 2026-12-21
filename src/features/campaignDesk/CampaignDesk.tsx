@@ -89,7 +89,7 @@ export function CampaignDesk(props: Props) {
   const liveId = !scope.preview && active?.status === "active" ? active.id : undefined;
   const sessionScreen = useSessionScreen({
     ...scope, liveId, joinCode: props.world.joinCode, title: props.world.name, sessionId: selected?.id, encounterId: selected?.combat?.encounterId,
-  }, battle, lobbyLooks(active, props.roster.members, props.cards));
+  }, battle, lobbyLooks(active, props.roster.members, props.cards), shelf.files);
   const panel = useControlPanel(
     sessionScreen.hasBattle ? selected?.id + ":" + selected?.combat?.encounterId : undefined,
   );

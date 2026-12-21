@@ -28,7 +28,10 @@ export function useSessionScreenController(
     document.addEventListener("freeze", session.shutdown);
     document.addEventListener("visibilitychange", session.hide);
     session.reconnect();
+    // The screen tab itself reloaded: take its new page over again.
+    const unwatch = session.watch();
     return () => {
+      unwatch();
       window.removeEventListener("pagehide", session.detach);
       document.removeEventListener("freeze", session.shutdown);
       document.removeEventListener("visibilitychange", session.hide);

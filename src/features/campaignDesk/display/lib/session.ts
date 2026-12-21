@@ -3,7 +3,8 @@ import type { CampaignMedia, CampaignScope, CueChannel } from "../../types";
 import { Player } from "./player";
 import type { LiveSessionScreen } from "./liveSessionScreen";
 import { Store } from "./store";
-import { findSessionScreen, openWindow, type ExistingSessionScreen, type SessionScreenWindow } from "./window";
+import { findSessionScreen, openWindow, watchSessionScreens, type ExistingSessionScreen, type SessionScreenWindow } from "./window";
+import { recall, remember, type Remembered } from "./remembered";
 
 import type { Offer } from "./offers";
 
@@ -17,11 +18,15 @@ export interface Presentation {
   page: number;
   pages: number;
   notice: string | null;
+  /** Re-attached to a screen window an earlier page (or an earlier load of
+   * the screen) left open: bring back what the DM last showed. */
+  resumed: boolean;
 }
 
 export const handoutLimit = 50_000;
-const waiting = { offers: undefined, scene: "ready" as const, source: "", text: "", page: 0, pages: 1 };
+const waiting = { offers: undefined, scene: "ready" as const, source: "", text: "", page: 0, pages: 1, resumed: false };
 export const autoplay = "The session screen needs one click to turn on sound.";
+export const orphaned = "The session screen reloaded. Open the session screen again to bring it back.";
 const hidden = "Session screen cleared. Keep the DM tab visible, or use two windows on a computer.";
 
 export class SessionScreenController extends Store<Presentation> {
@@ -32,6 +37,10 @@ export class SessionScreenController extends Store<Presentation> {
   private source: HTMLIFrameElement | null = null;
   private receiver: HTMLElement | null = null;
   private live: LiveSessionScreen | null = null;
+  /** A screen page this tab used is waiting, but the browser would not hand
+   * it over (both tabs reloaded and it lost its opener): the next open
+   * brings back what was on screen. */
+  private orphan = false;
 
   launcher = (frame: HTMLIFrameElement | null) => { this.source = frame; };
   remote = (host: HTMLElement | null) => { this.receiver = host; };
@@ -92,11 +101,11 @@ export class SessionScreenController extends Store<Presentation> {
   /** The open table window, or null while it is opening. A cue made while
    * the screen page loads is replayed (latest wins) once it is ready. */
   private ensureWindow(retry?: () => void, reuse: ExistingSessionScreen | null = null) {
+    if (this.screenWindow?.available()) return this.screenWindow;
     if (document.hidden && !reuse) {
       this.update({ notice: hidden });
       return null;
     }
-    if (this.screenWindow?.available()) return this.screenWindow;
     if (this.screenWindow) this.close();
     if (retry) this.afterOpen = retry;
     if (this.opening) return null;
@@ -108,7 +117,11 @@ export class SessionScreenController extends Store<Presentation> {
         this.opening = null;
         this.screenWindow = next;
         this.players.screen.move(next.host);
-        this.update({ host: next.host, notice: null });
+        const resumed = !!reuse || this.orphan;
+        this.orphan = false;
+        this.update({ host: next.host, notice: null, resumed });
+        // A new window starts at the hall, so a later reload does too.
+        if (!resumed) remember(this.scope, { scene: "ready" });
         const replay = this.afterOpen;
         this.afterOpen = null;
         replay?.();
@@ -173,12 +186,34 @@ export class SessionScreenController extends Store<Presentation> {
     this.clear();
   };
 
-  /** Re-attach to a screen window an earlier DM page left open. */
-  reconnect = () => {
+  /** Re-attach to a screen window an earlier DM page left open. With
+   * `ownOnly`, only a window this tab opened (it answers through `opener`). */
+  reconnect = (ownOnly = false, missed?: () => void) => {
     void findSessionScreen().then(found => {
-      if (found && !this.screenWindow && !this.opening) this.ensureWindow(undefined, found);
+      if (this.screenWindow || this.opening) return;
+      if (found && !(ownOnly && found === "named")) this.ensureWindow(undefined, found);
+      if (!this.screenWindow && !this.opening) missed?.();
     });
   };
+
+  /** A screen page loaded. If it is this tab's own window coming back from
+   * a reload, take it over again. It answers through `opener`, unless that
+   * is gone too (both tabs reloaded): then only a tab that has shown the
+   * session screen before takes a window found by name. */
+  watch = () => watchSessionScreens(() => {
+    if (this.screenWindow || this.opening) return;
+    if (!this.recall()) return this.reconnect(true);
+    this.reconnect(false, () => {
+      this.orphan = true;
+      this.update({ notice: orphaned });
+    });
+  });
+
+  /** What the DM last showed, to bring back after a reload. */
+  recall = (): Remembered | null => recall(this.scope);
+
+  /** Nothing (more) to bring back: the screen stays as it is. */
+  settle = () => { if (this.state.resumed) this.update({ resumed: false }); };
 
   hide = () => {
     if (!this.screenWindow || !document.hidden) return;
@@ -202,7 +237,10 @@ export class SessionScreenController extends Store<Presentation> {
   stop = (channel: CueChannel) => {
     this.live?.stop(channel);
     this.players[channel].stop();
-    if (channel === "screen") this.update({ ...waiting, notice: null });
+    if (channel === "screen") {
+      this.update({ ...waiting, notice: null });
+      remember(this.scope, { scene: "ready" });
+    }
     this.permission();
   };
 
@@ -230,6 +268,8 @@ export class SessionScreenController extends Store<Presentation> {
     this.players.screen.stop();
     if (this.screenWindow) this.screenWindow.host.hidden = false;
     this.update({ ...waiting, scene, source, offers, text: content, notice: null });
+    remember(this.scope, scene === "battle" ? { scene, source } : scene === "handout" ? { scene, text: content }
+      : { scene, offers: offers ?? [] });
     this.permission();
     return true;
   };
@@ -257,7 +297,10 @@ export class SessionScreenController extends Store<Presentation> {
     }
     const player = this.players[channel];
     void player.cue(this.scope, media, host, delivered => {
-      if (delivered && (scene === "image" || scene === "video")) this.update({ ...waiting, scene });
+      if (delivered && (scene === "image" || scene === "video")) {
+        this.update({ ...waiting, scene });
+        remember(this.scope, { scene: "media", id: media.id });
+      }
       if (delivered && live === this.live) live?.present(channel, media, player);
     });
     this.permission();

@@ -60,6 +60,17 @@ export function findSessionScreen(): Promise<ExistingSessionScreen | null> {
   });
 }
 
+/** Hear every screen page that finishes loading, including the DM's own
+ * screen window coming back from a reload. */
+export function watchSessionScreens(loaded: () => void): () => void {
+  if (typeof BroadcastChannel === "undefined") return () => {};
+  const channel = new BroadcastChannel(channelName);
+  channel.onmessage = event => {
+    if (event.data === "waiting" || (typeof event.data === "object" && event.data?.opened)) loaded();
+  };
+  return () => channel.close();
+}
+
 /** Open the session screen at its real route (never about:blank), so the
  * window shows the right URL and title from the first frame. The DM desk
  * still renders into it: the page is same-origin and fills in once loaded. */
