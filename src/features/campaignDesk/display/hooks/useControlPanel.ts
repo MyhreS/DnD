@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { CueChannel } from "../../types";
+import { morph, savedScreen, saveScreen, type Screen } from "../lib/screen";
 
 type Target = CueChannel | "battle";
 const controls = {
@@ -15,6 +17,8 @@ export type Section = typeof sections[number];
 export function useControlPanel(battle?: string) {
   const [collapsed, setCollapsed] = useState(false);
   const [section, setSection] = useState<Section>("Display");
+  // Session screen (the table controls) or the DM's private board. Kept per device.
+  const [screen, setScreen] = useState<Screen>(savedScreen);
   const [lastBattle, setLastBattle] = useState(battle);
   const [scroll, setScroll] = useState<{ to: Target }>();
   const restore = useRef<HTMLButtonElement>(null);
@@ -41,13 +45,21 @@ export function useControlPanel(battle?: string) {
     dock.scrollTo(0, Math.max(0, offset));
   }, [scroll]);
 
+  function show(next: Screen) {
+    if (next === screen) return;
+    saveScreen(next);
+    morph(() => flushSync(() => setScreen(next)));
+  }
+
   function choose(next: Section, to: Target = "screen") {
+    if (screen !== "session") { saveScreen("session"); setScreen("session"); }
     setSection(next);
     setScroll({ to });
   }
 
+  // Cues follow the table, but never pull the DM off their private board.
   function reveal(target: Target) {
-    if (!collapsed) choose("Display", target);
+    if (!collapsed && screen === "session") choose("Display", target);
   }
 
   if (lastBattle !== battle) {
@@ -67,5 +79,15 @@ export function useControlPanel(battle?: string) {
     setCollapsed(false);
   }
 
-  return { collapsed, section, restore, rail, fold, body, choose, toggle, expand, reveal };
+  // "Add to DM screen" and the rail open the board, expanding Controls if needed.
+  function openBoard() {
+    if (collapsed) {
+      saveScreen("dm");
+      setScreen("dm");
+      moveFocus.current = true;
+      setCollapsed(false);
+    } else show("dm");
+  }
+
+  return { collapsed, section, screen, show, openBoard, restore, rail, fold, body, choose, toggle, expand, reveal };
 }

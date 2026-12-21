@@ -1,80 +1,49 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useShelf } from "../reference/model";
 import type { profile } from "../bestiary/lib/profile";
 import { layout } from "./layout";
 import { Zoom } from "./Zoom";
 import { JournalReader } from "../journal/components/JournalReader";
-import { dress } from "./dress";
 import { RealmSelect } from "@/components/RealmSelect";
+import { BoardContext, type Manager } from "./context";
 
 type Sheet = ReturnType<typeof profile>;
-type Tile = { journal?:boolean; id:string; title:string; text?:string; sheet?:Sheet; pictures?:string[] };
-type Manager = { open:(tile?:Tile)=>void; count:number };
-const BoardContext = createContext<Manager | null>(null);
+export type Tile = { journal?:boolean; id:string; title:string; text?:string; sheet?:Sheet; pictures?:string[] };
 
 const screenIcon = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"
   strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 4.5h18v12H3zM9 20h6M12 16.5V20M7 8.5h5m-5 3h8" /></svg>;
 
-export function BoardButton({tile,label}: {tile?:Tile;label?:string}) {
+export function BoardButton({tile,label}: {tile:Tile;label?:string}) {
   const board=useContext(BoardContext);
   if (!board) return null;
-  if (!tile) {
-    const name="DM screen"+(board.count ? " · "+board.count : "");
-    return <button type="button" className="desk-dm-screen" aria-label={name}
-      title="Open your private DM screen" onClick={()=>board.open()}>
-      {screenIcon}<span>DM screen</span>{!!board.count && <b>{board.count}</b>}
-    </button>;
-  }
   return <button type="button" className="dm-add"
     title="Open on your private DM screen" onClick={()=>board.open(tile)}>
     {screenIcon}{label || "Add to DM screen"}
   </button>;
 }
 
-
-// The window is a private view of this desk. No broadcast, persisted data or player channel.
-export function BoardProvider({ children }:{ children:ReactNode }) {
+// A private view of this desk, shown in the DM's Controls panel. No broadcast, persisted data or player channel.
+// onOpen brings the board into view when a tile is added.
+export function BoardProvider({ children, onOpen }:{ children:ReactNode; onOpen:()=>void }) {
   const [tiles,setTiles]=useState<Tile[]>([]);
   const [host,setHost]=useState<HTMLElement|null>(null);
-  const [blocked,setBlocked]=useState(false);
-  const popup=useRef<Window|null>(null);
   const [large,select]=useState<string[]>([]);
   const [solo,soloId]=useState("");
-  useEffect(()=>{
-    function close(){popup.current?.close();popup.current=null;}
-    window.addEventListener("pagehide",close);
-    return ()=>{window.removeEventListener("pagehide",close);close();};
-  },[]);
   function open(tile?:Tile) {
     if (tile) {
       setTiles(old=>old.some(t=>t.id===tile.id) ? old.map(t=>t.id===tile.id?tile:t) : [...old,tile]);
       soloId("");
       select(tiles.some(t=>t.id===tile.id)?[tile.id]:[]);
     }
-    if (popup.current && !popup.current.closed) {
-      if (!tile) popup.current.focus();
-      return;
-    }
-    const w=window.open("","_blank","popup,width=1200,height=800,resizable=yes,scrollbars=yes");
-    if (!w) {setBlocked(true);return;}
-    setBlocked(false);
-    w.opener=null;
-    dress(w.document);
-    popup.current=w;
-    w.addEventListener("pagehide",()=>{
-      if (popup.current===w){popup.current=null;setHost(null);}
-    },{once:true});
-    setHost(w.document.body);
+    onOpen();
   }
   function remove(id:string) {
     setTiles(old=>old.filter(t=>t.id!==id));select(old=>old.filter(i=>i!==id));
     if (solo===id) soloId("");
   }
-  return <BoardContext.Provider value={{open,count:tiles.length}}>
+  return <BoardContext.Provider value={{open,count:tiles.length,attach:setHost}}>
     {children}
-    {blocked && <div role="alert" className="desk-notice">Allow pop-ups to open the private DM screen.
-      <button onClick={()=>open()}>Try again</button> <button onClick={()=>setBlocked(false)}>Dismiss</button></div>}
     {host && createPortal(<Board {...{tiles,large,select,solo,soloId,remove,open}}/>,host)}
   </BoardContext.Provider>;
 }
