@@ -1,9 +1,10 @@
 import { useId, useState, type ReactNode } from "react";
 
 interface SpreadProps {
-  labels: readonly [string, string];
+  labels: readonly [string, string] | readonly [string];
   left: ReactNode;
-  right: ReactNode;
+  /** Leave out for a chapter with a single leaf: no side tabs. */
+  right?: ReactNode;
   side?: 0 | 1;
   onSideChange?: (side: 0 | 1) => void;
 }
@@ -15,8 +16,8 @@ export function SheetSpread({ labels, left, right, side, onSideChange }: SpreadP
   const current = side ?? selected;
 
   return (
-    <div className="sheet-spread">
-      <div className="leaf-tabs sheet-sides" role="group" aria-label="Page sections">
+    <div className="sheet-spread" data-single={right === undefined || undefined}>
+      {right !== undefined && <div className="leaf-tabs sheet-sides" role="group" aria-label="Page sections">
         {([0, 1] as const).map((index) => (
           <button
             type="button"
@@ -31,13 +32,13 @@ export function SheetSpread({ labels, left, right, side, onSideChange }: SpreadP
             {labels[index]}
           </button>
         ))}
-      </div>
+      </div>}
       <section id={`${id}-0`} className="sheet-side" aria-label={labels[0]} data-current={current === 0}>
         {left}
       </section>
-      <section id={`${id}-1`} className="sheet-side" aria-label={labels[1]} data-current={current === 1}>
+      {right !== undefined && <section id={`${id}-1`} className="sheet-side" aria-label={labels[1]} data-current={current === 1}>
         {right}
-      </section>
+      </section>}
     </div>
   );
 }

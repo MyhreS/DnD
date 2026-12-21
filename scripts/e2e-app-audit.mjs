@@ -138,7 +138,7 @@ async function auditCharacterPanels(page, viewport) {
     await dialog.waitFor({ state: "detached" });
   }
 
-  // Personal and session notes are inline on the Journal chapter, not a panel.
+  // The personal journal is inline on the Journal chapter; session notes live in the session panel.
   await root.getByRole("navigation", { name: "Hunter sheet" }).getByRole("button", { name: "Journal", exact: true }).click();
   await root.getByRole("textbox", { name: "Personal journal", exact: true }).waitFor();
   await auditPage(page, `${viewport.name} character/Journal`, viewport.width <= 390);
