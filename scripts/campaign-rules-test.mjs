@@ -124,6 +124,20 @@ async function run() {
   assert.deepEqual(new Uint8Array(await getBytes(dm.file(guide.path))), pdfBytes);
   await updateDoc(guide, { title: "Changed", folder: "Rules" });
   await denied(updateDoc(guide, { kind: "image", contentType: "image/png" }));
+  // Only a video records whether it has a soundtrack, and only as a boolean.
+  await denied(updateDoc(guide, { sound: false }));
+  await denied(updateDoc(media, { sound: true }));
+  const film = doc(collection(dm.db, path + "/media"));
+  const video = { title: "Rain", kind: "video", contentType: "video/mp4", size: 4096 };
+  await denied(setDoc(film, { ...video, sound: "no", createdAt: serverTimestamp() }));
+  await setDoc(film, { ...video, sound: false, createdAt: serverTimestamp() });
+  await updateDoc(film, { sound: true });
+  await denied(updateDoc(film, { sound: 1 }));
+  await deleteDoc(film);
+  const older = doc(collection(dm.db, path + "/media"));
+  await setDoc(older, { ...video, createdAt: serverTimestamp() });
+  await updateDoc(older, { sound: false });
+  await deleteDoc(older);
   await denied(upload(other, doc(collection(dm.db, path + "/media")).path, { contentType: pdf.contentType }));
   console.log("Campaign, journal, bestiary and media validation passed.");
 

@@ -91,7 +91,7 @@ export function MediaPreview(props: Props) {
       <div className="media-heading">
         <div>
           <h2 dir="auto" title={media.title}>{media.title}</h2>
-          <p>{mediaDetails(media)} · <span>{media.kind === "pdf" ? "DM only" : "Private preview"}</span>
+          <p>{mediaDetails(media)}{media.kind === "video" && media.sound === false && " · No sound"} · <span>{media.kind === "pdf" ? "DM only" : "Private preview"}</span>
             {media.kind === "pdf" && playable && <a className="pdf-original" href={url} download={media.title + ".pdf"}>Download PDF</a>}
           </p>
         </div>

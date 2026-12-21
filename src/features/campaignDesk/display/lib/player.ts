@@ -3,7 +3,7 @@ import { LoopTrack } from "@/lib/audio/loopTrack";
 import { primeAudio } from "@/lib/audio/context";
 import type { CampaignMedia, CampaignScope, CueChannel } from "../../types";
 import { Store } from "./store";
-import { hasSoundtrack } from "./videoSound";
+import { hasSoundtrack } from "@/lib/audio/videoSound";
 
 const idle = {
   title: "",
@@ -14,8 +14,9 @@ const idle = {
   blocked: false,
   position: 0,
   duration: 0,
-  /** A video with its own soundtrack: it becomes the one audio source. */
-  sound: false,
+  /** A video with its own soundtrack: it becomes the one audio source.
+   * Null until the file has been read; false for a known silent video. */
+  sound: null as boolean | null,
 };
 
 /** One source per channel. Audio stays in the workshop across scenes. */
@@ -39,6 +40,7 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
     private channel: CueChannel,
     private failed: (channel: CueChannel) => void,
     private permission: () => void,
+    private heard?: (media: CampaignMedia, sound: boolean) => void,
   ) {
     const background = channel === "music";
     super({ ...idle, volume: background ? 45 : 80, loop: background, muted: false });
@@ -57,7 +59,11 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
 
   // A video whose sound the TV window has not allowed yet plays muted, so
   // the picture never waits for a click. The first click there unmutes it.
-  private get hush() { return this.silent || this.state.muted || (this.state.blocked && !this.track); }
+  private get hush() { return this.silent || this.state.muted || this.noSound || (this.state.blocked && !this.track); }
+
+  /** A film without a soundtrack always plays muted, which every browser
+   * allows, so the screen never asks for a click to turn on sound it lacks. */
+  private get noSound() { return this.state.kind === "video" && this.state.sound === false; }
 
   move(target: HTMLElement) {
     this.outlet = target;
@@ -117,7 +123,10 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
       const doc = this.outlet.ownerDocument;
       if (!this.outlet.isConnected || doc.defaultView?.closed || document.hidden) return fail();
       this.url = URL.createObjectURL(blob);
-      if (sound) this.update({ sound });
+      if (media.kind === "video") {
+        this.update({ sound });
+        if (media.sound !== sound) this.heard?.(media, sound);
+      }
       if (media.kind === "image") {
         const image = doc.createElement("img");
         this.node = image;
@@ -197,7 +206,7 @@ export class Player extends Store<typeof idle & { volume: number; loop: boolean;
   unlock = () => {
     const player = this.transport;
     if (!player || !this.state.blocked) return;
-    player.muted = this.silent || this.state.muted;
+    player.muted = this.silent || this.state.muted || this.noSound;
     this.play();
   };
 

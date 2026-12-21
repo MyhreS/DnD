@@ -31,16 +31,22 @@ interface Props extends SaveProps {
   onStart: (file: CampaignMedia, channel: CueChannel) => void;
 }
 
+/** A video known to have no soundtrack, so the DM knows before showing it. */
+export function SilentBadge() {
+  return <span className="media-silent">No sound</span>;
+}
+
 const captions = { image: "Image", video: "Video", audio: "Audio", pdf: "PDF · DM only" };
 
 export function MediaChoice({ file, current, openRef, audience, onOpen, onStart, ...save }: Props) {
   const { kind, title, folder } = file;
   const action = startAction(file);
+  const silent = kind === "video" && file.sound === false;
   const detail = [folder, mediaDetails(file)].filter(Boolean).join(" · ");
   return (
     <div role="group" aria-label={title}>
-      <DeskChoice title={title} caption={captions[kind]} detail={detail}
-        art={<MediaMark name={kind} />} aria-label={"Open " + title} aria-description={"Private preview · " + detail}
+      <DeskChoice title={title} caption={silent ? <>{captions[kind]} <SilentBadge /></> : captions[kind]} detail={detail}
+        art={<MediaMark name={kind} />} aria-label={"Open " + title} aria-description={["Private preview", detail, silent && "No sound"].filter(Boolean).join(" · ")}
         aria-current={current || undefined} ref={openRef} disabled={save.disabled}
         onClick={event => {
           // Opening the preview narrows the list. Keep the selected row in reach.

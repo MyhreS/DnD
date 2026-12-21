@@ -1,10 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import {
   receiveTableMedia, watchTable, type MediaCue, type PresentationFeed,
 } from "@/api/tablePresentation";
 import type { CueChannel } from "@/features/campaignDesk/types";
 import { primeAudio } from "@/lib/audio/context";
 import { LoopTrack } from "@/lib/audio/loopTrack";
+import { hasSoundtrack } from "@/lib/audio/videoSound";
 import { finalFrame, playbackTarget } from "../lib/playbackTarget";
 
 const nothing: PresentationFeed = {};
@@ -28,7 +29,8 @@ export type TableFeed = ReturnType<typeof useTableFeed>;
 
 type Track = MediaCue & { stamp: number };
 
-export function useTableFile(gameId: string, channel: CueChannel, cue: Track) {
+export function useTableFile(gameId: string, channel: CueChannel, cue: Track, onSound?: (sound: boolean) => void) {
+  const heard = useEffectEvent((sound: boolean) => onSound?.(sound));
   const [url, setUrl] = useState("");
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -46,7 +48,13 @@ export function useTableFile(gameId: string, channel: CueChannel, cue: Track) {
         photo.src = local;
         await photo.decode();
       }
-      if (!abort.signal.aborted) setUrl(local);
+      if (abort.signal.aborted) return;
+      setUrl(local);
+      // A film without a soundtrack: the Hunter's sound switch says so.
+      if (kind === "video") {
+        const sound = await hasSoundtrack(file);
+        if (!abort.signal.aborted) heard(sound);
+      }
     }).catch(() => { if (!abort.signal.aborted) setFailed(true); });
     return () => {
       abort.abort();

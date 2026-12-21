@@ -10,6 +10,7 @@ import type { CampaignMedia, CampaignScope } from "@/features/campaignDesk/types
 import {
   checkMediaHeader, fileTitle, MediaError, mediaKind, mediaTitle,
 } from "@/features/campaignDesk/media/lib/mediaFiles";
+import { hasSoundtrack } from "@/lib/audio/videoSound";
 
 type Listener = (items: CampaignMedia[]) => void;
 type PreviewFile = { media: CampaignMedia; blob: Blob };
@@ -98,11 +99,12 @@ export function subscribeCampaignMedia(scope: CampaignScope, next: Listener, fai
       const items: CampaignMedia[] = [];
       for (const document of snapshot.docs) {
         if (!generatedId.test(document.id)) continue;
-        const { title, folder, kind, contentType, size, createdAt } = document.data({ serverTimestamps: "estimate" });
+        const { title, folder, kind, contentType, size, createdAt, sound } = document.data({ serverTimestamps: "estimate" });
         try {
           if (mediaKind(contentType, size) !== kind || typeof title !== "string") continue;
           items.push({ id: document.id, title: mediaTitle(title), ...(typeof folder === "string" && { folder }),
-            kind, contentType, size, createdAt: createdAt.toMillis() });
+            kind, contentType, size, createdAt: createdAt.toMillis(),
+            ...(kind === "video" && typeof sound === "boolean" && { sound }) });
         } catch {
           // An invalid entry must not prevent access to the rest of the library.
         }
@@ -133,8 +135,10 @@ export async function uploadCampaignMedia(
   const contentType = (!file.type || file.type === "application/octet-stream") && /\.pdf$/i.test(file.name)
     ? "application/pdf" : file.type;
   const kind = mediaKind(contentType, file.size);
-  const fields = { ...(folder ? { folder } : {}), title: fileTitle(file), kind, contentType, size: file.size };
   await checkMediaHeader(file, contentType);
+  // Known before the first showing, so the library can mark a silent film.
+  const sound = kind === "video" ? { sound: await hasSoundtrack(file) } : {};
+  const fields = { ...(folder ? { folder } : {}), title: fileTitle(file), kind, contentType, size: file.size, ...sound };
   signal.throwIfAborted();
   if (scope.preview) {
     const library = previewLibrary(scope);
@@ -197,6 +201,19 @@ export async function loadCampaignMedia(scope: CampaignScope, media: CampaignMed
   if (!scope.preview) signedInApp(scope);
   // The SDK's bounded getBlob uses slice(), which can clear the MIME type.
   return blob.slice(0, blob.size, media.contentType);
+}
+
+/** Remember whether an older video has sound, found when it is first shown. */
+export async function noteMediaSound(scope: CampaignScope, id: string, sound: boolean) {
+  if (scope.preview) {
+    const library = previewLibrary(scope);
+    const entry = library.files.get(id);
+    if (!entry || entry.media.kind !== "video" || entry.media.sound === sound) return;
+    entry.media = { ...entry.media, sound };
+    notify(library);
+    return;
+  }
+  await updateDoc(documentRef(scope, id), { sound });
 }
 
 export async function renameCampaignMedia(scope: CampaignScope, id: string, value: string, group?: string) {

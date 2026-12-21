@@ -404,7 +404,7 @@ for (const folder of ["Ambience", " Effects ", "SFX", "Music", "A storm", undefi
   assert.deepEqual(startAction(audio), { label: "Play", channel: "music" });
 }
 
-const { hasSoundtrack } = await import("../src/features/campaignDesk/display/lib/videoSound");
+const { hasSoundtrack } = await import("../src/lib/audio/videoSound");
 const box = (text: string) => new Blob(["....ftypisom", text, "...."]);
 assert.equal(await hasSoundtrack(box("hdlr\0\0\0\0\0\0\0\0vide")), false, "A picture-only MP4 is silent");
 assert.equal(await hasSoundtrack(box("hdlr\0\0\0\0\0\0\0\0videhdlr\0\0\0\0\0\0\0\0soun")), true, "An MP4 sound handler");
@@ -412,4 +412,48 @@ assert.equal(await hasSoundtrack(new Blob(["\x1aE\xdf\xa3 V_VP8 A_OPUS"])), true
 const tail = new Uint8Array(9 * 1024 * 1024);
 tail.set(new TextEncoder().encode("hdlr\0\0\0\0\0\0\0\0soun"), tail.length - 100);
 assert.equal(await hasSoundtrack(new Blob([tail])), true, "The MP4 index at the end of a long film");
+// Real files, encoded by ffmpeg: a picture-only H.264 film and one with AAC.
+{
+  const { spawnSync } = await import("node:child_process");
+  const { mkdtempSync, readFileSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  if (spawnSync("ffmpeg", ["-version"]).status !== 0) {
+    console.warn("ffmpeg is not installed: skipped the encoded silent/sound video check.");
+  } else {
+    const dir = mkdtempSync(join(tmpdir(), "video-sound-"));
+    const encode = (name: string, args: string[]) => {
+      const out = join(dir, name);
+      const run = spawnSync("ffmpeg", ["-loglevel", "error", "-y", "-f", "lavfi", "-i", "color=c=black:s=32x32:d=1",
+        ...args, "-c:v", "libx264", "-pix_fmt", "yuv420p", out]);
+      assert.equal(run.status, 0, String(run.stderr));
+      return new Blob([readFileSync(out)], { type: "video/mp4" });
+    };
+    try {
+      const silent = encode("silent.mp4", []);
+      const sound = encode("sound.mp4", ["-f", "lavfi", "-i", "sine=d=1", "-shortest", "-c:a", "aac"]);
+      const fast = encode("silent-faststart.mp4", ["-movflags", "+faststart"]);
+      assert.equal(await hasSoundtrack(silent), false, "An encoded MP4 without audio is silent");
+      assert.equal(await hasSoundtrack(fast), false, "A fast-start MP4 without audio is silent");
+      assert.equal(await hasSoundtrack(sound), true, "An encoded MP4 with AAC has sound");
+      // Uploads record it, so the library can mark a silent video up front.
+      let films: CampaignMedia[] = [];
+      const shelf = { ...scope, worldId: "films" };
+      const unsubscribe = api.subscribeCampaignMedia(shelf, next => { films = next; }, assert.fail);
+      const put = (blob: Blob, name: string) => api.uploadCampaignMedia(shelf, new File([blob], name, { type: "video/mp4" }),
+        new AbortController().signal, () => {});
+      await put(silent, "Rain.mp4");
+      await put(sound, "Bells.mp4");
+      assert.equal(films.find(film => film.title === "Rain")?.sound, false, "A silent upload is marked");
+      assert.equal(films.find(film => film.title === "Bells")?.sound, true, "An upload with sound is marked");
+      const rain = films.find(film => film.title === "Rain")!;
+      await api.noteMediaSound(shelf, rain.id, true);
+      assert.equal(films.find(film => film.id === rain.id)?.sound, true, "A later check updates the mark");
+      for (const film of films) await api.deleteCampaignMedia(shelf, film.id);
+      unsubscribe();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+}
 console.log("Video soundtrack detection passed.");

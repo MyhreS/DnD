@@ -223,6 +223,7 @@
 .hunter-screen-view-head button:hover:enabled { color: var(--ink); background: #b78c401c; }
 .hunter-screen-view-head button:disabled { opacity: .45; cursor: default; }
 .hunter-screen-view-head .hunter-screen-sound[aria-pressed=true] { color: var(--gold); box-shadow: inset 0 -2px var(--gold); }
+.hunter-screen-view-head .hunter-screen-sound[data-silent] { opacity: .55; }
 .hunter-screen-volume {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

@@ -44,9 +44,11 @@ interface Props {
   silent?: boolean;
   /** Why only the volume works, e.g. the sound comes from the video. */
   locked?: string;
+  /** A short muted remark beside the title, e.g. a video without sound. */
+  note?: string;
 }
 
-export function Playback({ name, heading, track, stop, silent, locked }: Props) {
+export function Playback({ name, heading, track, stop, silent, locked, note }: Props) {
   const { title, kind, playing, volume, loop, muted, position, duration, loading, blocked } =
     useSyncExternalStore(track.subscribe, track.snapshot);
   const active = kind === "video" || kind === "audio";
@@ -56,9 +58,14 @@ export function Playback({ name, heading, track, stop, silent, locked }: Props) 
     <div className="desk-playback" data-active={active} role="group" aria-label={name + " controls"}>
       {heading && <div className="desk-display-heading desk-playback-head">
         {heading}
-        {active
-          ? <strong className="desk-audio-title" dir="auto" title={title}>{title}</strong>
-          : <small className="desk-audio-title" data-idle role="status">No {name.toLowerCase()}</small>}
+        {active && note
+          ? <span className="desk-playback-line">
+            <strong className="desk-audio-title" dir="auto" title={title}>{title}</strong>
+            <small className="desk-playback-note">{note}</small>
+          </span>
+          : active
+            ? <strong className="desk-audio-title" dir="auto" title={title}>{title}</strong>
+            : <small className="desk-audio-title" data-idle role="status">No {name.toLowerCase()}</small>}
         {active && <small data-playing={playing} role="status">{status}</small>}
       </div>}
       <div className="desk-seek">
