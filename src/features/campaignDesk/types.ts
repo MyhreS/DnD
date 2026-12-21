@@ -33,6 +33,8 @@ export interface PublicFighter {
   kind: "pc" | "monster";
   name: string;
   initiative: number;
+  /** Hunter only: the character this row plays, so a player finds their own turn. */
+  characterId?: string;
   /** The Hunter's public artwork (the same look the hall shows). */
   look?: string;
   /** Condition name, and how many rounds it has lasted so far. */

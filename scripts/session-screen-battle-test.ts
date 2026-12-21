@@ -8,6 +8,7 @@ import { previewCard, previewGame } from "../src/dev/preview";
 import { Battle } from "../src/features/campaignDesk/display/components/BattleScreen";
 import { battleChanges } from "../src/features/campaignDesk/display/lib/battleFeed";
 import { publicBattle, publicWound } from "../src/features/campaignDesk/lib/publicBattle";
+import { SessionBattleSection } from "../src/features/game/components/SessionBattleSection";
 import { emptyEncounter } from "../src/features/play/lib/turnTimer";
 import type { Combatant } from "../src/types";
 
@@ -85,4 +86,23 @@ assert.ok(hiddenDrop);
 assert.deepEqual(battleChanges(battle.rows, hiddenDrop.rows), [], "Hidden HP changes never reach the feed");
 assert.equal(hiddenDrop.rows[0].wound, undefined);
 assert.equal(hiddenDrop.rows[0].defeated, false);
+
+// The player's session panel: "No battle" outside one; round and turn during it.
+const none = renderToStaticMarkup(createElement(SessionBattleSection, { battle: null }));
+assert.ok(none.includes("No battle") && !none.includes("Round"));
+const panel = renderToStaticMarkup(createElement(SessionBattleSection, { battle, characterId: eileen.id }));
+for (const text of ["Round 3", "Now acting", "Grave Hound", "You’re up next", "Moon Beast", "7 / 18", `AC ${lady.ac}`, `9 / ${lady.health?.max}`, "(you)", "+"]) {
+  assert.ok(panel.includes(text), "Panel missing " + text);
+}
+assert.ok(!panel.includes("No battle"));
+for (const leak of [secretNote, "137", "23 / ", "114", "AC 17", "AC 12"]) assert.ok(!panel.includes(leak), "Panel leaked " + leak);
+assert.match(panel, /<li data-kind="monster"><span[^>]*>18<\/span><span[^>]*>Moon Beast<\/span><span class="session-battle-ac"><\/span><span class="session-battle-state"><\/span>/,
+  "A hidden enemy gets no HP, AC or health word");
+const revealed = publicBattle(game, rows.map(row => row.id === "m2" ? { ...row, revealStats: true } : row), [maria, eileen]);
+assert.ok(revealed);
+const shownStats = renderToStaticMarkup(createElement(SessionBattleSection, { battle: revealed }));
+assert.ok(shownStats.includes("AC 12") && shownStats.includes("7 / 18"), "A shown enemy's HP and AC appear");
+const myTurn = renderToStaticMarkup(createElement(SessionBattleSection, {
+  battle: { ...battle, activeIndex: 3 }, characterId: eileen.id }));
+assert.ok(myTurn.includes("You’re up") && myTurn.includes("data-up"), "This hunter's turn is highlighted");
 console.log("Session screen battle passed: public details shown, hidden enemy HP absent from data and markup.");

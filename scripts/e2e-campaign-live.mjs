@@ -386,6 +386,9 @@ try {
   await choose("Players");
   await dm.getByRole("list", { name: "Joined players" }).getByText("In session", { exact: true }).waitFor();
   await choose("Session screen");
+  // The hunter's panel always has a Battle section: "No battle" until one starts.
+  const battleSection = hunter.locator('#session-panel [data-section="battle"]');
+  await battleSection.getByText("No battle", { exact: true }).waitFor({ state: "attached" });
   await chapter("Battles");
   await wait("Start battle");
   await choose("Edit");
@@ -398,6 +401,9 @@ try {
   // The hunter keeps their sheet; the battle is theirs to follow on the session screen.
   await hunterKeepsSheet();
   assert.doesNotMatch(await hunter.locator("body").innerText(), /Never publish|canary|Private shoreline|vs\. Aster/);
+  // …and its round and turn show live in the panel's Battle section.
+  await battleSection.getByText("Round 1", { exact: true }).waitFor({ state: "attached" });
+  assert.match(await battleSection.textContent(), /Now acting|You’re up/);
   // The battle replaces the hall on the hunter's screen.
   await tile.locator(".table-battle").waitFor();
   assert.equal(await tile.locator(".session-screen-lobby").count(), 0);
@@ -411,6 +417,7 @@ try {
   await click(dm.locator(".battle-popover:popover-open"), "End battle");
   await click(dm.getByRole("alertdialog"), "End battle");
   await oldFight.waitFor({ state: "detached" });
+  await battleSection.getByText("No battle", { exact: true }).waitFor({ state: "attached" });
   await choose("New battle");
   await dialog.locator("select").selectOption({ index: 1 });
   await click(dialog, "Start new battle");

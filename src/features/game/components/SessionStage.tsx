@@ -45,7 +45,8 @@ export function SessionStage({ game, hunter, live: online = true, heading, actio
         <div className="session-stage-actions">{actions}</div>
       </div>
       <div className="session-stage-main">{children}</div>
-      <SessionRail panel={panel} compact={compact} live={!!session} fresh={fresh} playing={playing} shopOpen={!!session?.shop?.open} />
+      <SessionRail panel={panel} compact={compact} live={!!session} fresh={fresh} playing={playing} shopOpen={!!session?.shop?.open}
+        fighting={!!session && !!battle} up={!!session && !!hunter && battle?.rows[battle.activeIndex]?.characterId === hunter.id} />
       <SessionPanel panel={panel} body={body} compact={compact} game={session} dm={game?.dmName} hunter={hunter} gameId={gameId} table={table}
         live={online} fresh={fresh} battle={battle} />
     </div>

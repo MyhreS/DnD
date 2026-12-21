@@ -55,7 +55,7 @@ export function publicBattle(game: Game | null, combatants: Combatant[], charact
         ...(look && { look }),
         ...(health && { health }),
         ...(wound && { wound }),
-        ...(card && { madness: hunterMadness(card), notTonight: card.notTonight === true }),
+        ...(card && { characterId: card.id, madness: hunterMadness(card), notTonight: card.notTonight === true }),
         ...(ac !== null && (row.kind === "pc" || row.revealStats) && { ac }),
       };
     }),
