@@ -98,7 +98,7 @@
   align-items: center;
   gap: 8px;
   min-height: 48px;
-  padding: 0 4px 0 2px;
+  padding: 0;
   border-bottom: 1px solid var(--border-strong);
 }
 .session-sheet-head h2 { flex: 1; margin: 0; color: var(--gold); font: 600 1.15rem/1.1 var(--font-display); letter-spacing: .03em; }
@@ -109,7 +109,7 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 12px 2px 16px;
+  padding: 12px 0 16px;
   scrollbar-width: thin;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -162,11 +162,6 @@
 .session-panel .ledger-list article { padding-bottom: 10px; border-bottom: 1px solid var(--border); }
 .session-panel .ledger-list p { margin: 4px 0 0; color: var(--ink); }
 
-/* The shop, narrowed to the panel: one column of wares. */
-.session-panel .player-shop { padding: 0; border: 0; }
-.session-panel .player-shop .eyebrow { margin: 0; }
-.session-panel .player-shop h3 { margin: 2px 0 0; font-size: 1.1rem; }
-.session-panel .player-shop-grid { grid-template-columns: minmax(0, 1fr); }
 
 .session-scrim {
   position: fixed;
