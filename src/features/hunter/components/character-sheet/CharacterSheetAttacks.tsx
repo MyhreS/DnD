@@ -1,8 +1,10 @@
+import { attackAction } from "../../lib/attackAction";
 import { classDice } from "../../lib/classDice";
 import { weaponAttacks } from "../../lib/hunterAttacks";
 import { riteAttacks } from "../../lib/riteAttacks";
 import { useCharacterAutomation } from "../papersheet/characterAutomationContext";
 import { AttackCard } from "./AttackCard";
+import { ClassDieCard } from "./ClassDieCard";
 import { ExplainValue } from "./CharacterSheetExplain";
 import "./attacks.css";
 
@@ -13,8 +15,10 @@ export function CharacterSheetAttacks({ entry }: { entry?: string }) {
   const weapons = weaponAttacks(card);
   const rites = riteAttacks(card);
   const dice = classDice(card);
+  const action = attackAction(card);
   return <div className="attacks-page" data-testid="attacks-page">
     <p className="attacks-hint">Roll the dice shown. Tap any number to see how it is calculated.</p>
+    {action.attacks > 1 && <p className="attacks-action" data-testid="attacks-action"><b>{action.attacks} attacks</b> each time you take the Attack action <small>({action.source})</small></p>}
     <section aria-labelledby="attacks-weapons">
       <h3 id="attacks-weapons">Weapons</h3>
       <div className="attacks-list">
@@ -38,10 +42,7 @@ export function CharacterSheetAttacks({ entry }: { entry?: string }) {
     {dice.length > 0 && <section aria-labelledby="attacks-class">
       <h3 id="attacks-class">Class dice</h3>
       <ul className="attacks-dice">
-        {dice.map((die) => <li key={die.label}>
-          <span><b>{die.label}</b><small>{die.detail}</small></span>
-          <ExplainValue className="attack-die" breakdown={die.breakdown}><strong>{die.roll}</strong><small>{die.uses}</small></ExplainValue>
-        </li>)}
+        {dice.map((die) => <ClassDieCard key={die.key} die={die} />)}
       </ul>
     </section>}
 

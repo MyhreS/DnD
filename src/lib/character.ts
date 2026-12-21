@@ -487,7 +487,8 @@ export function weaponAttackParts(
   const prof = proficient ? proficiencyBonus(card.level || 1) : 0;
   const str = abilityModifier(card.abilities?.str ?? 10);
   const dex = abilityModifier(card.abilities?.dex ?? 10);
-  const rite = zealot && proficient ? abilityModifier(card.abilities?.int ?? 10) : Number.NEGATIVE_INFINITY;
+  // An Unarmed Strike is not a weapon, so Eldritch Armament does not apply.
+  const rite = zealot && proficient && facts?.category !== "Unarmed" ? abilityModifier(card.abilities?.int ?? 10) : Number.NEGATIVE_INFINITY;
   const options: Array<["Strength" | "Dexterity" | "Intelligence", number]> = !facts
     ? [["Strength", str]]
     : /Finesse/i.test(facts.properties)

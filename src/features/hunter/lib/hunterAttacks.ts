@@ -6,12 +6,13 @@
 import { abilityModifier, formatModifier } from "@/data/abilities";
 import { getClass } from "@/data/classes";
 import { WEAPON_FACTS, WEAPON_MASTERY_DESCRIPTIONS, WEAPON_PROPERTY_DESCRIPTIONS, type WeaponFacts } from "@/data/weapons";
-import { weaponAttackParts, withClassAbilityBonuses } from "@/lib/character";
+import { featsOf, weaponAttackParts, withClassAbilityBonuses } from "@/lib/character";
 import { resolvePack, resolveInventory } from "@/lib/inventory";
 import { computeSlots } from "@/lib/slots";
 import type { HunterCard, HunterClass } from "@/types";
 import { weaponBreakdown, type Breakdown } from "./calculationBreakdowns";
 import { weaponDamageBreakdown } from "./classBreakdowns";
+import { isTrainedWeapon, weaponFactsFor } from "./trainedWeapons";
 import { weaponDamageBonuses } from "./weaponDamageBonuses";
 
 export interface Roll {
@@ -98,7 +99,8 @@ export function weaponRiders(card: HunterCard, klass: HunterClass | undefined, f
   return weaponDamageBonuses(card, klass).filter((bonus) =>
     bonus.label !== "Ability modifier"
     && !(facts.attack === "Ranged" && /Blood-Tensed|Brutal Strike|Frenzy|Charger/.test(bonus.label))
-    && !(bonus.label === "Off-hand Attack" && !light)
+    && !(bonus.label === "Off-hand Attack" && (!light || facts.attack === "Ranged"))
+    && !(bonus.label === "Sharpshooter" && facts.attack !== "Ranged")
     && !(bonus.label === "Great Weapon Master" && !/Heavy/.test(facts.properties)));
 }
 
@@ -122,6 +124,11 @@ function damageRoll(card: HunterCard, name: string, facts: WeaponFacts): Roll {
     // core-rulebook.txt: an Unarmed Strike deals 1 + Strength modifier
     // Bludgeoning damage, minimum 1.
     const str = abilityModifier(withStr(card));
+    // Tavern Brawler (feats): 1d4 + Strength modifier instead, rerolling 1s.
+    if (featsOf(card).includes("Tavern Brawler")) {
+      const text = withModifier("1d4", str);
+      return { text, breakdown: { title: `${name} damage`, lines: [{ label: "Tavern Brawler: Enhanced Unarmed Strike", value: "1d4" }, { label: "Strength modifier", value: formatModifier(str) }, { label: "Damage Rerolls: reroll a 1 on the d4", value: "" }], total: text, totalLabel: "Damage", note: "Tavern Brawler: deal 1d4 + your Strength modifier Bludgeoning damage instead of the normal Unarmed Strike damage. Once per turn on an Attack action hit you can also push the target 5 feet." } };
+    }
     const total = String(Math.max(1, 1 + str));
     return { text: total, breakdown: { title: `${name} damage`, lines: [{ label: "Unarmed Strike", value: "1" }, { label: "Strength modifier", value: formatModifier(str) }, { label: "Minimum", value: "1" }], total, totalLabel: "Damage", note: "An Unarmed Strike deals 1 + your Strength modifier Bludgeoning damage, at least 1." } };
   }
@@ -162,7 +169,7 @@ function attackFor(card: HunterCard, id: string, name: string, qty: number, held
     twoHanded: versatile ? withModifier(versatile, parts.abilityMod) : undefined,
     critical: unarmed ? undefined : withModifier(doubledDice(facts.damage), parts.abilityMod),
     range: rangeLabel(facts),
-    properties: unarmed ? [] : propertyNames(facts.properties),
+    properties: unarmed ? [] : [...(isTrainedWeapon(card, id) ? ["Trained (Deadly Rifleman)"] : []), ...propertyNames(facts.properties)],
     mastery: mastered ? { name: facts.mastery, effect: WEAPON_MASTERY_DESCRIPTIONS[facts.mastery] ?? "" } : undefined,
     ammo: ammoFor(card, facts),
     riders: unarmed ? [] : weaponRiders(card, klass, facts).map((bonus) => ({ label: bonus.label, value: bonus.value, breakdown: riderBreakdown(name, bonus) })),
@@ -195,7 +202,7 @@ function recordedAttack(id: string, name: string, qty: number, held: boolean, cu
 export function weaponAttacks(card: HunterCard): WeaponAttack[] {
   const placements = computeSlots(card).placements;
   const attacks = resolvePack(card).flatMap(({ item, qty }) => {
-    const facts = WEAPON_FACTS[item.id];
+    const facts = weaponFactsFor(card, item.id);
     const held = (placements[item.id] ?? []).some(({ label }) => /^Hand/.test(label));
     if (facts && facts.category !== "Unarmed") return [attackFor(card, item.id, item.name, qty, held, facts)];
     const custom = (card.customItems ?? []).find((entry) => entry.id === item.id);

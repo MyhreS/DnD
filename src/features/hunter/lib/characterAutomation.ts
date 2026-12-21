@@ -4,13 +4,14 @@ import { CLASSES, getClass, isZealot, levelFeatureDetails, levelFeatureNames } f
 import { SHEET_SKILL_FIELD, SKILLS, skillAbility } from "@/data/skills";
 import { FEAT_SKILL_PICKS, featPickKey } from "@/data/feats";
 import { ABILITY_KEYS } from "@/lib/ability-keys";
-import { WEAPON_FACTS, weaponDamageLabel } from "@/data/weapons";
+import { weaponDamageLabel } from "@/data/weapons";
 import { armorClassFor, maxHp, maxSanity, proficiencyBonus, studdedAddonIdsOf, weaponAttackBonus, withClassAbilityBonuses } from "@/lib/character";
 import { armorFor } from "@/lib/customItems";
 import { carryCondition, resolveInventory, resolvePack, resolveStorage, totalCarriedWeight } from "@/lib/inventory";
 import { computeSlots } from "@/lib/slots";
 import { catalogIdForName } from "@/lib/startingEquipment";
 import type { AbilityKey, HunterCard, LegacyEquipmentLine, SheetData } from "@/types";
+import { weaponFactsFor } from "./trainedWeapons";
 
 export interface PendingChoice {
   label: string;
@@ -121,7 +122,7 @@ function equipmentFields(card: HunterCard, fields: SheetData, reasons: Record<st
   for (let row = 0; row < 8; row += 1) {
     const line = carriedWeapons[row];
     const custom = line && (card.customItems ?? []).find((entry) => entry.id === line.item.id);
-    const facts = line && WEAPON_FACTS[line.item.id];
+    const facts = line && weaponFactsFor(card, line.item.id);
     const damageType = custom?.damage || weaponDamageLabel(facts || undefined);
     put(fields, reasons, `wd_${row}_0`, line ? `${line.qty > 1 ? `${line.qty} × ` : ""}${line.item.name}` : "", SOURCE.equipment);
     put(fields, reasons, `wd_${row}_1`, line ? (custom?.attackBonus || formatModifier(weaponAttackBonus(card, facts || undefined))) : "", SOURCE.equipment);

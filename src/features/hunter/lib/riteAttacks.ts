@@ -108,12 +108,18 @@ function attackOf(card: HunterCard, entry: DeepcallerReference, strainLevel: num
   };
 }
 
+function zealotWhisper(attack: RiteAttack | null): RiteAttack | null {
+  return attack && { ...attack, kind: "Zealot Whisper", madness: undefined };
+}
+
 /** Prepared Whispers, then the Rites this Strain Level reaches, then
  * Forbidden Revelations — only those that roll or deal damage. */
 export function riteAttacks(card: HunterCard): RiteAttack[] {
   const lists = deepcallerLists(card);
   return [
-    ...lists.prepared.map((entry) => attackOf(card, entry, lists.strainLevel)),
+    // A Zealot Whisper (a prepared Level 1 Rite) can't use Higher-Level Strain
+    // and causes no Madness ([page 75]).
+    ...lists.prepared.map((entry) => lists.zealot && entry.kind !== "Whisper" ? zealotWhisper(attackOf(card, entry, entry.level ?? 1, entry.level ?? 1)) : attackOf(card, entry, lists.strainLevel)),
     ...(lists.showRites ? lists.rites.map((entry) => attackOf(card, entry, lists.strainLevel)) : []),
     ...(lists.showRites ? lists.revelations.map(({ entry, level }) => attackOf(card, entry, level, level)) : []),
   ].filter((entry): entry is RiteAttack => entry != null);

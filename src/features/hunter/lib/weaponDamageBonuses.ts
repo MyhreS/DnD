@@ -56,7 +56,12 @@ export function weaponDamageBonuses(card: HunterCard, klass: HunterClass): Damag
   const directive = (progression?.extras["Bands Directive Die"] ?? "D6").toLowerCase();
   if (card.subclassId === "commander" && card.level >= 6) bonuses.push({ label: "Commander's Strike", value: `+1${directive} Directive die`, detail: "A companion's reaction weapon hit can add your Bands Directive Die." });
   if (card.subclassId === "warbringer") bonuses.push({ label: "Combat Inspiration", value: `+1${directive} Directive die`, detail: "A creature with your Bands Directive Die can add it to a hit's damage." });
+  // Hunter's Prey (Marksman level 3, [page 60]): the option this hunter picked.
+  const prey = Object.entries(card.sheetAutomation?.levelChoices ?? {}).find(([key]) => /^\d+:(subclass:)?Hunter's Prey$/.test(key))?.[1];
+  if (card.subclassId === "marksman" && card.level >= 3 && prey === "Colossus Slayer") bonuses.push({ label: "Colossus Slayer", value: "+1d8", detail: "Once per turn on a weapon hit against a creature that is missing any of its Hit Points." });
+  if (card.subclassId === "marksman" && card.level >= 3 && prey === "Horde Breaker") bonuses.push({ label: "Horde Breaker", value: "Extra attack", detail: "Once on each of your turns, attack a different creature within 5 feet of the first target and within the weapon's range." });
   const feats = featsOf(card);
+  if (feats.includes("Sharpshooter")) bonuses.push({ label: "Sharpshooter", value: "No range Disadvantage", detail: "Ranged weapon attacks ignore Half and Three-Quarters Cover, and neither an enemy within 5 feet nor long range gives Disadvantage." });
   if (feats.includes("Savage Attacker")) bonuses.push({ label: "Savage Attacker", value: "Reroll damage dice", detail: "Once per turn on a weapon hit, roll the weapon's damage dice twice and use either roll." });
   if (feats.includes("Great Weapon Master")) bonuses.push({ label: "Great Weapon Master", value: `+${progression?.profBonus ?? 2}`, detail: "Once per turn when a Heavy weapon hits as part of the Attack action." });
   if (feats.includes("Charger")) bonuses.push({ label: "Charger", value: "+1d8", detail: "Once per turn after moving at least 10 feet straight before a melee hit." });
