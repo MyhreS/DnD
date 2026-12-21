@@ -272,7 +272,8 @@ export const enterCampaign = onCall(options, async request => {
  * and stays a member, so they can bring any Hunter back later; their live
  * session keeps its Hunter until it ends. The campaign's DM may unbind any
  * player's Hunter or remove the player entirely, also from a live session
- * between battles. */
+ * between battles. A player holds one Hunter per campaign, so the DM's
+ * party Remove always removes the player with it. */
 export const removeFromCampaign = onCall(options, async request => {
   const uid = verified(request);
   const { tableId, playerUid, remove } = request.data ?? {};
@@ -298,13 +299,21 @@ export const removeFromCampaign = onCall(options, async request => {
       if (!dm) throw new HttpsError("failed-precondition", "Your Hunter stays at the table until this session ends.");
       if (game.combat?.active) throw new HttpsError("failed-precondition", "End the battle first.");
     }
-    if (ref && game && seated) {
+    // A removed player also loses any pending request to join this session.
+    const invited = remove && !!game && game.status !== "ended" && cleanStringList(game.invitedUids).includes(target);
+    if (ref && game && (seated || invited)) {
       const remaining = withoutUid(game.participantRoster, target);
       tx.update(ref, {
-        participantRoster: remaining, participantUids: remaining.map(p => p.uid),
-        seatUids: activeSeatUids(game).filter(id => id !== target),
-        // A lobby forgets them; a live session remembers who attended.
-        ...(game.status === "lobby" ? { attendeeRoster: withoutUid(game.attendeeRoster, target) } : {}),
+        ...(seated ? {
+          participantRoster: remaining, participantUids: remaining.map(p => p.uid),
+          seatUids: activeSeatUids(game).filter(id => id !== target),
+          // A lobby forgets them; a live session remembers who attended.
+          ...(game.status === "lobby" ? { attendeeRoster: withoutUid(game.attendeeRoster, target) } : {}),
+        } : {}),
+        ...(invited ? {
+          invitedUids: cleanStringList(game.invitedUids).filter(id => id !== target),
+          inviteRoster: withoutUid(game.inviteRoster, target),
+        } : {}),
       });
     }
     if (remove) tx.delete(memberRef);
