@@ -18,7 +18,7 @@ function ItemPage({ item }: { item: Item }) {
     {!!item.facts.length && <dl>{item.facts.map(([term, detail], i) =>
       <div key={i}><dt>{term}</dt><dd>{detail}</dd></div>)}</dl>}
     {item.rules.map((line, i) => <p key={i}>{line}</p>)}
-    {item.notes.length > 0 && <details><summary>DM notes &amp; references</summary>
+    {item.notes.length > 0 && <details><summary>GM notes &amp; references</summary>
       {item.notes.map((line, i) => <p key={i}>{line}</p>)}</details>}
     <small>{item.source}</small>
   </div>;
@@ -41,12 +41,13 @@ function unique(values: string[]) { return [...new Set(values.filter(Boolean))].
 
 export function Library({ album }: { album?: string }) {
   const { data, error, retry, loading, files } = useShelf();
+  const [origin, setOrigin] = useState("");
   const [category, setCategory] = useState("");
   const [type, setType] = useState("");
   const [query, setQuery] = useState("");
   const [id, setId] = useState("");
   const [reading, setReading] = useState(false);
-  const rows: (Album | Item)[] = album ? data.albums : data.items;
+  const rows: (Album | Item)[] = album ? data.albums : data.items.filter(i=>!origin || i.origin===origin);
   const categories = unique(rows.map(group));
   const subset = rows.filter(r => !(album || category) || group(r) === (album || category));
   const sub = unique(subset.map(part));
@@ -58,22 +59,26 @@ export function Library({ album }: { album?: string }) {
       a.name.localeCompare(b.name));
   const row = matches.find(r => r.id === id) ?? matches[0];
   function reset() { setId(""); setReading(false); }
-  if (loading || error || (!album && !rows.length)) return <section className="desk-panel ref-empty" aria-label={album || "Items"}>
+  if (loading || error || (!album && !rows.length)) return <section className="desk-panel ref-empty" aria-label={album || "Gear"}>
     <ItemsMark />
-    <h1>{album || "Items"}</h1>
+    <h1>{album || "Gear"}</h1>
     {loading ? <p role="status">Opening library…</p> : error ? <>
       <p role="alert">Couldn’t open this campaign’s library.</p>
       <button type="button" className="btn btn-primary" onClick={retry}>Try again</button>
-    </> : <p>No items in this campaign yet. Items imported from your campaign notes appear here, ready to read or add to your DM screen.</p>}
+    </> : <p>No items in this campaign yet. Items imported from your campaign notes appear here, ready to read or add to your GM screen.</p>}
   </section>;
   return <section className={"desk-panel ref-library" + (album ? " albums" : "")} data-reading={reading && !!row}>
     <aside>
-      <div className="ref-heading"><h1>{album || "Items"}</h1><span>{matches.length} / {subset.length}</span></div>
+      <div className="ref-heading"><h1>{album || "Gear"}</h1><span>{matches.length} / {subset.length}</span></div>
       <input className="input" type="search" value={query} placeholder={album ? "Find a collection…" : "Name, original name, rule…"}
         aria-label={album ? "Search collections" : "Search items"} onChange={e => { setQuery(e.target.value); reset(); }} />
+      {!album && <RealmSelect className="input" aria-label="Gear source" value={origin}
+        onChange={e=>{setOrigin(e.target.value);setCategory("");setType("");reset();}}>
+        <option value="">All sources</option><option value="Core">Core gear</option><option value="Campaign">Campaign gear</option>
+      </RealmSelect>}
       {!album && <RealmSelect className="input" aria-label="Item category" value={category}
         onChange={e => { setCategory(e.target.value); setType(""); reset(); }}>
-        <option value="">All items</option>
+        <option value="">All gear</option>
         {categories.map(c => <option key={c} value={c}>{c} ({rows.filter(r => group(r) === c).length})</option>)}
       </RealmSelect>}
       {(album || category) && sub.length > 1 && <RealmSelect className="input" aria-label="Subcategory" value={type}

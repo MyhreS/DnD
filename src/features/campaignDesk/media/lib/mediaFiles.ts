@@ -28,7 +28,7 @@ export function mediaErrorMessage(error: unknown, fallback: string) {
     case "storage/unauthorized":
     case "unauthenticated":
     case "permission-denied":
-      return "Access denied. Check that you’re signed in as this campaign’s DM.";
+      return "Access denied. Check that you’re signed in as this campaign’s GM.";
     case "storage/object-not-found":
     case "not-found":
       return "This file is missing. Remove its entry and upload it again.";

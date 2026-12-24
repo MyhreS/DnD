@@ -1,3 +1,4 @@
+import { GameClock } from "./GameClock";
 import type { ReactNode } from "react";
 import type { BattleCommands } from "../../lib/battleCommands";
 import type { PublicBattle } from "../../types";
@@ -57,6 +58,7 @@ export function PresentationPanel({ sessionScreen, panel, live, players, battle,
       {sessionScreen.notice && <DeskNotice className="desk-console-notice" notice={sessionScreen.notice} open={sessionScreen.open} />}
       {screen === "dm" && <div className="desk-console-body"><DmScreenPage /></div>}
       <div className="desk-console-body" ref={body} data-section={section} hidden={screen !== "session"}>
+        <GameClock session={session} visible={section === "Session screen"} battle={game?.combat?.active ? game.id + "." + game.combat.encounterId : ""} round={game?.combat?.round ?? 0} />
         {section === "Session screen" && <>
           <section className="desk-overview" aria-label="Session screen">
             <OnScreen session={session} live={live} looks={sessionScreen.looks} battle={battle} />

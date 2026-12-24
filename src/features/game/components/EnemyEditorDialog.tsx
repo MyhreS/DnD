@@ -57,7 +57,7 @@ export function EnemyEditorDialog({
   return (
     <SessionDialog className="battle-modal" titleId="enemy-editor-title" onClose={onClose} busy={busy}>
       <form className="game-dialog battle-editor" onSubmit={submit}>
-        <header><div><p className="eyebrow">Bestiary · DM only</p><h2 id="enemy-editor-title">{template ? "Edit enemy" : "New enemy"}</h2></div><button className="game-dialog-close" type="button" disabled={busy} onClick={onClose} aria-label="Close">×</button></header>
+        <header><div><p className="eyebrow">Bestiary · GM only</p><h2 id="enemy-editor-title">{template ? "Edit enemy" : "New enemy"}</h2></div><button className="game-dialog-close" type="button" disabled={busy} onClick={onClose} aria-label="Close">×</button></header>
         <div className="battle-dialog-body">
           <p className="game-note">Leave Max HP blank to tally damage. You can set it later without losing the tally.</p>
           <div className="battle-enemy-fields">

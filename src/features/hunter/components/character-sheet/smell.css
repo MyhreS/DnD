@@ -1,0 +1,7 @@
+.smell-blood, .tinge-held { border-radius: 8px; box-shadow: inset 0 0 15px #ea15284f, 0 0 10px #c30b2399; }
+.smell-blood { padding: 8px; text-align: center; color: #fff3da; background: radial-gradient(ellipse at bottom,#ac0f28,transparent 85%); }
+.smell-blood button { display: block; margin: 4px auto; min-height: 42px; color: inherit; background: #380611; border: 1px solid #e55056; border-radius: 6px; }
+@media (prefers-reduced-motion: no-preference) {
+  .smell-blood { animation: scarlet-embers 1.2s ease-in-out infinite alternate; }
+  @keyframes scarlet-embers { to { box-shadow: inset 0 -18px 24px #ee132dba, 0 -3px 16px #fd152659; } }
+}

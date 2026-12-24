@@ -47,7 +47,7 @@ export function GamesMenu({
           const first = sessions[0];
           if (sessions.length === 1) return <GameCard key={key} game={first} onOpen={() => onOpen(first.id)} />;
           return <details key={key} className="hunter-campaign">
-            <summary><strong>{first.worldName}</strong><span>{sessions.length} sessions · DM {first.dmName}</span></summary>
+            <summary><strong>{first.worldName}</strong><span>{sessions.length} sessions · GM {first.dmName}</span></summary>
             {sessions.map(session => <button type="button" key={session.id} onClick={() => onOpen(session.id)}>
               <strong>{session.title}</strong>
               <span>{new Date(session.endedAt || session.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}</span>

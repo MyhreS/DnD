@@ -26,6 +26,7 @@ interface Card {
   sanity?: number;
   insaneQuirkId?: string;
   notTonight?: boolean;
+  bloodTinge?: boolean;
 }
 
 // The callable must derive the limits from the saved Hunter, never from a
@@ -79,8 +80,8 @@ export function battleLimits(card: Card) {
 }
 
 interface Change {
-  card: { currentHp?: number; madness?: number; insaneQuirkId?: string; notTonight?: false; bloodTinge?: true };
-  sheet: { hpCur?: string; hpTemp?: string; notTonight?: false; bloodTinge?: true };
+  card: { currentHp?: number; madness?: number; insaneQuirkId?: string; notTonight?: false; smellingBlood?: boolean };
+  sheet: { hpCur?: string; hpTemp?: string; notTonight?: false; smellingBlood?: boolean };
   // Only overkill belongs to the combat row. The sheet always floors at zero.
   overflow?: number | null;
   bloodTingeRound?: number;
@@ -117,8 +118,9 @@ export function changeHunter(card: Card, action: BattleAction, points: number, r
     next = 1;
     change.card.notTonight = change.sheet.notTonight = false;
   }
-  if (damage && next > 0 && next < 10 && gainedIn !== round) {
-    change.card.bloodTinge = change.sheet.bloodTinge = true;
+  if (next <= 0 || next >= 10) change.card.smellingBlood = change.sheet.smellingBlood = false;
+  else if (damage && !card.bloodTinge && gainedIn !== round) {
+    change.card.smellingBlood = change.sheet.smellingBlood = true;
     change.bloodTingeRound = round;
   }
   change.overflow = next < 0 ? next : null;

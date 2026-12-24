@@ -259,7 +259,7 @@ export function automationFor(storedCard: HunterCard): CharacterAutomationResult
 
   put(fields, reasons, "name", card.name, "Your saved hunter name");
   put(fields, reasons, "level", String(level), "Character level");
-  put(fields, reasons, "insight", String(card.insight ?? 0), "DM-awarded Insight");
+  put(fields, reasons, "insight", String(card.insight ?? 0), "GM-awarded Insight");
   put(fields, reasons, "profBonus", formatModifier(prof), `${SOURCE.creation}; level ${level}`);
   put(fields, reasons, "background", background?.name ?? card.background ?? "", background ? SOURCE.background : "Your written background");
 
@@ -425,7 +425,7 @@ export function automationFor(storedCard: HunterCard): CharacterAutomationResult
   }
   put(fields, reasons, "coins", String(card.coins ?? 0), "Saved gold pieces");
   put(fields, reasons, "transformation", String(card.transformationLevel ?? 0), "Current Transformation Level");
-  put(fields, reasons, "bloodTinge", card.bloodTinge === true, "Current Blood Tinge state. Gained once per round when damage leaves you at 1–9 HP; lost on a Long Rest.");
+  put(fields, reasons, "bloodTinge", card.bloodTinge === true, "Current Blood Tinge state. Deal melee damage while Smelling Blood at 1–9 HP; lost on a Long Rest.");
 
   return { fields, reasons, pending };
 }

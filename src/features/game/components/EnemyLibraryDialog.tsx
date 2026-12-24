@@ -32,7 +32,7 @@ export function EnemyLibraryDialog({ templates, busy, canAddToBattle, onAdd, onE
     <SessionDialog className="battle-modal" titleId="enemy-library-title" onClose={onClose} busy={busy}>
       <section className="game-dialog battle-library">
         <header>
-          <div><p className="eyebrow">Bestiary · DM only</p><h2 id="enemy-library-title">Manage enemies</h2></div>
+          <div><p className="eyebrow">Bestiary · GM only</p><h2 id="enemy-library-title">Manage enemies</h2></div>
           <button className="game-dialog-close" type="button" disabled={busy} onClick={onClose} aria-label="Close">×</button>
         </header>
         <div className="battle-library-tools">
@@ -54,7 +54,7 @@ export function EnemyLibraryDialog({ templates, busy, canAddToBattle, onAdd, onE
               <div>
                 <strong>{template.name}</strong>
                 <p>{template.maxHp ?? "?"} HP · {template.ac ?? "—"} AC · {template.initiative} initiative</p>
-                {template.note && <details><summary>DM note</summary><p>{template.note}</p></details>}
+                {template.note && <details><summary>GM note</summary><p>{template.note}</p></details>}
               </div>
               <div>
                 <button className="game-text-button" type="button" disabled={busy} onClick={() => onEdit(template)}>Edit</button>

@@ -30,7 +30,7 @@ function logHunter(card: HunterCard, type: ActivityType, message: string) {
     type,
     message,
     actorUid: user.uid,
-    actorName: member?.firstName || user.displayName || "The DM",
+    actorName: member?.firstName || user.displayName || "The GM",
     characterId: card.id,
     ownerUid: card.ownerUid,
   });
@@ -155,7 +155,7 @@ export const useCharactersStore = create<CharactersState>((set, get) => {
       if (ok) {
         logHunter(card, "hunter.died", outcome.favorSpent
           ? `${card.name} died and expended a Favor — they return after the Band's next Long Rest.`
-          : `${card.name} fell — the DM confirmed their death.`);
+          : `${card.name} fell — the GM confirmed their death.`);
       }
       return ok;
     },
@@ -222,14 +222,14 @@ export const useCharactersStore = create<CharactersState>((set, get) => {
           const lost = [...prev].filter(([itemId, qty]) => qty > (next.get(itemId) ?? 0))
             .map(([itemId, qty]) => ({ itemId, qty: qty - (next.get(itemId) ?? 0) }));
           if (gained.length > 0) {
-            logHunter(before, "item.given", `${before.name} received ${describeLoot(gained, 0)} from the DM.`);
+            logHunter(before, "item.given", `${before.name} received ${describeLoot(gained, 0)} from the GM.`);
           }
           if (lost.length > 0) {
-            logHunter(before, "item.given", `The DM took ${describeLoot(lost, 0)} from ${before.name}.`);
+            logHunter(before, "item.given", `The GM took ${describeLoot(lost, 0)} from ${before.name}.`);
           }
         }
         if (partial.coins != null && partial.coins !== (before.coins ?? 0)) {
-          logHunter(before, "gold.changed", `${before.name}'s gold: ${before.coins ?? 0} → ${partial.coins} gp (DM).`);
+          logHunter(before, "gold.changed", `${before.name}'s gold: ${before.coins ?? 0} → ${partial.coins} gp (GM).`);
         }
       }
       return ok;

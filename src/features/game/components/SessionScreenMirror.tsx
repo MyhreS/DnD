@@ -90,7 +90,7 @@ export function SessionScreenMirror({ gameId, table, active, expanded, onExpand,
               <rect x="3" y="5" width="18" height="12" rx="1" /><path d="M8 20h8M12 17v3" />
             </svg>
             <p>The session screen is dark</p>
-            <small>{gameId ? "Nothing is shown right now." : "It lights up when the DM starts the session."}</small>
+            <small>{gameId ? "Nothing is shown right now." : "It lights up when the GM starts the session."}</small>
           </div>
             : screen.kind === "handout" ? <article className="shared-handout" key={screen.nonce} aria-live="polite">
               <h3>Handout</h3><p>{screen.text}</p>
@@ -120,18 +120,18 @@ function SessionScreenFile({ gameId, channel, cue, sound, level, onSound }: {
   if (!url) return channel === "screen" ? <p className="session-screen-dark" role="status">Loading {label.toLowerCase()}…</p> : null;
   if (cue.kind === "image") return <>
     <button className="shared-art" type="button" aria-label="Expand artwork" onClick={() => photo.current?.showModal()}>
-      <img src={url} alt="Artwork shared by the DM" onError={fail} />
+      <img src={url} alt="Artwork shared by the GM" onError={fail} />
       <span aria-hidden="true">⤢</span>
     </button>
     <dialog ref={photo} className="shared-art-large" aria-label="Shared artwork">
-      <img alt="Artwork shared by the DM" src={url} />
+      <img alt="Artwork shared by the GM" src={url} />
       <button type="button" onClick={() => photo.current?.close()} aria-label="Close artwork">×</button>
     </dialog>
   </>;
   return <>
     {cue.kind === "video"
       ? <div className="shared-film">
-        <video ref={video} src={url} aria-label="Film shared by the DM" playsInline preload="auto"
+        <video ref={video} src={url} aria-label="Film shared by the GM" playsInline preload="auto"
           onLoadedData={() => setFrame(url)} onError={fail} />
         {frame !== url && <span role="status">Loading film…</span>}
         {frame === url && document.fullscreenEnabled && <button type="button" aria-label="Expand film"

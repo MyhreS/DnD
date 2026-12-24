@@ -11,7 +11,7 @@ interface Props {
   audience: MediaAudience;
   busy: boolean;
   open: (row: Resource) => void;
-  move: (index: number, delta: -1 | 1) => void;
+  move: (index: number, delta: number) => void;
   remove: (row: Resource) => void;
   show: (text: string) => void;
   cue: (file: CampaignMedia, channel: CueChannel) => void;
@@ -27,7 +27,12 @@ export function MaterialList(props: Props) {
         const action = file && startAction(file);
         const readable = !row.missing && !organizing;
         return (
-          <div role="listitem" key={itemKey(row.item)}>
+          <div role="listitem" key={itemKey(row.item)} draggable={organizing && !busy}
+            style={{borderLeft:"3px solid "+({entry:"#dcb771",note:"#8dbe94",media:"#7eafd5",encounter:"#cb6865",artifact:"#aa94bf"})[row.item.kind]}}
+            onDragStart={e=>e.dataTransfer.setData("application/x-material-index",String(index))}
+            onDragOver={e=>{if(organizing) e.preventDefault();}}
+            onDrop={e=>{e.preventDefault();const from=e.dataTransfer.getData("application/x-material-index");
+              if(organizing && !busy && /^\d+$/.test(from) && rows[+from] && +from!==index) move(+from,index-Number(from));}}>
             <DeskChoice title={title} caption={caption} detail={detail} art={<MaterialArt row={row} />}
               disabled={!readable} onClick={() => open(row)} aria-label={"Open " + title}>
               {organizing ? <>

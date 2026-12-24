@@ -131,7 +131,7 @@ export function JournalEditor({
         </div>
         {read && !publicPage && <JournalReader notes={entry.notes}/>}
         <div className="cj-writing" hidden={publicPage || read}>
-          <textarea ref={notes} aria-label="Private notes" placeholder={kinds[entry.kind].prompt}
+          <textarea ref={notes} aria-label="Private notes" placeholder={notesOnly ? kinds[entry.kind].prompt : "# Chapter\n## Scene\nRead aloud: …\nScene: …\nDialogue: …\nOption: …\nGM note: …"}
             maxLength={limits.notes} value={entry.notes} readOnly={!!busy} autoComplete="off"
             onPaste={e => pasteText(e, "notes")}
             onKeyDown={e => {
@@ -151,7 +151,7 @@ export function JournalEditor({
           <div className="cj-margin">
             {pasteLimit === "notes" ? <small role="alert">Paste too long. Split it into shorter notes.</small>
               : canUndo ? <button className="cj-link" type="button" onClick={undoPaste}>Undo paste</button>
-              : <small>DM only · {entry.notes.length.toLocaleString()} / {limits.notes.toLocaleString()}</small>}
+              : <small>GM only · {entry.notes.length.toLocaleString()} / {limits.notes.toLocaleString()}</small>}
             {!!entry.notes && (
               <div>
                 <button type="button" className="cj-link" aria-label="Beginning of notes" onClick={() => jump(false)}>↑ Start</button>

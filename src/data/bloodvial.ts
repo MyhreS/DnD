@@ -6,7 +6,7 @@
  * items: every stored inventory line keeps resolving, and a line without a
  * purity is Tainted ("the most common form").
  *
- * The Grit check, the Transformation Levels and the Madness on a failure are
+ * The Grit check, the Transformation Levels on a failure are
  * resolved at the table by the DM. The app DISPLAYS the DC and the
  * consequences; it does not roll them. */
 
@@ -45,9 +45,9 @@ export const BLOODVIAL_PURITIES: BloodvialPurityFacts[] = [
     name: "Tainted Blood",
     healing: "2d4 + 2",
     madnessRemoved: 2,
-    gritDc: 10,
+    gritDc: 15,
     transformationLevelsOnFailure: 1,
-    madnessOnFailure: 3,
+    madnessOnFailure: 0,
     choices: [],
     note: "The most common form of Bloodvial. Though its impurities dull its potency, they also make it the safest blood to consume.",
   },
@@ -56,9 +56,9 @@ export const BLOODVIAL_PURITIES: BloodvialPurityFacts[] = [
     name: "Stirred Blood",
     healing: "4d4 + 4",
     madnessRemoved: 4,
-    gritDc: 15,
-    transformationLevelsOnFailure: 1,
-    madnessOnFailure: 6,
+    gritDc: 20,
+    transformationLevelsOnFailure: 2,
+    madnessOnFailure: 0,
     choices: [],
     note: "A more refined form of blood that offers greater healing, but might further awaken something within.",
   },
@@ -67,9 +67,9 @@ export const BLOODVIAL_PURITIES: BloodvialPurityFacts[] = [
     name: "Concentrated Blood",
     healing: "8d4 + 8",
     madnessRemoved: 8,
-    gritDc: 20,
-    transformationLevelsOnFailure: 2,
-    madnessOnFailure: 10,
+    gritDc: 25,
+    transformationLevelsOnFailure: 3,
+    madnessOnFailure: 0,
     choices: [],
     note: "Highly refined blood sought after by veteran Hunters, and those desperate enough to risk its power.",
   },
@@ -78,9 +78,9 @@ export const BLOODVIAL_PURITIES: BloodvialPurityFacts[] = [
     name: "Pure Old Blood",
     healing: null,
     madnessRemoved: null,
-    gritDc: 25,
+    gritDc: 30,
     transformationLevelsOnFailure: 6,
-    madnessOnFailure: 15,
+    madnessOnFailure: 0,
     choices: [
       "Regain all Hit Points and remove all Madness.",
       "Remove the Dead condition from a creature, if it has lasted no longer than 1 round, and restore that creature to 1 Hit Point.",
@@ -127,5 +127,5 @@ export function bloodvialFailureLabel(facts: BloodvialPurityFacts): string {
   const levels = facts.transformationLevelsOnFailure;
   return `Grit DC ${facts.gritDc} — on a failure: +${levels} Transformation ${
     levels === 1 ? "Level" : "Levels"
-  } and +${facts.madnessOnFailure} Madness.`;
+  }. No Madness.`;
 }

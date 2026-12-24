@@ -3,6 +3,7 @@ import type { CampaignMedia, CampaignScope } from "../types";
 
 export interface Item {
   id: string; name: string; category: string; type: string; aliases: string;
+  origin?: string;
   price: string; weight: string; carry: string; facts: [string, string][];
   rules: string[]; notes: string[]; source: string; images: string[];
 }

@@ -508,7 +508,8 @@ async function run() {
   await change(dm);
   const hit = (await hunterRef.get()).data();
   assert.equal(hit.currentHp, 9);
-  assert.equal(hit.bloodTinge, true);
+  assert.equal(hit.smellingBlood, true);
+  assert.notEqual(hit.bloodTinge, true);
   assert.equal(hit.sheet.hpTemp, "0");
   assert.equal(hit.sheet.pageNotes, "Untouched");
   assert.deepEqual(hit.inventory, card.inventory);

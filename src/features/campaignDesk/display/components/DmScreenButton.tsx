@@ -9,9 +9,9 @@ export function OpenDmScreen({ onOpen, added }: { onOpen: () => void; added?: st
   const count = useBoard()?.count ?? 0;
   return (
     <button type="button" className="desk-dm-chip" onClick={onOpen} data-added={added ? "" : undefined}
-      aria-label={"DM screen" + (count ? " " + count : "")}
-      title={added ? `Added ${added}. Open your private DM screen.` : "Open your private DM screen. Players never see it."}>
-      {screenIcon}{added ? <span>Added · Open</span> : <span>DM screen</span>}{!!count && <>{" "}<b>{count}</b></>}
+      aria-label={"GM screen" + (count ? " " + count : "")}
+      title={added ? `Added ${added}. Open your private GM screen.` : "Open your private GM screen. Players never see it."}>
+      {screenIcon}{added ? <span>Added · Open</span> : <span>GM screen</span>}{!!count && <>{" "}<b>{count}</b></>}
     </button>
   );
 }
@@ -19,12 +19,12 @@ export function OpenDmScreen({ onOpen, added }: { onOpen: () => void; added?: st
 export function CloseDmScreen({ onClose }: { onClose: () => void }) {
   return (
     <button type="button" className="desk-dm-close" onClick={onClose} title="Back to the Session screen controls">
-      <span aria-hidden="true">‹</span> Close DM screen
+      <span aria-hidden="true">‹</span> Close GM screen
     </button>
   );
 }
 
 /** Announces each add to assistive tech; the chip or rail shows it visually. */
 export function BoardAdded({ title }: { title?: string }) {
-  return <p className="desk-board-added" role="status">{title && `Added ${title} to DM screen`}</p>;
+  return <p className="desk-board-added" role="status">{title && `Added ${title} to GM screen`}</p>;
 }

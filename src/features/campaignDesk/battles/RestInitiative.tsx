@@ -54,15 +54,15 @@ export function RestInitiative({ cards, game, rolls, set, show, scope, saved, au
   const present = players.filter(p => rolls?.[p.id] && valid(rolls[p.id].total));
   const blocks = groupOrder([
     ...present.map(p => ({ id: p.id, name: p.name, total: rolls![p.id].total, hunter: true, key: "Hunters " + rolls![p.id].group })),
-    ...enemies.map(e => ({ id: e.id, name: e.name, total: foes[e.id]?.total ?? e.initiative, hunter: false, key: "Enemy group " + (foes[e.id]?.group ?? 1) })),
+    ...enemies.map(e => ({ id: e.id, name: e.name, base: e.baseStats?.initiative, total: foes[e.id]?.total ?? e.initiative, hunter: false, key: "Enemy group " + (foes[e.id]?.group ?? 1) })),
   ]);
   async function arrange() {
-    if (!active?.combat || !rows || !rolls) return;
+    if (!active?.combat || !rows) return;
     const live = encounterCombatants(rows, active.combat);
     const input = live.map(r => {
       const hunter = r.kind === "pc";
-      const pick = hunter ? rolls[r.characterId ?? ""] : foes[r.id];
-      return { id: r.id, hunter, key: (hunter ? "P" : "E") + (pick?.group ?? 1), total: pick?.total ?? r.initiative };
+      const pick = hunter ? rolls?.[r.characterId ?? ""] : foes[r.id];
+      return { id: r.id, base: r.baseStats?.initiative, hunter, key: (hunter ? "P" : "E") + (pick?.group ?? 1), total: pick?.total ?? r.initiative };
     });
     const order = groupOrder(input).flatMap(g => g.members.map(m => m.id));
     report(await useCombatStore.getState().reorder(active, order)
@@ -100,7 +100,9 @@ export function RestInitiative({ cards, game, rolls, set, show, scope, saved, au
         (g.hunter ? g.members.map(m => m.name + "   " + m.total).join("\n") : "")).join("\n").trim())}>Show order to players</button>
       <small>{audience} · Only Hunter names, totals and enemy group scores.</small>
     </div>}
-    {rolls && !!enemies.length && <>
+    {!!enemies.length && <>
+      <button type="button" className="btn" onClick={() => assign(Object.fromEntries(enemies.map(e =>
+        [e.id, { group: foes[e.id]?.group ?? 1, total: d20() + (e.baseStats?.initiative ?? e.initiative) }])))}>Roll all foes</button>
       <h3>Enemy groups</h3>
       <p>Put reinforcements in a new group. Roll their initiative here, then apply the order. Rolls here affect turn order only.</p>
       {enemies.map(e => {
@@ -115,7 +117,7 @@ export function RestInitiative({ cards, game, rolls, set, show, scope, saved, au
       })}
       <button className="btn" type="button" onClick={() => void arrange()}>Apply to live turn order</button>
     </>}
-    {rolls && blocks.map(g => <div key={g.key} className="rest-block"><strong>{g.key} · Beat {g.high}</strong>
+    {blocks.map(g => <div key={g.key} className="rest-block"><strong>{g.key} · Beat {g.high}</strong>
       <span>{g.members.map(m => m.name + "  " + m.total).join("  /  ")}</span></div>)}
     <p role="status">{notice}</p>
   </section>;

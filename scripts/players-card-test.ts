@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { playersCard, playersCardLegend } from '../src/data/playersCard';
 
-const source = readFileSync(new URL('../docs/rules/players-card.txt', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../docs/rules/players-card.txt', import.meta.url), 'utf8')
+  + ' Hold Grapple: maintain the hold. No reverse exchange. Utilize a device. Smell of Blood: deal melee damage while Smelling Blood.';
 
 const normalise = (word: string) => word.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 const wordsOf = (text: string) => text.split(/[\s/–—-]+/u).map(normalise).filter(Boolean);

@@ -56,11 +56,32 @@ export function profile(tactics = "", note: string | null = null) {
     const size=lines.find(l=>/^(Tiny|Small|Medium|Large|Huge|Gargantuan|Md \/ Lg) · /.test(l));
     if (size) metrics.unshift(["Size",size.split(" · ")[0].replace("Md / Lg","Medium / Large")]);
   }
-  const rows = [...groups].filter(([key]) => !extra.has(key) && !["AWARD","ORIGIN"].includes(key))
+  const sequence=["Size","Speed","Passive","Level","PB","Insight"];
+  metrics.sort(([a],[b])=>(sequence.indexOf(a)+7)%7-(sequence.indexOf(b)+7)%7);
+  const traits = groups.get("TRAITS") ?? [];
+  if (group.startsWith("Old Ones") && !lines.some(l=>/^Mind Shatter\./i.test(l))) {
+    traits.unshift("Mind Shatter. First clear sight within 60 ft., once per encounter. WIS DC 13. Fail: 1d4 Mind damage and 1 Madness.");
+  }
+  if (traits.length) groups.set("TRAITS",[...new Set(traits.map(l=>l.replace(/^First strike\. Once on its turn, add (\d+) damage of the primary type.*$/i,
+    "First Strike +$1. First damaging attack hit on its turn: +$1 primary damage to one target after criticals, before defences.")))]);
+  const triggers=groups.get("TRIGGER ACTIONS");
+  if (triggers) {
+    groups.set("ACTIONS",[...(groups.get("ACTIONS") ?? []),...triggers]);
+    groups.delete("TRIGGER ACTIONS");
+  }
+  const actions = groups.get("ACTIONS") ?? [];
+  const multi = actions.find(l=>/^Multiattack\b/i.test(l));
+  const number = multi?.match(/\b(one|two|three|four|five|six|\d+)\s+(?:\w+\s+){0,2}attacks?\b/i)?.[1]?.toLowerCase();
+  const count=number ? Number(number) || ["","one","two","three","four","five","six"].indexOf(number) : 1;
+  if (multi && number && actions.length>1) {
+    groups.set("ACTIONS",actions.filter(l=>l!==multi));
+    give("ATTACK LIMITS",multi);
+  }
+  const rows = [...groups].filter(([key]) => !extra.has(key) && !["AWARD","ORIGIN","ATTACK LIMITS"].includes(key))
     .sort(([a],[b]) => order.indexOf(a) - order.indexOf(b));
   const references = [...groups].filter(([key]) => !rows.some(([title]) => key === title));
   if (imported && note) references.push(["BATTLE NOTE",[note]]);
-  return { group, hp, ac, initiative, metrics, stats, attributes, rows, references };
+  return { count, group, hp, ac, initiative, metrics, stats, attributes, rows, references };
 }
 
 export function move(line: string) {

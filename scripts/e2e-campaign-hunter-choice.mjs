@@ -86,7 +86,7 @@ try {
     actor("keeper", { width: 1440, height: 900 }), actor("drifter", { width: 393, height: 852 }),
   ]);
   const choose = name => click(dm, name);
-  await dm.getByRole("link", { name: /as DM/i }).click();
+  await dm.getByRole("link", { name: /as GM/i }).click();
   await dm.getByLabel("New campaign").fill("The Sunken City");
   await choose("Create campaign");
   await button(dm, "New session").waitFor();

@@ -49,12 +49,12 @@ export function HunterCampaigns({ play, hasSessions }: { play: CampaignPlay; has
     {play.removed && <p role="status" className="hunter-removed">{play.removed}</p>}
     <nav aria-label="Joined campaigns" className="hunter-tables desktop-list">
       {!list ? <p role="status">Loading campaigns…</p> : list.length === 0
-        ? !hasSessions && <p>Ask your DM for the code. After you join, your campaign will stay here.</p>
+        ? !hasSessions && <p>Ask your GM for the code. After you join, your campaign will stay here.</p>
         : list.map(({ tableId, name, hunterName, table }) => (
           <button type="button" className="hunter-table" onClick={() => play.choose(tableId)} key={tableId}>
             <span>
               <small className={table?.status === "active" ? "is-live" : ""}>
-                {table?.status === "active" ? "Live session" : table ? "Waiting for the DM" : "Connecting…"}
+                {table?.status === "active" ? "Live session" : table ? "Waiting for the GM" : "Connecting…"}
               </small>
               <strong>{name}</strong>
               <span>{hunterName || "No Hunter"}{table?.status === "active" && " · " + table.title}</span>

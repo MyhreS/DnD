@@ -40,7 +40,7 @@ async function checkDeskBounds(page) {
         [...bar.querySelectorAll("a, button")].filter(control => control.checkVisibility() && !nav?.contains(control)).every(inside) &&
         (!nav || nav.scrollWidth > nav.clientWidth + 1 || [...nav.querySelectorAll("button")].every(inside));
     });
-    assert.ok(fits, "The DM controls and join code must fit inside the safe area at " + width + "px");
+    assert.ok(fits, "The GM controls and join code must fit inside the safe area at " + width + "px");
   }
   await styles.evaluate(node => node.remove());
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -74,7 +74,7 @@ async function run(browser) {
     const chapter = name => button(nav, name).click();
     await page.goto(BASE + "/play/dm?preview=admin.dm&world=preview-world&session=preview-game&game=history");
     await button(page, "Collapse controls").waitFor({ timeout: 60_000 });
-    assert.deepEqual(await nav.getByRole("button").allTextContents(), ["Sessions", "Journal", "Battles", "Bestiary", "Items", "Rites", "Maps", "Media", "Rules"]);
+    assert.deepEqual(await nav.getByRole("button").allTextContents(), ["Sessions", "Journal", "Notes", "Battles", "Bestiary", "Gear", "Rites", "Traits", "Maps", "Media", "Rules"]);
     assert.equal(await page.getByTestId("session-battle-screen").count(), 0);
     await chapter("Battles");
     await page.getByTestId("session-battle-screen").waitFor();
@@ -158,7 +158,7 @@ async function run(browser) {
       document.dispatchEvent(new Event("visibilitychange"));
     });
     await hideDesk();
-    assert.ok(await ready.isVisible(), "Focusing the session screen can hide the DM tab");
+    assert.ok(await ready.isVisible(), "Focusing the session screen can hide the GM tab");
     // Chromium may name the blank launcher frame, never the DM's page.
     assert.ok(["", "about:srcdoc"].includes(await sessionScreen.evaluate(() => document.referrer)));
     await testBattleShortcut(page, sessionScreen, browser);
@@ -191,33 +191,33 @@ async function run(browser) {
     await button(page, "New entry").first().click();
     await textBox(page, "Entry title").fill("Secret plans");
     await textBox(page, "Private notes").fill(privateText);
-    // The private DM screen is off by default. Adding a tile only confirms it;
-    // the chip shows the DM screen page, whose tile opens the board in its own tab.
-    await button(page, "Add to DM screen").click();
-    await page.getByRole("status").filter({ hasText: "Added Secret plans to DM screen" }).waitFor({ state: "attached" });
+    // The private GM screen is off by default. Adding a tile only confirms it;
+    // the chip shows the GM screen page, whose tile opens the board in its own tab.
+    await button(page, "Add to GM screen").click();
+    await page.getByRole("status").filter({ hasText: "Added Secret plans to GM screen" }).waitFor({ state: "attached" });
     // The confirmation shows in the chip itself, never over the desk.
-    assert.equal(await button(dock, "DM screen 1").getAttribute("data-added"), "");
-    await button(dock, "DM screen 1").waitFor();
-    assert.equal(await button(dock, "Open DM screen").count(), 0, "Adding a tile leaves Controls on the Session screen");
+    assert.equal(await button(dock, "GM screen 1").getAttribute("data-added"), "");
+    await button(dock, "GM screen 1").waitFor();
+    assert.equal(await button(dock, "Open GM screen").count(), 0, "Adding a tile leaves Controls on the Session screen");
     const consoleWidth = await dock.evaluate(el => el.getBoundingClientRect().width);
-    await button(dock, "DM screen 1").click();
-    await button(dock, "Open DM screen").waitFor();
+    await button(dock, "GM screen 1").click();
+    await button(dock, "Open GM screen").waitFor();
     assert.equal(await dock.locator("iframe").count(), 0, "The board is never inline in Controls");
     assert.equal(Math.round(await dock.evaluate(el => el.getBoundingClientRect().width)), Math.round(consoleWidth), "Controls keeps its width");
-    const [dmScreen] = await Promise.all([page.context().waitForEvent("page"), button(dock, "Open DM screen").click()]);
+    const [dmScreen] = await Promise.all([page.context().waitForEvent("page"), button(dock, "Open GM screen").click()]);
     await dmScreen.getByRole("button", { name: "Secret plans", exact: true }).waitFor();
-    assert.equal(await dmScreen.title(), "DM screen · Private");
-    assert.equal(new URL(dmScreen.url()).pathname, "/dm-screen.html", "The DM screen has its own address");
-    await button(dock, "Show DM screen").waitFor();
+    assert.equal(await dmScreen.title(), "GM screen · Private");
+    assert.equal(new URL(dmScreen.url()).pathname, "/dm-screen.html", "The GM screen has its own address");
+    await button(dock, "Show GM screen").waitFor();
     let extraTabs = 0;
     page.context().on("page", () => { extraTabs++; });
-    await button(dock, "Show DM screen").click();
+    await button(dock, "Show GM screen").click();
     await page.waitForTimeout(300);
-    assert.equal(extraTabs, 0, "A second click focuses the DM screen instead of opening another");
+    assert.equal(extraTabs, 0, "A second click focuses the GM screen instead of opening another");
     assert.doesNotMatch(await sessionScreen.content(), /Secret plans|behind the altar/);
-    await button(dock, "Close DM screen").click();
-    await button(dock, "Open DM screen").or(button(dock, "Show DM screen")).waitFor({ state: "detached" });
-    assert.equal(dmScreen.isClosed(), false, "Leaving the DM screen page keeps its tab");
+    await button(dock, "Close GM screen").click();
+    await button(dock, "Open GM screen").or(button(dock, "Show GM screen")).waitFor({ state: "detached" });
+    assert.equal(dmScreen.isClosed(), false, "Leaving the GM screen page keeps its tab");
     await button(page, "Player handout").click();
     await textBox(page, "Player handout").fill(handout);
     await sessionScreen.locator(".table-battle").waitFor();
@@ -228,6 +228,8 @@ async function run(browser) {
     assert.doesNotMatch(await sessionScreen.content(), /Secret plans|behind the altar|preview-game/);
 
     await hideDesk();
+    await sessionScreen.getByText(handout, { exact: true }).waitFor();
+    await button(dock, "Clear session screen").click();
     await sessionScreen.locator(".table-handout").waitFor({ state: "detached" });
     await ready.waitFor();
     assert.doesNotMatch(await sessionScreen.content(), /A bell sounds|Secret plans|behind the altar/);

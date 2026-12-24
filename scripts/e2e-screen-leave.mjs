@@ -1,4 +1,4 @@
-// Leaving the DM workshop keeps the Session screen running: the window stays
+// Leaving the GM workshop keeps the Session screen running: the window stays
 // open on the same document, the video keeps playing and the music keeps
 // going. Coming back lands on the live session (not the Sessions list) and
 // re-attaches to the same window, with no second one. Back from the session
@@ -98,18 +98,18 @@ for (const engine of [chromium, webkit]) {
       assert.equal(context.pages().length, 2);
       await shot("back");
 
-      // The DM screen page in Controls is still shown after a trip out.
-      await page.getByRole("button", { name: /^DM screen/ }).click();
-      await button("Open DM screen").waitFor();
+      // The GM screen page in Controls is still shown after a trip out.
+      await page.getByRole("button", { name: /^GM screen/ }).click();
+      await button("Open GM screen").waitFor();
       await page.getByRole("link", { name: "Campaigns" }).click();
       await page.getByRole("link", { name: "Back" }).click();
       await page.waitForURL(url => url.pathname === "/");
       await go("/play/dm");
       await page.getByRole("navigation", { name: "Saved campaigns" }).getByRole("link").first().click();
-      await button("Open DM screen").waitFor();
+      await button("Open GM screen").waitFor();
       assert.equal(extra, 0);
       await shot("dm-screen");
-      await button("Close DM screen").click();
+      await button("Close GM screen").click();
 
       // Back from the session reaches the list, and stays there.
       await button("‹ Sessions").click();

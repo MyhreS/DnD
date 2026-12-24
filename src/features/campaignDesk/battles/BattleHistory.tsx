@@ -119,7 +119,7 @@ function BattleReport({ record, number, latest }: { record: BattleRecord; number
       ) : <p className="cs-history-note">No combatants recorded.</p>}
       <footer>{archived
         ? `Archived ${new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(record.archivedAt)}`
-        : combat.active ? "Live battle" : latest ? "Latest battle" : "Archived battle"} · DM only</footer>
+        : combat.active ? "Live battle" : latest ? "Latest battle" : "Archived battle"} · GM only</footer>
     </>
   );
 }
@@ -145,7 +145,7 @@ function CombatantRow({ row, active, target }: { row: Combatant; active: boolean
         {row.maxHp == null && row.damageTaken != null && <div><dt>Damage</dt><dd>{row.damageTaken}</dd></div>}
         {row.ac != null && <div className="cs-history-ac"><dt>AC</dt><dd>{row.ac}</dd></div>}
       </dl>
-      {row.note && <p className="cs-history-note"><span>DM note</span> {row.note}</p>}
+      {row.note && <p className="cs-history-note"><span>GM note</span> {row.note}</p>}
     </li>
   );
 }

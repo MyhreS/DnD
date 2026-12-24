@@ -212,7 +212,7 @@ try {
     await settled.waitFor();
     assert.equal(await page.locator("[data-ink]").count(), 0);
     assert.equal(await active.getAttribute("data-place"), "citadel");
-    await turn(page.getByRole("link", { name: /as DM/i }), "council", "forward", "Campaigns");
+    await turn(page.getByRole("link", { name: /as GM/i }), "council", "forward", "Campaigns");
     await expectLivingPaint();
     await turn(page.getByRole("link", { name: "Back", exact: true }), "citadel", "backward", "Main menu");
     // First access loads a code-split route. Library navigation changes

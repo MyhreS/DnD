@@ -80,7 +80,7 @@ export function BattleCombatantRow({
       <BattleConditionsCell combatant={combatant} gameId={game.id} round={round} canManage={canManage} disabled={disabled} />
       {canManage && monster && <div className="battle-private">
         {combatant.note && <details>
-          <summary>DM note</summary>
+          <summary>GM note</summary>
           <p>{combatant.note}</p>
         </details>}
         <span>{combatant.hideHp || combatant.hideStats

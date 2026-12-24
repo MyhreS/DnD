@@ -78,10 +78,10 @@ export function InventoryItemDetail({ id }: { id: string }) {
         <div className="item-detail-stats">
           {blood.healing && <ItemStat label="Heals" caption="Hit Points">{blood.healing}</ItemStat>}
           {blood.madnessRemoved != null && <ItemStat label="Calms" caption="Madness removed">−{blood.madnessRemoved}</ItemStat>}
-          <ItemStat label="Grit save" caption="When you drink">DC {blood.gritDc}</ItemStat>
+          <ItemStat label="Grit check" caption="When you drink">DC {blood.gritDc}</ItemStat>
         </div>
         {blood.choices.length > 0 && <section className="item-detail-section"><h4>Choose one</h4><ul className="item-detail-bonuses">{blood.choices.map((choice) => <li key={choice}><span><small>{choice}</small></span></li>)}</ul></section>}
-        <p className="item-detail-callout is-warning"><b>If the Grit save fails</b>You gain {blood.transformationLevelsOnFailure} Transformation {blood.transformationLevelsOnFailure === 1 ? "Level" : "Levels"} and {blood.madnessOnFailure} Madness.</p>
+        <p className="item-detail-callout is-warning"><b>If the Grit check fails</b>You gain {blood.transformationLevelsOnFailure} Transformation {blood.transformationLevelsOnFailure === 1 ? "Level" : "Levels"}. No Madness.</p>
         <p className="item-detail-quote">{blood.note}</p>
       </>}
 

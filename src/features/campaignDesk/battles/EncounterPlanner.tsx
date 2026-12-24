@@ -79,7 +79,7 @@ export function EncounterPlanner({ game, catalogue, enemies, onPrepare, onBestia
     <div ref={root} className="cs-encounters desk-panel" data-detail={detail || !!editing} data-editing={!!editing}>
       <section className="cs-encounter-index">
         <header>
-          <p className="eyebrow">{editing ? "Bestiary" : "DM only"}</p>
+          <p className="eyebrow">{editing ? "Bestiary" : "GM only"}</p>
           <h2>{editing ? "Choose enemies" : "Encounters"}</h2>
         </header>
         {editing && !!available.length && <input className="input" type="search" value={query} aria-label="Find an enemy"

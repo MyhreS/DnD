@@ -339,6 +339,7 @@ export interface EnemyStats {
 /** One reusable entry in /users/{uid}/enemies/{id}. Archived entries remain
  * recoverable and are hidden from the normal battle picker. */
 export interface EnemyTemplate extends EnemyStats {
+  hpFormula?: string;
   id: string;
   archived: boolean;
   createdAt: number;
@@ -693,6 +694,7 @@ export interface HunterCard {
    * Blood Tinge at a time." It may be spent immediately after rolling a die to
    * reroll that die; unspent Blood Tinge is lost on a Long Rest. */
   bloodTinge?: boolean;
+  smellingBlood?: boolean;
   /** Not Tonight! core-rulebook.txt [page 44]: "A newly created Hunter begins
    * with Not Tonight!" — hence the default of `true`. It sets you to 1 Hit
    * Point instead of 0 and is regained on a Long Rest if not already held.

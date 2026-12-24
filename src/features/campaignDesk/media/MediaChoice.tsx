@@ -17,7 +17,7 @@ export function PrepareMedia({ file, saved, disabled, preparing, onPrepare }: Sa
   if (!onPrepare && !saved && !preparing) return null;
   return (
     <button type="button" className="media-prepare" disabled={disabled || saved || preparing} onClick={() => onPrepare?.(file)}
-      aria-description={file.title + " · DM only"}>
+      aria-description={file.title + " · GM only"}>
       {saved ? "Saved to session" : "Save to session"}
     </button>
   );
@@ -36,7 +36,7 @@ export function SilentBadge() {
   return <span className="media-silent">No sound</span>;
 }
 
-const captions = { image: "Image", video: "Video", audio: "Audio", pdf: "PDF · DM only" };
+const captions = { image: "Image", video: "Video", audio: "Audio", pdf: "PDF · GM only" };
 
 export function MediaChoice({ file, current, openRef, audience, onOpen, onStart, ...save }: Props) {
   const { kind, title, folder } = file;

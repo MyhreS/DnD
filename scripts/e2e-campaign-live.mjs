@@ -258,7 +258,7 @@ try {
   const choose = name => click(dm, name);
   const chapter = name => click(dm.getByRole("navigation", { name: "Campaign chapters" }), name);
   const wait = name => button(dm, name).waitFor();
-  await dm.getByRole("link", { name: /as DM/i }).click();
+  await dm.getByRole("link", { name: /as GM/i }).click();
   await hunter.getByRole("link", { name: /as hunter/i }).click();
   await click(hunter, "Open Aster");
   await hunter.getByRole("region", { name: "Live campaigns" }).waitFor();
@@ -363,7 +363,7 @@ try {
   assert.deepEqual((await older.get()).data(), original);
   assert.equal(await hunter.getByRole("searchbox", { name: "Search campaigns" }).count(), 0);
   assert.equal(await hunter.getByRole("button", { name: "Show previous campaigns" }).count(), 0);
-  assert.equal(await hunter.getByRole("link", { name: /Play as DM/ }).count(), 0);
+  assert.equal(await hunter.getByRole("link", { name: /Play as GM/ }).count(), 0);
   assert.equal(await hunter.getByLabel("Table message").count(), 0);
   await choose("Start session");
   // A live session puts the session panel (notes, shop, screen) beside the sheet.

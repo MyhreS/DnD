@@ -141,13 +141,13 @@ const page1: PlayersCardPage = {
       rows: [
         r(
           'Weapon',
-          'Draw as part of attack. Melee within reach → STR. Ranged → DEX, apply ammo, range & cover. Roll d20 + mod + PB if proficient. Hit → weapon dice + same mod. Gear p. 4.',
+          'Draw with Utilize. Melee within reach → STR. Ranged → DEX, apply ammo, range & cover. Roll d20 + mod + PB if proficient. Hit → weapon dice + same mod. Gear p. 4.',
         ),
         r('Unarmed', 'd20 + STR mod + PB. Hit → 1 + STR mod Bludgeoning.'),
         r('Grapple', 'Unarmed option, free hand, target ≤1 size larger. Athletics vs Athletics or Acrobatics → Grappled.'),
         r(
-          'Keep hold',
-          'Each damaging hit or instance → CON save DC ½ damage taken, round down, max 30. Combine types per hit. Fail → release all.',
+          'Hold Grapple',
+          'Spend an Action each turn to maintain the hold or release. Each damaging hit or instance → CON save DC ½ damage taken, round down, max 30. Combine types per hit. Fail → release all.',
         ),
         r('Escape', 'Athletics or Acrobatics vs holder’s Athletics → free. Other restraints use their own rules.'),
         r('Shove', 'Athletics vs Athletics or Acrobatics → push 5 ft back or sideways, or knock Prone.'),
@@ -195,10 +195,6 @@ const page1: PlayersCardPage = {
           'Opportunity',
           'Visible creature willingly leaves reach → 1 melee attack just before exit. No forced moves or teleports.',
         ),
-        r(
-          'Trigger',
-          'Once until next turn starts, use a triggered feature, Reaction Rite or Whisper, or release Ready (action or move ≤ Speed).',
-        ),
       ],
     },
     {
@@ -222,7 +218,7 @@ const page1: PlayersCardPage = {
         ),
         r(
           'Hide',
-          'Out of sight + heavily obscured or ≥¾ cover. Roll Stealth → Invisible to those unable to see you. Total sets Perception DC & carries into ambush. Ends if found, seen, attacking, using harmful Rite, louder than whisper or no longer eligible. No extra turn midfight.',
+          'Full cover only, out of sight. Roll Stealth → Invisible to those unable to see you. Total sets Perception DC & carries into ambush. Ends if found, seen, attacking, using harmful Rite, louder than whisper or no longer eligible. No extra turn midfight.',
         ),
         r(
           'Brace',
@@ -244,16 +240,14 @@ const page1: PlayersCardPage = {
           'Pickpocket',
           'Reachable item only. Sleight of Hand ≥ 10 + target’s Perception mod → steal unnoticed. Fail → caught, no item. Distraction may give ADV, suspicion or secured item DIS.',
         ),
-        r(
-          'Utilize',
-          'One free simple use on your turn. Draw and/or stow one weapon, open unlocked door, pick up or retrieve accessible item. Main Action for second use, complex task, check or listed Utilize cost. Specific action overrides.',
-        ),
       ],
     },
     {
       title: 'Bonus Action',
-      note: 'one if granted',
+      note: 'A Main Action can pay for a Bonus Action. Never the reverse.',
       rows: [
+        r('Utilize', 'Draw or stow a weapon, retrieve an item, work a device or perform a complex use. No free use.'),
+        r('Aiming Prone', 'Bonus Action while Prone with a rifle. See conditions.'),
         r(
           'Offhand',
           'After attacking with a Light melee weapon, attack once with another Light melee weapon in other hand. No positive damage mod. Either can be thrown if Thrown.',
@@ -481,7 +475,7 @@ const page2: PlayersCardPage = {
         ),
         r(
           'Recovery',
-          'Safe → all HP & Hit Dice. Unsafe → heal ½ max HP, no dice. Exhaustion → −1 (Rest p. 25) or clear all (condition p. 21). Ask DM.',
+          'Safe → all HP & Hit Dice. Unsafe → heal ½ max HP, no dice. Clear all Exhaustion.',
         ),
         r(
           'Break',
@@ -555,7 +549,7 @@ const page3: PlayersCardPage = {
         r('Prone', 'Crawl or stand only. Your attacks DIS. Incoming within 5 ft ADV, farther DIS.'),
         r(
           'Aiming Prone',
-          'Prone with rifle → spend ½ Speed, then Speed 0 this turn. Next rifle attack this turn gets ADV instead of DIS and +1, then turn ends. Move, stand or lose rifle to end aim. Aiming alone doesn’t end Prone.',
+          'Prone with rifle → Bonus Action + ½ Speed, then Speed 0 this turn. Next rifle attack this turn gets ADV instead of DIS and +1, then turn ends. Move, stand or lose rifle to end aim. Aiming alone doesn’t end Prone.',
         ),
         r(
           'Taunted',
@@ -569,11 +563,11 @@ const page3: PlayersCardPage = {
       rows: [
         r(
           'Not Tonight!',
-          'Start with 1, max 1. Mandatory, no action. If damage drops you from ≥1 HP to 0, apply reductions & all parts of that hit, then spend to stay at 1 HP even vs instant death. Other effects remain. Gain Blood Tinge if eligible. No use at 0 HP or vs non-damage death.',
+          'Start with 1, max 1. Mandatory, no action. If damage drops you from ≥1 HP to 0, apply reductions & all parts of that hit, then spend to stay at 1 HP even vs instant death. Other effects remain. Smell Blood if eligible. No use at 0 HP or vs non-damage death.',
         ),
         r(
           'Blood Tinge',
-          'Damage leaves 1–9 HP → gain 1 once per round, max 1. Spend free after rolling, before resolution, to reroll one of your dice. Keep new result. Lose unused at Long Rest.',
+          'Combat damage leaves 1–9 HP → Smelling Blood once per round. Deal melee damage to another creature at 1–9 HP → Blood Tinge, max 1. Spend free after rolling, before resolution, to reroll one of your dice. Keep new result. Lose unused at Long Rest.',
         ),
         r('Instant death', 'After reaching 0, leftover damage ≥ max HP kills. At 0, damage ≥ max HP also kills.'),
         r(
@@ -816,7 +810,7 @@ const page4: PlayersCardPage = {
       title: 'Insignificant',
       note: 'I',
       rows: [
-        r('—', 'Antitoxin, bell, candle, ink, ink pen, map, paper, parchment, basic poison, signal whistle, string, vial'),
+        r('—', 'Antitoxin, bell, candle, ink, ink pen, map, paper, basic poison, signal whistle, string, vial'),
         r('1 lb', 'Acid, flask, lock, mirror, oil, tinderbox'),
         r('2 lb', 'Ball bearings, caltrops'),
         r('3 lb', 'Net'),
@@ -831,7 +825,7 @@ const page4: PlayersCardPage = {
         r('1 lb', 'Lamp, torch'),
         r('2 lb', 'Glass bottle, bullseye lantern, hooded lantern'),
         r('4 lb', 'Grappling hook, jug'),
-        r('5 lb', 'Block and tackle, book, crowbar, rope, shovel (back), full waterskin'),
+        r('5 lb', 'Block and tackle, book, crowbar, rope, shovel (back)'),
         r('10 lb', 'Chain'),
         r('25 lb', 'Hunting trap'),
       ],
@@ -840,7 +834,7 @@ const page4: PlayersCardPage = {
       title: 'Oversized',
       note: 'O',
       rows: [
-        r('2 lb', 'Basket, bucket'),
+        r('2 lb', 'Bucket'),
         r('7 lb', 'Pole'),
         r('10 lb', 'Iron pot'),
         r('25 lb', 'Chest, ladder'),
@@ -862,10 +856,10 @@ const page4: PlayersCardPage = {
       title: 'Bloodvials',
       note: 'benefit, then Grit',
       rows: [
-        r('Tainted', 'Heal HP 2d4 + 2 · M −2 · DC 10 · Fail • level / M +1 / +3'),
-        r('Stirred', 'Heal HP 4d4 + 4 · M −4 · DC 15 · Fail • level / M +1 / +6'),
-        r('Concentrated', 'Heal HP 8d4 + 8 · M −8 · DC 20 · Fail • level / M +2 / +10'),
-        r('Pure Old', 'Heal HP All · M Clear · DC 25 · Fail • level / M +6 / +15'),
+        r('Tainted', 'Heal HP 2d4 + 2 · M −2 · DC 15 · Fail +1 Transformation · No Madness'),
+        r('Stirred', 'Heal HP 4d4 + 4 · M −4 · DC 20 · Fail +2 Transformation · No Madness'),
+        r('Concentrated', 'Heal HP 8d4 + 8 · M −8 · DC 25 · Fail +3 Transformation · No Madness'),
+        r('Pure Old', 'Heal HP All · M Clear · DC 30 · Fail +6 Transformation · No Madness'),
         r('Pure Old alternative', 'Instead revive a creature Dead ≤1 round at 1 HP. Still check Grit.'),
       ],
     },

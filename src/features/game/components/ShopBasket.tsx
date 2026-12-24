@@ -70,7 +70,7 @@ export function ShopBasket({ kind, gameId, hunter, lines, items, blocked }: {
       {after?.changes && <span className={after.worse ? "is-worse" : "is-better"}> · Would put you at {after.weight} lb → {after.label}</span>}
     </p>}
     <label className="player-shop-offer">
-      <span>{selling ? "Your asking price" : "Offer a price"} <small>optional — haggle with the DM</small></span>
+      <span>{selling ? "Your asking price" : "Offer a price"} <small>optional — haggle with the GM</small></span>
       <span className="player-shop-offer-field">
         <input className="input" inputMode="decimal" placeholder={String(total)} value={offerText} aria-invalid={offer === undefined || undefined}
           aria-label={selling ? "Asking price in GP" : "Offered price in GP"} onChange={event => setOfferText(event.target.value)} />

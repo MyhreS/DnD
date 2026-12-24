@@ -69,7 +69,7 @@ export function SessionCombatSection({
   async function startBattle(mode: "start" | "resume" | "new", opponents: Opponent[] = [], quickEnemies: MonsterInput[] = []) {
     if (blocked) return false;
     const started = await startSessionEncounter(game.id, {
-      mode, encounter, rest: rest && pcs.every(p => rest[p.characterId]) ? rest : undefined, combatantIds: combatants.map(row => row.id), pcs, enemies: [], opponents, quickEnemies,
+      mode, encounter, rest: rest ?? {}, combatantIds: combatants.map(row => row.id), pcs, enemies: [], opponents, quickEnemies,
     });
     if (started) closePicker();
     return started;
@@ -137,7 +137,7 @@ export function SessionCombatControls({
   const first = (game.combat?.round ?? 1) <= 1 && (!game.combat?.turnId || order[0]?.id === game.combat.turnId);
 
   return (
-    <div className="game-battle-toolbar" aria-label="DM battle controls">
+    <div className="game-battle-toolbar" aria-label="GM battle controls">
       <button type="button" aria-label="Previous turn" title="Previous turn" className="battle-previous" data-haptic
         disabled={blocked || !order.length || first} onClick={() => void previousTurn(game.id, game, combatants)}>
         <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">

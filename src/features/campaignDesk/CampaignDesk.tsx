@@ -1,3 +1,4 @@
+import { Sources } from "./board/Find";
 import { Rules } from "../rules/Rules";
 import { BoardProvider } from "./board/Board";
 import { RestContext, type RestRolls } from "./battles/lib/restOrder";
@@ -31,6 +32,7 @@ import { CampaignJournal } from "./journal/CampaignJournal";
 import { ReferenceContext } from "./reference/model";
 import { useReferences } from "./hooks/useReferences";
 import { Library } from "./reference/Library";
+import { Traits } from "./bestiary/Traits";
 import { Rites } from "./reference/Rites";
 import { MediaChapters } from "./reference/MediaChapters";
 import type { CampaignMedia, CampaignScope, CueChannel, PublicBattle } from "./types";
@@ -39,7 +41,7 @@ import { BoardAdded } from "./display/components/DmScreenButton";
 import { useBoardNotice } from "./display/hooks/useBoardNotice";
 import "./sessions.css";
 
-const chapters = ["Sessions", "Journal", "Battles", "Bestiary", "Items", "Rites", "Maps", "Media", "Rules"] as const;
+const chapters = ["Sessions", "Journal", "Notes", "Battles", "Bestiary", "Items", "Rites", "Traits", "Maps", "Media", "Rules"] as const;
 type Chapter = typeof chapters[number];
 
 interface Props {
@@ -83,7 +85,7 @@ export function CampaignDesk(props: Props) {
   const session = openSession ?? selected;
   const prep = useSessionPrep(scope, session?.id);
   const shelf = useReferences(scope, true);
-  const book = useJournal(scope, !!openSession || visited.has("Journal") || visited.has("Battles"), shelf.imported);
+  const book = useJournal(scope, true, shelf.imported);
   const materials = session && session.status !== "ended" ? prep.items : null;
   const active = props.sessions.find(session => session.status !== "ended");
   const liveId = !scope.preview && active?.status === "active" ? active.id : undefined;
@@ -121,7 +123,7 @@ export function CampaignDesk(props: Props) {
   return (
     <RestContext.Provider value={rolls && hunters.length && hunters.every(h => rolls[h.id]) ? rolls : null}>
       <ReferenceContext.Provider value={{ ...shelf, audience: audience.screen, show: file => cue(file, "screen") }}>
-    <BoardProvider key={scope.uid+":"+scope.worldId} storeKey={scope.uid+":"+scope.worldId} onOpen={tile => {
+    <Sources.Provider value={{ loadShop: value=>{panel.expand("Shop");window.dispatchEvent(new CustomEvent("gm-load-shop",{detail:value}));}, enemies:library.templates, tactics:library.tactics, saved:book.state.saved }}><BoardProvider key={scope.uid+":"+scope.worldId} storeKey={scope.uid+":"+scope.worldId} onOpen={tile => {
       // Adding a tile confirms it and leaves Controls alone. Only "Open" shows the board.
       if (!tile) panel.openBoard();
       else if (panel.collapsed || panel.screen !== "dm") added.flash(tile.title);
@@ -131,7 +133,7 @@ export function CampaignDesk(props: Props) {
         <nav aria-label="Campaign chapters">
           {chapters.map((item) => (
             <button key={item} type="button" onClick={(event) => { turn(item); event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" }); }} aria-current={chapter === item ? "page" : undefined}>
-              {item}
+              {item === "Items" ? "Gear" : item}
             </button>
           ))}
         </nav>
@@ -153,8 +155,8 @@ export function CampaignDesk(props: Props) {
           </div>
         ) : chapter === "Sessions" && <Sessions {...props} />}
         {/* Keep drafts and active uploads in this campaign across chapter changes. */}
-        {visited.has("Journal") && <div className="desk-leaf" hidden={chapter !== "Journal"}>
-          <CampaignJournal scope={scope} book={book} audience={audience.screen} onPresent={show}
+        {(chapter === "Journal" || chapter === "Notes") && <div className="desk-leaf">
+          <CampaignJournal key={chapter} notes={chapter === "Notes"} scope={scope} book={book} audience={audience.screen} onPresent={show}
             prepared={new Set(prep.items?.filter(item => item.kind === "entry").map(item => item.id))}
             onPrepare={materials ? id => void prep.save([...materials, { kind: "entry", id }]) : undefined} />
         </div>}
@@ -162,6 +164,7 @@ export function CampaignDesk(props: Props) {
           <Bestiary scope={scope} library={library} onAdd={props.onAdd} />
         </div>}
         {visited.has("Items") && <div className="desk-leaf" hidden={chapter !== "Items"}><Library /></div>}
+        {chapter === "Traits" && <div className="desk-leaf"><Traits /></div>}
         {visited.has("Rites") && <div className="desk-leaf" hidden={chapter !== "Rites"}><Rites /></div>}
         {chapter === "Rules" && <div className="desk-leaf">
           <Rules scope={scope} extras={shelf.data.dmBooks} />
@@ -189,7 +192,7 @@ export function CampaignDesk(props: Props) {
       {props.children}
       {sessionScreen.output}
     </div>
-    </BoardProvider></ReferenceContext.Provider>
+    </BoardProvider></Sources.Provider></ReferenceContext.Provider>
     </RestContext.Provider>
   );
 }

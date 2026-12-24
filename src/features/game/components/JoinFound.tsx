@@ -7,7 +7,7 @@ export function JoinFound({ found }: { found: Found }) {
   const { campaign, skip } = found;
   const table = campaign?.table;
   const status = !table ? "Opening the campaign…"
-    : table.status === "active" ? "Live session · " + table.title : "Waiting for the DM";
+    : table.status === "active" ? "Live session · " + table.title : "Waiting for the GM";
   return (
     <div className="hunter-found" role="status" aria-live="polite">
       <small>Campaign found</small>

@@ -34,7 +34,7 @@ export async function workspaceSignoutBrowser({ db, owner, player, origin, signe
       const { signInWithCredential, GoogleAuthProvider } = await import(sdk.name);
       await signInWithCredential(auth, GoogleAuthProvider.credential(googleToken));
     }, user.googleToken);
-    const play = page.getByRole("link", { name: /as DM/i });
+    const play = page.getByRole("link", { name: /as GM/i });
     await play.waitFor();
     assert.equal(await page.locator(`a[href^="${origin}"]`).count(), 0, "The main menu has no workspace shortcut");
     await play.click();

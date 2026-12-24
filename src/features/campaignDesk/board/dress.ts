@@ -5,7 +5,7 @@ import primitives from "@/styles/primitives.css?inline";
 /** Give the DM screen page the app's fonts and realm palette. Safe to repeat:
  *  whatever an earlier desk (a reload, another campaign) added goes first. */
 export function dress(doc:Document) {
-  doc.title="DM screen · Private";
+  doc.title="GM screen · Private";
   for (const node of doc.head.querySelectorAll("[data-desk]")) node.remove();
   const style=doc.createElement("style");
   style.textContent=css+"\n"+primitives+"\n"+reader;

@@ -1,6 +1,6 @@
 import { d20, groupOrder, type RestRolls } from "./restOrder";
 import { encounterCombatants, hasSavedBattle } from "@/features/game/lib/combatPresentation";
-import { templateStats } from "@/features/game/lib/enemies";
+import { battleStats } from "@/features/game/lib/enemies";
 import { emptyEncounter } from "@/features/play/lib/turnTimer";
 import type { Combatant, EncounterState, EnemyStats, EnemyTemplate } from "@/types";
 import type { Opponent } from "./encounters";
@@ -150,7 +150,7 @@ export function planBattle(
       const name = count.get(template.id) === 1 ? template.name : template.name + " " + index;
       created.push(create({
         ...monsterRow({
-          ...templateStats(template), name, enemyTemplateId: template.id,
+          ...battleStats(template), name, enemyTemplateId: template.id,
           ...(hidden && { hideHp: true, hideStats: true }),
         }, encounterId), targetId,
       }));
@@ -158,7 +158,7 @@ export function planBattle(
     for (const enemy of enemies) {
       if (enemy.archived || templates.has(enemy.id)) continue;
       templates.add(enemy.id);
-      created.push(create(monsterRow({ ...templateStats(enemy), enemyTemplateId: enemy.id }, encounterId)));
+      created.push(create(monsterRow({ ...battleStats(enemy), enemyTemplateId: enemy.id }, encounterId)));
     }
     for (const enemy of request.quickEnemies ?? []) {
       created.push(create(monsterRow(enemy, encounterId)));
@@ -174,7 +174,7 @@ export function planBattle(
   const combatants = [...retained, ...created];
   const saved = mode === "resume" ? encounter : null;
   const order = rest ? groupOrder(combatants.map(row => ({
-    row, id: row.id, hunter: row.kind === "pc", total: row.initiative,
+    row, base: row.baseStats?.initiative, id: row.id, hunter: row.kind === "pc", total: row.initiative,
     key: row.kind === "pc" ? "P" + (rest[row.characterId ?? ""]?.group ?? 1) : "E",
   }))).flatMap(group => group.members.map(member => member.row)) : initiativeOrder(combatants, saved);
   if (!order.length) throw new BattleError("Choose an enemy or add a Hunter before starting a battle.");

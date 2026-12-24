@@ -1,4 +1,5 @@
-import { Fragment, useMemo, useRef, useState, type ReactNode } from "react";
+import { Sources } from "../../board/Find";
+import { useContext, Fragment, useMemo, useRef, useState, type ReactNode } from "react";
 import { RealmSelect } from "@/components/RealmSelect";
 
 // Only text, headings, emphasis, lists and pipe tables. No remote assets,
@@ -17,13 +18,25 @@ function tableHead(lines: string[], i: number) {
   return { keys, align: marks.map(m => m.endsWith(":") ? (m.startsWith(":") ? "center" : "right") : "left") };
 }
 
-function parse(notes: string) {
+function parse(notes: string, load?: (value:string)=>void) {
   const lines = notes.replace(/\r\n?/g,"\n").split("\n");
   const blocks: ReactNode[] = [];
   const topics: {label:string; index:number}[] = [];
   for (let i=0; i<lines.length;) {
     const line=lines[i], key=i;
     if (!line.trim()) { i++; continue; }
+    if(line.startsWith("@shop ")) {
+      blocks.push(<button key={key} type="button" className="btn" onClick={()=>load?.(line)}>Load shop in Controls</button>);
+      i++; continue;
+    }
+    const voice = line.match(/^(Read aloud|Scene|Dialogue|Option|GM note|GM):\s*(.*)$/i);
+    if (voice) {
+      const tint:Record<string,string>={"read aloud":"#f2cd84",scene:"#8bc5ce",dialogue:"#caa8ee",option:"#9fce90",gm:"#ec9186","gm note":"#ec9186"};
+      const color=tint[voice[1].toLowerCase()];
+      blocks.push(<div key={key} style={{borderLeft:"3px solid "+color,padding:"8px 12px",background:color+"10",marginBottom:8}}>
+        <b style={{color}}>{voice[1]}</b>{' '}{emphasis(voice[2])}</div>);
+      i++;continue;
+    }
     const heading=line.match(/^(#{1,4})\s+(.+)$/);
     if (heading) {
       const label=heading[2].replace(/\*\*/g,"");
@@ -58,7 +71,7 @@ function parse(notes: string) {
     }
     const paragraph=[line];
     i++;
-    while(i<lines.length && lines[i].trim() && !/^(#{1,4}|[-*]|\d+\.)\s/.test(lines[i]) && !tableHead(lines,i)) {
+    while(i<lines.length && lines[i].trim() && !/^(Read aloud|Scene|Dialogue|Option|GM note|GM):/i.test(lines[i]) && !/^(#{1,4}|[-*]|\d+\.)\s/.test(lines[i]) && !tableHead(lines,i)) {
       paragraph.push(lines[i++]);
     }
     blocks.push(<p key={key}>{paragraph.map((s,k)=><Fragment key={k}>{k>0 && <br/>}{emphasis(s)}</Fragment>)}</p>);
@@ -67,7 +80,15 @@ function parse(notes: string) {
 }
 
 export function JournalReader({ notes }:{ notes:string }) {
-  const {blocks,topics}=useMemo(()=>parse(notes),[notes]);
+  const sources = useContext(Sources);
+  const {blocks,topics}=useMemo(()=>{
+    const names = sources?.enemies.filter(e=>!e.archived).map(e=>e.name.split(" - ")[0].replace(/ \(.*$/, "").trim())
+      .filter(n=>n.length>2).sort((a,b)=>b.length-a.length).map(n=>n.replace(/[.*+?^$()|[\]\\]/g,"\\$&"));
+    const re = names?.length ? new RegExp("(?<![\\p{L}\\d])(?:"+names.join("|")+")(?![\\p{L}\\d])","giu") : null;
+    const marked = !re ? notes : notes.split("\n").map(l=>l.startsWith("@shop ") || /^#/.test(l) ? l :
+      l.split(/(\*\*[^*\n]+\*\*)/g).map((s,i)=>i%2?s:s.replace(re,"**$&**")).join("")).join("\n");
+    return parse(marked,sources?.loadShop);
+  },[notes,sources]);
   const body=useRef<HTMLDivElement>(null);
   const [current,select]=useState(-1);
   function jump(index:number) {

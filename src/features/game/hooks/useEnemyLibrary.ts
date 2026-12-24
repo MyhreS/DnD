@@ -141,5 +141,11 @@ export function useEnemyLibrary(uid: string | undefined, preview: boolean, world
       : copyEnemyTemplates(owner, world, entries), "Could not copy the selection. Try again.");
   }
 
-  return { templates, tactics, busy, loading, failed, error, retry, create, update, copy };
+  const battleTemplates = useMemo(() => templates.map(t => {
+    const text = tactics.get(t.id) ?? "";
+    const hpFormula = /^Group · General\b/m.test(text) && !/^Boss ·/m.test(text)
+      ? text.match(/\bHP\s+(\d+d\d+(?:\s*[+−-]\s*\d+)?)(?=\s*\()/i)?.[1] : undefined;
+    return hpFormula ? { ...t, hpFormula } : t;
+  }), [templates, tactics]);
+  return { templates: battleTemplates, tactics, busy, loading, failed, error, retry, create, update, copy };
 }

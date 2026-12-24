@@ -34,7 +34,7 @@ export function CharacterSheetTransformations({ disabled }: { disabled: boolean 
     {!active.length && <p className="sheet-empty">No active transformations.</p>}
     {level === rollLevel && level > 0 && level <= 10 && <section className="transformation-table">
       <h4>Transformation table · Level {level}</h4>
-      <p>Roll 1d20 once at your new level and tell your DM the result.</p>
+      <p>Roll 1d20 once at your new level and tell your GM the result.</p>
       <ol>
         {TRANSFORMATION_TABLE.map((row, index) => {
           const id = row[level - 1];

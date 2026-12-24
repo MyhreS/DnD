@@ -42,9 +42,9 @@ function bloodTinge(card: HunterCard): Breakdown {
     title: "Blood Tinge",
     summary: "A free reroll you earn by bleeding. When you are badly hurt but still standing, you gain Blood Tinge; spend it to reroll one of your own dice.",
     sections: [
-      { heading: "How you gain it", text: "Once per round, when damage leaves you with 1–9 Hit Points. Not Tonight! saving you at 1 HP counts too, if you have not already gained it that round." },
+      { heading: "How you gain it", text: "In combat, damage leaving you at 1–9 HP activates Smelling Blood once per round. Deal melee damage to another creature while still at 1–9 HP, then confirm it to gain Blood Tinge." },
       ...features.map((feature) => ({ heading: `${feature.name}${feature.yours ? " (yours)" : ""}`, text: `${feature.source}: ${feature.rule}` })),
-      { heading: "How you spend it", text: "Right after rolling a die, before it resolves: reroll that one die and keep the new result. Only your own dice, never the DM's or another creature's. No action needed." },
+      { heading: "How you spend it", text: "Right after rolling a die, before it resolves: reroll that one die and keep the new result. Only your own dice, never the GM's or another creature's. No action needed." },
       { heading: "Maximum", text: "1 at a time." },
       { heading: "When it is lost", text: "Any unspent Blood Tinge is lost when you finish a Long Rest." },
       { heading: "Players Card", text: cardText("Death’s Door", "Blood Tinge") },
@@ -81,7 +81,7 @@ function favors(card: HunterCard): Breakdown {
     title: "Favors",
     summary: "The attention of whatever you serve. Spend one when you die to come back at the Band's next Long Rest.",
     sections: [
-      { heading: "How you gain it", text: "Only from your DM, for exceptional duty or a deed of great importance to the Hunt. Never automatic; a Band-wide deed may grant one to each Hunter." },
+      { heading: "How you gain it", text: "Only from your GM, for exceptional duty or a deed of great importance to the Hunt. Never automatic; a Band-wide deed may grant one to each Hunter." },
       { heading: "How you spend it", text: cardText("Favor", "On death") },
       { heading: "Coming back", text: cardText("Favor", "Return") },
       { heading: "Maximum", text: "2. A Favor gained while you hold two is lost." },

@@ -54,7 +54,7 @@ function SessionNotesDialog({ session, onClose }: { session: Game; onClose: () =
             <small role={error ? "alert" : undefined}>{error || "Finished session · read only"}</small>
             <button type="button" className="btn btn-ghost" data-dialog-initial-focus onClick={onClose}>Close</button>
           </>}>
-          <small className="previous-session-day">{day(sessionDay(session))} · DM {session.dmName}</small>
+          <small className="previous-session-day">{day(sessionDay(session))} · GM {session.dmName}</small>
         </JournalLeaf>
       </section>
     </div>,

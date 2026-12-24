@@ -667,10 +667,10 @@ for (const id of ["blood-vial-tainted", "blood-vial-stirred", "blood-vial-concen
 assert.deepEqual(
   BLOODVIAL_PURITIES.map((facts) => [facts.id, facts.healing, facts.madnessRemoved, facts.gritDc, facts.transformationLevelsOnFailure, facts.madnessOnFailure]),
   [
-    ["tainted", "2d4 + 2", 2, 10, 1, 3],
-    ["stirred", "4d4 + 4", 4, 15, 1, 6],
-    ["concentrated", "8d4 + 8", 8, 20, 2, 10],
-    ["pure", null, null, 25, 6, 15],
+    ["tainted", "2d4 + 2", 2, 15, 1, 0],
+    ["stirred", "4d4 + 4", 4, 20, 2, 0],
+    ["concentrated", "8d4 + 8", 8, 25, 3, 0],
+    ["pure", null, null, 30, 6, 0],
   ],
   "the four Bloodvial purities carry their source healing, Madness removal, Grit DC and failure consequences",
 );
@@ -679,7 +679,7 @@ assert.match(BLOODVIAL_PURITY_BY_ID.pure.choices[1], /no longer than 1 round/, "
 assert.equal(cardBloodvialPurity({ inventory: [{ itemId: BLOODVIAL_ITEM_ID, qty: 2 }] }), "tainted", "a stored vial without a purity is Tainted");
 assert.equal(cardBloodvialPurity({ inventory: [{ itemId: BLOODVIAL_ITEM_ID, qty: 1, purity: "concentrated" }] }), "concentrated", "a stored purity is honoured");
 assert.equal(cardBloodvialPurity({ inventory: [] }), "tainted", "an empty inventory reports the default purity");
-assert.equal(bloodvialFailureLabel(BLOODVIAL_PURITY_BY_ID.concentrated), "Grit DC 20 — on a failure: +2 Transformation Levels and +10 Madness.", "the failure line displays the DC and both consequences");
+assert.equal(bloodvialFailureLabel(BLOODVIAL_PURITY_BY_ID.concentrated), "Grit DC 25 — on a failure: +3 Transformation Levels. No Madness.", "the failure line displays the DC and both consequences");
 assert.equal(bloodvialEffectLabel(BLOODVIAL_PURITY_BY_ID.tainted), "Heals 2d4 + 2 HP · removes 2 Madness", "the effect line displays healing and Madness removed");
 
 // core-rulebook.txt [page 12]: the Proficiency Bonus applies to a weapon's

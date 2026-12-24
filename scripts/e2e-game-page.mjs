@@ -20,7 +20,7 @@ async function assertHunterLobby(page) {
   if (
     await lobby.getByRole("searchbox").count() ||
     await lobby.getByRole("button", { name: /previous campaigns/i }).count() ||
-    await lobby.getByRole("link", { name: /play as DM/i }).count() ||
+    await lobby.getByRole("link", { name: /play as GM/i }).count() ||
     await lobby.getByText("The Old Cathedral", { exact: true }).count()
   ) {
     throw new Error("The hunter lobby should show only joining and current campaigns");
@@ -130,10 +130,10 @@ try {
   await owner.waitForURL(`${BASE}/`);
   const menu = owner.getByRole("navigation", { name: "Main menu" });
   await menu.getByRole("link", { name: /as hunter/i }).waitFor();
-  await menu.getByRole("link", { name: /as DM/i }).waitFor();
+  await menu.getByRole("link", { name: /as GM/i }).waitFor();
   await menu.getByRole("link", { name: "Codex" }).waitFor();
   await owner.screenshot({ path: "screenshots/main-menu-desktop.png", fullPage: true });
-  await menu.getByRole("link", { name: /as DM/i }).click();
+  await menu.getByRole("link", { name: /as GM/i }).click();
   await owner.getByLabel("New campaign").fill("The Long Night");
   await owner.getByRole("button", { name: "Create campaign", exact: true }).click();
   await owner.getByRole("button", { name: "New session", exact: true }).click();

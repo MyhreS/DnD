@@ -59,7 +59,7 @@ export function StartBattleDialog({
       <section className="game-dialog game-start-battle">
         <header>
           <div>
-            <p className="eyebrow">Battle · DM only</p>
+            <p className="eyebrow">Battle · GM only</p>
             <h2 id="start-battle-title">{replacing ? "Start a new battle" : "Choose enemies"}</h2>
           </div>
           <button className="game-dialog-close" type="button" onClick={onClose} disabled={busy} aria-label="Close">×</button>
@@ -127,7 +127,7 @@ export function StartBattleDialog({
                     onClick={() => setQuick(quick.filter((_, i) => i !== index))}>×</button>
                 </div>)}
                 {!enemyCount && <p>{hunterCount ? "Hunters only" : "Add an enemy or invite a Hunter to start."}</p>}
-                {plan?.notes && <p className="cs-private-plan">DM only · {plan.notes}</p>}
+                {plan?.notes && <p className="cs-private-plan">GM only · {plan.notes}</p>}
               </div>
             </section>
           </div>

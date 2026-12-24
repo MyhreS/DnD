@@ -40,7 +40,7 @@ export function BattleEnemyPlan({ gameId, enemy, combatants, disabled, onClose }
     <SessionDialog className="battle-modal" titleId="battle-plan-title" onClose={onClose} busy={saving}>
       <form className="game-dialog battle-plan" onSubmit={save}>
         <header>
-          <div><p className="eyebrow">DM only · This battle</p><h2 id="battle-plan-title">{enemy.name}</h2></div>
+          <div><p className="eyebrow">GM only · This battle</p><h2 id="battle-plan-title">{enemy.name}</h2></div>
           <button className="game-dialog-close" type="button" aria-label="Close" disabled={saving} onClick={onClose}>×</button>
         </header>
         <div className="battle-dialog-body">
