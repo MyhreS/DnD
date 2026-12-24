@@ -74,7 +74,7 @@ async function run(browser) {
     const chapter = name => button(nav, name).click();
     await page.goto(BASE + "/play/dm?preview=admin.dm&world=preview-world&session=preview-game&game=history");
     await button(page, "Collapse controls").waitFor({ timeout: 60_000 });
-    assert.deepEqual(await nav.getByRole("button").allTextContents(), ["Sessions", "Journal", "Battles", "Bestiary", "Items", "Rites", "Maps", "Media", "Rules"]);
+    assert.deepEqual(await nav.getByRole("button").allTextContents(), ["Sessions", "Journal", "Notes", "Battles", "Bestiary", "Gear", "Rites", "Traits", "Maps", "Media", "Rules"]);
     assert.equal(await page.getByTestId("session-battle-screen").count(), 0);
     await chapter("Battles");
     await page.getByTestId("session-battle-screen").waitFor();
@@ -191,8 +191,8 @@ async function run(browser) {
     await button(page, "New entry").first().click();
     await textBox(page, "Entry title").fill("Secret plans");
     await textBox(page, "Private notes").fill(privateText);
-    // The private DM screen is off by default. Adding a tile only confirms it;
-    // the chip shows the DM screen page, whose tile opens the board in its own tab.
+    // The private GM screen is off by default. Adding a tile only confirms it;
+    // the chip shows the GM screen page, whose tile opens the board in its own tab.
     await button(page, "Add to GM screen").click();
     await page.getByRole("status").filter({ hasText: "Added Secret plans to GM screen" }).waitFor({ state: "attached" });
     // The confirmation shows in the chip itself, never over the desk.
@@ -228,6 +228,8 @@ async function run(browser) {
     assert.doesNotMatch(await sessionScreen.content(), /Secret plans|behind the altar|preview-game/);
 
     await hideDesk();
+    await sessionScreen.getByText(handout, { exact: true }).waitFor();
+    await button(dock, "Clear session screen").click();
     await sessionScreen.locator(".table-handout").waitFor({ state: "detached" });
     await ready.waitFor();
     assert.doesNotMatch(await sessionScreen.content(), /A bell sounds|Secret plans|behind the altar/);

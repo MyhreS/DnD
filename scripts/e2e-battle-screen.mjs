@@ -163,7 +163,7 @@ try {
   watch(dmPage, errors);
   await signIn(dmPage, dmToken);
   // Sessions live in a campaign: the DM creates one, then a session in it.
-  await dmPage.getByRole("link", { name: /as DM/i }).click();
+  await dmPage.getByRole("link", { name: /as GM/i }).click();
   await dmPage.getByLabel("New campaign").fill("The Ashen Marches");
   await dmPage.getByRole("button", { name: "Create campaign", exact: true }).click();
   await dmPage.getByRole("button", { name: "New session", exact: true }).click();

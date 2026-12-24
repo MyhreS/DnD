@@ -239,3 +239,8 @@
   .prep-route-actions { flex-wrap: nowrap; gap: 8px; }
   .prep-session-button { min-height: 40px; padding-inline: 9px; font-size: .78rem; letter-spacing: .03em; white-space: nowrap; }
 }
+
+.session-reading { display:grid; gap:1rem; grid-template-columns:minmax(0, 3fr) minmax(17rem, 2fr); }
+.session-reading > * { min-width:0; max-height:62dvh; overflow:auto; }
+.session-reading article { background:#101317e6; padding:1em; border:1px solid #b8975940; }
+@container session (max-width: 710px) { .session-reading { grid-template-columns: minmax(0,1fr); } }

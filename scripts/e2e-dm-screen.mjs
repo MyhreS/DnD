@@ -1,4 +1,4 @@
-// The private DM screen is its own tab at /dm-screen.html, like the Session
+// The private GM screen is its own tab at /dm-screen.html, like the Session
 // screen. It opens once (a second click only brings it forward), shows a
 // one-time drag hint, stays live while the DM leaves the workshop, takes new
 // tiles when they come back, and is found again after the DM tab reloads.
@@ -37,7 +37,7 @@ for (const engine of [chromium, webkit]) {
         await button("New entry").first().click();
         await page.getByRole("textbox", { name: "Entry title", exact: true }).fill(title);
         await page.getByRole("textbox", { name: "Private notes", exact: true }).fill("Only the DM reads " + title);
-        await button("Add to DM screen").click();
+        await button("Add to GM screen").click();
       }
       // Switching Controls between its pages is instant: no view transition,
       // and nothing in the desk starts animating (whatever the motion setting).
@@ -58,30 +58,30 @@ for (const engine of [chromium, webkit]) {
       }
 
       await page.goto(BASE + "/play/dm?preview=admin.dm&world=preview-world&session=preview-game");
-      await page.getByRole("button", { name: /^DM screen/ }).first().waitFor({ state: "attached", timeout: 60000 });
+      await page.getByRole("button", { name: /^GM screen/ }).first().waitFor({ state: "attached", timeout: 60000 });
       await addEntry("Secret plans");
-      await page.getByRole("status").filter({ hasText: "Added Secret plans to DM screen" }).waitFor({ state: "attached" });
+      await page.getByRole("status").filter({ hasText: "Added Secret plans to GM screen" }).waitFor({ state: "attached" });
       await showControls();
-      await page.getByRole("button", { name: /^DM screen/ }).click();
-      await button("Open DM screen").waitFor();
+      await page.getByRole("button", { name: /^GM screen/ }).click();
+      await button("Open GM screen").waitFor();
       await still();
       await shot(page, "page");
-      await button("Close DM screen").click();
-      await page.getByRole("button", { name: /^DM screen/ }).waitFor();
+      await button("Close GM screen").click();
+      await page.getByRole("button", { name: /^GM screen/ }).waitFor();
       await still();
-      await page.getByRole("button", { name: /^DM screen/ }).click();
-      await button("Open DM screen").waitFor();
+      await page.getByRole("button", { name: /^GM screen/ }).click();
+      await button("Open GM screen").waitFor();
 
       let tabs = 0;
       context.on("page", () => { tabs++; });
-      const [dm] = await Promise.all([context.waitForEvent("page"), button("Open DM screen").click()]);
+      const [dm] = await Promise.all([context.waitForEvent("page"), button("Open GM screen").click()]);
       await dm.waitForURL(url => url.pathname === "/dm-screen.html");
-      assert.equal(new URL(dm.url()).search, "", "No campaign or session ids in the DM screen's address");
+      assert.equal(new URL(dm.url()).search, "", "No campaign or session ids in the GM screen's address");
       await button("Secret plans", dm).waitFor();
-      assert.equal(await dm.title(), "DM screen · Private");
+      assert.equal(await dm.title(), "GM screen · Private");
       if (size === "desktop") assert.equal(await dm.locator("#dm-screen-hint").isVisible(), true, "First launch shows the drag hint");
       await shot(dm, "tab");
-      await button("Show DM screen").click();
+      await button("Show GM screen").click();
       await page.waitForTimeout(300);
       assert.equal(tabs, 1, "A second click brings the tab forward instead of opening another");
 
@@ -90,7 +90,7 @@ for (const engine of [chromium, webkit]) {
       await page.getByRole("link", { name: "Back" }).click();
       await page.waitForURL(url => url.pathname === "/");
       await page.waitForTimeout(800);
-      assert.equal(dm.isClosed(), false, "Leaving the workshop keeps the DM screen open");
+      assert.equal(dm.isClosed(), false, "Leaving the workshop keeps the GM screen open");
       await button("Secret plans", dm).waitFor();
       await shot(dm, "away");
 
@@ -101,12 +101,12 @@ for (const engine of [chromium, webkit]) {
       await button("Bell tower", dm).waitFor();
       assert.equal(await dm.getByRole("article").count(), 2);
 
-      // A reload of the DM tab finds the same DM screen again, tiles and all.
+      // A reload of the DM tab finds the same GM screen again, tiles and all.
       await page.reload();
       await button("Secret plans", dm).waitFor({ timeout: 60000 });
       await button("Bell tower", dm).waitFor();
       await showControls();
-      await button("Show DM screen").waitFor();
+      await button("Show GM screen").waitFor();
       assert.equal(tabs, 1, "Re-attaching never opens another tab");
       await shot(page, "reattached");
       // The board's private text is never written to browser storage, in either tab.
@@ -121,7 +121,7 @@ for (const engine of [chromium, webkit]) {
       await alone.close();
       assert.deepEqual(errors, []);
       await context.close();
-      console.log(engine.name(), size, "DM screen opens as its own tab, survives leaving and reloading, and takes new tiles.");
+      console.log(engine.name(), size, "GM screen opens as its own tab, survives leaving and reloading, and takes new tiles.");
     }
   } finally {
     await close();
