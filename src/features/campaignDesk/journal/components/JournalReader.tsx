@@ -71,7 +71,7 @@ function parse(notes: string, load?: (value:string)=>void) {
     }
     const paragraph=[line];
     i++;
-    while(i<lines.length && lines[i].trim() && !/^(Read aloud|Scene|Dialogue|Option|GM note|GM):/i.test(lines[i]) && !/^(#{1,4}|[-*]|\d+\.)\s/.test(lines[i]) && !tableHead(lines,i)) {
+    while(i<lines.length && lines[i].trim() && !/^@(parent|material) /.test(lines[i]) && !/^(Read aloud|Scene|Dialogue|Option|GM note|GM):/i.test(lines[i]) && !/^(#{1,4}|[-*]|\d+\.)\s/.test(lines[i]) && !tableHead(lines,i)) {
       paragraph.push(lines[i++]);
     }
     blocks.push(<p key={key}>{paragraph.map((s,k)=><Fragment key={k}>{k>0 && <br/>}{emphasis(s)}</Fragment>)}</p>);

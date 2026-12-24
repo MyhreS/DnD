@@ -2,7 +2,7 @@ import { useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { getClass } from "@/data/classes";
 import type { HunterCard } from "@/types";
-import { hunterArt, hunterLook, hunterLooks, portraitFrame } from "@/world/hunterArt";
+import { hunterArt, hunterLook, wardrobe as hunterLooks, portraitFrame } from "@/world/hunterArt";
 import { TurnHunter } from "@/world/TurnHunter";
 import { createRotation } from "@/world/useHunterScene";
 import { HunterCanvas } from "@/world/WorldLayers";
@@ -89,7 +89,7 @@ function AppearancePicker({ card, iconOnly, onUse }: {
                   disabled={saving}
                   aria-label={look.name + " " + look.caption}
                   onClick={() => select(look.id)}>
-                  <span className="look-detail" data-look={look.id}><img alt="" draggable={false} src={hunterArt(look.id)} /></span>
+                  <span className="look-detail" data-look={look.id}><img alt="" draggable={false} style={look.id.endsWith("-watch")?{filter:"sepia(.43) brightness(.76)"}:undefined} src={hunterArt(look.id)} /></span>
                   <span>{look.name}</span>
                   <small>{look.caption}</small>
                 </button>

@@ -1,4 +1,5 @@
 import * as T from "three";
+import { baseFigure } from "./hunterArt";
 import { brocade } from "./brocade";
 import { costume } from "./costume";
 import { dress } from "./garments";
@@ -12,6 +13,8 @@ import { idleClock, impulse, plantedLeg } from "./motion/idle";
 import { wind } from "./motion/wind";
 
 export function buildHunter(id: string, map: T.Texture, bindOnly = false) {
+  const watch = id!==baseFigure(id);
+  id=baseFigure(id);
   const fit = costume(id);
   const cut = tailor(fit, id);
   const root = cut.joint("Hips", null, 0, 420);
@@ -27,6 +30,18 @@ export function buildHunter(id: string, map: T.Texture, bindOnly = false) {
     if (id === "gravehand" && s === 1) return [gravehand(cut, chest)];
     return [arms(cut, fit, id, chest, s)];
   });
+  if(watch){
+    // Open, pleated oilskin capelet over the original shoulder line.
+    const radius=fit.shoulder+45, deep=fit.depth+24;
+    const cloth={layer:"solid" as const,metal:.09,dye:0x242127,folds:.042,sides:80,gap:.42};
+    cut.loft([chest],[[125,0,76,68,-10],[156,0,65,58,-8],[177,0,100,79,-6],
+      [205,0,radius-10,deep],[249,0,radius,deep+6],[253,0,radius,deep+6]],cloth);
+    cut.loft([chest],[[248,0,radius+1,deep+7],[252,0,radius+1,deep+7]],{...cloth,metal:.8,dye:0xa47d47});
+    cut.loft([chest],[[170,0,38,20,57],[188,0,47,18,72],[212,0,22,17,91],[262,0,8,8,99]],
+      {layer:"solid",folds:.075,dye:0x601d24});
+    cut.loft([chest],[[192,0,2,2,102],[201,0,12,7,104],[212,0,2,2,102]],
+      {layer:"solid",metal:.84,dye:0xc29c5a});
+  }
   const mesh = cut.finish(brocade(map, !!fit.pattern, id));
   const spell = bindOnly ? undefined : casting(id, mesh, map);
   const stance = gait.map(leg => plantedLeg(root, leg));

@@ -35,6 +35,10 @@ export function JournalEditor({
     before: string; after: string; start: number; end: number; scrollTop: number;
   }>();
   const allowed = validEntry(entry);
+  const raw=entry.notes;
+  const suffix=raw.match(/(?:\n\n|^)(?:@(?:material|parent) [^\n]+\n?)+$/)?.[0]??"";
+  const prose=raw.slice(0,raw.length-suffix.length);
+  const capacity=limits.notes-suffix.length;
   const canSave = draft && allowed && !busy;
   const status = busy === "save" ? "Saving…" : busy === "delete" ? "Deleting…" : busy === "import" ? "Importing…"
     : !entry.title.trim() ? "Add a title" : !allowed ? "Check the text" : conflict ? "Original changed"
@@ -54,7 +58,7 @@ export function JournalEditor({
     if (area.readOnly) return;
     const text = event.clipboardData.getData("text/plain").replace(/\r\n?/g, "\n");
     const { selectionStart: start, selectionEnd: end, scrollTop, value: before } = area;
-    if (before.length + text.length - (end - start) > limits[field]) {
+    if (before.length + text.length - (end - start) > (field==="notes"?capacity:limits[field])) {
       event.preventDefault(); // Never silently truncate a plan or a public handout.
       setPasteLimit(field);
       return;
@@ -67,15 +71,15 @@ export function JournalEditor({
       area.setRangeText(text, start, end, "end");
       if (end === before.length) area.scrollTop = area.scrollHeight;
       setPaste({ before, after: area.value, start, end, scrollTop });
-      journal.edit(entry, { notes: area.value });
+      journal.edit(entry, { notes: area.value+suffix });
     }
   }
 
-  const canUndo = paste && paste.after === entry.notes && !busy;
+  const canUndo = paste && paste.after === prose && !busy;
   function undoPaste() {
     if (!paste || !canUndo || !notes.current) return;
     const area = notes.current;
-    journal.edit(entry, { notes: paste.before });
+    journal.edit(entry, { notes: paste.before+suffix });
     area.focus({ preventScroll: true });
     area.setRangeText(paste.before, 0, area.value.length);
     area.setSelectionRange(paste.start, paste.end);
@@ -135,7 +139,7 @@ export function JournalEditor({
         {read && !publicPage && <JournalReader notes={entry.notes}/>}
         <div className="cj-writing" hidden={publicPage || read}>
           <textarea ref={notes} aria-label="Private notes" placeholder={notesOnly ? kinds[entry.kind].prompt : "# Chapter\n## Scene\nRead aloud: …\nScene: …\nDialogue: …\nOption: …\nGM note: …"}
-            maxLength={limits.notes} value={entry.notes} readOnly={!!busy} autoComplete="off"
+            maxLength={capacity} value={prose} readOnly={!!busy} autoComplete="off"
             onPaste={e => pasteText(e, "notes")}
             onKeyDown={e => {
               if (canUndo && (e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z") {
@@ -146,10 +150,10 @@ export function JournalEditor({
             onChange={e => {
               // setRangeText also sends a change event on blur, before the
               // Undo button receives its click.
-              if (e.currentTarget.value === entry.notes) return;
+              if (e.currentTarget.value === prose) return;
               setPaste(undefined);
               setPasteLimit(null);
-              journal.edit(entry, { notes: e.currentTarget.value });
+              journal.edit(entry, { notes: e.currentTarget.value+suffix });
             }} />
           <div className="cj-margin">
             {pasteLimit === "notes" ? <small role="alert">Paste too long. Split it into shorter notes.</small>

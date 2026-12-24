@@ -194,6 +194,7 @@ export function brocade(sheet: T.Texture, fitted: boolean, id: string) {
             diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.52,.289,.093)*(.68+grey),haberdashery);
           }
         }
+        if (vLayer.x == 13.) diffuseColor.rgb = vGarment.rgb * (.83 + .32*dot(albedo,vec3(.3,.55,.15)));
         float thread = sqrt(max(0.0, dot(diffuseColor.rgb, vec3(0.25,0.62,0.13))));
         float metal = clamp(.75*haberdashery + vGarment.a + (thread - 0.23) * 0.67, 0., 0.96);
         // Keep wet tissue dielectric. A narrow moving reflection on the
