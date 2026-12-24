@@ -1,3 +1,4 @@
+import { GiveCard } from "./GiveCard";
 import { BoardButton } from "../board/Board";
 import { useState } from "react";
 import { Artwork } from "./Artwork";
@@ -20,7 +21,7 @@ function ItemPage({ item }: { item: Item }) {
     {item.rules.map((line, i) => <p key={i}>{line}</p>)}
     {item.notes.length > 0 && <details><summary>GM notes &amp; references</summary>
       {item.notes.map((line, i) => <p key={i}>{line}</p>)}</details>}
-    <small>{item.source}</small>
+    <GiveCard key={item.id} item={item}/><small>{item.source}</small>
   </div>;
 }
 function Article({ record }: { record: Album | Item }) {

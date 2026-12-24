@@ -7,16 +7,16 @@ import type { EnemyTemplate } from "@/types";
 import type { JournalEntry } from "../journal/lib/entries";
 
 export const Sources = createContext<{
+  party?: {hunter:import("@/types").HunterCard;member:import("@/api/campaignAccess").CampaignMember}[];
   loadShop: (value:string)=>void; enemies: EnemyTemplate[]; tactics: ReadonlyMap<string,string>; saved: ReadonlyMap<string,JournalEntry>;
 } | null>(null);
 
-export function Find({ open }: { open: (tile: Tile) => void }) {
+export function useMaterials(enabled:boolean) {
   const { data, files } = useShelf();
   const sources = useContext(Sources);
-  const [query, search] = useState("");
-  const term = query.trim().toLowerCase();
+
   const hits: { type: string; tile: Tile }[] = [];
-  if (sources && term) {
+  if (sources && enabled) {
     const add = (type: string, tile: Tile) => hits.push({ type, tile });
     for (const e of sources.enemies) {
       if (e.archived) continue;
@@ -37,12 +37,19 @@ export function Find({ open }: { open: (tile: Tile) => void }) {
     for (const a of data.albums) add(a.kind,{id:"album:"+a.id,title:a.name,pictures:a.images,text:a.text});
     for (const f of files.values()) if (f.kind==="image") add(f.folder || "Image",{id:"image:"+f.id,title:f.title,pictures:[f.id]});
   }
+  return hits;
+}
+
+export function Find({ open, attach=false }: { open: (tile: Tile) => void; attach?:boolean }) {
+  const [query, search] = useState("");
+  const term = query.trim().toLowerCase();
+  const hits=useMaterials(!!term);
   const results = hits.filter(({tile,type}) => [tile.title,type,tile.text].join(" ").toLowerCase().includes(term))
     .sort((a,b)=>Number(b.tile.title.toLowerCase().includes(term))-Number(a.tile.title.toLowerCase().includes(term)));
   return <div className="board-find">
-    <input type="search" value={query} placeholder="Find & add…" aria-label="Search GM library"
+    <input type="search" value={query} placeholder="Find & add…" aria-label={attach?"Attach material":"Search GM library"}
       onKeyDown={e=>{e.stopPropagation(); if(e.key==="Escape")search("");}} onChange={e=>search(e.target.value)} />
-    {term && <div>{!results.length && "No matches"}{results.map(({type,tile}) =>
+    {term && <div>{!results.length && "No matches"}{results.slice(0,60).map(({type,tile}) =>
       <button type="button" key={tile.id} onClick={()=>{open(tile);search("");}}>＋ {tile.title} · {type}</button>)}</div>}
   </div>;
 }

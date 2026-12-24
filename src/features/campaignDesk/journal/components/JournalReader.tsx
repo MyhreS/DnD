@@ -24,7 +24,7 @@ function parse(notes: string, load?: (value:string)=>void) {
   const topics: {label:string; index:number}[] = [];
   for (let i=0; i<lines.length;) {
     const line=lines[i], key=i;
-    if (!line.trim()) { i++; continue; }
+    if (/^@(parent|material) /.test(line) || !line.trim()) { i++; continue; }
     if(line.startsWith("@shop ")) {
       blocks.push(<button key={key} type="button" className="btn" onClick={()=>load?.(line)}>Load shop in Controls</button>);
       i++; continue;
@@ -71,7 +71,7 @@ function parse(notes: string, load?: (value:string)=>void) {
     }
     const paragraph=[line];
     i++;
-    while(i<lines.length && lines[i].trim() && !/^(Read aloud|Scene|Dialogue|Option|GM note|GM):/i.test(lines[i]) && !/^(#{1,4}|[-*]|\d+\.)\s/.test(lines[i]) && !tableHead(lines,i)) {
+    while(i<lines.length && lines[i].trim() && !/^@(parent|material) /.test(lines[i]) && !/^(Read aloud|Scene|Dialogue|Option|GM note|GM):/i.test(lines[i]) && !/^(#{1,4}|[-*]|\d+\.)\s/.test(lines[i]) && !tableHead(lines,i)) {
       paragraph.push(lines[i++]);
     }
     blocks.push(<p key={key}>{paragraph.map((s,k)=><Fragment key={k}>{k>0 && <br/>}{emphasis(s)}</Fragment>)}</p>);

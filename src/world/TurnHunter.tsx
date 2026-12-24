@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { useStore } from "zustand";
 import { sceneRotation } from "./useHunterScene";
-import { hunterLooks } from "./hunterArt";
+import { wardrobe as hunterLooks } from "./hunterArt";
 import { actionIcons } from "./actionIcons";
 import { useFigureAction } from "./hooks/useFigureAction";
 

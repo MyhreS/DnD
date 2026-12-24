@@ -1,3 +1,4 @@
+import { chapterOrder } from "../lib/chapters";
 import { Fragment, useState, type KeyboardEvent } from "react";
 import { kindChoices, kinds, matchingEntries, type EntryKind, type JournalEntry } from "../lib/entries";
 import { Inkwell, Mark } from "./JournalArt";
@@ -71,7 +72,9 @@ export function JournalIndex({
   entries, active, drafts, query, setQuery, filter, setFilter, open, start, busy, onImport, onExport, canExport, importing,
 }: IndexProps) {
   const [grouped, setGrouped] = useState(false);
-  const results = matchingEntries(filter ? entries.filter(entry => entry.kind === filter) : entries, query);
+  const [tree, toggleTree] = useState(true);
+  const matches = matchingEntries(filter ? entries.filter(entry => entry.kind === filter) : entries, query);
+  const {results,depth}=chapterOrder(matches,tree && !grouped);
   // Keep pins first, then most recently edited, within each type.
   const groups = grouped
     ? kindChoices.map(kind => ({ kind, items: results.filter(entry => entry.kind === kind) }))
@@ -97,7 +100,8 @@ export function JournalIndex({
           {kindChoices.map(kind => <option key={kind} value={kind}>{kinds[kind].group}</option>)}
         </RealmSelect>
         <div className="cj-order" role="group" aria-label="Sort journal entries">
-          <button type="button" aria-pressed={!grouped} onClick={() => setGrouped(false)}>Recent</button>
+          <button type="button" aria-pressed={!grouped && !tree} onClick={() => {setGrouped(false);toggleTree(false);}}>Recent</button>
+          <button type="button" aria-pressed={tree && !grouped} onClick={()=>{toggleTree(true);setGrouped(false);}}>Chapters</button>
           <button type="button" aria-pressed={grouped} onClick={() => setGrouped(true)}>By type</button>
         </div>
       </div>
@@ -114,7 +118,7 @@ export function JournalIndex({
           <Fragment key={kind ?? "all"}>
             {kind && <h2>{kinds[kind].group} <span>{items.length}</span></h2>}
             {items.map(entry => (
-              <button key={entry.id} type="button" className="cj-row" onClick={() => open(entry.id)}
+              <button key={entry.id} type="button" className="cj-row" style={{paddingInlineStart:10+Math.min(5,depth.get(entry.id)??0)*14}} onClick={() => open(entry.id)}
                 disabled={busy} aria-current={entry.id === active.id ? "page" : undefined}>
                 <Mark name={entry.kind} />
                 <span>

@@ -1,6 +1,6 @@
 import { nativeRatio, quality } from "./quality";
 import { makeStage } from "./stage";
-import { hunterLooks, portraitFrame } from "./hunterArt";
+import { wardrobe as hunterLooks, portraitFrame } from "./hunterArt";
 import { actionClock, duration, stillMs } from "./actionClock";
 import * as T from "three";
 

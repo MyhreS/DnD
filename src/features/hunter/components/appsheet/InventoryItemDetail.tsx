@@ -1,3 +1,4 @@
+import { HunterGearCard } from "./HunterGearCard";
 import { armorFor } from "@/lib/customItems";
 import { WEAPON_FACTS } from "@/data/weapons";
 import { BLOODVIAL_PURITY_BY_ID } from "@/data/bloodvial";
@@ -54,6 +55,8 @@ export function InventoryItemDetail({ id }: { id: string }) {
         </span>}
       </div>
     </header>
+    <HunterGearCard key={JSON.stringify([card.ownerUid,card.id,item.id,purity])} owner={card.ownerUid} character={card.id}
+      slot={encodeURIComponent(JSON.stringify([card.id,item.id,purity??""]))}/>
     <InventoryPlacement item={item} qty={qty} />
     {!readOnly && <AskToSellButton characterId={card.id} itemId={item.id} purity={purity} />}
 

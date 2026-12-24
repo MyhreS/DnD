@@ -9,7 +9,7 @@ export function lobbyLooks(session: Game | undefined, members: CampaignRoster["m
   return [...seats].sort((a, b) => a.joinedAt - b.joinedAt).flatMap(seat => {
     const card = cards.find(c => c.id === seat.characterId && c.ownerUid === seat.uid);
     const look = card && portraitLook(card);
-    return look ? [look.id] : [];
+    return look ? [look.id.replace(/-watch$/,"")] : [];
   });
 }
 

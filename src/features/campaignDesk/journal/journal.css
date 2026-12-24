@@ -398,3 +398,11 @@
   .cj-index .btn { font-size: .9rem; }
   .cj-index .btn .cj-mark { display: none; }
 }
+.chapter-tools {flex:none;max-height:32dvh;overflow:auto;background:#121619;border:1px solid #80664465;padding:.5rem;color:#d8c49e}
+.chapter-tools summary {cursor:pointer}
+.chapter-tools :is(input,select){color:#efe6d9;background:#171c22;max-width:100%;padding:.45rem}
+.chapter-tools .board-find,.chapter-tools .board-find>div {position:static;display:grid;gap:.25rem;width:100%;max-height:none}
+.chapter-tools button {background:#242727;color:#eadcc0;padding:.45rem;text-align:left;border:1px solid #89745066;cursor:pointer}
+.chapter-tools button:hover {background:#443b2c}
+.chapter-link {display:flex;flex-wrap:wrap;gap:.2rem;margin:.3rem 0}
+.chapter-link :first-child {flex:1}
