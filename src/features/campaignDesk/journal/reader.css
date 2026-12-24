@@ -22,3 +22,22 @@
 @container(min-width:600px){.jr nav:has(button:nth-child(2)) select{display:none}}
 @container(max-width:599px){.jr nav button:not(:first-child){display:none}.jr-body{font-size:16px}.jr table{font-size:14px}.jr :is(th,td){padding:6px 4px}.jr thead th{overflow-wrap:normal}}
 @container(max-width:380px){.jr table{font-size:13px}.jr :is(th,td){padding:6px 3px}.jr-body{padding-inline:5px}}
+.jr-controls,.jr-format,.cj-create{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.jr-controls,.jr-format{padding:5px;flex:none;border-bottom:1px solid #ac935142}
+.jr-controls button,.jr-format :is(button,select),.cj-create button{background:#15191d;color:#e7dcc8;border:1px solid #86745388;border-radius:5px;font:500 14px/1.2 var(--font-body);padding:6px 9px;cursor:pointer;white-space:nowrap}
+.jr-controls button[aria-pressed=true],.jr-format button:nth-child(2){background:#42331c;color:#ffe0a0}
+.jr-format button:nth-child(3){background:#3b1f21;color:#ffb2a2}
+.jr-format button:hover,.jr-controls button:hover,.cj-create button:hover{border-color:var(--gold)}
+.jr-controls button:disabled,.cj-create button:disabled{opacity:.45}
+.jr-body[data-spoken=true]>:not(h3,[data-voice="read aloud"]){display:none}
+.jr-voice{border-radius:0 7px 7px 0;line-height:1.55;white-space:pre-wrap}
+.jr-voice>b{display:block;font:700 12px/1.6 var(--font-display);text-transform:uppercase;letter-spacing:.12em;margin-bottom:3px}
+.jr-voice[data-voice="read aloud"]{color:#fff0d3;font-family:Georgia,serif;font-size:1.08em}
+.jr-body .jr-red{color:#ff998d}.jr-body .jr-green{color:#afe7a5}.jr-body .jr-gold{color:#ffe093}.jr-body .jr-purple{color:#e1bbff}.jr-body .jr-blue{color:#94d5ff}
+.jr-body span[class^=jr-] strong{color:inherit}
+.jr-body .jr-mark{background:#805521;color:#fff6d6;border-radius:3px;padding:0 .14em}
+.jr-body .jr-small{font-size:.84em}.jr-body .jr-large{font-size:1.34em}
+.jr-body h3{font-size:1.25em}.jr-body h3.sub{font-size:1.06em}
+.jr-body table{font-size:.94em}
+.cj-meta{flex-wrap:wrap}
+@container(max-width:500px){.jr-format{flex-wrap:nowrap;overflow-x:auto}.jr-format>*{flex:none}.jr-controls button{padding:6px}}

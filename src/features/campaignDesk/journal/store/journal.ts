@@ -49,14 +49,14 @@ function createJournal(scope: CampaignScope) {
     if (!get().busy) set({ selected: id ?? get().selected, reading: !!id, error: "" });
   }
 
-  function start(kind: EntryKind) {
+  function start(kind: EntryKind, parent?:string) {
     if (get().busy) return;
     const drafts = new Map(get().drafts);
     // Reuse an untouched blank instead of accumulating empty pages.
     for (const [id, { entry, original }] of drafts) {
       if (!original && !entry.title && !entry.notes && !entry.handout && !entry.pinned) drafts.delete(id);
     }
-    const entry = freshEntry({ title: "", kind, notes: "", handout: "", pinned: false });
+    const entry = freshEntry({ title: "", kind, notes: parent ? "\n\n@parent "+parent : "", handout: "", pinned: false });
     drafts.set(entry.id, { entry });
     set({ drafts, selected: entry.id, reading: true, error: "" });
   }

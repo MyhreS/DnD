@@ -4,9 +4,18 @@ import { RealmSelect } from "@/components/RealmSelect";
 
 // Only text, headings, emphasis, lists and pipe tables. No remote assets,
 // links or HTML in a private note, even when pasted from another source.
-function emphasis(text: string) {
-  return text.split(/(\*\*[^*\n]+\*\*)/g).map((s, i) =>
-    i % 2 ? <strong key={i}>{s.slice(2,-2)}</strong> : s);
+function emphasis(text:string,depth=0):ReactNode {
+  if(depth>=8)return text;
+  const tokens:ReactNode[]=[];
+  let end=0;
+  for(const hit of text.matchAll(/\[(mark|red|gold|green|blue|purple|small|large)\](.*?)\[\/\1\]|\*\*([^*\n]+)\*\*/g)){
+    const at=hit.index!;
+    tokens.push(text.slice(end,at));
+    tokens.push(hit[1]?<span key={at} className={"jr-"+hit[1]}>{emphasis(hit[2],depth+1)}</span>
+      :<strong key={at}>{emphasis(hit[3],depth+1)}</strong>);
+    end=at+hit[0].length;
+  }
+  return [...tokens,text.slice(end)];
 }
 function cells(line: string) {
   return line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(s => s.trim());
@@ -33,7 +42,7 @@ function parse(notes: string, load?: (value:string)=>void) {
     if (voice) {
       const tint:Record<string,string>={"read aloud":"#f2cd84",scene:"#8bc5ce",dialogue:"#caa8ee",option:"#9fce90",gm:"#ec9186","gm note":"#ec9186"};
       const color=tint[voice[1].toLowerCase()];
-      blocks.push(<div key={key} style={{borderLeft:"3px solid "+color,padding:"8px 12px",background:color+"10",marginBottom:8}}>
+      blocks.push(<div key={key} className="jr-voice" data-voice={voice[1].toLowerCase()} style={{borderLeft:"3px solid "+color,padding:"8px 12px",background:color+"10",marginBottom:8}}>
         <b style={{color}}>{voice[1]}</b>{' '}{emphasis(voice[2])}</div>);
       i++;continue;
     }
@@ -90,6 +99,9 @@ export function JournalReader({ notes }:{ notes:string }) {
     return parse(marked,sources?.loadShop);
   },[notes,sources]);
   const body=useRef<HTMLDivElement>(null);
+  const [font,resize]=useState(17);
+  const [spoken,filter]=useState(false);
+  const voices=/^Read aloud:/im.test(notes);
   const [current,select]=useState(-1);
   function jump(index:number) {
     const el=body.current;
@@ -99,6 +111,12 @@ export function JournalReader({ notes }:{ notes:string }) {
     select(index);
   }
   return <div className="jr">
+    <div className="jr-controls">
+      <button type="button" aria-label="Decrease reading size" disabled={font<=13} onClick={()=>resize(font-2)}>A−</button>
+      <button type="button" title="Reset reading size" onClick={()=>resize(17)}>{font} px</button>
+      <button type="button" aria-label="Increase reading size" disabled={font>=33} onClick={()=>resize(font+2)}>A+</button>
+      {voices&&<button type="button" aria-pressed={spoken} onClick={()=>filter(!spoken)}>{spoken?"All text":"Read aloud only"}</button>}
+    </div>
     {topics.length>1 && <nav aria-label="Jump to section">
       <button type="button" aria-label="Back to top" onClick={()=>jump(-1)}>↑</button>
       {topics.length<=12 && topics.map(({label,index})=><button key={index} type="button"
@@ -108,7 +126,7 @@ export function JournalReader({ notes }:{ notes:string }) {
         {topics.map(({label,index})=><option key={index} value={index}>{label}</option>)}
       </RealmSelect>
     </nav>}
-    <div ref={body} className="jr-body" tabIndex={0} role="region" aria-label="Formatted private notes">
+    <div ref={body} className="jr-body" style={{fontSize:font}} data-spoken={voices&&spoken} tabIndex={0} role="region" aria-label="Formatted private notes">
       {blocks.length?blocks:<p>No private notes yet.</p>}
     </div>
   </div>;

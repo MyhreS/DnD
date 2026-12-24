@@ -37,10 +37,10 @@ function JournalBook({ notes, book, scope, audience, onPresent, prepared, onPrep
   const reading = !!selected && state.reading;
   const spread = useJournalPosition(selected, reading);
 
-  function start(kind: EntryKind) {
+  function start(kind: EntryKind,parent?:string) {
     setQuery("");
-    if (!active) setFilter(undefined);
-    journal.start(notes ? "note" : kind === "note" ? "scene" : kind);
+    setFilter(undefined);
+    journal.start(notes ? "note" : kind === "note" ? "scene" : kind,parent);
   }
 
   if (shelf.loading) return <p role="status">Opening journal…</p>;
@@ -73,7 +73,7 @@ function JournalBook({ notes, book, scope, audience, onPresent, prepared, onPrep
             onExport={() => setAction({
               type: "export", entries: [...state.saved.values()].sort(newestFirst), current: active,
             })} />
-          <JournalEditor notesOnly={!!notes} key={active.id} entry={active} journal={journal}
+          <JournalEditor start={start} notesOnly={!!notes} key={active.id} entry={active} journal={journal}
             preview={scope.preview} draft={dirty} conflict={hasConflict(state, active.id)}
             busy={state.busy} audience={audience} onPresent={onPresent}
             saved={prepared.has(active.id)} onPrepare={onPrepare}

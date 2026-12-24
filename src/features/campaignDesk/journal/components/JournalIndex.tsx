@@ -5,7 +5,7 @@ import { Inkwell, Mark } from "./JournalArt";
 import { RealmSelect } from "@/components/RealmSelect";
 
 interface StartProps {
-  start: (kind: EntryKind) => void;
+  start: (kind: EntryKind,parent?:string) => void;
   onImport: () => void;
   busy: boolean;
 }
@@ -82,9 +82,9 @@ export function JournalIndex({
   return (
     <aside className="cj-index" aria-label="Journal index">
       <header>
-        <h1>Journal</h1>
+        <h1>{active.kind==="note"?"Notes":"Journal"}</h1>
         <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => start(filter ?? "note")}>
-          <Mark name="plus" /> New entry
+          <Mark name="plus" /> {active.kind==="note"?"New note":"New tab"}
         </button>
       </header>
       <div className="cj-find">
@@ -122,7 +122,7 @@ export function JournalIndex({
                 disabled={busy} aria-current={entry.id === active.id ? "page" : undefined}>
                 <Mark name={entry.kind} />
                 <span>
-                  <strong>{entry.title.trim() || "Untitled entry"}</strong>
+                  <strong>{depth.get(entry.id) ? "↳ " : ""}{entry.title.trim() || "Untitled entry"}</strong>
                   <small>
                     {kinds[entry.kind].name} · {drafts.has(entry.id) ? "Unsaved" : date.format(entry.updatedAt)}
                   </small>
