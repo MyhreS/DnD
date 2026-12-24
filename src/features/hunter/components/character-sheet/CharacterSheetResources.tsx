@@ -1,3 +1,4 @@
+import "./smell.css";
 import { SheetSections } from "./SheetSections";
 import type { AppSheetModel } from "../appsheet/appSheetShared";
 import { sheetBool } from "../appsheet/appSheetValues";
@@ -26,7 +27,15 @@ export function CharacterSheetResources({ model }: { model: AppSheetModel }) {
         </>}
       </div></section>,
       Battle: <section className="character-sheet-resource-group"><h3>Battle states</h3><div className="character-sheet-state-grid">
-        <CharacterSheetStateToggle card={card} resource="bloodTinge" name="Blood Tinge" checked={card.bloodTinge === true} disabled={disabled} onChange={(held) => model.setFields({ bloodTinge: held }, { bloodTinge: held })} />
+        {card.smellingBlood && !card.bloodTinge && (card.currentHp ?? 0) > 0 && (card.currentHp ?? 0) < 10
+          ? <div className="smell-blood"><strong>Smelling Blood</strong>
+              <button type="button" disabled={disabled} onClick={() => {
+                const patch = { bloodTinge: true, smellingBlood: false };
+                model.setFields(patch, patch);
+              }}>Melee damage dealt</button></div>
+          : <div className={card.bloodTinge ? "tinge-held" : undefined}>
+        <CharacterSheetStateToggle card={card} resource="bloodTinge" name="Blood Tinge" checked={card.bloodTinge === true} disabled={disabled} onChange={(held) => model.setFields({ bloodTinge: held, smellingBlood: false }, { bloodTinge: held, smellingBlood: false })} />
+            </div>}
         <CharacterSheetStateToggle card={card} resource="notTonight" name="Not Tonight!" checked={card.notTonight === true} disabled={disabled} onChange={(held) => model.setFields({ notTonight: held }, { notTonight: held })} />
         <div className="death-saves">
           <h4>Death saves</h4>

@@ -52,7 +52,7 @@ function Library({ uid }: { uid: string }) {
       <main className="campaign-chapter desk-library">
         <section className="desk-panel desk-library-book">
           <header>
-            <p className="eyebrow">DM workshop</p>
+            <p className="eyebrow">GM workshop</p>
             <h1>Campaigns</h1>
             {id && worlds && id !== gone && <p role="alert">This campaign isn’t available. Choose a saved campaign below.</p>}
           </header>

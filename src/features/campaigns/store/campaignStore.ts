@@ -121,9 +121,9 @@ export const useCampaignStore = create<CampaignState>((set, get) => {
           // Make the preview user this campaign's DM so DM controls show. The
           // sample player who normally carries the session uid gets a fresh
           // one, so no two members share a uid (duplicate React keys).
-          c = { ...c, dmUid: "preview-uid", dmName: "You (DM)" };
+          c = { ...c, dmUid: "preview-uid", dmName: "You (GM)" };
           members = [
-            { ...members[0], uid: "preview-uid", name: "You (DM)" },
+            { ...members[0], uid: "preview-uid", name: "You (GM)" },
             ...members.slice(1).map((m) =>
               m.uid === "preview-uid" ? { ...m, uid: "preview-player" } : m,
             ),
@@ -205,7 +205,7 @@ export const useCampaignStore = create<CampaignState>((set, get) => {
       if (!user) return null;
       const name = member?.firstName
         ? [member.firstName, member.lastName].filter(Boolean).join(" ")
-        : (user.displayName ?? "DM");
+        : (user.displayName ?? "GM");
       const id = await run(
         () => createTestCampaign({ uid: user.uid, name, email: user.email ?? "" }),
         "Couldn't create the test campaign.",

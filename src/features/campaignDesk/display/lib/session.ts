@@ -27,7 +27,7 @@ export const handoutLimit = 50_000;
 const waiting = { offers: undefined, scene: "ready" as const, source: "", text: "", page: 0, pages: 1, resumed: false };
 export const autoplay = "The session screen needs one click to turn on sound.";
 export const orphaned = "The session screen reloaded. Open the session screen again to bring it back.";
-const hidden = "Session screen cleared. Keep the DM tab visible, or use two windows on a computer.";
+const hidden = "Return to the GM tab to open a new screen.";
 
 export class SessionScreenController extends Store<Presentation> {
   private screenWindow: SessionScreenWindow | null = null;
@@ -214,25 +214,6 @@ export class SessionScreenController extends Store<Presentation> {
 
   /** Nothing (more) to bring back: the screen stays as it is. */
   settle = () => { if (this.state.resumed) this.update({ resumed: false }); };
-
-  hide = () => {
-    if (!this.screenWindow || !document.hidden) return;
-    // The audience can keep following the public roster while the DM tab
-    // is in the background. Pagehide, freeze and sign-out still close it.
-    if (this.state.scene === "battle" && this.screenWindow.available() && !this.screenWindow.host.ownerDocument.hidden) return;
-    // Focusing the popup may hide its opener. Public Hunter appearances
-    // and the join code can stay up even if the workshop tab is suspended.
-    const presented = this.screenWindow.host.firstElementChild;
-    if (this.state.scene === "ready" && (!presented || presented.classList.contains("table-ready"))) {
-      this.players.screen.stop();
-      return;
-    }
-    // Clear synchronously even if the browser immediately freezes React.
-    this.screenWindow.host.hidden = true;
-    this.live?.release("screen");
-    this.players.screen.stop();
-    this.update({ ...waiting, notice: hidden });
-  };
 
   stop = (channel: CueChannel) => {
     this.live?.stop(channel);

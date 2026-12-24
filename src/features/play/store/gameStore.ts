@@ -145,9 +145,9 @@ export const useGameStore = create<GameState>((set, get) => {
         let parts = previewParticipants();
         if (isDm) {
           // Make the preview user the DM so DM controls are visible.
-          game = { ...game, dmUid: SELF, dmName: "You (DM)" };
+          game = { ...game, dmUid: SELF, dmName: "You (GM)" };
           parts = [
-            { ...parts[0], uid: SELF, name: "You (DM)" },
+            { ...parts[0], uid: SELF, name: "You (GM)" },
             { ...parts[1], uid: "preview-p1" },
             parts[2],
           ];

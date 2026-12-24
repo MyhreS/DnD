@@ -10,6 +10,7 @@ import { hasConflict, journalPages } from "./store/journal";
 import "./journal.css";
 
 interface JournalProps {
+  notes?: boolean;
   scope: CampaignScope;
   book: ReturnType<typeof useJournal>;
   onPrepare?: (id: string) => void;
@@ -23,13 +24,13 @@ export function CampaignJournal(props: JournalProps) {
   return <JournalBook key={JSON.stringify([preview, uid, worldId])} {...props} />;
 }
 
-function JournalBook({ book, scope, audience, onPresent, prepared, onPrepare }: JournalProps) {
+function JournalBook({ notes, book, scope, audience, onPresent, prepared, onPrepare }: JournalProps) {
   const shelf = useShelf();
   const { journal, state, retry } = book;
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<EntryKind>();
   const [action, setAction] = useState<JournalAction | null>(null);
-  const entries = journalPages(state);
+  const entries = journalPages(state).filter(e => (e.kind === "note") === !!notes);
   const selected = entries.find(item => item.id === state.selected);
   const active = selected ?? entries[0];
   const dirty = active && state.drafts.has(active.id);
@@ -39,7 +40,7 @@ function JournalBook({ book, scope, audience, onPresent, prepared, onPrepare }: 
   function start(kind: EntryKind) {
     setQuery("");
     if (!active) setFilter(undefined);
-    journal.start(kind);
+    journal.start(notes ? "note" : kind === "note" ? "scene" : kind);
   }
 
   if (shelf.loading) return <p role="status">Opening journal…</p>;
@@ -72,7 +73,7 @@ function JournalBook({ book, scope, audience, onPresent, prepared, onPrepare }: 
             onExport={() => setAction({
               type: "export", entries: [...state.saved.values()].sort(newestFirst), current: active,
             })} />
-          <JournalEditor notesOnly={!!shelf.data.imports.length} key={active.id} entry={active} journal={journal}
+          <JournalEditor notesOnly={!!notes} key={active.id} entry={active} journal={journal}
             preview={scope.preview} draft={dirty} conflict={hasConflict(state, active.id)}
             busy={state.busy} audience={audience} onPresent={onPresent}
             saved={prepared.has(active.id)} onPrepare={onPrepare}

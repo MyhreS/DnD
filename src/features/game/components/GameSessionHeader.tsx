@@ -52,11 +52,11 @@ export function GameSessionHeader({
         </p>
         <h1>{game.title}</h1>
         {!isDm && isActive && game.worldId && (
-          <p className="hunter-session-info">{[game.worldName, game.dmName && "DM " + game.dmName,
+          <p className="hunter-session-info">{[game.worldName, game.dmName && "GM " + game.dmName,
             game.participantUids.length === 1 ? "1 Hunter" : game.participantUids.length + " Hunters"].filter(Boolean).join(" · ")}</p>
         )}
         {!isDm && game.status === "lobby" && (
-          <p className="game-waiting-host">{game.dmName || "The DM"} is preparing the session.</p>
+          <p className="game-waiting-host">{game.dmName || "The GM"} is preparing the session.</p>
         )}
       </div>
 

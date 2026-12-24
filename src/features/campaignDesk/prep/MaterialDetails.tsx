@@ -1,3 +1,4 @@
+import { JournalReader } from "../journal/components/JournalReader";
 import { useState } from "react";
 import { SessionDialog } from "@/features/game/components/SessionDialog";
 import { prepLimits } from "./lib/materials";
@@ -29,7 +30,7 @@ export function EditMaterial({ item, busy, error, save, close }: EditProps) {
             <input className="input" value={draft.title} autoFocus maxLength={prepLimits.title}
               autoComplete="off" required onChange={event => setDraft({ ...draft, title: event.target.value })} />
           </label>
-          <label>DM notes
+          <label>GM notes
             <textarea className="input" value={draft.notes} maxLength={prepLimits.notes} placeholder="Private to you"
               onChange={event => setDraft({ ...draft, notes: event.target.value })} />
           </label>
@@ -67,7 +68,7 @@ export function MaterialDetails({ row, audience, onEdit, onShow, onReview, close
           <button type="button" className="game-text-button" onClick={close}>Close</button>
         </header>
         <div className="prep-fields">
-          <section><h3>DM notes</h3><p dir="auto">{row.notes?.trim() || "No private notes."}</p></section>
+          <section><h3>GM notes</h3><JournalReader notes={row.notes ?? ""}/></section>
           {row.handout?.trim() && <section><h3>Player handout</h3><p dir="auto">{row.handout}</p></section>}
         </div>
         <footer>

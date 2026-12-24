@@ -22,11 +22,11 @@ export function CharacterSheetWeaponMasteryChoices() {
         const facts = WEAPON_FACTS[weapon.id];
         const checked = selected.includes(weapon.name);
         const disabled = automation.readOnly || (!checked && selected.length >= automation.masteryCount);
-        const mastery = facts?.mastery && facts.mastery !== "—" ? facts.mastery : "DM-set";
+        const mastery = facts?.mastery && facts.mastery !== "—" ? facts.mastery : "GM-set";
         const description = WEAPON_MASTERY_DESCRIPTIONS[mastery]
-          ?? "This weapon's statistics and mastery effect are set by the DM.";
+          ?? "This weapon's statistics and mastery effect are set by the GM.";
         const weaponSummary = facts?.damage === "—"
-          ? `DM-set stats · ${facts.attack}`
+          ? `GM-set stats · ${facts.attack}`
           : facts ? `${weaponDamageLabel(facts)} · ${facts.attack}` : "Weapon";
 
         return <label key={weapon.id} className={`character-sheet-mastery-option${checked ? " selected" : ""}`}>

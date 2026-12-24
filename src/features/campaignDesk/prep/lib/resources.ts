@@ -30,12 +30,12 @@ export function resources(files: CampaignMedia[] | null, saved: Map<string, Jour
   }
   for (const file of files ?? []) add({
     item: { kind: "media", id: file.id }, title: file.title,
-    caption: file.kind === "pdf" ? "PDF · DM only" : file.kind[0].toUpperCase() + file.kind.slice(1), file,
+    caption: file.kind === "pdf" ? "PDF · GM only" : file.kind[0].toUpperCase() + file.kind.slice(1), file,
     detail: [file.folder, mediaDetails(file)].filter(Boolean).join(" · "),
   });
   for (const entry of [...saved.values()].sort(newestFirst)) add({
     item: { kind: "entry", id: entry.id }, title: entry.title, caption: kinds[entry.kind].name, entry,
-    notes: entry.notes, handout: entry.handout, detail: entry.handout.trim() ? "Journal · Player handout" : "Journal · DM only",
+    notes: entry.notes, handout: entry.handout, detail: entry.handout.trim() ? "Journal · Player handout" : "Journal · GM only",
   });
   for (const plan of plans ?? []) add({
     item: { kind: "encounter", id: plan.id }, title: plan.title, caption: "Encounter", plan,
@@ -47,7 +47,7 @@ export function resources(files: CampaignMedia[] | null, saved: Map<string, Jour
 export function resource(item: Material, all: Map<string, Resource>, loading: boolean): Resource {
   if ("title" in item) return {
     ...item, item, caption: item.kind === "artifact" ? "Artifact" : "Note",
-    detail: item.handout.trim() ? "Player handout" : "DM only",
+    detail: item.handout.trim() ? "Player handout" : "GM only",
   };
   return all.get(itemKey(item)) ?? {
     item, caption: sourceNames[item.kind], title: loading ? "Loading…" : "Unavailable",

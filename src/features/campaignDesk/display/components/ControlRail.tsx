@@ -36,7 +36,7 @@ export function ControlRail({ panel, onEndBattle, added }: { panel: ReturnType<t
         </button>
       ))}
       <button type="button" onClick={panel.openBoard} aria-controls="desk-controls" data-added={added ? "" : undefined}
-        aria-current={panel.screen === "dm" ? "true" : undefined} aria-label="Open DM screen" title={added ? "Added to DM screen. Open it" : "DM screen"}>
+        aria-current={panel.screen === "dm" ? "true" : undefined} aria-label="Open GM screen" title={added ? "Added to GM screen. Open it" : "GM screen"}>
         <svg width="22" height="22" viewBox="0 0 24 24" {...stroke} aria-hidden="true"><path d="M3 4.5h18v12H3zM9 20h6M12 16.5V20M7 8.5h5m-5 3h8" /></svg>
       </button>
       {onEndBattle && <button type="button" className="desk-rail-end" onClick={onEndBattle}

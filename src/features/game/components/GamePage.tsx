@@ -30,7 +30,7 @@ import { useTableCharacters } from "@/features/game/hooks/useTableCharacters";
 import { useSessionLinkCheck, useSessionScroll } from "@/features/game/hooks/useSessionNavigation";
 import { useResumeLiveSession } from "@/features/campaignDesk/hooks/useResumeLiveSession";
 import { useEnemyLibrary } from "@/features/game/hooks/useEnemyLibrary";
-import { templateStats } from "@/features/game/lib/enemies";
+import { battleStats } from "@/features/game/lib/enemies";
 import { useAuthStore } from "@/features/auth/store/authStore";
 import { PaperSheetModal } from "@/features/hunter/components/papersheet/PaperSheetModal";
 import { portraitLook } from "@/features/hunter/lib/papersheet";
@@ -114,7 +114,7 @@ export function GamePage({ world, onDelete }: {
           campaignId: null,
           title: "The Ashen Cathedral",
           dmUid: "preview-dm-2",
-          dmName: "Second DM",
+          dmName: "Second GM",
           participantUids: [],
           participantRoster: [],
           invitedUids: [user.uid],
@@ -278,7 +278,7 @@ export function GamePage({ world, onDelete }: {
       sessionId: null,
       title,
       dmUid: user.uid,
-      dmName: member?.firstName || user.displayName || "DM",
+      dmName: member?.firstName || user.displayName || "GM",
     };
     if (preview) {
       const id = `preview-session-${Date.now()}`;
@@ -414,7 +414,7 @@ export function GamePage({ world, onDelete }: {
 
   async function addEnemyToBattle(template: EnemyTemplate, encounterId = selected?.combat?.encounterId ?? 0): Promise<boolean> {
     if (!selected) return false;
-    return addMonster(selected.id, { ...templateStats(template), enemyTemplateId: template.id }, encounterId);
+    return addMonster(selected.id, { ...battleStats(template), enemyTemplateId: template.id }, encounterId);
   }
 
   function openEnemyLibrary() {

@@ -39,7 +39,7 @@ export function GameCard({ game, onOpen }: { game: Game; onOpen: () => void }) {
             {hunters.length > shown.length && <span className="game-card-avatar is-more">+{hunters.length - shown.length}</span>}
             {hunters.length === 0 && <span className="game-card-none">No Hunters yet</span>}
           </span>
-          <span className="game-card-dm">DM · {game.dmName}</span>
+          <span className="game-card-dm">GM · {game.dmName}</span>
         </span>
       </span>
     </button>

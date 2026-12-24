@@ -244,3 +244,8 @@
 .shop-list button { display: grid; width: 100%; grid-template-columns: auto 1fr auto; gap: 7px; text-align: left; align-items: center; margin-bottom: 4px; }
 .shop-list button span:nth-child(2) { color: var(--ink); overflow-wrap: anywhere; }
 .shop-list b { font-size: .85rem; }
+.gm-clock { display: grid; gap: 7px; color: var(--gold); padding-block: 10px; }
+.gm-clock div { display: flex; flex-wrap: wrap; gap: 4px; }
+.gm-clock button { flex: 1; background: #171820; border: 1px solid var(--border-strong); border-radius: 5px; min-height: 40px; color: inherit; }
+.gm-clock .rest-ready { box-shadow: 0 3px 9px #4cc480; color: #b4f6b8; }
+.gm-clock button:disabled { opacity: .45; }

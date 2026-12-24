@@ -14,7 +14,7 @@ import { longRestVitals } from "../../lib/longRest";
 import { resourceExplanation } from "../../lib/resourceExplanations";
 
 const SLEEPLESS_NOTE = "1 per hour outside a rest; Short Rest −6; Long Rest → 0. At 24 you gain Sleepless and 1d4 Madness, again at 30, 36, 42 and every further 6. Ends below 24.";
-const EXHAUSTION_NOTE = "Subtract twice your level from every D20 Test and reduce every Speed by 5 ft per level. You die at level 6. A Short Rest removes 1 and a Long Rest removes 1 (the conditions table says a Long Rest removes all; ask your DM).";
+const EXHAUSTION_NOTE = "Subtract twice your level from every D20 Test and reduce every Speed by 5 ft per level. You die at level 6. A Short Rest removes 1 and a Long Rest removes all.";
 
 /** Recovery. core-rulebook.txt [page 25] (Short and Long Rest benefits) and
  * [page 21] (Sleepless Counters, Exhaustion). */
@@ -43,7 +43,7 @@ export function CharacterSheetRecovery({ model }: { model: AppSheetModel }) {
     ? <>Roll 1d{klass.hitDie} {formatModifier(conMod)} per die (Constitution). Spend up to {proficiencyBonus(card.level)} per Short Rest, in a Safe Zone. Maximum <ExplainValue breakdown={breakdownFor(card, "hdMax")}>{hdMax}</ExplainValue>.</>
     : undefined;
 
-  // core-rulebook.txt [page 25], "When you finish a Long Rest": Exhaustion −1,
+  // core-rulebook.txt [page 25], "When you finish a Long Rest": Exhaustion cleared,
   // all Transformation Levels removed, Sleepless Counters to 0, Madness reduced
   // by the Sanity Die roll + Wisdom modifier (minimum 0), unspent Blood Tinge
   // lost, and Not Tonight! regained if not already held. In a Safe Zone all HP
@@ -65,9 +65,10 @@ export function CharacterSheetRecovery({ model }: { model: AppSheetModel }) {
       transformationLevel: 0,
       activeTransformations: [],
       bloodTinge: false,
+      smellingBlood: false,
       notTonight: true,
       sleeplessCounter: 0,
-      exhaustion: Math.max(0, (card.exhaustion ?? 0) - 1),
+      exhaustion: 0,
       ...madnessPatch(card, (card.madness ?? 0) - Math.max(0, sanityRoll), characterSheetNumber(result.fields.sanityMax)),
     });
     setSanityRoll(0);
@@ -80,12 +81,12 @@ export function CharacterSheetRecovery({ model }: { model: AppSheetModel }) {
     {resources.map((resource) => <CharacterSheetResourceControl key={resource.key} label={resource.label} value={characterSheetNumber(sheetText(model.data, `${resource.key}Cur`), resource.max)} min={0} max={resource.max} note={<>Maximum <ExplainValue breakdown={breakdownFor(card, `resource:${resource.key}`)}>{resource.max}</ExplainValue>. {resource.note}</>} disabled={disabled} onChange={setNumber(`${resource.key}Cur`)} />)}
     <CharacterSheetResourceControl label="Sleepless counters" labelNode={<ExplainValue breakdown={resourceExplanation(card, "sleepless")}>Sleepless counters</ExplainValue>} value={card.sleeplessCounter ?? 0} min={0} note={SLEEPLESS_NOTE} disabled={disabled} onChange={(value) => stage.stageChange({}, { sleeplessCounter: Math.max(0, Math.floor(value)) })} />
     <CharacterSheetResourceControl label="Exhaustion" value={card.exhaustion ?? 0} min={0} max={6} note={EXHAUSTION_NOTE} disabled={disabled} onChange={(value) => stage.stageChange({}, { exhaustion: Math.max(0, Math.min(6, Math.floor(value))) })} />
-    <CharacterSheetResourceControl label="Favors" labelNode={<ExplainValue breakdown={resourceExplanation(card, "favors")}>Favors</ExplainValue>} value={card.favors ?? 0} min={0} max={2} note="Awarded only by your DM. You can hold no more than two." disabled={disabled} onChange={(value) => stage.stageChange({}, { favors: Math.max(0, Math.min(2, Math.floor(value))) })} />
+    <CharacterSheetResourceControl label="Favors" labelNode={<ExplainValue breakdown={resourceExplanation(card, "favors")}>Favors</ExplainValue>} value={card.favors ?? 0} min={0} max={2} note="Awarded only by your GM. You can hold no more than two." disabled={disabled} onChange={(value) => stage.stageChange({}, { favors: Math.max(0, Math.min(2, Math.floor(value))) })} />
     {!disabled && <div className="long-rest">
       <CharacterSheetResourceControl label="Sanity Die roll + WIS" value={sanityRoll} min={0} note={<>Roll <ExplainValue breakdown={breakdownFor(card, "sanityDice")}>{String(result.fields.sanityDice ?? "your Sanity Die")}</ExplainValue> and add your Wisdom modifier, then finish the Long Rest.</>} disabled={disabled} onChange={(value) => setSanityRoll(Math.max(0, Math.floor(value)))} />
       <button data-haptic="success" type="button" className="sheet-primary" onClick={finishLongRest}>Finish a Long Rest</button>
       <label className="long-rest-safe-zone"><input type="checkbox" checked={safeZone} onChange={(event) => setSafeZone(event.target.checked)} /> Resting in a Safe Zone (e.g. the Hunter's Lodge)</label>
-      <small>{safeZone ? "All HP and Hit Point Dice regained" : "Half your HP maximum regained, no Hit Point Dice"}, transformations cleared, Sleepless to 0, Exhaustion −1, Blood Tinge lost, Not Tonight! regained{resources.length ? `, ${resources.map((resource) => resource.label.replace(/ uses$/, "")).join(", ")} refilled` : ""}, Madness −{Math.max(0, sanityRoll)}.</small>
+      <small>{safeZone ? "All HP and Hit Point Dice regained" : "Half your HP maximum regained, no Hit Point Dice"}, transformations cleared, Sleepless to 0, Exhaustion cleared, Blood Tinge lost, Not Tonight! regained{resources.length ? `, ${resources.map((resource) => resource.label.replace(/ uses$/, "")).join(", ")} refilled` : ""}, Madness −{Math.max(0, sanityRoll)}.</small>
     </div>}
   </div></section>;
 }

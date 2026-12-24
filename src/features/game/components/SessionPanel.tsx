@@ -55,7 +55,7 @@ export function SessionPanel({ panel, body, compact, game, dm, hunter, gameId, t
         </header>
         <div className="session-panel-body" ref={body}>
           {game ? <LiveSections panel={panel} compact={compact} game={game} hunter={hunter} tile={tile} live={live} fresh={fresh} battle={battle} />
-            : <SessionIdleSections dm={dm || "the DM"} />}
+            : <SessionIdleSections dm={dm || "the GM"} />}
           <section className="session-section" data-section="card" aria-labelledby="session-card-title">
             <header className="session-section-head">
               <h3 id="session-card-title">Players Card</h3>
@@ -93,7 +93,7 @@ function LiveSections({ panel, compact, game, hunter, tile, live, fresh, battle 
   tile: ReactNode; live: boolean; fresh: boolean; battle: PublicBattle | null;
 }) {
   const { screen } = panel;
-  const dm = game.dmName || "the DM";
+  const dm = game.dmName || "the GM";
   return <>
     {!compact && <section className="session-section" data-section="screen">
       <header className="session-section-head">

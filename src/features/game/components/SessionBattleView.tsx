@@ -95,7 +95,7 @@ export function SessionBattleView({
             <section className="battle-waiting" role="status" data-testid={loaded ? undefined : "battle-loading"}>
               <h2>{loaded ? "Waiting for initiative" : "Loading the battle…"}</h2>
               {loaded && <p>{isDm ? "Add an enemy in Battle options, or end the battle to return to the session."
-                : "The DM is preparing the encounter."}</p>}
+                : "The GM is preparing the encounter."}</p>}
             </section>
           )}
           <BattleFallenRoster gameId={game.id} isDm={isDm} disabled={controlsLocked} fallen={fallen} combatants={combatants} />

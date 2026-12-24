@@ -54,7 +54,7 @@ export function MainMenu() {
                 "Codex"
               ) : (
                 <span>
-                  Play <small>(as {choice === "dm" ? "DM" : "hunter"})</small>
+                  Play <small>(as {choice === "dm" ? "GM" : "hunter"})</small>
                 </span>
               )}
             </>

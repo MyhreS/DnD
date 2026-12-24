@@ -27,7 +27,7 @@ export function UniqueItemForm({
 }) {
   return (
     <form onSubmit={(event) => { event.preventDefault(); if (found.name.trim()) onAdd(); }}>
-      <p className="appsheet-form-intro">Use the weight and rules your DM gave you.</p>
+      <p className="appsheet-form-intro">Use the weight and rules your GM gave you.</p>
       <div className="appsheet-form-grid">
         <DecisionField label="Unique item name"><input required data-dialog-autofocus value={found.name} onChange={(event) => setFound({ ...found, name: event.target.value })} /></DecisionField>
         <SheetChoices compact label="Type" value={found.category} onChange={category => setFound({ ...found, category })}

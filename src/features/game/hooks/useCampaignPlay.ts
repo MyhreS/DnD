@@ -179,7 +179,7 @@ export function useCampaignPlay(uid: string | undefined, preview: boolean, games
       if (preview) {
         if (code !== "3DE-393") {
           setBefore(null);
-          return setError("No campaign has that code. Check it with your DM.");
+          return setError("No campaign has that code. Check it with your GM.");
         }
         const member = sampleCampaign(uid, card);
         setSample(member);

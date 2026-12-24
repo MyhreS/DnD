@@ -137,7 +137,7 @@ export function EnemyForm({ choice, library, onSaved, onCancel }: {
         </div>
       </div>
       <div className="bestiary-tactics">
-        <label htmlFor="bestiary-tactics">DM tactics</label>
+        <label htmlFor="bestiary-tactics">GM tactics</label>
         <p id="bestiary-private">Private to you. Never copied to a combatant or the session screen.</p>
         <textarea className="input" id="bestiary-tactics" aria-describedby="bestiary-private" maxLength={tacticsLimit}
           placeholder="Ambushes, weaknesses, phase changes or when to flee…"

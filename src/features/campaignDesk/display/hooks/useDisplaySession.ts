@@ -25,16 +25,12 @@ export function useSessionScreenController(
   useLayoutEffect(() => {
     // Reloading or updating the DM tab keeps the TV window for the next page.
     window.addEventListener("pagehide", session.detach);
-    document.addEventListener("freeze", session.shutdown);
-    document.addEventListener("visibilitychange", session.hide);
     session.reconnect();
     // The screen tab itself reloaded: take its new page over again.
     const unwatch = session.watch();
     return () => {
       unwatch();
       window.removeEventListener("pagehide", session.detach);
-      document.removeEventListener("freeze", session.shutdown);
-      document.removeEventListener("visibilitychange", session.hide);
       // The desk stays mounted while the DM is elsewhere in the app, so this
       // runs on opening another campaign or signing out. Another campaign
       // takes the same Session screen window over; signing out closes it.

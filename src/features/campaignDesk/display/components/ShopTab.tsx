@@ -18,11 +18,11 @@ export function ShopTab({ game, session, showing, preview, onShow }: {
   const wares = shopWares(data.items);
   const shop = useTableShop(game, session, showing, wares);
   const requests = useShopRequests(game?.id ?? "", !!game && !preview);
-  if (!game) return <section className="shop-picker"><small>Start a session to open the shop. Players see it in their Shop and can ask to buy.</small></section>;
+
   return <>
     <ShopPicker game={game} wares={wares} loading={loading} failed={error} retry={retry}
       shop={{ ...shop, open: next => { onShow(); return shop.open(next); } }} />
-    <ShopRequestList game={game} requests={requests} />
-    {game.campaignId === null && !preview && <SessionLootFeed game={game} isDm />}
+    {game && <ShopRequestList game={game} requests={requests} />}
+    {game && game.campaignId === null && !preview && <SessionLootFeed game={game} isDm />}
   </>;
 }

@@ -93,7 +93,7 @@ export function CatalogBrowser({ catalog, onAdd, header, weightNote }: {
             <span className="catalog-card-add" aria-hidden="true">+</span>
           </button>
         ))}
-        {!shown.length && <p className="catalog-empty">Nothing in the catalogue matches{query.trim() ? ` “${query.trim()}”` : ""}. Use “Record a unique item” for something the DM made up.</p>}
+        {!shown.length && <p className="catalog-empty">Nothing in the catalogue matches{query.trim() ? ` “${query.trim()}”` : ""}. Use “Record a unique item” for something the GM made up.</p>}
       </div>
     </div>
   );

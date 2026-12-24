@@ -17,7 +17,7 @@ const PREVIEW_NOTES: Record<string, SessionNote[]> = {
       "Owed: 120 echoes to the smith for the reforged saw cleaver.",
       "The scout saw a second set of footprints going the other way.",
       "Sanity check failed near the altar. Keep away from the candles.",
-      "Captured a sigil rubbing from the crypt door. Ask the DM what it says.",
+      "Captured a sigil rubbing from the crypt door. Ask the GM what it says.",
       "Session started. Everyone at the table.",
     ].map((body, i): SessionNote => ({ id: `preview-note-${i}`, authorUid: i % 2 ? "preview-p1" : "preview-dm", authorName: i % 2 ? "Eileen" : "Christoffer", body, createdAt: Date.now() - (25 + i * 7) * 60_000 })),
   ],
