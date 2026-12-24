@@ -1,3 +1,4 @@
+import { ChapterTools } from "./ChapterTools";
 import { formatted } from "../lib/format";
 import { JournalReader } from "./JournalReader";
 import "../reader.css";
@@ -117,6 +118,8 @@ export function JournalEditor({
           </RealmSelect>
         </label>
       </div>
+      {!notesOnly && !publicPage && <ChapterTools key={entry.id} entry={entry}
+        change={busy ? undefined : notes=>journal.edit(entry,{notes})}/>}
       <div className="cj-sheet">
         <div className="cj-tabs" role="group" aria-label="Entry pages">
           <button type="button" aria-pressed={!publicPage && !read} onClick={() => {setPublicPage(false);setRead(false);}}>

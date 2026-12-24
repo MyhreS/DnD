@@ -123,7 +123,10 @@ export function CampaignDesk(props: Props) {
   return (
     <RestContext.Provider value={rolls && hunters.length && hunters.every(h => rolls[h.id]) ? rolls : null}>
       <ReferenceContext.Provider value={{ ...shelf, audience: audience.screen, show: file => cue(file, "screen") }}>
-    <Sources.Provider value={{ loadShop: value=>{panel.expand("Shop");window.dispatchEvent(new CustomEvent("gm-load-shop",{detail:value}));}, enemies:library.templates, tactics:library.tactics, saved:book.state.saved }}><BoardProvider key={scope.uid+":"+scope.worldId} storeKey={scope.uid+":"+scope.worldId} onOpen={tile => {
+    <Sources.Provider value={{ party:hunters.flatMap(hunter=>{
+      const member=props.roster.members?.find(m=>m.uid===hunter.ownerUid&&m.characterId===hunter.id);
+      return member?[{hunter,member}]:[];
+    }), loadShop: value=>{panel.expand("Shop");window.dispatchEvent(new CustomEvent("gm-load-shop",{detail:value}));}, enemies:library.templates, tactics:library.tactics, saved:book.state.saved }}><BoardProvider key={scope.uid+":"+scope.worldId} storeKey={scope.uid+":"+scope.worldId} onOpen={tile => {
       // Adding a tile confirms it and leaves Controls alone. Only "Open" shows the board.
       if (!tile) panel.openBoard();
       else if (panel.collapsed || panel.screen !== "dm") added.flash(tile.title);

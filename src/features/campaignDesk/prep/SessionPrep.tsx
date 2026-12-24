@@ -1,3 +1,4 @@
+import { ChapterTools } from "../journal/components/ChapterTools";
 import { JournalReader } from "../journal/components/JournalReader";
 import { isMap } from "../reference/model";
 import type { MediaAudience } from "../display/lib/audience";
@@ -153,7 +154,7 @@ export function SessionPrep({ game, scope, actions, prep, book, catalogue, audie
         </nav>}
         {organizing && !!chapters.length && <small>Drag each resource below its Journal entry. Everything up to the next entry belongs to that chapter.</small>}
         <div className={active ? "session-reading" : undefined}>
-        {active && <article key={active.item.id}><h3>{active.title}</h3><JournalReader notes={active.notes ?? ""}/></article>}
+        {active && <article key={active.item.id}><h3>{active.title}</h3>{active.entry && <ChapterTools key={active.entry.id} entry={active.entry}/>}<JournalReader notes={active.notes ?? ""}/></article>}
         <div>
         {!items.length ? (
           <div className="prep-empty">

@@ -213,3 +213,4 @@ export const sendReminders = onCall(
     throw new HttpsError("invalid-argument", "kind must be 'character' or 'rsvp'.");
   },
 );
+export { gearCard } from "./gearCard";

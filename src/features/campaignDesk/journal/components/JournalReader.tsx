@@ -24,7 +24,7 @@ function parse(notes: string, load?: (value:string)=>void) {
   const topics: {label:string; index:number}[] = [];
   for (let i=0; i<lines.length;) {
     const line=lines[i], key=i;
-    if (!line.trim()) { i++; continue; }
+    if (/^@(parent|material) /.test(line) || !line.trim()) { i++; continue; }
     if(line.startsWith("@shop ")) {
       blocks.push(<button key={key} type="button" className="btn" onClick={()=>load?.(line)}>Load shop in Controls</button>);
       i++; continue;
