@@ -4,12 +4,13 @@ import { JournalReader } from "./JournalReader";
 import "../reader.css";
 import { BoardButton } from "../../board/Board";
 import { useRef, useState, type ClipboardEvent } from "react";
-import { kindChoices, kinds, limits, validEntry, type JournalEntry } from "../lib/entries";
+import { kindChoices, kinds, limits, validEntry, type EntryKind, type JournalEntry } from "../lib/entries";
 import type { Journal } from "../store/journal";
 import { Mark } from "./JournalArt";
 import { RealmSelect } from "@/components/RealmSelect";
 
 interface EditorProps {
+  start:(kind:EntryKind,parent?:string)=>void;
   notesOnly?: boolean;
   entry: JournalEntry;
   journal: Journal;
@@ -25,7 +26,7 @@ interface EditorProps {
 }
 
 export function JournalEditor({
-  notesOnly, entry, journal, draft, conflict, preview, busy, onRemove, audience, onPresent, saved, onPrepare,
+  start, notesOnly, entry, journal, draft, conflict, preview, busy, onRemove, audience, onPresent, saved, onPrepare,
 }: EditorProps) {
   const [read, setRead] = useState(() => !draft && formatted(entry.notes));
   const [publicPage, setPublicPage] = useState(false);
@@ -35,6 +36,32 @@ export function JournalEditor({
     before: string; after: string; start: number; end: number; scrollTop: number;
   }>();
   const allowed = validEntry(entry);
+  const [size,setSize]=useState(17);
+  function format(tag:string,block=false) {
+    const area=notes.current;
+    if (!area || busy) return;
+    const a=area.selectionStart,b=area.selectionEnd;
+    const left=block?prose.lastIndexOf("\n",a-1)+1:a;
+    const end=prose.indexOf("\n",Math.max(a,b-1));
+    const right=block?(end<0?prose.length:end):b;
+    const part=prose.slice(left,right);
+    const next=block?part.split("\n").map(l=>{
+      if(!l.trim() && part.length)return l;
+      const plain=l.replace(/^(?:(?:Read aloud|Scene|Dialogue|Option|GM note|GM):\s*|#{1,4}\s+)/i,"");
+      return tag?(tag==="##"?"## ":tag+": ")+plain:plain;
+    }).join("\n"):part.split("\n").map(x=>{
+      if(!x.trim()&&part.length)return x;
+      const before=tag==="**"?tag:"["+tag+"]",after=tag==="**"?tag:"[/"+tag+"]";
+      if(!tag)return x.replace(/\[\/?(?:mark|red|gold|blue|green|purple|large|small)\]|\*\*/g,"");
+      return before+(x||"Text")+after;
+    }).join("\n");
+    if(prose.length+next.length-part.length>capacity){setPasteLimit("notes");return;}
+    setPaste(undefined);setPasteLimit(null);
+    journal.edit(entry,{notes:prose.slice(0,left)+next+prose.slice(right)+suffix});
+    const offset=part||block||!tag?0:next.indexOf("Text");
+    area.focus();
+    requestAnimationFrame(()=>area.setSelectionRange(left+offset,left+(offset?offset+4:next.length)));
+  }
   const raw=entry.notes;
   const suffix=raw.match(/(?:\n\n|^)(?:@(?:material|parent) [^\n]+\n?)+$/)?.[0]??"";
   const prose=raw.slice(0,raw.length-suffix.length);
@@ -110,6 +137,10 @@ export function JournalEditor({
         </button>
       </header>
       <div className="cj-meta">
+        {!notesOnly && <div className="cj-create">
+          <button type="button" disabled={!!busy} onClick={()=>start("scene")}>+ Tab</button>
+          <button type="button" disabled={!!busy||draft} title={draft?"Save this tab first":"Create under this tab"} onClick={()=>start("scene",entry.id)}>+ Subtab</button>
+        </div>}
         <label className="cj-type">
           <Mark name={entry.kind} />
           <span>Type</span>
@@ -138,7 +169,27 @@ export function JournalEditor({
         </div>
         {read && !publicPage && <JournalReader notes={entry.notes}/>}
         <div className="cj-writing" hidden={publicPage || read}>
-          <textarea ref={notes} aria-label="Private notes" placeholder={notesOnly ? kinds[entry.kind].prompt : "# Chapter\n## Scene\nRead aloud: …\nScene: …\nDialogue: …\nOption: …\nGM note: …"}
+          <div className="jr-format" role="toolbar" aria-label="Format private text">
+            <select aria-label="Paragraph style" value="" onChange={e=>format(e.target.value==="plain"?"":e.target.value,true)}>
+              <option value="" disabled>Paragraph…</option><option value="plain">Plain text</option><option value="##">Heading</option>
+              {["Read aloud","GM note","Scene","Dialogue","Option"].map(t=><option key={t}>{t}</option>)}
+            </select>
+            <button type="button" onClick={()=>format("Read aloud",true)}>Read aloud</button>
+            <button type="button" onClick={()=>format("GM note",true)}>GM note</button>
+            <button type="button" aria-label="Bold" onClick={()=>format("**")}><b>B</b></button>
+            <button type="button" onClick={()=>format("mark")}>Highlight</button>
+            <select aria-label="Text colour" value="" onChange={e=>format(e.target.value)}>
+              <option value="" disabled>Colour…</option>
+              {["red","gold","green","blue","purple"].map(c=><option key={c} value={c}>{c}</option>)}
+            </select>
+            <button type="button" onClick={()=>format("small")}>Small</button>
+            <button type="button" onClick={()=>format("large")}>Large</button>
+            <button type="button" onClick={()=>format("")}>Clear style</button>
+            <select aria-label="Editor font size" value={size} onChange={e=>setSize(Number(e.target.value))}>
+              {[14,16,17,18,20,22,24,28,32].map(n=><option key={n} value={n}>{n} px</option>)}
+            </select>
+          </div>
+          <textarea ref={notes} style={{fontSize:size}} aria-label="Private notes" placeholder={notesOnly ? kinds[entry.kind].prompt : "# Chapter\n## Scene\nRead aloud: …\nScene: …\nDialogue: …\nOption: …\nGM note: …"}
             maxLength={capacity} value={prose} readOnly={!!busy} autoComplete="off"
             onPaste={e => pasteText(e, "notes")}
             onKeyDown={e => {
