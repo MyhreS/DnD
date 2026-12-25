@@ -41,3 +41,28 @@
 .jr-body table{font-size:.94em}
 .cj-meta{flex-wrap:wrap}
 @container(max-width:500px){.jr-format{flex-wrap:nowrap;overflow-x:auto}.jr-format>*{flex:none}.jr-controls button{padding:6px}}
+
+.folio-row{display:flex;align-items:center;border-radius:5px}
+.folio-row .cj-row{flex:1;min-width:0}
+.folio-row[draggable=true] .cj-row{cursor:grab}
+.folio-row[data-drop=before]{box-shadow:inset 0 3px #edc982}
+.folio-row[data-drop=after]{box-shadow:inset 0 -3px #edc982}
+.folio-row[data-drop=inside]{outline:1px solid #edc982;background:#624a25}
+.fold{color:#eac887;border:0;background:none;padding:8px;cursor:pointer;font-size:18px}
+.folio-icon{display:inline-grid;place-content:center;min-width:32px;height:32px;flex-shrink:0;border:1px solid #ffffff2b;border-radius:7px;background:#612d32;font:normal 17px system-ui;color:#fff}
+.folio-icon[data-type=lore]{background:#20445b}.folio-icon[data-type=plan]{background:#475032}
+.cj-book .cj-editor{gap:4px;--cj-gap:4px}
+.cj-editor .cj-meta,.cj-editor .cj-editor-actions{padding-block:1px;gap:5px}
+.cj-editor .cj-tabs button,.cj-editor .cj-editor-actions .btn,.cj-editor .cj-heading button{min-height:31px;padding-block:3px}
+.cj-editor .cj-tabs{gap:4px}
+.cj-editor .jr-format{padding-block:1px}
+.cj-editor .cj-sheet{gap:3px}
+@container(max-width:550px){.cj-book .cj-writing textarea{height:55dvh}.cj-editor .cj-type>span,.cj-editor .cj-type>svg{display:none}}
+
+.cj-spread:has(.cj-editor[data-focus=true])[data-reading=true] .cj-index{display:none}
+.cj-spread:has(.cj-editor[data-focus=true])[data-reading=true]{grid-template-columns:minmax(0,1fr)}
+.cj-editor[data-focus=true]>:is(.cj-heading,.cj-meta,.chapter-tools,.cj-back){display:none}
+.cj-editor[data-focus=true] .cj-writing textarea{height:67dvh}
+.cj-editor .cj-tabs{overflow-x:auto;flex-shrink:0}
+.cj-editor .cj-tabs button{padding-inline:6px}
+@container(max-width:500px){.jr-format select:first-child{max-width:110px}.jr-format :is(button,select){padding:5px;font-size:13px}}

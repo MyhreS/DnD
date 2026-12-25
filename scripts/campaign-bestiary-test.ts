@@ -205,10 +205,10 @@ const reference = profile([
 ].join("\n"));
 assert.equal(reference.attributes.length, 6);
 assert.equal(reference.hp, "4d6+10 (24)");
-assert.deepEqual(reference.rows.map(([section]) => section), ["ACTIONS", "TRAITS"]);
-assert.equal(reference.rows[1][1].length, 2);
+assert.deepEqual(reference.rows.map(([section]) => section), ["TRAITS", "ACTIONS"]);
+assert.equal(reference.rows[0][1].length, 2);
 assert.equal(reference.references[0][1][0], "Private test clue.");
-assert.equal(move(reference.rows[0][1][0]).title, "Peck");
+assert.equal(move(reference.rows[1][1][0]).title, "Peck");
 assert.equal(profile("Freeform entry.").rows[0][1][0], "Freeform entry.");
 assert.equal(isMap({ folder: "Maps · Library" }), true);
 assert.equal(isMap({ folder: "Maps" }), true);
@@ -233,3 +233,7 @@ for (const [w,h] of [[1200,760],[390,780]]) {
     }
   }
 }
+
+const counted = profile("Group · General\nAction count  3\nACTIONS\nSwipe. Strike a target.");
+assert.equal(counted.count,3);
+assert.equal(counted.rows[0][1].length,1);

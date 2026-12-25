@@ -25,8 +25,9 @@ export function ChapterTools({entry,change}:{entry:JournalEntry;change?:(notes:s
   }
   function update(ids:string[],above=parent){
     const text=entry.notes.replace(/^@(material|parent) .+\n?/gm,"");
-    const meta=[...(above?["@parent "+above]:[]),...ids.map(id=>"@material "+id)];
-    const value=meta.length?text.trimEnd()+"\n\n"+meta.join("\n"):text.trimEnd();
+    const extra=text.match(/^@(icon|rank) .+$/gm)??[];
+    const meta=[...extra,...(above?["@parent "+above]:[]),...ids.map(id=>"@material "+id)];
+    const value=meta.length?text.replace(/^@(icon|rank) .+$/gm,"").trimEnd()+"\n\n"+meta.join("\n"):text.trimEnd();
     if(value.length>limits.notes)return report("This chapter is full. Split it before attaching more.");
     report("");change?.(value);
   }

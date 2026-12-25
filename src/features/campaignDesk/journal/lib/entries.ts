@@ -2,14 +2,14 @@ export const limits = { title: 120, notes: 160_000, handout: 2_000 };
 
 export const kinds = {
   plan: {
-    name: "Plan",
-    group: "Plans",
+    name: "Planning",
+    group: "Planning",
     hint: "Prepare a session",
     prompt: "Where does the session open? List the turning points, loose ends and possible endings…",
   },
   scene: {
-    name: "Scene",
-    group: "Scenes",
+    name: "Campaign",
+    group: "Campaign",
     hint: "Set the stage for an encounter",
     prompt: "What do the hunters notice first? Who is here, what’s at stake, and what could go wrong?",
   },

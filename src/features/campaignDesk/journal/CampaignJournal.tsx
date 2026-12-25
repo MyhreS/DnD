@@ -66,7 +66,7 @@ function JournalBook({ notes, book, scope, audience, onPresent, prepared, onPrep
       {state.incomplete && <p role="alert">Some entries couldn’t be read. Exports will omit them.</p>}
       {!active ? <JournalWelcome {...startActions} /> : (
         <div className="cj-spread" ref={spread} data-reading={reading}>
-          <JournalIndex {...startActions} entries={entries} drafts={state.drafts}
+          <JournalIndex move={(entry,notes)=>{journal.edit(entry,{notes});if(!state.drafts.has(entry.id))void journal.save(entry.id)}} {...startActions} entries={entries} drafts={state.drafts}
             filter={filter} setFilter={setFilter}
             active={active} query={query} setQuery={setQuery} open={journal.open} importing={state.busy === "import"}
             canExport={!!state.saved.size || !!active.notes.trim()}
