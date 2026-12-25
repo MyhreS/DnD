@@ -4,7 +4,7 @@
 // test checks every breakdown's total against the value the sheet shows.
 import { ABILITIES, abilityModifier, formatModifier } from "@/data/abilities";
 import { getClass, isZealot } from "@/data/classes";
-import { skillAbility, SHEET_SKILL_FIELD, SKILLS } from "@/data/skills";
+import { skillAbility, SHEET_SKILL_FIELD, SKILLS } from "@/features/hunter/lib/activeSkills";
 import { featsOf, isWeaponProficient, proficiencyBonus, weaponAttackParts, withClassAbilityBonuses } from "@/lib/character";
 import { carryLoad, headroomSentence } from "./carryLoad";
 import type { AbilityKey, HunterCard } from "@/types";

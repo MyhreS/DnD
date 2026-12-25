@@ -4,11 +4,11 @@
 // from docs/rules/core-rulebook.txt; page references sit beside each check.
 import { strict as assert } from "node:assert";
 import { emptySheetCard, normalizeCard } from "../src/lib/character";
-import { CLASSES } from "../src/data/classes";
-import { BACKGROUNDS } from "../src/data/backgrounds";
+import { CLASSES } from "../src/features/hunter/lib/activeSkills";
+import { BACKGROUNDS } from "../src/features/hunter/lib/activeSkills";
 import { automationFor, classResources } from "../src/features/hunter/lib/characterAutomation";
 import { FEAT_SKILL_PICKS, featPickKey } from "../src/data/feats";
-import { SHEET_SKILL_FIELD, SKILLS } from "../src/data/skills";
+import { SHEET_SKILL_FIELD, SKILLS } from "../src/features/hunter/lib/activeSkills";
 import { armorClassFor } from "../src/lib/character";
 import { breakdownFor } from "../src/features/hunter/lib/calculationBreakdowns";
 import { abilityChoice, classAbilitiesThroughLevel } from "../src/features/hunter/lib/classAbilityChoices";
@@ -181,3 +181,9 @@ for (const klass of CLASSES) {
 }
 
 console.log(`Class matrix: ${hunters} test Hunters across ${CLASSES.length} classes, ${choicesMade} upgrade choices made, all levels 1–20 completable.`);
+
+const currentNames = new Set(SKILLS.map(s=>s.name));
+assert.equal(currentNames.size,17);
+for(const skill of SKILLS) assert(!["skAnimal","skMedicine"].includes(SHEET_SKILL_FIELD[skill.name]));
+for(const c of CLASSES) assert(c.skillChoices.options.every(n=>currentNames.has(n)));
+for(const b of BACKGROUNDS) assert(b.skills.every(n=>currentNames.has(n)));

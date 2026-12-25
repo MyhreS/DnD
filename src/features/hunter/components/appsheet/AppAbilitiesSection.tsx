@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ABILITIES } from "@/data/abilities";
-import { SHEET_SKILL_FIELD, SKILLS } from "@/data/skills";
+import { SHEET_SKILL_FIELD, SKILLS } from "@/features/hunter/lib/activeSkills";
 import { breakdownFor } from "../../lib/calculationBreakdowns";
 import { skillProficiencyState } from "../../lib/characterAutomation";
 import { ExplainValue } from "../character-sheet/CharacterSheetExplain";
