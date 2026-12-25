@@ -1,7 +1,11 @@
 import { useState } from "react";
-import { playersCard, playersCardLegend, type PlayersCardPage } from "@/data/playersCard";
+import { retired } from "@/features/hunter/lib/activeSkills";
+import { playersCard as source, playersCardLegend, type PlayersCardPage } from "@/data/playersCard";
 import "./players-card.css";
 
+const playersCard = source.map(page=>({...page,groups:page.groups.map(group=>({...group,
+  rows:group.rows.filter(row=>!retired(row.term)).map(row=>({...row,text:row.text.replace(" except Animal Handling","").replace("Medicine 10","INT (Blood Nature) 10")}))
+}))}));
 const pageNumber = (page: PlayersCardPage) => String(page.page).padStart(2, "0");
 
 /** The groups and rows that mention the query. A group whose title matches

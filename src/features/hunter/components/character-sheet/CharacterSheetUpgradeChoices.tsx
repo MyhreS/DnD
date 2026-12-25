@@ -1,9 +1,9 @@
-import { BACKGROUNDS } from "@/data/backgrounds";
+import { BACKGROUNDS } from "@/features/hunter/lib/activeSkills";
 import { CreationClasses } from "./CreationArtwork";
 import { SheetChoices } from "./SheetChoices";
 import { TOOL_PROFICIENCIES } from "@/data/characterOptions";
 import { ORIGIN_FEATS } from "@/data/feats";
-import { SKILLS } from "@/data/skills";
+import { SKILLS } from "@/features/hunter/lib/activeSkills";
 import { ChoiceToggle } from "../appsheet/appSheetShared";
 import { useCharacterAutomation } from "../papersheet/characterAutomationContext";
 import { CharacterSheetBackgroundAbilities, CharacterSheetSkillChoices } from "./CharacterSheetGuidedChoices";

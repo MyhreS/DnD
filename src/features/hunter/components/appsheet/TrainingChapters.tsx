@@ -2,7 +2,7 @@ import { CreatureSprite } from "@/data/CreatureSprite";
 import { classCreatureId } from "@/data/creatures";
 import { ABILITIES } from "@/data/abilities";
 import { FEATS } from "@/data/feats";
-import { SHEET_SKILL_FIELD, SKILLS } from "@/data/skills";
+import { SHEET_SKILL_FIELD, SKILLS } from "@/features/hunter/lib/activeSkills";
 import { featsOf, weaponProficienciesOf } from "@/lib/character";
 import { skillProficiencyState } from "../../lib/characterAutomation";
 import { classAbilitiesThroughLevel, abilityChoice } from "../../lib/classAbilityChoices";

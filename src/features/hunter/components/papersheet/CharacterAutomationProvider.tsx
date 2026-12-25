@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { BACKGROUNDS } from "@/data/backgrounds";
+import { BACKGROUNDS } from "@/features/hunter/lib/activeSkills";
 import { ALWAYS_PREPARED_ZEALOT_IDS } from "@/data/characterOptions";
-import { getClass } from "@/data/classes";
-import { SKILLS } from "@/data/skills";
+import { getClass } from "@/features/hunter/lib/activeSkills";
+import { SKILLS } from "@/features/hunter/lib/activeSkills";
 import { ABILITY_KEYS } from "@/lib/ability-keys";
 import { equipmentPatch, resizeAssignments, slotStateWithout, type EquipmentChange, type SlotReplacement } from "../../lib/equipmentChanges";
 import { mergeInventory } from "../../lib/mergeInventory";

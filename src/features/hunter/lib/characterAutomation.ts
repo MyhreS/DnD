@@ -1,7 +1,7 @@
 import { abilityModifier, formatModifier } from "@/data/abilities";
-import { BACKGROUNDS } from "@/data/backgrounds";
-import { CLASSES, getClass, isZealot, levelFeatureDetails, levelFeatureNames } from "@/data/classes";
-import { SHEET_SKILL_FIELD, SKILLS, skillAbility } from "@/data/skills";
+import { BACKGROUNDS } from "@/features/hunter/lib/activeSkills";
+import { CLASSES, getClass, isZealot, levelFeatureDetails, levelFeatureNames } from "@/features/hunter/lib/activeSkills";
+import { SHEET_SKILL_FIELD, SKILLS, skillAbility } from "@/features/hunter/lib/activeSkills";
 import { FEAT_SKILL_PICKS, featPickKey } from "@/data/feats";
 import { ABILITY_KEYS } from "@/lib/ability-keys";
 import { weaponDamageLabel } from "@/data/weapons";

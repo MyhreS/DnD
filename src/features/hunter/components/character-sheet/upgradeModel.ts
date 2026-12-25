@@ -1,6 +1,6 @@
 import type { AbilityKey, HunterCard, HunterClass } from "@/types";
 import { armorClassFor, featsOf } from "@/lib/character";
-import { getClass, levelFeatureDetails, levelFeatureNames } from "@/data/classes";
+import { getClass, levelFeatureDetails, levelFeatureNames } from "@/features/hunter/lib/activeSkills";
 import { TRANSFORMATION_EFFECT_BY_ID } from "@/data/transformations";
 import { levelForInsight } from "@/lib/insight";
 import { FEAT_SKILL_PICKS, FEATS, FIGHTING_STYLE_FEATS, featPickKey, type FeatOption } from "@/data/feats";

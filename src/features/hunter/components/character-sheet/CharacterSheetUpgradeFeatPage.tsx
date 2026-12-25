@@ -1,6 +1,6 @@
 import { ABILITIES } from "@/data/abilities";
 import { FEAT_SKILL_PICKS, featPickKey } from "@/data/feats";
-import { SHEET_SKILL_FIELD, SKILLS } from "@/data/skills";
+import { SHEET_SKILL_FIELD, SKILLS } from "@/features/hunter/lib/activeSkills";
 import type { SheetAutomationState } from "@/types";
 import { ClassArt } from "../ClassArt";
 import { AbilityMark } from "../appsheet/AbilityMark";
