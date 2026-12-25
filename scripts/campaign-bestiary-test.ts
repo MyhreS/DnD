@@ -237,3 +237,16 @@ for (const [w,h] of [[1200,760],[390,780]]) {
 const counted = profile("Group · General\nAction count  3\nACTIONS\nSwipe. Strike a target.");
 assert.equal(counted.count,3);
 assert.equal(counted.rows[0][1].length,1);
+
+const creatureLayout = profile([
+  "Group · General", "Level  3 · Speed  20 ft., fly 40 ft.", "Gear  Bell",
+  "STR 10 (+0)   DEX 16 (+3)   CON 12 (+1)   INT 6 (-2)   WIS 10 (+0)   CHA 8 (-1)",
+  "Saving throws  Dex (+5)", "Senses  blindsight 10 ft.", "Passive Perception  12",
+  "TRAITS","Watch. Wait.","Unique · Ring. Chime.","BONUS ACTIONS","Utilize. Draw a weapon.",
+  "REACTIONS","Parry. Deflect.","LEGENDARY ACTIONS","Move. Step."
+].join("\n"));
+assert.equal(creatureLayout.abilities[1].save,"+5");
+assert.equal(creatureLayout.abilities[2].save,"+1");
+assert.equal(creatureLayout.speed,"20 ft., fly 40 ft.");
+assert.deepEqual(creatureLayout.info,[["Senses","blindsight 10 ft., Passive Perception 12"],["Gear","Bell"]]);
+assert.deepEqual(creatureLayout.sections.map(([k])=>k),["UNIQUE TRAITS","TRAITS","REACTIONS","LEGENDARY ACTIONS"]);

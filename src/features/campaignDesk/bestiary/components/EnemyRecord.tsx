@@ -1,3 +1,4 @@
+import {Scores} from "./Scores";
 import { BoardButton } from "../../board/Board";
 import { useState } from "react";
 import type { EnemyTemplate } from "@/types";
@@ -43,6 +44,8 @@ function VitalStats({ enemy, sheet }: { enemy: EnemyTemplate; sheet: ReturnType<
         </dt>
         <dd>{/^[A-Z]/.test(sheet.initiative) ? sheet.initiative : enemy.initiative > 0 ? "+" + enemy.initiative : enemy.initiative}</dd>
       </div>
+      <div><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16a10 10 0 1 1 20 0M12 15l6-8M4 19h16M5 10l2 1M12 5v2"/></svg>Speed</dt>
+        <dd className="pace">{sheet.speed||"—"}</dd></div>
     </dl>
   );
 }
@@ -79,13 +82,11 @@ export function EnemyRecord({ enemy, tactics, busy, adding, onBack, onEdit, onDu
             {!link?.images.length && <BeastMark />}
             <div><small>{sheet.group}</small><h2 id="bestiary-name">{enemy.name}</h2></div>
           </header>
-          <VitalStats enemy={enemy} sheet={sheet} />
           <div className="beast-measures">
             {sheet.metrics.map(([key,value],i) => <span key={i}><b>{key}</b> {value}</span>)}
           </div>
-          {!!sheet.attributes.length && <dl className="beast-scores">
-            {sheet.attributes.map(([key,value]) => <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}
-          </dl>}
+          <VitalStats enemy={enemy} sheet={sheet} />
+          <Scores sheet={sheet}/>
         </div>
       </div>
       {shelf.error && <button type="button" className="game-text-button" onClick={shelf.retry}>Retry artwork</button>}

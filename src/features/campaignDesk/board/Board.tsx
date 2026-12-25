@@ -1,3 +1,5 @@
+import {Scores} from "../bestiary/components/Scores";
+import {attackTag,heading,legendRule} from "../bestiary/lib/layout";
 import { Find } from "./Find";
 import { usePrivateWindow } from "./usePrivateWindow";
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
@@ -138,12 +140,12 @@ function Stats({tile,sheet,open}:{tile:Tile;sheet:Sheet;open:Manager["open"]}){
   const tactics=sheet.references.find(([key])=>key==="TACTICS");
   return <div className="copy">
     <small>{sheet.group}</small>
-    <div className="vitals"><b>HP {sheet.hp}</b><b>AC {sheet.ac}</b><b>Initiative {sheet.initiative}</b></div>
+    <div className="vitals"><b>HP {sheet.hp}</b><b>AC {sheet.ac}</b><b>Initiative {sheet.initiative}</b><b>Speed {sheet.speed||"—"}</b></div>
     <p>{sheet.metrics.map(([k,v])=>k+" "+v).join("   ·   ")}</p>
-    <div className="scores">{sheet.attributes.map(([k,v])=><strong key={k}>{k} {v}</strong>)}</div>
+    <Scores sheet={sheet}/>
     {tactics && <button onClick={()=>open({id:"tactics:"+tile.id,title:tile.title+" · Tactics",text:tactics[1].join("\n\n")})}>Separate tactics</button>}
     {sheet.stats.map(([key,line],i)=><p key={i}><b>{key} </b>{line}</p>)}
-    {[...sheet.rows,...sheet.references].map(([key,lines])=><section key={key}><h2>{key}</h2>
-      {lines.map((line,i)=><p key={i}>{line}</p>)}</section>)}
+    {[...(sheet.sections??sheet.rows),...sheet.references].map(([key,lines])=><section key={key}><h2>{heading(key,sheet)}</h2>{key==="LEGENDARY ACTIONS"&&<p>{legendRule}</p>}
+      {lines.map((line,i)=><p key={i}>{attackTag(key,line)&&<small className="hit-tag">{attackTag(key,line)}</small>}{line}</p>)}</section>)}
   </div>;
 }
