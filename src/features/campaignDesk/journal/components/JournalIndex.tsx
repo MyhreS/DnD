@@ -1,6 +1,6 @@
-import { chapterOrder } from "../lib/chapters";
+import { chapterOrder, moveTab, icon, parentId, tabKind, tabKinds } from "../lib/chapters";
 import { Fragment, useState, type KeyboardEvent } from "react";
-import { kindChoices, kinds, matchingEntries, type EntryKind, type JournalEntry } from "../lib/entries";
+import { kinds, matchingEntries, type EntryKind, type JournalEntry } from "../lib/entries";
 import { Inkwell, Mark } from "./JournalArt";
 import { RealmSelect } from "@/components/RealmSelect";
 
@@ -28,7 +28,7 @@ export function JournalWelcome({ start, onImport, busy }: StartProps) {
       </div>
       <div className="cj-starters">
         <h2>Quick starts</h2>
-        {kindChoices.filter(kind => kind !== "note").map(kind => (
+        {tabKinds.map(kind => (
           <button type="button" className="cj-row" key={kind} disabled={busy} onClick={() => start(kind)}>
             <Mark name={kind} />
             <span><strong>{kinds[kind].name}</strong><small>{kinds[kind].hint}</small></span>
@@ -41,6 +41,7 @@ export function JournalWelcome({ start, onImport, busy }: StartProps) {
 }
 
 interface IndexProps extends StartProps {
+  move:(entry:JournalEntry,notes:string)=>void;
   entries: JournalEntry[];
   active: JournalEntry;
   drafts: ReadonlyMap<string, unknown>;
@@ -69,15 +70,29 @@ function navigate(event: KeyboardEvent<HTMLDivElement>) {
 const date = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
 
 export function JournalIndex({
-  entries, active, drafts, query, setQuery, filter, setFilter, open, start, busy, onImport, onExport, canExport, importing,
+  move, entries, active, drafts, query, setQuery, filter, setFilter, open, start, busy, onImport, onExport, canExport, importing,
 }: IndexProps) {
   const [grouped, setGrouped] = useState(false);
   const [tree, toggleTree] = useState(true);
-  const matches = matchingEntries(filter ? entries.filter(entry => entry.kind === filter) : entries, query);
+  const [fold,collapse]=useState<Set<string>>(new Set());
+  const [drag,setDrag]=useState("");
+  const [hint,show]=useState("");
+  const manual=tree&&!grouped&&!filter&&!query&&!busy&&active.kind!=="note";
+  const parents=new Set(entries.map(e=>parentId(e.notes)));
+  const kindChoices: EntryKind[]=active.kind==="note"?["note"]:[...tabKinds];
+  const matches = matchingEntries(filter ? entries.filter(entry => tabKind(entry) === filter) : entries, query);
   const {results,depth}=chapterOrder(matches,tree && !grouped);
+  if(tree&&!grouped&&!filter&&!query){
+    let hidden=Infinity;
+    for(let j=0;j<results.length;){
+      const e=results[j],level=depth.get(e.id)??0;
+      if(level>hidden){results.splice(j,1);continue}
+      hidden=fold.has(e.id)?level:Infinity;j++;
+    }
+  }
   // Keep pins first, then most recently edited, within each type.
   const groups = grouped
-    ? kindChoices.map(kind => ({ kind, items: results.filter(entry => entry.kind === kind) }))
+    ? kindChoices.map(kind => ({ kind, items: results.filter(entry => tabKind(entry) === kind) }))
     : [{ kind: null, items: results }];
   return (
     <aside className="cj-index" aria-label="Journal index">
@@ -118,17 +133,23 @@ export function JournalIndex({
           <Fragment key={kind ?? "all"}>
             {kind && <h2>{kinds[kind].group} <span>{items.length}</span></h2>}
             {items.map(entry => (
-              <button key={entry.id} type="button" className="cj-row" style={{paddingInlineStart:10+Math.min(5,depth.get(entry.id)??0)*14}} onClick={() => open(entry.id)}
+              <div key={entry.id} className="folio-row" draggable={manual} data-drop={hint.split("|")[0]===entry.id?hint.split("|")[1]:""}
+                onDragStart={e=>{setDrag(entry.id);e.dataTransfer.setData("text/plain",entry.id);e.dataTransfer.effectAllowed="move"}}
+                onDragEnd={()=>{show("");setDrag("")}}
+                onDragOver={e=>{if(!manual||!drag||drag===entry.id)return;e.preventDefault();const rect=e.currentTarget.getBoundingClientRect(),y=(e.clientY-rect.top)/rect.height;show(entry.id+"|"+(y<.25?"before":y>.75?"after":"inside"))}}
+                onDrop={e=>{e.preventDefault();if(!manual||!hint.startsWith(entry.id+"|"))return;const result=moveTab(entries,drag,entry,hint.split("|")[1]);show("");setDrag("");if(result){collapse(new Set());move(result.entry,result.notes)}}}>
+                {tree&&!grouped&&!query&&!filter&&parents.has(entry.id)&&<button type="button" className="fold" aria-label={(fold.has(entry.id)?"Expand ":"Collapse ")+entry.title} aria-expanded={!fold.has(entry.id)} onClick={()=>{const s=new Set(fold);if(!s.delete(entry.id))s.add(entry.id);collapse(s)}}>{fold.has(entry.id)?"▸":"▾"}</button>}
+              <button type="button" className="cj-row" style={{paddingInlineStart:10+Math.min(5,depth.get(entry.id)??0)*14}} onClick={() => open(entry.id)}
                 disabled={busy} aria-current={entry.id === active.id ? "page" : undefined}>
-                <Mark name={entry.kind} />
+                {entry.kind==="note"?<Mark name="note"/>:<i className="folio-icon" data-type={tabKind(entry)}>{icon(entry)}</i>}
                 <span>
                   <strong>{depth.get(entry.id) ? "↳ " : ""}{entry.title.trim() || "Untitled entry"}</strong>
                   <small>
-                    {kinds[entry.kind].name} · {drafts.has(entry.id) ? "Unsaved" : date.format(entry.updatedAt)}
+                    {kinds[tabKind(entry)].name} · {drafts.has(entry.id) ? "Unsaved" : date.format(entry.updatedAt)}
                   </small>
                 </span>
                 {entry.pinned && <span className="cj-pinned" aria-label="Pinned" role="img"><Mark name="pin" /></span>}
-              </button>
+              </button></div>
             ))}
           </Fragment>
         ))}

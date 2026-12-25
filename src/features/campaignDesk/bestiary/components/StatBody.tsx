@@ -49,7 +49,8 @@ export function StatBody({ sheet, enemyId, name }: { sheet: Sheet; enemyId:strin
             .map((part,j)=>j%2?<strong key={j} style={{color:/Hit|ft\./i.test(part)?"#9fd5ee":/DC|save|success/i.test(part)?"#e7c684":"#ffab91"}}>{part}</strong>:part);
           return <button key={i} type="button" data-mode={mode} className="beast-line" onClick={() => open([[label || title,[body]]])}>
             {recharge && <strong style={{color:"#f4ca78"}}>↻ {recharge} </strong>}
-            {label && <b>{label.replace(/\s*\(recharge\s+[1-6](?:[–-][1-6])?\)/i,"")} </b>}
+            {label.startsWith("Unique · ") && <small style={{color:"#efbeff",background:"#4a2758",padding:"2px 5px",borderRadius:4}}>◆ Unique </small>}
+            {label && <b>{label.replace(/^Unique · /,"").replace(/\s*\(recharge\s+[1-6](?:[–-][1-6])?\)/i,"")} </b>}
             {mode && <small>{icon} {mode} · </small>}<span className="move-body">{highlight(body)}</span>
             <span className="move-summary">{highlight(short)}{body !== short && " ›"}</span>
           </button>;

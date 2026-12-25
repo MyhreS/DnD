@@ -4,6 +4,7 @@ import { BoardButton } from "../board/Board";
 import { move, profile } from "./lib/profile";
 
 function category(text: string) {
+  if (/^Unique · /.test(text)) return "Unique";
   if (/madness|fear|mind|sight/i.test(text)) return "Mind & fear";
   if (/resistan|immune|regener|defen|armor|weakness/i.test(text)) return "Defence";
   if (/swim|climb|fly|speed|movement|leap/i.test(text)) return "Movement";

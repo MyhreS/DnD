@@ -33,18 +33,36 @@ function parse(notes: string, load?: (value:string)=>void) {
   const topics: {label:string; index:number}[] = [];
   for (let i=0; i<lines.length;) {
     const line=lines[i], key=i;
-    if (/^@(parent|material) /.test(line) || !line.trim()) { i++; continue; }
+    if (/^@(parent|material|icon|rank) /.test(line) || !line.trim()) { i++; continue; }
     if(line.startsWith("@shop ")) {
       blocks.push(<button key={key} type="button" className="btn" onClick={()=>load?.(line)}>Load shop in Controls</button>);
       i++; continue;
     }
-    const voice = line.match(/^(Read aloud|Scene|Dialogue|Option|GM note|GM):\s*(.*)$/i);
-    if (voice) {
-      const tint:Record<string,string>={"read aloud":"#f2cd84",scene:"#8bc5ce",dialogue:"#caa8ee",option:"#9fce90",gm:"#ec9186","gm note":"#ec9186"};
-      const color=tint[voice[1].toLowerCase()];
-      blocks.push(<div key={key} className="jr-voice" data-voice={voice[1].toLowerCase()} style={{borderLeft:"3px solid "+color,padding:"8px 12px",background:color+"10",marginBottom:8}}>
-        <b style={{color}}>{voice[1]}</b>{' '}{emphasis(voice[2])}</div>);
-      i++;continue;
+    const part=(text:string)=>text.match(/^(Read aloud|Scene|Dialogue|Option|GM note|GM|Lore note|Handout|P-option|NPC speak|NPC answer|NPC knows)(?: ([^:]+))?:\s*(.*)$/i);
+    const group=(tag:string)=>/^(Read aloud|Scene|NPC speak)$/i.test(tag)?"Read aloud":
+      /^(P-option|Option|NPC answer|NPC knows|Dialogue)$/i.test(tag)?"Dialogue tree":/^gm/i.test(tag)?"GM note":/^handout$/i.test(tag)?"Handout":"Lore note";
+    const voice=part(line);
+    if(voice){
+      const kind=group(voice[1]), color=({"Read aloud":"#f2cd84","Dialogue tree":"#d2adee","GM note":"#ef948a","Lore note":"#91cbee","Handout":"#90deb3"})[kind];
+      const rows:ReactNode[]=[],copy:string[]=[];
+      let last="";
+      while(i<lines.length){
+        if(!lines[i].trim()){i++;continue}
+        const row=part(lines[i]);
+        if(!row||group(row[1])!==kind)break;
+        const [,tag,who,body]=row;
+        const label=/^(option|p-option)$/i.test(tag)?"P-option":/knows/i.test(tag)?who+" knows":who||"";
+        rows.push(<div key={i} style={{marginTop:4}}>{label&&(label!==last||label==="P-option")&&<strong style={{color:label==="P-option"?"#9cdbc3":/knows/i.test(tag)?"#95ccff":"#eed3af"}}>{label} · </strong>}{emphasis(body)}</div>);
+        last=label;copy.push(body);i++;
+        if(kind==="Handout")break;
+      }
+      blocks.push(<div key={key} className="jr-voice" data-voice={kind.toLowerCase()} style={{borderLeft:"3px solid "+color,padding:"8px 12px",background:color+"10",marginBottom:8}}>
+        {kind==="Handout"&&<button type="button" className="cj-link" style={{float:"right"}} onClick={async e=>{
+          const button=e.currentTarget;
+          try{await navigator.clipboard.writeText(copy.join("\n").replace(/\*\*|\[\/?(mark|red|gold|green|blue|purple|small|large)\]/g,""));button.textContent="Copied"}catch{button.textContent="Select text to copy"}
+        }}>Copy handout</button>}
+        <b style={{color}}>{kind}</b>{rows}</div>);
+      continue;
     }
     const heading=line.match(/^(#{1,4})\s+(.+)$/);
     if (heading) {
@@ -80,7 +98,7 @@ function parse(notes: string, load?: (value:string)=>void) {
     }
     const paragraph=[line];
     i++;
-    while(i<lines.length && lines[i].trim() && !/^@(parent|material) /.test(lines[i]) && !/^(Read aloud|Scene|Dialogue|Option|GM note|GM):/i.test(lines[i]) && !/^(#{1,4}|[-*]|\d+\.)\s/.test(lines[i]) && !tableHead(lines,i)) {
+    while(i<lines.length && lines[i].trim() && !/^@(parent|material|icon|rank) /.test(lines[i]) && !/^(Read aloud|Scene|Dialogue|Option|GM note|GM):/i.test(lines[i]) && !/^(#{1,4}|[-*]|\d+\.)\s/.test(lines[i]) && !tableHead(lines,i)) {
       paragraph.push(lines[i++]);
     }
     blocks.push(<p key={key}>{paragraph.map((s,k)=><Fragment key={k}>{k>0 && <br/>}{emphasis(s)}</Fragment>)}</p>);
@@ -101,7 +119,7 @@ export function JournalReader({ notes }:{ notes:string }) {
   const body=useRef<HTMLDivElement>(null);
   const [font,resize]=useState(17);
   const [spoken,filter]=useState(false);
-  const voices=/^Read aloud:/im.test(notes);
+  const voices=/^(?:Read aloud:|Scene:|NPC speak )/im.test(notes);
   const [current,select]=useState(-1);
   function jump(index:number) {
     const el=body.current;

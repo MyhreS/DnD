@@ -1,7 +1,7 @@
 const headings = /^(ACTIONS|BONUS ACTIONS|TRIGGER ACTIONS|TRAITS|REACTIONS|LEGENDARY ACTIONS|LAIR ACTIONS|SAVE DC|LOOT|RUN AT THE TABLE|TACTICS|DM USE|GM USE|STORY|ENCOUNTERS|MEDIA|CONVERSION NOTES|REFERENCE|SOURCES)$/;
 const extra = new Set(["LOOT", "RUN AT THE TABLE", "TACTICS", "DM USE", "STORY", "ENCOUNTERS", "MEDIA", "CONVERSION NOTES", "REFERENCE", "SOURCES"]);
 const facts = /^(Saving throws|Skills|Senses|Communication|Resistances|Immunities|Vulnerabilities|Passive Perception|Proficiency)\s{2,}(.+)$/i;
-const order = ["ACTIONS", "BONUS ACTIONS", "REACTIONS", "TRIGGER ACTIONS", "LEGENDARY ACTIONS", "LAIR ACTIONS", "SAVE DC", "TRAITS", "OTHER"];
+const order = ["TRAITS", "ACTIONS", "BONUS ACTIONS", "REACTIONS", "TRIGGER ACTIONS", "LEGENDARY ACTIONS", "LAIR ACTIONS", "SAVE DC", "OTHER"];
 
 export function profile(tactics = "", note: string | null = null) {
   const lines = tactics.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
@@ -17,6 +17,8 @@ export function profile(tactics = "", note: string | null = null) {
   }
   if (!imported && note) give("BATTLE NOTE", note);
   for (const line of lines) {
+    if (/^Action count {2}\d+$/.test(line)) continue;
+    if (line.startsWith("Attack limits  ")) {give("ATTACK LIMITS",line.slice(15));continue}
     if (headings.test(line)) { mode = line === "RUN AT THE TABLE" ? "TACTICS" : line === "GM USE" ? "DM USE" : line; continue; }
     if (mode) { give(mode, line); continue; }
     if (line.startsWith("Group · ")) { group = line.slice(8); continue; }
@@ -50,7 +52,7 @@ export function profile(tactics = "", note: string | null = null) {
     const match = line.match(facts);
     if (match) { stats.push([match[1],match[2]]); continue; }
     if (imported && line.includes(" · ") && !line.includes(". ")) { give("ORIGIN",line); continue; }
-    give(imported && /^[^.]{2,32}\. /.test(line) ? "TRAITS" : "OTHER",line);
+    give(imported && /^[^.]{2,80}\. /.test(line) ? "TRAITS" : "OTHER",line);
   }
   if (imported && !metrics.some(([key])=>key==="Size")) {
     const size=lines.find(l=>/^(Tiny|Small|Medium|Large|Huge|Gargantuan|Md \/ Lg) · /.test(l));
@@ -72,8 +74,8 @@ export function profile(tactics = "", note: string | null = null) {
   const actions = groups.get("ACTIONS") ?? [];
   const multi = actions.find(l=>/^Multiattack\b/i.test(l));
   const number = multi?.match(/\b(one|two|three|four|five|six|\d+)\s+(?:\w+\s+){0,2}attacks?\b/i)?.[1]?.toLowerCase();
-  const count=number ? Number(number) || ["","one","two","three","four","five","six"].indexOf(number) : 1;
-  if (multi && number && actions.length>1) {
+  const count=Number(lines.find(l=>/^Action count {2}\d+$/.test(l))?.slice(14)) || (number ? Number(number) || ["","one","two","three","four","five","six"].indexOf(number) : 1);
+  if (multi && actions.length>1) {
     groups.set("ACTIONS",actions.filter(l=>l!==multi));
     give("ATTACK LIMITS",multi);
   }

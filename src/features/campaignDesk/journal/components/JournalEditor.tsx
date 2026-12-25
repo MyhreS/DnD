@@ -1,10 +1,11 @@
+import {tabKinds,tabKind,icons,icon,meta} from "../lib/chapters";
 import { ChapterTools } from "./ChapterTools";
 import { formatted } from "../lib/format";
 import { JournalReader } from "./JournalReader";
 import "../reader.css";
 import { BoardButton } from "../../board/Board";
 import { useRef, useState, type ClipboardEvent } from "react";
-import { kindChoices, kinds, limits, validEntry, type EntryKind, type JournalEntry } from "../lib/entries";
+import { kinds, limits, validEntry, type EntryKind, type JournalEntry } from "../lib/entries";
 import type { Journal } from "../store/journal";
 import { Mark } from "./JournalArt";
 import { RealmSelect } from "@/components/RealmSelect";
@@ -37,6 +38,10 @@ export function JournalEditor({
   }>();
   const allowed = validEntry(entry);
   const [size,setSize]=useState(17);
+  const [focus,expand]=useState(false);
+  const [custom,customize]=useState(false);
+  const [speaker,nameSpeaker]=useState("");
+  const kindChoices:EntryKind[]=notesOnly?["note"]:[...tabKinds];
   function format(tag:string,block=false) {
     const area=notes.current;
     if (!area || busy) return;
@@ -47,7 +52,7 @@ export function JournalEditor({
     const part=prose.slice(left,right);
     const next=block?part.split("\n").map(l=>{
       if(!l.trim() && part.length)return l;
-      const plain=l.replace(/^(?:(?:Read aloud|Scene|Dialogue|Option|GM note|GM):\s*|#{1,4}\s+)/i,"");
+      const plain=l.replace(/^(?:(?:Read aloud|Scene|Dialogue|Option|GM note|GM|Lore note|Handout|P-option|(?:NPC speak|NPC answer|NPC knows) [^:]+):\s*|#{1,4}\s+)/i,"");
       return tag?(tag==="##"?"## ":tag+": ")+plain:plain;
     }).join("\n"):part.split("\n").map(x=>{
       if(!x.trim()&&part.length)return x;
@@ -63,7 +68,7 @@ export function JournalEditor({
     requestAnimationFrame(()=>area.setSelectionRange(left+offset,left+(offset?offset+4:next.length)));
   }
   const raw=entry.notes;
-  const suffix=raw.match(/(?:\n\n|^)(?:@(?:material|parent) [^\n]+\n?)+$/)?.[0]??"";
+  const suffix=raw.match(/(?:\n\n|^)(?:@(?:material|parent|icon|rank) [^\n]+\n?)+$/)?.[0]??"";
   const prose=raw.slice(0,raw.length-suffix.length);
   const capacity=limits.notes-suffix.length;
   const canSave = draft && allowed && !busy;
@@ -116,7 +121,7 @@ export function JournalEditor({
   }
 
   return (
-    <article className="cj-editor" aria-label="Journal entry" onKeyDown={event => {
+    <article className="cj-editor" data-focus={focus} aria-label="Journal entry" onKeyDown={event => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
         event.preventDefault();
         if (canSave) void journal.save(entry.id);
@@ -141,10 +146,11 @@ export function JournalEditor({
           <button type="button" disabled={!!busy} onClick={()=>start("scene")}>+ Tab</button>
           <button type="button" disabled={!!busy||draft} title={draft?"Save this tab first":"Create under this tab"} onClick={()=>start("scene",entry.id)}>+ Subtab</button>
         </div>}
+        {!notesOnly&&<select className="folio-icon" data-type={tabKind(entry)} aria-label="Tab icon" disabled={!!busy} value={icon(entry)} onChange={e=>journal.edit(entry,{notes:meta(raw,"icon",e.target.value)})}>{icons.map(x=><option key={x}>{x}</option>)}</select>}
         <label className="cj-type">
           <Mark name={entry.kind} />
           <span>Type</span>
-          <RealmSelect aria-label="Entry type" value={entry.kind} disabled={!!busy}
+          <RealmSelect aria-label="Entry type" value={tabKind(entry)} disabled={!!busy}
             onChange={e => {
               const kind = kindChoices.find(choice => choice === e.currentTarget.value);
               if (kind) journal.edit(entry, { kind });
@@ -157,6 +163,7 @@ export function JournalEditor({
         change={busy ? undefined : notes=>journal.edit(entry,{notes})}/>}
       <div className="cj-sheet">
         <div className="cj-tabs" role="group" aria-label="Entry pages">
+          <button type="button" aria-label={focus?"Exit focus":"Focus on text"} aria-pressed={focus} onClick={()=>expand(!focus)}>{focus?"↙":"⛶"}</button>
           <button type="button" aria-pressed={!publicPage && !read} onClick={() => {setPublicPage(false);setRead(false);}}>
             <Mark name="lock" /> {read ? "Edit notes" : "Private notes"}
           </button>
@@ -170,13 +177,24 @@ export function JournalEditor({
         {read && !publicPage && <JournalReader notes={entry.notes}/>}
         <div className="cj-writing" hidden={publicPage || read}>
           <div className="jr-format" role="toolbar" aria-label="Format private text">
-            <select aria-label="Paragraph style" value="" onChange={e=>format(e.target.value==="plain"?"":e.target.value,true)}>
+            <select aria-label="Paragraph style" value="" onChange={e=>{
+              let tag=e.target.value;
+              if(tag.startsWith("NPC ")){
+                const who=window.prompt("Who is speaking or knows this?",speaker)?.replace(/[:\r\n]/g," ").trim();
+                if(!who)return;
+                nameSpeaker(who);tag+=" "+who;
+              }
+              format(tag==="plain"?"":tag,true)
+            }}>
               <option value="" disabled>Paragraph…</option><option value="plain">Plain text</option><option value="##">Heading</option>
-              {["Read aloud","GM note","Scene","Dialogue","Option"].map(t=><option key={t}>{t}</option>)}
+              {["Read aloud","GM note","Lore note","Handout"].map(t=><option key={t}>{t}</option>)}
+              <option value="NPC speak">Read aloud · NPC speech</option>
+              <optgroup label="Dialogue tree"><option value="P-option">P-option · player question</option><option value="NPC answer">NPC answer</option><option value="NPC knows">NPC knowledge</option></optgroup>
             </select>
             <button type="button" onClick={()=>format("Read aloud",true)}>Read aloud</button>
             <button type="button" onClick={()=>format("GM note",true)}>GM note</button>
-            <button type="button" aria-label="Bold" onClick={()=>format("**")}><b>B</b></button>
+            <button type="button" aria-expanded={custom} onClick={()=>customize(!custom)}>Custom ▾</button>
+            {custom&&<><button type="button" aria-label="Bold" onClick={()=>format("**")}><b>B</b></button>
             <button type="button" onClick={()=>format("mark")}>Highlight</button>
             <select aria-label="Text colour" value="" onChange={e=>format(e.target.value)}>
               <option value="" disabled>Colour…</option>
@@ -187,9 +205,9 @@ export function JournalEditor({
             <button type="button" onClick={()=>format("")}>Clear style</button>
             <select aria-label="Editor font size" value={size} onChange={e=>setSize(Number(e.target.value))}>
               {[14,16,17,18,20,22,24,28,32].map(n=><option key={n} value={n}>{n} px</option>)}
-            </select>
+            </select></>}
           </div>
-          <textarea ref={notes} style={{fontSize:size}} aria-label="Private notes" placeholder={notesOnly ? kinds[entry.kind].prompt : "# Chapter\n## Scene\nRead aloud: …\nScene: …\nDialogue: …\nOption: …\nGM note: …"}
+          <textarea ref={notes} style={{fontSize:size}} aria-label="Private notes" placeholder={notesOnly ? kinds[entry.kind].prompt : "# Chapter\n## Scene\nRead aloud: …\nNPC speak Name: …\nLore note: …\nHandout: …\nGM note: …"}
             maxLength={capacity} value={prose} readOnly={!!busy} autoComplete="off"
             onPaste={e => pasteText(e, "notes")}
             onKeyDown={e => {
