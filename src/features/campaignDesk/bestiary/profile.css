@@ -135,3 +135,10 @@ dl.beast-scores {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));marg
  .beast-head .bestiary-vitals div:nth-child(3) {border:0}
  .beast-scores div {font-size:12px}
 }
+.beast-rules {columns:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:6px 16px}
+.beast-rules section {min-width:0;overflow-wrap:anywhere}
+.beast-rules section+section {padding-top:0}
+.beast-rules .beast-line {line-height:1.32;white-space:normal;text-align:left;padding:3px 1px}
+.beast-rules[data-fit] .beast-line {margin-bottom:3px}
+@container (max-width:650px) {.beast-rules {grid-template-columns:1fr}}
+@media(width<980px){.beast-rules {display:block}}

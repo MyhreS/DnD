@@ -64,7 +64,7 @@ export function profile(tactics = "", note: string | null = null) {
   metrics.sort(([a],[b])=>(sequence.indexOf(a)+7)%7-(sequence.indexOf(b)+7)%7);
   const traits = groups.get("TRAITS") ?? [];
   if (group.startsWith("Old Ones") && !lines.some(l=>/^Mind Shatter(?: \+\d+)?\./i.test(l))) {
-    traits.unshift("Mind Shatter. First clear sight within 60 ft., once per encounter. WIS DC 13. Fail: 1d4 Mind damage and 1 Madness.");
+    traits.unshift("Mind Shatter. At the start of each of its turns, every other creature within 60 ft. except Old Ones makes a WIS SAVE DC 13. Failure: 1 Madness. Success: None.");
   }
   if (traits.length) groups.set("TRAITS",[...new Set(traits.map(l=>l.replace(/^First strike\. Once on its turn, add (\d+) damage of the primary type.*$/i,
     "First Strike +$1. First damaging attack hit on its turn: +$1 primary damage to one target after criticals, before defences.")))]);
