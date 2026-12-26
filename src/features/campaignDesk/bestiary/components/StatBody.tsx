@@ -1,4 +1,5 @@
-import {attackTag,heading,legendRule} from "../lib/layout";
+import {CombatLine} from "./CombatLine";
+import {heading,legendRule} from "../lib/layout";
 import { BoardButton } from "../../board/Board";
 import { useRef, useState } from "react";
 import { move, type profile } from "../lib/profile";
@@ -44,20 +45,9 @@ export function StatBody({ sheet, enemyId, name }: { sheet: Sheet; enemyId:strin
         </h3>
         {title==="LEGENDARY ACTIONS" && <p className="legend-note">{legendRule}</p>}
         {lines.map((line,i) => {
-          const { title: label, body, short } = move(line);
-          const mode=attackTag(title,line);
-          const recharge=line.match(/\brecharge\s+([1-6](?:[–-][1-6])?)(?!\d)/i)?.[1];
-          const icon=mode==="Ranged"?"◎":mode==="Melee"?"⚔":"⚔";
-          const brief = (s:string)=>s.replace(/([+−-]\d+) to hit/ig,"$1 Hit").replace(/(?:Melee|Ranged) Weapon Attack:\s*/ig,"");
-          const highlight=(s:string)=>brief(s).split(/([+−-]\d+ Hit|\b(?:STR|DEX|CON|INT|WIS|CHA)\s+DC\s*\d+|\bDC\s*\d+(?:\s+(?:STR|DEX|CON|INT|WIS|CHA))?|\b\d+d\d+(?:\s*[+-]\s*\d+)?|\b\d+\s*ft\.|\b(?:success|failure|fail|save)\b)/gi)
-            .map((part,j)=>j%2?<strong key={j} style={{color:/Hit|ft\./i.test(part)?"#9fd5ee":/DC|save|success/i.test(part)?"#e7c684":"#ffab91"}}>{part}</strong>:part);
-          return <button key={i} type="button" data-mode={mode} className="beast-line" onClick={() => open([[label || title,[body]]])}>
-            {mode && <small className="hit-tag">{icon} {mode}</small>}
-            {recharge && <strong style={{color:"#f4ca78"}}>↻ {recharge} </strong>}
-            {label.startsWith("Unique · ") && <small style={{color:"#efbeff",background:"#4a2758",padding:"2px 5px",borderRadius:4}}>◆ Unique </small>}
-            {label && <b>{label.replace(/^Unique · /,"").replace(/\s*\(recharge\s+[1-6](?:[–-][1-6])?\)/i,"")} </b>}
-            <span className="move-body">{highlight(body)}</span>
-            <span className="move-summary">{highlight(short)}{body !== short && " ›"}</span>
+          const {title:label}=move(line);
+          return <button key={i} type="button" className="beast-line" onClick={() => open([[label||title,[move(line).body]]])}>
+            <CombatLine kind={title} line={line}/>
           </button>;
         })}
       </section>)}

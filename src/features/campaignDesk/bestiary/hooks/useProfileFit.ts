@@ -11,7 +11,7 @@ export function useProfileFit() {
       if (!box || !box.clientHeight) return;
       box.removeAttribute("data-fit");
       if (window.innerWidth < 980) return;
-      for (const mode of ["tight", "short", "brief", "dense"]) {
+      for (const mode of ["tight"]) {
         if (box.scrollWidth <= box.clientWidth + 2 && box.scrollHeight <= box.clientHeight + 2) break;
         box.dataset.fit = mode;
       }

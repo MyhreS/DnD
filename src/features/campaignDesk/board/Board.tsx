@@ -1,5 +1,6 @@
 import {Scores} from "../bestiary/components/Scores";
-import {attackTag,heading,legendRule} from "../bestiary/lib/layout";
+import {CombatLine} from "../bestiary/components/CombatLine";
+import {heading,legendRule} from "../bestiary/lib/layout";
 import { Find } from "./Find";
 import { usePrivateWindow } from "./usePrivateWindow";
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
@@ -146,6 +147,6 @@ function Stats({tile,sheet,open}:{tile:Tile;sheet:Sheet;open:Manager["open"]}){
     {tactics && <button onClick={()=>open({id:"tactics:"+tile.id,title:tile.title+" · Tactics",text:tactics[1].join("\n\n")})}>Separate tactics</button>}
     {sheet.stats.map(([key,line],i)=><p key={i}><b>{key} </b>{line}</p>)}
     {[...(sheet.sections??sheet.rows),...sheet.references].map(([key,lines])=><section key={key}><h2>{heading(key,sheet)}</h2>{key==="LEGENDARY ACTIONS"&&<p>{legendRule}</p>}
-      {lines.map((line,i)=><p key={i}>{attackTag(key,line)&&<small className="hit-tag">{attackTag(key,line)}</small>}{line}</p>)}</section>)}
+      {lines.map((line,i)=><p key={i}>{sheet.sections?.some(([k])=>k===key)?<CombatLine kind={key} line={line}/>:line}</p>)}</section>)}
   </div>;
 }
