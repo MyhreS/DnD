@@ -255,3 +255,4 @@ import {combatText} from "../src/features/campaignDesk/bestiary/lib/combat";
 assert.equal(combatText("Melee Attack. +6 to hit, reach 5 ft., one target. Hit: 8 (1d8+4) Cold damage."),"+6 Roll · 5 ft. Reach. Hit: 1d8+4 Cold damage.");
 assert.equal(combatText("Each creature within 15 ft. makes a DC 14 DEX save. Fail: 2d6 Acid. Success: Half damage."),"DEX SAVE DC 14 · Each creature within 15 ft.\nFailure: 2d6 Acid\nSuccess: Half damage.");
 assert.equal(combatText("Roll twice and choose a result."),"Roll twice and choose a result.");
+assert.equal(combatText("Regain 2d8 + 4 Hit Points."),"Regain 2d8+4 Hit Points.");

@@ -47,6 +47,6 @@ export function heading(key:string,sheet:{count:number;legendary:number;reaction
 }
 export function attackTag(key:string,line:string){
   if(!/ACTIONS$/.test(key))return "";
-  const melee=/\bmelee\b|reach \d/i.test(line), ranged=/\branged\b|range \d/i.test(line);
+  const melee=/\bmelee\b|reach \d/i.test(line), ranged=/\branged\b|range (?:to hit )?\d|\d+\/\d+ ft\./i.test(line);
   return melee&&ranged?"Melee / Ranged":melee?"Melee":ranged?"Ranged":"";
 }

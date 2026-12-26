@@ -8,13 +8,16 @@ export function combatText(text:string){
     .replace(/\bplus (?=\d+d)/gi,"and ")
     .replace(/(^|[.] )(?:Melee or Ranged|Melee|Ranged) (?:Weapon |Rite )?Attack[.:]?\s*/gi,"$1")
     .replace(/^Recharge [1-6](?:[-–][1-6])?\.\s*/i,"")
-    .replace(/([+−-])\s*(\d+) (?:to hit|Hit)\b/gi,"$1$2 Roll")
+    .replace(/([+−-])\s*(\d+) to hit\b/gi,"$1$2 Roll")
     .replace(/^([+−-]\d+), (?=reach|range)/i,"$1 Roll, ")
+    .replace(/range to hit /gi,"range ")
+    .replace(/Roll, (\d+\/\d+) ft\./g,"Roll, range $1 ft.")
     .replace(/\b(reach|range)\s*(\d+(?:\/\d+)?)\s*(?:ft\.?|feet)/gi,(_,k,n)=>n+" ft. "+clean(k))
     .replace(/\b(Hit|Fail|Failure|Success):\s*/g,"$1: ");
   if(/[+−-]\d+ Roll\b/.test(body)){
     return body.replace(/,? one (?:target|creature)\.(?=\s*(?:(?:On )?Hit\b|\d+d))/i,".")
       .replace(/\. (?:On hit:|Hit )\s*/gi,". Hit: ")
+      .replace(/(Reach|Range) Hit (?=\d)/g,"$1. Hit: ")
       .replace(/Roll[,.:]?\s*(?=\d+.*?ft\.)/,"Roll · ")
       .replace(/(?:Range|Reach)\.?[,;]?\s+(?:Hit:\s*)?(?=\d+d)/g,m=>m.split(/[.,; ]/)[0]+". Hit: ")
       .replace(/(Roll[^.]*?ft\. (?:Range|Reach))[,;.]?\s*(?=Hit:)/,"$1. ")
