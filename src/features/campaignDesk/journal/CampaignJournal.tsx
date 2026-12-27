@@ -1,3 +1,4 @@
+import { chapterOrder } from "./lib/chapters";
 import { useShelf } from "../reference/model";
 import { useState } from "react";
 import type { CampaignScope } from "../types";
@@ -28,9 +29,9 @@ function JournalBook({ notes, book, scope, audience, onPresent, prepared, onPrep
   const shelf = useShelf();
   const { journal, state, retry } = book;
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<EntryKind>();
+
   const [action, setAction] = useState<JournalAction | null>(null);
-  const entries = journalPages(state).filter(e => (e.kind === "note") === !!notes);
+  const entries = chapterOrder(journalPages(state).filter(e => (e.kind === "note") === !!notes),true).results;
   const selected = entries.find(item => item.id === state.selected);
   const active = selected ?? entries[0];
   const dirty = active && state.drafts.has(active.id);
@@ -39,7 +40,7 @@ function JournalBook({ notes, book, scope, audience, onPresent, prepared, onPrep
 
   function start(kind: EntryKind,parent?:string) {
     setQuery("");
-    setFilter(undefined);
+
     journal.start(notes ? "note" : kind === "note" ? "scene" : kind,parent);
   }
 
@@ -67,7 +68,7 @@ function JournalBook({ notes, book, scope, audience, onPresent, prepared, onPrep
       {!active ? <JournalWelcome {...startActions} /> : (
         <div className="cj-spread" ref={spread} data-reading={reading}>
           <JournalIndex move={(entry,notes)=>{journal.edit(entry,{notes});if(!state.drafts.has(entry.id))void journal.save(entry.id)}} {...startActions} entries={entries} drafts={state.drafts}
-            filter={filter} setFilter={setFilter}
+            foldKey={JSON.stringify([scope.uid,scope.worldId,scope.preview,!!notes])}
             active={active} query={query} setQuery={setQuery} open={journal.open} importing={state.busy === "import"}
             canExport={!!state.saved.size || !!active.notes.trim()}
             onExport={() => setAction({
@@ -89,7 +90,7 @@ function JournalBook({ notes, book, scope, audience, onPresent, prepared, onPrep
           onImport={items => {
             setAction(null);
             setQuery("");
-            setFilter(undefined);
+
             void journal.add(items);
           }} />
       )}

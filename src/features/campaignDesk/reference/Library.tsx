@@ -1,3 +1,4 @@
+import { browse } from "./browse";
 import { GiveCard } from "./GiveCard";
 import { BoardButton } from "../board/Board";
 import { useState } from "react";
@@ -88,8 +89,8 @@ export function Library({ album }: { album?: string }) {
         {sub.map(c => <option key={c}>{c}</option>)}
       </RealmSelect>}
       <div className="desktop-list" key={category+type+query}>
-        {matches.map(r => <button key={r.id} type="button" aria-current={row === r || undefined}
-          onClick={() => { setId(r.id); setReading(true); }}>
+        {matches.map(r => <button key={r.id} type="button" onKeyDown={browse} aria-current={row === r || undefined}
+          onClick={e => { e.currentTarget.focus(); setId(r.id); setReading(true); }}>
           <span>{r.name}</span><small>{part(r)}{r.images.length ? " · " + r.images.length + (r.images.length === 1 ? " image" : " images") : ""}</small>
         </button>)}
         {!row && <p>No matching entries.</p>}

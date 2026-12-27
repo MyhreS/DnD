@@ -53,8 +53,8 @@ export function EnemyIndex({ filters, matches, active, archived, showArchived, s
 
   function move(event: KeyboardEvent, index: number) {
     if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey || !window.matchMedia("(min-width: 980px)").matches) return;
-    if (event.key === "ArrowDown") choose(Math.min(index + 1, matches.length - 1));
-    else if (event.key === "ArrowUp") choose(Math.max(index - 1, 0));
+    if (event.key === "ArrowDown" || event.key === "ArrowRight") choose(Math.min(index + 1, matches.length - 1));
+    else if (event.key === "ArrowUp" || event.key === "ArrowLeft") choose(Math.max(index - 1, 0));
     else if (event.key === "Home") choose(0);
     else if (event.key === "End") choose(matches.length - 1);
     else return;
@@ -76,7 +76,7 @@ export function EnemyIndex({ filters, matches, active, archived, showArchived, s
       <div className="bestiary-list desktop-list" ref={list}>
         {matches.map((enemy, index) => (
           <button type="button" key={enemy.id} aria-current={enemy.id === selected?.id ? "true" : undefined}
-            onKeyDown={(event) => move(event, index)} onClick={() => onSelect(enemy.id)}>
+            onKeyDown={(event) => move(event, index)} onClick={e => {e.currentTarget.focus();onSelect(enemy.id)}}>
             <EnemySummary enemy={enemy} />
           </button>
         ))}

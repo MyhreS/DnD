@@ -33,7 +33,7 @@ export function ChapterTools({entry,change}:{entry:JournalEntry;change?:(notes:s
   }
   if(!change&&!links.length)return null;
   return <details className="chapter-tools" open={expanded||!change} onToggle={e=>toggle(e.currentTarget.open)}>
-    <summary>{change?"Parent chapter & materials":"Chapter materials"} · {links.length}</summary>
+    <summary>{change?"Parent & materials":"Chapter materials"} · {links.length}</summary>
     {expanded && change && <>
       <label>Parent chapter <select value={parent} onChange={e=>update(links,e.target.value)}>
         <option value="">Top level</option>

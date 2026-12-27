@@ -1,3 +1,4 @@
+import { browse } from "./browse";
 import { useMemo, useRef, useState } from "react";
 import { RealmSelect } from "@/components/RealmSelect";
 import { BoardButton } from "../board/Board";
@@ -57,8 +58,8 @@ export function Rites() {
       {loading && <small>Loading campaign rites…</small>}
       {error && <button type="button" onClick={retry}>Retry campaign rites</button>}
       <div className="desktop-list" key={[group,level,query].join("/")}>
-        {matches.map(r => <button type="button" key={r.id} aria-current={row === r || undefined} onClick={() => {
-            choose(r.id);
+        {matches.map(r => <button type="button" key={r.id} onKeyDown={browse} aria-current={row === r || undefined} onClick={e => {
+            e.currentTarget.focus(); choose(r.id);
             if (window.matchMedia("(max-width: 979px)").matches) panel.current?.scrollIntoView({block:"start"});
           }}>
           {r.name}<small>{[rank(r), r.users.length && r.group.startsWith("NPC") ? r.users.join(", ") : r.type].join(" · ")}</small>
