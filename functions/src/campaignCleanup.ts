@@ -8,7 +8,7 @@ import { HttpsError, onCall, type CallableRequest } from "firebase-functions/v2/
 // the same conditions it checks and lets the DM clear each one on purpose.
 const options = { region: "europe-west1", maxInstances: 5 } as const;
 const worldPattern = /^[A-Za-z0-9]{20}$/;
-const contentGroups = ["sessionPrep", "entries", "enemies", "encounters", "media"];
+const contentGroups = ["delves", "sessionPrep", "entries", "enemies", "encounters", "media"];
 
 function owner(request: CallableRequest) {
   const uid = request.auth?.uid;

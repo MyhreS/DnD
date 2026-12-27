@@ -8,7 +8,7 @@ import { recall, remember, type Remembered } from "./remembered";
 
 import type { Offer } from "./offers";
 
-type Scene = "shop" | "ready" | "battle" | "handout" | "image" | "video";
+type Scene = "delve" | "shop" | "ready" | "battle" | "handout" | "image" | "video";
 export interface Presentation {
   host: HTMLElement | null;
   scene: Scene;
@@ -235,7 +235,7 @@ export class SessionScreenController extends Store<Presentation> {
     return kind === "video" && sound === true;
   }
 
-  show = (scene: "battle" | "handout" | "shop", text = "", source = "", offers?: Offer[]) => {
+  show = (scene: "delve" | "battle" | "handout" | "shop", text = "", source = "", offers?: Offer[]) => {
     const content = text.trim();
     if (scene === "handout" && (!content || content.length > handoutLimit)) {
       this.update({ notice: "Use between 1 and 50,000 characters for a handout." });
@@ -249,7 +249,7 @@ export class SessionScreenController extends Store<Presentation> {
     this.players.screen.stop();
     if (this.screenWindow) this.screenWindow.host.hidden = false;
     this.update({ ...waiting, scene, source, offers, text: content, notice: null });
-    remember(this.scope, scene === "battle" ? { scene, source } : scene === "handout" ? { scene, text: content }
+    remember(this.scope, scene === "delve" ? { scene: "ready" } : scene === "battle" ? { scene, source } : scene === "handout" ? { scene, text: content }
       : { scene, offers: offers ?? [] });
     this.permission();
     return true;

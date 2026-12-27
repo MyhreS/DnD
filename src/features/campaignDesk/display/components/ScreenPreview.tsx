@@ -49,6 +49,7 @@ export function ScreenPreview({ scene, screen, text, looks, battle }: Props) {
     </>;
   }
   if (loading) return <span className="desk-session-screen-badge">Loading</span>;
+  if (scene === "delve") return <span className="desk-session-screen-badge">Dungeon map</span>;
   if (scene === "shop") return <span className="desk-session-screen-badge">Shop</span>;
   if (scene === "handout") return <p className="desk-session-screen-handout" dir="auto">{text}</p>;
   if (scene === "battle") return battle?.rows.length ? <Initiative battle={battle} /> : null;

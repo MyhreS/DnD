@@ -1,0 +1,111 @@
+.delve-ui {
+  color: #eee2ce;
+  font: 15px/1.4 system-ui;
+  text-align: left;
+  min-width: 0;
+}
+.delve-run {
+  background: linear-gradient(140deg, #161e24, #0a1016);
+  border: 1px solid #705c42;
+  padding: 10px;
+  overflow: auto;
+  max-height: calc(100dvh - 105px);
+  scrollbar-color: #675740 transparent;
+}
+.delve-ui :is(button, input, select) {
+  font: inherit;
+  color: #f5e7ca;
+  background: #19252b;
+  border: 1px solid #736246;
+  padding: 5px 8px;
+  border-radius: 4px;
+  min-width: 0;
+  max-width: 100%;
+  accent-color: #b28e5d;
+}
+.delve-ui :is(button, summary, select) {
+  cursor: pointer;
+}
+.delve-ui button:hover,
+.delve-ui button[aria-pressed="true"] {
+  background: #6d352a;
+  border-color: #efc38a;
+}
+.delve-ui button:disabled {
+  opacity: 0.4;
+}
+.delve-ui input[type="number"] {
+  width: 60px;
+}
+.delve-ui img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.delve-row,
+.march-row,
+.delve-ticks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 7px 0;
+}
+.delve-ticks span {
+  flex: 1;
+  text-align: center;
+  padding: 6px;
+  background: #22333b;
+  color: #f7cf95;
+}
+.delve-ui :is(summary, b, strong) {
+  color: #f1ce94;
+}
+.delve-ui summary {
+  padding: 7px 0;
+}
+.march-row {
+  border-top: 1px solid #544a38;
+  padding: 7px 0;
+}
+.march {
+  overflow: auto;
+  max-height: 100%;
+}
+.delve-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  height: 100%;
+  min-height: 0;
+}
+.delve-split > div {
+  min-width: 0;
+  overflow: auto;
+}
+@media (max-width: 850px) {
+  .delve-split {
+    display: block;
+    overflow: auto;
+  }
+  .delve-split > div {
+    height: 48vh;
+  }
+  .delve-run {
+    max-height: 75vh;
+  }
+}
+.delve-import {
+  cursor: pointer;
+  color: #efce94;
+  text-decoration: underline;
+}
+.campaign-chapter:has(.delve-run):not(:has(.desk-leaf[hidden] .delve-run)) {
+  grid-template-rows: auto minmax(0, 1fr);
+  align-items: start;
+}
+@media (max-width: 979px) {
+  .delve-run {
+    padding-bottom: 36vh;
+  }
+}

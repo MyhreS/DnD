@@ -9,7 +9,7 @@ export const gearCard=onCall({region:"europe-west1",maxInstances:5},async reques
   if(!recordId(uid)||request.auth?.token.email_verified!==true)throw new HttpsError("unauthenticated","Sign in first.");
   const {member,slot,action,text,image,characterId}=request.data??{};
   if(typeof member!=="string"||member.split(".").length!==3||!member.split(".").every(recordId)
-    ||!recordId(characterId)||typeof slot!=="string"||!/^[A-Za-z0-9_!~*'().%\-]{1,900}$/.test(slot)
+    ||!recordId(characterId)||typeof slot!=="string"||!/^[A-Za-z0-9_!~*'().%-]{1,900}$/.test(slot)
     ||!["read","remove","share"].includes(action))throw new HttpsError("invalid-argument","Invalid card.");
   const db=getFirestore();
   const ref=db.collection("campaignMembers").doc(member);

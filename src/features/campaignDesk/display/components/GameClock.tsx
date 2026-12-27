@@ -17,6 +17,11 @@ export function GameClock({ session, battle, round, visible }: {
   const { scope } = useShelf();
   const key = ["cs.clock",scope.uid,scope.worldId].join(".");
   const [clock, set] = useState(() => read(key));
+  useEffect(() => {
+    const tick=()=>set(c=>({...c,minutes:c.minutes+10,awake:c.awake+10}));
+    window.addEventListener("delve-stretch",tick);
+    return ()=>window.removeEventListener("delve-stretch",tick);
+  },[]);
   const [shown, show] = useState(false);
   const { host, scene } = useSyncExternalStore(session.subscribe, session.snapshot);
   useEffect(() => {

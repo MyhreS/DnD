@@ -26,7 +26,7 @@ export function OnScreen({ session, live, looks, battle }: Props) {
   const hall = looks.length ? looks.length + (looks.length === 1 ? " Hunter" : " Hunters") : "Empty hall";
   const detail = !active ? "Players see nothing yet" : loading ? title
     : scene === "ready" ? (host ? "Hall · " + hall : "Nothing shared")
-    : scene === "shop" ? "Shop · Session screen"
+    : scene === "delve" ? "Dungeon map" : scene === "shop" ? "Shop · Session screen"
     : scene === "handout" ? "Handout · " + text
     : scene === "image" || scene === "video" ? names[scene] + " · " + title
     : "Initiative" + (battle ? " · Round " + battle.round : "");

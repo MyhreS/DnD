@@ -1,5 +1,6 @@
 import { Sources } from "./board/Find";
 import { Rules } from "../rules/Rules";
+import { DelveProvider, Delves } from "./delves/Delves";
 import { BoardProvider } from "./board/Board";
 import { RestContext, type RestRolls } from "./battles/lib/restOrder";
 import { RestInitiative } from "./battles/RestInitiative";
@@ -41,7 +42,7 @@ import { BoardAdded } from "./display/components/DmScreenButton";
 import { useBoardNotice } from "./display/hooks/useBoardNotice";
 import "./sessions.css";
 
-const chapters = ["Sessions", "Journal", "Notes", "Battles", "Bestiary", "Items", "Rites", "Traits", "Maps", "Media", "Rules"] as const;
+const chapters = ["Sessions", "Journal", "Notes", "Battles", "Delves", "Bestiary", "Items", "Rites", "Traits", "Maps", "Media", "Rules"] as const;
 type Chapter = typeof chapters[number];
 
 interface Props {
@@ -78,6 +79,7 @@ interface Props {
 export function CampaignDesk(props: Props) {
   const { scope, selected, openSession, battle, library } = props;
   const [rolls, setRolls] = useState<RestRolls | null>(null);
+  const [split,setSplit]=useState(false);
   const hunters = props.cards.filter(card => props.roster.members?.some(p => p.uid === card.ownerUid && p.characterId === card.id));
   const [chapter, setChapter] = useState<Chapter>("Sessions");
   const [visited, setVisited] = useState<Set<Chapter>>(() => new Set());
@@ -126,7 +128,7 @@ export function CampaignDesk(props: Props) {
     <Sources.Provider value={{ party:hunters.flatMap(hunter=>{
       const member=props.roster.members?.find(m=>m.uid===hunter.ownerUid&&m.characterId===hunter.id);
       return member?[{hunter,member}]:[];
-    }), loadShop: value=>{panel.expand("Shop");window.dispatchEvent(new CustomEvent("gm-load-shop",{detail:value}));}, enemies:library.templates, tactics:library.tactics, saved:book.state.saved }}><BoardProvider key={scope.uid+":"+scope.worldId} storeKey={scope.uid+":"+scope.worldId} onOpen={tile => {
+    }), loadShop: value=>{panel.expand("Shop");window.dispatchEvent(new CustomEvent("gm-load-shop",{detail:value}));}, enemies:library.templates, tactics:library.tactics, saved:book.state.saved }}><DelveProvider session={sessionScreen.session}><BoardProvider key={scope.uid+":"+scope.worldId} storeKey={scope.uid+":"+scope.worldId} onOpen={tile => {
       // Adding a tile confirms it and leaves Controls alone. Only "Open" shows the board.
       if (!tile) panel.openBoard();
       else if (panel.collapsed || panel.screen !== "dm") added.flash(tile.title);
@@ -175,13 +177,17 @@ export function CampaignDesk(props: Props) {
         <MediaChapters chapter={chapter} visited={visited} preparing={prep.busy} scope={scope} audience={audience} onCue={cue}
             prepared={new Set(prep.items?.filter(item => item.kind === "media").map(item => item.id))}
             onPrepare={materials ? file => void prep.save([...materials, { kind: "media", id: file.id }]) : undefined} />
-        {visited.has("Battles") && <div className="desk-leaf" hidden={chapter !== "Battles"}>
+        {(chapter==="Delves"||chapter==="Battles")&&<button type="button" className="btn" onClick={()=>setSplit(!split)}>{split?"Single view":"Battles + Delves"}</button>}
+        <div className={split&&(chapter==="Battles"||chapter==="Delves")?"delve-split":"desk-leaf"} hidden={chapter!=="Battles"&&chapter!=="Delves"}>
+        {(chapter==="Delves"||split)&&<div><Delves/></div>}
+        {(visited.has("Battles")||split) && <div className="desk-leaf" hidden={chapter !== "Battles"&&!split}>
           <BattlesChapter game={selected} history={session} preview={scope.preview} catalogue={props.catalogue} enemies={library.templates}
             onSessions={() => { if (selected) props.onOpen(selected.id); turn("Sessions"); }} onBestiary={() => turn("Bestiary")}
             rest={<RestInitiative game={selected} cards={hunters} rolls={rolls} set={setRolls} scope={scope} saved={book.state.saved} show={show} audience={audience.screen} />}
             setup={props.setup} renderBattle={props.renderBattle} onPrepare={review}
             busy={props.actions.busy} onStartTable={props.onStartTable} onBattle={props.onBattle} />
         </div>}
+        </div>
       </main>
 
       <PresentationPanel sessionScreen={sessionScreen} panel={panel} added={added.title} live={!!liveId} pausePreview={pausePreview}
@@ -195,7 +201,7 @@ export function CampaignDesk(props: Props) {
       {props.children}
       {sessionScreen.output}
     </div>
-    </BoardProvider></Sources.Provider></ReferenceContext.Provider>
+    </BoardProvider></DelveProvider></Sources.Provider></ReferenceContext.Provider>
     </RestContext.Provider>
   );
 }

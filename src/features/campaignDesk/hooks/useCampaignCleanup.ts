@@ -12,6 +12,7 @@ const contentNames: Record<string, [string, string]> = {
   enemies: ["bestiary enemy", "Delete the bestiary"],
   encounters: ["battle plan", "Delete all battle plans"],
   media: ["media file", "Delete all media"],
+  delves: ["delve map", "Delete delve maps and progress"],
   sessionPrep: ["session prep", "Delete all session prep"],
 };
 

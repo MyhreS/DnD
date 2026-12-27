@@ -1,0 +1,175 @@
+import { createContext, useContext } from "react";
+import { lights, step, type Piece, type Plan } from "./model";
+export type Edit = (delta: Partial<Plan>) => void;
+export const MarchContext = createContext<{ p: Plan; edit: Edit } | null>(null);
+export function Light({ t, patch }: { t: Piece; patch: (part: Partial<Piece>) => void }) {
+  return (
+    <>
+      <select
+        aria-label="Light source"
+        value={t.light}
+        onChange={(e) => {
+          const light = e.target.value,
+            hood = ["Hooded", "Lowered"];
+          patch({ light, fuel: hood.includes(t.light) && hood.includes(light) ? t.fuel : lights[light][2] });
+        }}
+      >
+        {Object.keys(lights).map((l) => (
+          <option key={l}>{l}</option>
+        ))}
+      </select>
+      {t.light !== "Unlit" && t.light !== "Fixed" && (
+        <label>
+          Fuel{" "}
+          <input
+            aria-label="Stretches of fuel"
+            type="number"
+            min={1}
+            value={t.fuel}
+            onChange={(e) => patch({ fuel: Math.max(1, +e.target.value) })}
+          />
+        </label>
+      )}
+      {(t.light === "Bullseye" || t.kind === "line" || t.kind === "cone") && (
+        <label>
+          Aim {t.angle}°{" "}
+          <input
+            type="range"
+            min="0"
+            max="360"
+            step="5"
+            value={t.angle}
+            onChange={(e) => patch({ angle: +e.target.value })}
+          />
+        </label>
+      )}
+      {(t.light === "Fixed" || ["sphere", "cone", "line"].includes(t.kind)) && (
+        <label>
+          Feet{" "}
+          <input
+            type="number"
+            min="5"
+            step="5"
+            value={t.range}
+            onChange={(e) => patch({ range: Math.max(5, +e.target.value) })}
+          />
+        </label>
+      )}
+    </>
+  );
+}
+export function March() {
+  const ctx = useContext(MarchContext);
+  if (!ctx) return null;
+  const { p, edit } = ctx,
+    party = p.pieces.filter((t) => t.kind === "hunter");
+  return (
+    <section
+      className="delve-ui march"
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+    >
+      <strong>Marching order · front to rear</strong>
+      {!party.length && <p>Add Hunters in Delves to start tracking.</p>}
+      {party.map((t, i) => {
+        function patch(delta: Partial<Piece>) {
+          edit({ pieces: p.pieces.map((v) => (v === t ? { ...v, ...delta } : v)) });
+        }
+        function swap(other: Piece) {
+          edit({ pieces: p.pieces.map((v) => (v === t ? other : v === other ? t : v)) });
+        }
+        return (
+          <div className="march-row" key={t.id}>
+            <b>
+              {i + 1}. {t.name}
+            </b>
+            <button disabled={!i} onClick={() => swap(party[i - 1])}>
+              ↑
+            </button>
+            <button disabled={i === party.length - 1} onClick={() => swap(party[i + 1])}>
+              ↓
+            </button>
+            <Light t={t} patch={patch} />
+            <label>
+              Exhaustion{" "}
+              <input
+                type="number"
+                min={0}
+                value={t.fatigue}
+                onChange={(e) => patch({ fatigue: Math.max(0, +e.target.value) })}
+              />
+            </label>
+            <input
+              aria-label="Conditions"
+              placeholder="Conditions"
+              value={t.condition}
+              onChange={(e) => patch({ condition: e.target.value })}
+            />
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+export function Track({ p, edit }: { p: Plan; edit: Edit }) {
+  const count = p.history.length;
+  function tick(rest: boolean) {
+    edit(step(p, rest));
+    window.dispatchEvent(new Event("delve-stretch"));
+  }
+  return (
+    <section>
+      <div className="delve-row">
+        <strong>
+          {Math.floor(count / 6)}h {(count % 6) * 10}m
+        </strong>
+        <button onClick={() => tick(false)}>+ Stretch</button>
+        <button onClick={() => tick(true)}>✓ Rest · 10m</button>
+      </div>
+      <div className="delve-ticks">
+        {Array.from({ length: 6 }, (_, j) => {
+          const i = Math.floor(Math.max(count - 1, 0) / 6) * 6 + j,
+            log = p.history[i];
+          return (
+            <span key={i} title={log}>
+              {log?.startsWith("✓") ? "✓" : i + 1}
+              {log?.includes("triggered") ? "!" : ""}
+            </span>
+          );
+        })}
+      </div>
+      <p aria-live="polite">{p.history.at(-1) || "Six stretches per hour. Rest once to prevent exhaustion."}</p>
+      {count % 6 === 5 && !p.history.slice(-5).some((l) => l.startsWith("✓")) && <b>Rest due next stretch</b>}
+      <details>
+        <summary>Encounter checks & history</summary>
+        {(["random", "wander"] as const).map((k) => {
+          const target = k === "random" ? "chance" : "odds";
+          return (
+            <div key={k} className="delve-row">
+              {k === "random" ? "Random" : "Wandering"}
+              <select value={p[k]} onChange={(e) => edit({ [k]: +e.target.value })}>
+                {[0, 1, 2, 3, 4, 5, 6, 9, 12].map((n) => (
+                  <option key={n} value={n}>
+                    {n ? "Every " + n : "Off"}
+                  </option>
+                ))}
+              </select>
+              <select value={p[target]} onChange={(e) => edit({ [target]: +e.target.value })}>
+                {[6, 5, 4, 3, 2, 1].map((n) => (
+                  <option key={n} value={n}>
+                    d6 ≥ {n}
+                  </option>
+                ))}
+              </select>
+            </div>
+          );
+        })}
+        <ol>
+          {p.history.map((s, i) => (
+            <li key={i}>{s}</li>
+          ))}
+        </ol>
+      </details>
+    </section>
+  );
+}
