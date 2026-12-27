@@ -1,5 +1,6 @@
 import {tabKinds,tabKind,icons,icon,meta} from "../lib/chapters";
 import { ChapterTools } from "./ChapterTools";
+import { useShelf } from "../../reference/model";
 import { formatted } from "../lib/format";
 import { JournalReader } from "./JournalReader";
 import "../reader.css";
@@ -26,10 +27,32 @@ interface EditorProps {
   onPresent: (text: string) => void;
 }
 
+// Keep the preference usable even when the browser blocks local storage.
+const modes = new WeakMap<Journal, Map<string, boolean>>();
+
 export function JournalEditor({
   start, notesOnly, entry, journal, draft, conflict, preview, busy, onRemove, audience, onPresent, saved, onPrepare,
 }: EditorProps) {
-  const [read, setRead] = useState(() => !draft && formatted(entry.notes));
+  const { scope } = useShelf();
+  const modeKey = "cs.journal.mode." + JSON.stringify([scope.uid, scope.worldId, preview, entry.id]);
+  const [read, displayRead] = useState(() => {
+    const remembered = modes.get(journal)?.get(entry.id);
+    if (remembered !== undefined) return remembered;
+    try {
+      const mode = localStorage.getItem(modeKey);
+      if (mode === "read" || mode === "edit") return mode === "read";
+    } catch { /* Storage is optional. */ }
+    return !draft && formatted(entry.notes);
+  });
+  function setRead(next: boolean) {
+    displayRead(next);
+    const cache = modes.get(journal) ?? new Map<string, boolean>();
+    cache.set(entry.id, next);
+    modes.set(journal, cache);
+    try {
+      localStorage.setItem(modeKey, next ? "read" : "edit");
+    } catch { /* The in-memory choice survives tab switches. */ }
+  }
   const [publicPage, setPublicPage] = useState(false);
   const notes = useRef<HTMLTextAreaElement>(null);
   const [pasteLimit, setPasteLimit] = useState<"notes" | "handout" | null>(null);
