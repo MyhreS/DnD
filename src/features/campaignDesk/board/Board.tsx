@@ -1,3 +1,4 @@
+import {March} from "../delves/Track";
 import {Scores} from "../bestiary/components/Scores";
 import {CombatLine} from "../bestiary/components/CombatLine";
 import {heading,legendRule} from "../bestiary/lib/layout";
@@ -78,6 +79,7 @@ function Board({tiles,large,select,solo,soloId,remove,open}:{
   }
   return <main>
     <header><strong>GM screen</strong><Find open={open} /><small>Private · {tiles.length}</small>
+      <button onClick={()=>open({id:"march",title:"Marching order"})}>Marching order</button>
       <button onClick={reset}>Tile all</button>
       {!!tiles.length && <RealmSelect aria-label="Find tile" value="" onChange={e=>{soloId("");select([e.target.value]);}}>
         <option value="" disabled>Find tile…</option>
@@ -108,8 +110,8 @@ function Board({tiles,large,select,solo,soloId,remove,open}:{
                 onClick={()=>soloId(solo?"":id)}>{solo?"↙":"⛶"}</button>
               <button aria-label={"Remove "+title} onClick={()=>remove(id)}>×</button>
             </div>
-            <div className={sheet||tile.text?"reading":"visual"}>
-              <Pictures key={tile.pictures?.join(",")} tile={tile} open={open} focus={focus}/>
+            <div className={sheet||tile.text||tile.id==="march"?"reading":"visual"}>
+              {tile.id==="march" && <March/>}<Pictures key={tile.pictures?.join(",")} tile={tile} open={open} focus={focus}/>
               {sheet && <Stats tile={tile} sheet={sheet} open={open}/>}
               {tile.text && (tile.journal ? <JournalReader notes={tile.text}/> : <div className="copy">{tile.text}</div>)}
             </div>

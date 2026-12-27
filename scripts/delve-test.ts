@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";
+import { blank, step, type Piece } from "../src/features/campaignDesk/delves/model";
+import { shown, projection } from "../src/features/campaignDesk/delves/visible";
+const hunter: Piece = {
+  x: 0,
+  y: 0,
+  id: "a",
+  name: "A",
+  kind: "hunter",
+  angle: 0,
+  light: "Bullseye",
+  fuel: 6,
+  fatigue: 0,
+  condition: "",
+  range: 5,
+};
+const enemy: Piece = { ...hunter, kind: "enemy", id: "b", light: "Unlit", x: 2, fuel: 0 };
+let p = blank("Test");
+p.dark = true;
+p.pieces = [hunter, enemy];
+assert.equal(shown(p, projection(p)).length, 0);
+p.seen = ["0,0", "1,0", "2,0", "7,0"];
+assert.equal(shown(p, projection(p)).length, 2);
+p.doors = [[1, 1, false, "secret"]];
+assert.equal(shown(p, projection(p)).length, 1);
+p.doors = [];
+hunter.angle = 180;
+assert.equal(shown(p, projection(p)).length, 1);
+hunter.angle = 0;
+p.away = "black";
+assert.equal(projection(p).get("7,0"), 0);
+p.away = "hide";
+assert(!projection(p).has("7,0"));
+p.random = 1;
+for (let i = 0; i < 6; i++) p = step(p, false, () => 6);
+assert.equal(p.pieces[0].fatigue, 1);
+assert.equal(p.pieces[0].light, "Unlit");
+assert.equal(p.history.filter((s) => s.includes("Wandering")).length, 2);
+assert.equal(p.history.filter((s) => s.includes("Encounter")).length, 6);
+p = step(p, true);
+assert.equal(p.pieces[0].fatigue, 0);
+assert(p.history[6].startsWith("✓"));
+console.log("Delve checks passed");

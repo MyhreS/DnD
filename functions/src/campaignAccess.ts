@@ -56,7 +56,7 @@ export const deleteEmptyCampaign = onCall(options, async request => {
       const rows = await tx.get(db.collection(collection).where("worldId", "==", worldId));
       if (rows.docs.some(row => row.get("dmUid") === uid)) throw used();
     }
-    const groups = new Set(["sessionPrep", "entries", "enemies", "encounters", "media"]);
+    const groups = new Set(["delves", "sessionPrep", "entries", "enemies", "encounters", "media"]);
     for (const child of await ref.listCollections()) groups.add(child.id);
     for (const group of groups) {
       if (!(await tx.get(ref.collection(group).limit(1))).empty) throw used();
@@ -323,4 +323,37 @@ export const removeFromCampaign = onCall(options, async request => {
     else tx.update(memberRef, { characterId: "", hunterName: "" });
   });
   return { ok: true };
+});
+
+// Private map state never enters a table or membership document.
+export const campaignDelves = onCall(options, async request => {
+  const uid = verified(request);
+  const { owner, worldId, id, payload, prior } = request.data ?? {};
+  if (owner !== uid || typeof worldId !== "string" || !worldPattern.test(worldId)) {
+    throw new HttpsError("permission-denied", "Check the active campaign.");
+  }
+  const db = getFirestore();
+  const world = db.doc("users/" + uid + "/worlds/" + worldId);
+  const maps = world.collection("delves");
+  return db.runTransaction(async tx => {
+    if (!(await tx.get(world)).exists) throw new HttpsError("not-found", "Campaign unavailable.");
+    if (id === undefined) {
+      const rows = await tx.get(maps);
+      return rows.docs.map(d => ({ id: d.id, payload: d.get("payload"), revision: d.get("revision") }));
+    }
+    if (typeof id !== "string" || !/^[a-zA-Z0-9-]{1,90}$/.test(id) || !Number.isSafeInteger(prior)
+      || prior < 0 || typeof payload !== "string" || Buffer.byteLength(payload) > 800000) {
+      throw new HttpsError("invalid-argument", "Invalid map size or version.");
+    }
+    let plan;
+    try { plan = JSON.parse(payload); } catch { throw new HttpsError("invalid-argument", "Invalid map."); }
+    if (!plan?.floor || !Array.isArray(plan.seen) || !Array.isArray(plan.pieces)) {
+      throw new HttpsError("invalid-argument", "Missing map details.");
+    }
+    const ref = maps.doc(id);
+    const current = await tx.get(ref);
+    if ((current.get("revision") ?? 0) !== prior) throw new HttpsError("aborted", "Map changed elsewhere.");
+    tx.set(ref, { payload, revision: prior + 1, updatedAt: FieldValue.serverTimestamp() });
+    return [];
+  });
 });
