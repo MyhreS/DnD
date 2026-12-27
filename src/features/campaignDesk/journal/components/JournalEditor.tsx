@@ -1,4 +1,5 @@
-import {tabKinds,tabKind,icons,icon,meta} from "../lib/chapters";
+import { IconPicker } from "./Sigil";
+import {tabKinds,tabKind,icon,meta,rank} from "../lib/chapters";
 import { ChapterTools } from "./ChapterTools";
 import { useShelf } from "../../reference/model";
 import { formatted } from "../lib/format";
@@ -31,7 +32,7 @@ interface EditorProps {
 const modes = new WeakMap<Journal, Map<string, boolean>>();
 
 export function JournalEditor({
-  start, notesOnly, entry, journal, draft, conflict, preview, busy, onRemove, audience, onPresent, saved, onPrepare,
+  start, notesOnly, entry, journal, draft, conflict, preview, busy, onRemove, saved, onPrepare,
 }: EditorProps) {
   const { scope } = useShelf();
   const modeKey = "cs.journal.mode." + JSON.stringify([scope.uid, scope.worldId, preview, entry.id]);
@@ -53,7 +54,7 @@ export function JournalEditor({
       localStorage.setItem(modeKey, next ? "read" : "edit");
     } catch { /* The in-memory choice survives tab switches. */ }
   }
-  const [publicPage, setPublicPage] = useState(false);
+
   const notes = useRef<HTMLTextAreaElement>(null);
   const [pasteLimit, setPasteLimit] = useState<"notes" | "handout" | null>(null);
   const [paste, setPaste] = useState<{
@@ -91,8 +92,9 @@ export function JournalEditor({
     requestAnimationFrame(()=>area.setSelectionRange(left+offset,left+(offset?offset+4:next.length)));
   }
   const raw=entry.notes;
-  const suffix=raw.match(/(?:\n\n|^)(?:@(?:material|parent|icon|rank) [^\n]+\n?)+$/)?.[0]??"";
-  const prose=raw.slice(0,raw.length-suffix.length);
+  const tail=raw.match(/(?:\n\n|^|\n)(?:@(?:material|parent|icon|rank) [^\n]+\n?)+$/)?.[0]??"";
+  const prose=raw.slice(0,raw.length-tail.length);
+  const suffix=tail && !tail.startsWith("\n") ? "\n\n"+tail : tail;
   const capacity=limits.notes-suffix.length;
   const canSave = draft && allowed && !busy;
   const status = busy === "save" ? "Saving…" : busy === "delete" ? "Deleting…" : busy === "import" ? "Importing…"
@@ -156,7 +158,7 @@ export function JournalEditor({
       <header className="cj-heading">
         <input className="cj-title" autoComplete="off" aria-label="Entry title" placeholder="Entry title"
           autoFocus={draft && !entry.title} maxLength={limits.title} required value={entry.title}
-          readOnly={!!busy} onChange={e => journal.edit(entry, { title: e.currentTarget.value })} />
+          readOnly={!!busy} onChange={e => journal.edit(entry, { title: e.currentTarget.value, ...(!/^@rank /m.test(raw) && entry.title ? {notes:meta(raw,"rank",String(rank(entry)))} : {}) })} />
         <BoardButton tile={{journal:true,id:"journal:"+entry.id,title:entry.title || "Journal",
           text:[entry.notes,entry.handout && "Handout\n"+entry.handout].filter(Boolean).join("\n\n") || "No notes yet."}}/>
         <button type="button" className="cj-link cj-pin" disabled={!!busy}
@@ -169,10 +171,8 @@ export function JournalEditor({
           <button type="button" disabled={!!busy} onClick={()=>start("scene")}>+ Tab</button>
           <button type="button" disabled={!!busy||draft} title={draft?"Save this tab first":"Create under this tab"} onClick={()=>start("scene",entry.id)}>+ Subtab</button>
         </div>}
-        {!notesOnly&&<select className="folio-icon" data-type={tabKind(entry)} aria-label="Tab icon" disabled={!!busy} value={icon(entry)} onChange={e=>journal.edit(entry,{notes:meta(raw,"icon",e.target.value)})}>{icons.map(x=><option key={x}>{x}</option>)}</select>}
+        {!notesOnly&&<><IconPicker value={icon(entry)} kind={tabKind(entry)} disabled={!!busy} choose={value=>journal.edit(entry,{notes:meta(raw,"icon",value)})}/>
         <label className="cj-type">
-          <Mark name={entry.kind} />
-          <span>Type</span>
           <RealmSelect aria-label="Entry type" value={tabKind(entry)} disabled={!!busy}
             onChange={e => {
               const kind = kindChoices.find(choice => choice === e.currentTarget.value);
@@ -181,24 +181,20 @@ export function JournalEditor({
             {kindChoices.map(kind => <option key={kind} value={kind}>{kinds[kind].name}</option>)}
           </RealmSelect>
         </label>
+        <ChapterTools key={entry.id} entry={entry}
+        change={busy ? undefined : notes=>journal.edit(entry,{notes})}/></>}
       </div>
-      {!notesOnly && !publicPage && <ChapterTools key={entry.id} entry={entry}
-        change={busy ? undefined : notes=>journal.edit(entry,{notes})}/>}
       <div className="cj-sheet">
         <div className="cj-tabs" role="group" aria-label="Entry pages">
           <button type="button" aria-label={focus?"Exit focus":"Focus on text"} aria-pressed={focus} onClick={()=>expand(!focus)}>{focus?"↙":"⛶"}</button>
-          <button type="button" aria-pressed={!publicPage && !read} onClick={() => {setPublicPage(false);setRead(false);}}>
+          <button type="button" aria-pressed={!read} onClick={() => {setRead(false);}}>
             <Mark name="lock" /> {read ? "Edit notes" : "Private notes"}
           </button>
-          <button type="button" aria-pressed={!publicPage && read}
-            onClick={()=>{setPublicPage(false);setRead(true);}}>Read</button>
-          {!notesOnly && <button type="button" aria-pressed={publicPage} onClick={() => setPublicPage(true)}>
-            <Mark name="handout" /> Player handout
-            {entry.handout.trim() && <span className="cj-dot" aria-label="Has text" role="img" />}
-          </button>}
+          <button type="button" aria-pressed={read}
+            onClick={()=>{setRead(true);}}>Read</button>
         </div>
-        {read && !publicPage && <JournalReader notes={entry.notes}/>}
-        <div className="cj-writing" hidden={publicPage || read}>
+        {read && <JournalReader notes={entry.notes}/>}
+        <div className="cj-writing" hidden={read}>
           <div className="jr-format" role="toolbar" aria-label="Format private text">
             <select aria-label="Paragraph style" value="" onChange={e=>{
               let tag=e.target.value;
@@ -257,27 +253,6 @@ export function JournalEditor({
                 <button type="button" className="cj-link" aria-label="End of notes" onClick={() => jump(true)}>↓ End</button>
               </div>
             )}
-          </div>
-        </div>
-        <div className="cj-writing cj-handout" hidden={!publicPage}>
-          <textarea aria-label="Player handout" placeholder="Write only what the players should see."
-            maxLength={limits.handout} value={entry.handout} readOnly={!!busy} autoComplete="off"
-            onPaste={e => pasteText(e, "handout")}
-            onChange={e => {
-              setPasteLimit(null);
-              journal.edit(entry, { handout: e.currentTarget.value });
-            }} />
-          <div className="cj-margin">
-            {pasteLimit === "handout" ? <small role="alert">Paste too long. Handouts hold 2,000 characters.</small>
-              : <small>Only this text · {audience} <span>{entry.handout.length} / {limits.handout}</span>
-                </small>}
-            <div className="cj-present">
-              <button type="button" className="cj-link" disabled={!!busy || !entry.handout.trim()}
-                aria-description={audience}
-                onClick={() => onPresent(entry.handout)}>
-                <Mark name="screen" /> Present handout
-              </button>
-            </div>
           </div>
         </div>
       </div>

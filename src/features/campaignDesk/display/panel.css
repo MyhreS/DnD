@@ -249,3 +249,12 @@
 .gm-clock button { flex: 1; background: #171820; border: 1px solid var(--border-strong); border-radius: 5px; min-height: 40px; color: inherit; }
 .gm-clock .rest-ready { box-shadow: 0 3px 9px #4cc480; color: #b4f6b8; }
 .gm-clock button:disabled { opacity: .45; }
+.desk-console .desk-control-sections{flex-wrap:wrap;gap:2px}
+.desk-console .desk-control-sections button{padding-inline:3px;font-size:clamp(.75rem,.88vw,.94rem);white-space:normal}
+.desk-console .desk-control-sections .desk-dm-chip span{display:inline}
+.desk-console .desk-control-sections .desk-dm-chip svg{display:none}
+@media(min-width:980px){
+  .campaign-desk:has(> .desk-console){--desk-pad-left:max(7px,env(safe-area-inset-left));--desk-pad-right:max(7px,env(safe-area-inset-right));gap:5px 9px;padding-bottom:max(6px,var(--safe-bottom))}
+  .campaign-desk:has(> .desk-console)>.desk-bar{margin-bottom:0}
+  .campaign-desk:has(> .desk-console)>.campaign-chapter:has(.cj-book){width:100%}
+}

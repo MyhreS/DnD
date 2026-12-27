@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { GameClock } from "./GameClock";
 import type { ReactNode } from "react";
 import type { BattleCommands } from "../../lib/battleCommands";
@@ -45,11 +46,12 @@ export function PresentationPanel({ sessionScreen, panel, live, players, battle,
       <header>
         {screen === "dm" ? <CloseDmScreen onClose={() => panel.show("session")} /> : <>
           <h2>Controls</h2>
-          <OpenDmScreen onOpen={() => panel.show("dm")} added={added} />
         </>}
         {screen === "session" && <div className="desk-control-sections" role="group" aria-label="Control sections">
           {sections.map(item => (
+            <Fragment key={item}>
             <button type="button" key={item} aria-pressed={section === item} onClick={() => panel.choose(item)}>{item}</button>
+            {item==="Session screen" && <OpenDmScreen onOpen={() => panel.show("dm")} added={added} />}</Fragment>
           ))}
         </div>}
         <button type="button" className="desk-fold" aria-label="Collapse controls" aria-controls="desk-controls"

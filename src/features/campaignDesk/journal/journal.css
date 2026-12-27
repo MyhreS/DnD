@@ -406,3 +406,24 @@
 .chapter-tools button:hover {background:#443b2c}
 .chapter-link {display:flex;flex-wrap:wrap;gap:.2rem;margin:.3rem 0}
 .chapter-link :first-child {flex:1}
+.cj-book.desk-panel{padding:9px;--cj-gap:5px;--cj-gutter:12px}
+.cj-index .cj-find{display:flex;gap:5px;align-items:center}
+.cj-index .cj-search{min-width:0;flex:1}
+.cj-index .cj-find .cj-link{font-size:.84rem;white-space:nowrap}
+.cj-list .folio-row{position:relative}
+.cj-list .folio-row .fold{position:absolute;z-index:1;width:24px;padding:2px}
+.cj-list .folio-row .cj-row{padding:6px 4px 6px 25px;display:flex;align-items:center;gap:6px}
+.cj-list .folio-row .cj-row>span{min-width:0;overflow-wrap:anywhere}
+.cj-book .folio-icon{color:#ffe1a1;box-shadow:inset 0 0 6px #0007}
+.cj-meta .chapter-tools{padding:4px 6px;max-width:100%;font-size:.92rem}
+.cj-meta .chapter-tools[open]{flex-basis:100%}
+.cj-meta:empty{display:none}
+.cj-editor .cj-meta :is(button,select){min-height:32px;padding-block:2px}
+.sigils{position:relative}
+.sigils summary{cursor:pointer;list-style:none}
+.sigils>div{position:absolute;top:100%;left:0;z-index:12;background:#101319;border:1px solid var(--gold-dim);display:grid;grid-template-columns:repeat(5,36px);padding:4px;max-height:42dvh;overflow:auto}
+.sigils button{background:none;color:#edcf95;border:0;cursor:pointer}
+.sigils button:is(:hover,[aria-pressed=true]){background:#653337}
+.cj-editor .jr-table td{min-width:6ch;vertical-align:top}
+.cj-editor .jr-table td:nth-child(2){min-width:20ch}
+@media(max-width:600px){.sigils>div{left:-110px}}
