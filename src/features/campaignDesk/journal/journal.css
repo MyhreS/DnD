@@ -427,3 +427,11 @@
 .cj-editor .jr-table td{min-width:6ch;vertical-align:top}
 .cj-editor .jr-table td:nth-child(2){min-width:20ch}
 @media(max-width:600px){.sigils>div{left:-110px}}
+.cj-dialog.cj-recovery { width:min(720px,95vw); overflow:auto; }
+.cj-recovery .recovery-actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.cj-recovery .recovery-actions label { display:grid; gap:4px; max-width:100%; }
+.cj-recovery [aria-pressed=true] { color:var(--gold); border-bottom:2px solid currentColor; }
+.cj-recovery .recovery-list { overflow:auto; min-height:90px; max-height:44dvh; white-space:pre-wrap; overflow-wrap:anywhere; }
+.cj-recovery .recovery-list button { width:100%; text-align:left; padding:10px; border-bottom:1px solid var(--border); }
+.cj-recovery [role=status] { color:var(--gold); }
+.cj-files { flex-wrap:wrap; }

@@ -135,3 +135,15 @@ assert(reading.includes('scope="col"') && reading.includes('scope="row"'));
 assert(reading.includes('text-align:right') && reading.includes('<strong>Caution</strong>'));
 assert(reading.includes('Jump to section') && !reading.includes('<img'));
 assert(!renderToStaticMarkup(createElement(JournalReader,{notes:"|x|y|\n|---|bad|"})).includes('<table'));
+
+// Recovery files preserve IDs for nested chapters and are scoped to one owner and world.
+const { readCopy, expiry } = await import("../src/features/campaignDesk/journal/lib/recovery");
+const backup = { format:"cs-recovery-1", owner:scope.uid, world:scope.worldId, when:Date.now(),
+  pages:[{...sample,id:"parent",createdAt:1,updatedAt:1},{...sample,id:"child",notes:"@parent parent",createdAt:1,updatedAt:2}] };
+assert.equal(readCopy(JSON.stringify(backup),scope).pages[1].id,"child");
+for(const invalid of [{owner:"foreign"},{world:"foreign"},{pages:[backup.pages[0],backup.pages[0]]},{pages:[{...backup.pages[1],id:"../other"}]}]){
+  assert.throws(()=>readCopy(JSON.stringify({...backup,...invalid}),scope));
+}
+assert.equal(expiry("bin:1:id"),30*86400000);
+assert.equal(expiry("point:1"),7*86400000);
+assert.equal(expiry("week:1"),183*86400000);
