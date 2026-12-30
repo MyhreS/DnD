@@ -155,9 +155,12 @@ export function brocade(sheet: T.Texture, fitted: boolean, id: string) {
         float cut = fitted ? smoothstep(0.957, 1., max(abs(yaw), 1. - abs(yaw))) : smoothstep(0.56, 0.98, straight);
         // A fully sculpted appendage supplies its own outline. The space
         // between fingers in one view must not punch through another.
-        if (vLayer.x < 8.5 && (coverage < cut * 0.36 || max(max(mask.x, mask.y), mask.z) < 0.04)) discard;
+        // Alpha outlines the silhouette, but transparent pixels in a single
+        // projection must not cut holes where another view has cloth.
+        float available = max(max(mask.x, mask.y), mask.z);
+        if (vLayer.x < 8.5 && (available < 0.04 || (coverage < cut * 0.36 && available < 0.64))) discard;
         vec3 donor = (0.055 + w) * mask * vec3(1. + yaw, 1.6, 1. - yaw);
-        vec3 blend = w * (0.12 + mask) + donor * (1.0 - coverage) * 1.9;
+        vec3 blend = w * mask + (donor + 0.035 * mask) * (1.0 - coverage) * 1.9;
         blend /= max(dot(blend, vec3(1.)), 0.001);
         vec3 albedo = mat3(front.rgb, side.rgb, rear.rgb) * blend;
         diffuseColor.rgb = mix(vGarment.rgb, albedo, 0.92 + 0.08 * coverage);
@@ -165,7 +168,8 @@ export function brocade(sheet: T.Texture, fitted: boolean, id: string) {
         if (vLayer.x == 5.) diffuseColor.rgb = mix(vGarment.rgb, albedo, 0.86);
         if (vLayer.x == 4.) {
           float lining = max(fitted ? 0. : vLayer.y, gl_FrontFacing ? 0. : 0.89);
-          vec3 liningColour = texture2D(tailoring,vec2(vLayer.z,vSheet.w)).rgb;
+          vec4 swatch = texture2D(tailoring,vec2(vLayer.z,vSheet.w));
+          vec3 liningColour = mix(albedo, swatch.rgb, swatch.a);
           diffuseColor.rgb = mix(diffuseColor.rgb, liningColour * 0.68, lining * (fitted ? 1. - profile : 1.) * smoothstep(-0.8, 0.1, yaw));
         }
         // Work in the undeformed coat pattern so stitched details move with the torso.
@@ -194,7 +198,13 @@ export function brocade(sheet: T.Texture, fitted: boolean, id: string) {
             diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.52,.289,.093)*(.68+grey),haberdashery);
           }
         }
-        if (vLayer.x == 13.) diffuseColor.rgb = vGarment.rgb * (.83 + .32*dot(albedo,vec3(.3,.55,.15)));
+        if (vLayer.x == 13.) {
+          // Oilskin and wool follow the rest pose, including on the back.
+          vec2 weave = vTailoringPoint.xy + vec2(.5,-.3)*vTailoringPoint.z;
+          float grain = sin(weave.x*1.9)*cos(weave.y*2.3);
+          float wear = sin(weave.x*.13+weave.y*.21)*sin(weave.y*.09);
+          diffuseColor.rgb = vGarment.rgb * (1.14 + .15*wear + .12*grain*(1.-smoothstep(.6,2.,fwidth(weave.x))));
+        }
         float thread = sqrt(max(0.0, dot(diffuseColor.rgb, vec3(0.25,0.62,0.13))));
         float metal = clamp(.75*haberdashery + vGarment.a + (thread - 0.23) * 0.67, 0., 0.96);
         // Keep wet tissue dielectric. A narrow moving reflection on the

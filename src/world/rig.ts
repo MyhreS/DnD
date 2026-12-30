@@ -22,7 +22,7 @@ export function buildHunter(id: string, map: T.Texture, bindOnly = false) {
   const chest = cut.joint("Chest", spine, 0, 252);
   const neck = cut.joint("Neck", chest, 0, 161);
   const head = cut.joint("Head", neck, 0, 121, 8);
-  const { skirt, tail } = dress(cut, fit, id, [chest, spine, root]);
+  const { skirt, tail } = dress(cut, fit, id, [chest, spine, root], watch);
   headwear(cut, fit, id, head, neck);
   const gait = [-1, 1].map((s) => legs(cut, fit, id, root, s));
   const sleeves = [-1, 1].flatMap(s => {
@@ -32,15 +32,26 @@ export function buildHunter(id: string, map: T.Texture, bindOnly = false) {
   });
   if(watch){
     // Open, pleated oilskin capelet over the original shoulder line.
-    const radius=fit.shoulder+45, deep=fit.depth+24;
-    const cloth={layer:"solid" as const,metal:.09,dye:0x242127,folds:.042,sides:80,gap:.42};
-    cut.loft([chest],[[125,0,76,68,-10],[156,0,65,58,-8],[177,0,100,79,-6],
-      [205,0,radius-10,deep],[249,0,radius,deep+6],[253,0,radius,deep+6]],cloth);
-    cut.loft([chest],[[248,0,radius+1,deep+7],[252,0,radius+1,deep+7]],{...cloth,metal:.8,dye:0xa47d47});
-    cut.loft([chest],[[170,0,38,20,57],[188,0,47,18,72],[212,0,22,17,91],[262,0,8,8,99]],
-      {layer:"solid",folds:.075,dye:0x601d24});
-    cut.loft([chest],[[192,0,2,2,102],[201,0,12,7,104],[212,0,2,2,102]],
-      {layer:"solid",metal:.84,dye:0xc29c5a});
+    const cloth = {
+      layer: "solid" as const, metal: .07, dye: 0x302d30,
+      folds: .072, sides: 112, gap: .39,
+      shape(v: { y: number }, angle: number) {
+        v.y += Math.max(0, v.y-190)*(.22-.42*Math.cos(angle));
+      }
+    };
+    // Two tiers of oilskin, cut high at the breast and long over the back.
+    for (const tier of [0,1]) {
+      const y=267-43*tier, r=174-4*tier, depth=105+6*tier;
+      cut.loft([chest],[
+        [142,0,64,64,-6],[156,0,85+9*tier,74+5*tier,-7],
+        [178,0,134+8*tier,86+6*tier,-6],[201,0,157+7*tier,96+6*tier,-5],
+        [y-5,0,r,depth,-5],[y,0,r,depth,-5]
+      ],{...cloth,dye:tier?0x433937:cloth.dye});
+      cut.loft([chest],[[y-4,0,r+1,depth+1,-5],[y-2,0,r+1,depth+1,-5]],
+        {...cloth,metal:.32,dye:0x806449});
+    }
+    cut.loft([chest],[[167,0,24,16,61],[190,0,33,14,76],[215,0,19,12,85],[248,0,6,6,95]],
+      {layer:"solid",folds:.15,dye:0x421a22});
   }
   const mesh = cut.finish(brocade(map, !!fit.pattern, id));
   const spell = bindOnly ? undefined : casting(id, mesh, map);

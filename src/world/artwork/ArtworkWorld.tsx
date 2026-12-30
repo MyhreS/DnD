@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Room } from "./page";
 import { Storm } from "../Storm";
 import { HunterCanvas } from "../WorldLayers";
-import { hunterArt } from "../hunterArt";
+import { hunterArt, resolveFigure } from "../hunterArt";
 import { useFolio } from "./hooks/useFolio";
 import { LivingPaint } from "./LivingPaint";
 import { TurningLeaf } from "./TurningLeaf";
@@ -24,7 +24,7 @@ type Props = { room: Room; model?: string | null; hunterId?: string; onReady: (v
 
 export function ArtworkWorld({ room, model, hunterId, onReady }: Props) {
   const { stage, leaf, ink, id, sheet, from, moving, direction, depth, liveGames } = useFolio(room, onReady);
-  const selected = model && hunterArt(model) ? model : "warden";
+  const selected = (model && resolveFigure(model)) || "stalker-watch";
   // Closing a party member's sheet restores the player's own selection.
   // Keep the departing figure with the name on that page until it folds.
   const [settledHunter, setSettledHunter] = useState({ model: selected, hunterId });

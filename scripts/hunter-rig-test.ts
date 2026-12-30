@@ -10,10 +10,10 @@ import { checkIdle } from "./check-idle";
 import { CLASSES } from "../src/data/classes";
 import { portraitLook } from "../src/features/hunter/lib/papersheet";
 import { characterSheetUpdate } from "../src/features/hunter/lib/sheetPersistence";
-import { hunterArt, hunterAtlas, hunterLook, hunterLooks as appearances, portraitFrame } from "../src/world/hunterArt";
+import { wardrobe, baseFigure, hunterArt, hunterAtlas, hunterLook, hunterLooks as appearances, portraitFrame } from "../src/world/hunterArt";
 
 checkPlayback();
-const defaults = ["brute", "wayfinder", "stalker", "deepcaller", "crimson", "warden"];
+const defaults = ["brute", "wayfinder", "stalker", "deepcaller", "crimson", "stalker-watch"];
 assert.equal(new Set(appearances.map(look => look.id)).size, appearances.length, "Duplicate costume id");
 assert.equal(new Set(appearances.map(look => look.name)).size, appearances.length, "Duplicate costume name");
 for (const klass of CLASSES) {
@@ -30,7 +30,7 @@ assert.equal(hunterLook("unknown"), undefined);
 const bloodbound = ["gravehand", "palesaint", "greyfang", "redtusk"];
 for (const id of bloodbound) {
   assert.equal(hunterLook("scout", id)?.classId, "bloodbound");
-  assert.equal(portraitLook({ classId: "warden", appearanceId: id })?.id, id);
+  assert.equal(portraitLook({ classId: "warden", appearanceId: id })?.id, hunterLook("bloodbound",id)?.id);
 }
 const magic = appearances.filter(look => look.magic).map(look => look.id);
 assert(magic.includes("stormbinder") && magic.includes("cinder"));
@@ -41,12 +41,14 @@ for (const appearanceId of [...bloodbound, ...magic, null]) {
 
 for (const { id, classId } of appearances) {
   assert(CLASSES.some(klass => klass.id === classId), "Unknown class for " + id);
-  assert.equal(hunterArt(id), "/world/" + id + ".webp");
-  assert.equal(hunterAtlas(id), "/world/hunters/" + id + ".webp");
-  const portrait = await sharp("public" + hunterArt(id)).metadata();
+  const resolved=hunterLook(classId,id)!;
+  assert(wardrobe.includes(resolved));
+  assert.equal(hunterArt(id), "/world/" + baseFigure(resolved.id) + ".webp");
+  assert.equal(hunterAtlas(id), "/world/hunters/" + baseFigure(resolved.id) + ".webp");
+  const portrait = await sharp("public/world/"+id+".webp").metadata();
   assert(portrait.hasAlpha && portrait.width === portrait.height && (portrait.width ?? 0) >= 1000, id + " invalid portrait");
   if (id === "palesaint") {
-    const corner = await sharp("public" + hunterArt(id))
+    const corner = await sharp("public/world/"+id+".webp")
       .extract({ left: 720, top: 920, width: 120, height: 104 })
       .extractChannel("alpha").raw().toBuffer();
     assert(!corner.some(a => a > 64), "Profile boot leaked into the Pale Saint portrait");
@@ -162,7 +164,7 @@ for (const { id, classId } of appearances) {
   assert.equal(new Set(bones.map((b) => b.name)).size, bones.length);
   if (magic.includes(id)) checkSpell(id, rig);
   else assert(!mesh.getObjectByName("Spell light"), id + " gained spell effects");
-  checkActions(hunterLook(classId,id)!,rig);
+  checkActions(appearances.find(a=>a.id===id)!,rig);
   if (id === "gravehand" || id === "palesaint") {
     const bone = (name: string) => {
       const found = mesh.skeleton.getBoneByName(name);
@@ -259,3 +261,13 @@ for (const { id, classId } of appearances) {
   assert(mesh.children.every(child => child.type === "Bone"),
     id + " left an effect attached after a figure change");
 }
+
+assert.deepEqual(wardrobe.map(x=>x.id),["wayfinder","scout","brute","deepcaller","tidereader","stalker","rook","crimson","gravehand","bloodbound","stalker-watch"]);
+for(const look of wardrobe){
+  assert.equal(hunterLook("warden",look.id)?.id,look.id);
+  const rig=buildHunter(look.id,new Texture());
+  assert(rig.mesh.geometry.attributes.position.count>1000);
+  rig.dispose();
+}
+assert.equal(hunterLook("warden","bellknight")?.id,"stalker-watch");
+assert.equal(hunterArt("warden-watch"),"/world/stalker.webp");
