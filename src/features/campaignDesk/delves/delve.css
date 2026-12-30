@@ -279,3 +279,12 @@
 .delve-run summary{color:#dec79b}
 .delve-run button:focus-visible{outline:2px solid var(--mode)}
 @media(max-width:550px){.dv-jump button{padding-inline:3px;font-size:12px}.dv-modes button{flex:1}.dv-hour>*{font-size:12px}}
+.delve-run .dv-jump{top:0;gap:3px;scroll-margin-top:8px}
+.delve-run .dv-jump button{min-width:0;padding:8px 3px}
+.delve-run .dv-jump button[aria-pressed=true]{color:#10191e;background:var(--mode);font-weight:bold}
+.dv-guide,.dv-hunter{border-left:3px solid var(--mode);background:#19242b;padding:8px 10px;line-height:1.45;font-size:14px}
+.dv-guide strong{color:var(--mode);margin-right:6px}
+.dv-hunter{display:flex;gap:6px;align-items:center;border-bottom:1px solid #34434e}
+.dv-hunter span{flex:1;overflow-wrap:anywhere}
+.dv-hunter small{display:block}
+.dv-hunter button:last-child{color:#ffc4b1}
