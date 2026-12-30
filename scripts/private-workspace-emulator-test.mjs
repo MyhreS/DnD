@@ -1,3 +1,4 @@
+import {testDelveSeat} from './delve-seat-emulator.mjs';
 import './private-workspace-runtime-test.mjs';
 import {workspaceSignoutBrowser} from './workspace-signout-browser.mjs';
 import assert from 'node:assert/strict';
@@ -66,6 +67,7 @@ const deniedCall=await callable('getPrivateWorkspaceAccess',player);assert.equal
 assert.equal((await callable('getPrivateWorkspaceAccess',gm)).status,200);
 for(const path of ['/app/assets/unknown.png','/app/%2e%2e/secret','/app/index.html?token=bad'])assert.equal((await call(path,{cookie:gm.cookie})).status,404);
 const firestoreBase=`http://${process.env.FIRESTORE_EMULATOR_HOST}/v1/projects/${project}/databases/(default)/documents`;
+await testDelveSeat({db,gm,player,admin,prefix,firestoreBase});
 for(const user of [undefined,gm,admin,player]){
  const headers=user?{Authorization:`Bearer ${user.idToken}`}:{ };
  for(const path of [`privateWorkspaceGrants/${gm.uid}`,'privateWorkspaceSettings/current',`privateWorkspaceReleases/${release}`,`privateWorkspaceReleases/${release}/files/${hash('index.html')}/chunks/000`]){

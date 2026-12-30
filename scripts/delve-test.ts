@@ -40,4 +40,13 @@ assert.equal(p.history.filter((s) => s.includes("Encounter")).length, 6);
 p = step(p, true);
 assert.equal(p.pieces[0].fatigue, 0);
 assert(p.history[6].startsWith("✓"));
+const mixed = step({
+  ...blank("Mixed lighting"),
+  pieces: ["Torch", "Fixed", "Unlit", "Hooded"].map((light) => ({
+    ...hunter, id: light, name: light, light, fuel: 1,
+  })),
+}, false);
+assert.equal(mixed.history[0], "Explore / Torch · light out / Hooded · light out");
+assert.deepEqual(mixed.pieces.map(t => t.light), ["Unlit", "Fixed", "Unlit", "Unlit"]);
+assert(!step(mixed, false).history[1].includes("light out"));
 console.log("Delve checks passed");

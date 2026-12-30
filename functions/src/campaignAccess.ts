@@ -1,3 +1,4 @@
+import { checkedPair, pairStatus } from "./delvePair";
 import { randomInt } from "node:crypto";
 import { FieldValue, getFirestore, type DocumentData, type Transaction } from "firebase-admin/firestore";
 import { HttpsError, onCall, type CallableRequest } from "firebase-functions/v2/https";
@@ -328,18 +329,55 @@ export const removeFromCampaign = onCall(options, async request => {
 // Private map state never enters a table or membership document.
 export const campaignDelves = onCall(options, async request => {
   const uid = verified(request);
-  const { owner, worldId, id, payload, prior } = request.data ?? {};
+  const { owner, worldId, id: legacyId, payload, prior, studio, mapId, list, pair } = request.data ?? {};
+  // Old servers reject null IDs. Never let a mixed deployment acknowledge a
+  // save as a read, or write a Studio document using the legacy protocol.
+  const modern = studio === 1 && legacyId === null;
+  if (modern ? Number(list === true) + Number(mapId !== undefined) + Number(pair !== undefined) !== 1
+    : studio !== undefined || legacyId === null || mapId !== undefined || pair !== undefined || list !== undefined) {
+    throw new HttpsError("failed-precondition", "Update the app before opening this dungeon.");
+  }
+  const id = modern ? mapId : legacyId;
   if (owner !== uid || typeof worldId !== "string" || !worldPattern.test(worldId)) {
     throw new HttpsError("permission-denied", "Check the active campaign.");
   }
   const db = getFirestore();
   const world = db.doc("users/" + uid + "/worlds/" + worldId);
   const maps = world.collection("delves");
+  function unpack(value: unknown) {
+    if (typeof value === "string") return value;
+    if (modern && value && typeof value === "object" && "studio1" in value && typeof value.studio1 === "string") return value.studio1;
+    throw new HttpsError("failed-precondition", "Update the app before opening this dungeon.");
+  }
+  function save(tx: Transaction, ref: ReturnType<typeof maps.doc>, old: unknown, data: string, revision: number) {
+    if (old !== undefined) unpack(old);
+    if (modern && typeof old === "string") {
+      tx.create(ref.collection("backups").doc("before-studio"), {
+        payload: old, revision: revision - 1, createdAt: FieldValue.serverTimestamp(),
+      });
+    }
+    // Legacy clients use JSON.parse directly. A structured field prevents an
+    // older backend from handing them an incomplete but editable drawing.
+    tx.set(ref, {payload: modern ? {studio1: data} : data, revision, updatedAt: FieldValue.serverTimestamp()});
+  }
   return db.runTransaction(async tx => {
     if (!(await tx.get(world)).exists) throw new HttpsError("not-found", "Campaign unavailable.");
+    // null fails closed on older servers, which reject non-string write IDs.
+    if (modern && pair !== undefined) {
+      const jobs = checkedPair(request.data.pair);
+      const refs = jobs.map(job => maps.doc(job.id));
+      const records = await tx.getAll(...refs);
+      const current = records.map(row => ({ revision: row.get("revision") ?? 0, payload: row.exists ? unpack(row.get("payload")) : undefined }));
+      if (pairStatus(jobs, current) === "write") {
+        jobs.forEach(({payload, prior}, i) => {
+          save(tx, refs[i], records[i].get("payload"), payload, prior + 1);
+        });
+      }
+      return jobs.map(job => ({id: job.id, revision: job.prior + 1, payload: ""}));
+    }
     if (id === undefined) {
       const rows = await tx.get(maps);
-      return rows.docs.map(d => ({ id: d.id, payload: d.get("payload"), revision: d.get("revision") }));
+      return rows.docs.map(d => ({ id: d.id, payload: unpack(d.get("payload")), revision: d.get("revision") }));
     }
     if (typeof id !== "string" || !/^[a-zA-Z0-9-]{1,90}$/.test(id) || !Number.isSafeInteger(prior)
       || prior < 0 || typeof payload !== "string" || Buffer.byteLength(payload) > 800000) {
@@ -353,7 +391,10 @@ export const campaignDelves = onCall(options, async request => {
     const ref = maps.doc(id);
     const current = await tx.get(ref);
     if ((current.get("revision") ?? 0) !== prior) throw new HttpsError("aborted", "Map changed elsewhere.");
-    tx.set(ref, { payload, revision: prior + 1, updatedAt: FieldValue.serverTimestamp() });
+    save(tx, ref, current.get("payload"), payload, prior + 1);
     return [];
   });
 });
+
+import {onlineDelve} from "./delveAccess";
+export const delveSeat = onCall(options, request => onlineDelve(verified(request),request.data??{},getFirestore()));

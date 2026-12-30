@@ -5,7 +5,7 @@ import { emptyEncounter } from "@/features/play/lib/turnTimer";
 import type { Combatant, EncounterState, EnemyStats, EnemyTemplate } from "@/types";
 import type { Opponent } from "./encounters";
 
-export type BattleMode = "start" | "resume" | "new";
+export type BattleMode = "start" | "resume" | "new" | "reinforce";
 export type NewCombatant = Omit<Combatant, "id" | "createdAt">;
 
 export interface PcSeed {
@@ -91,6 +91,27 @@ export function monsterRow(enemy: MonsterInput, encounterId: number): NewCombata
   };
 }
 
+/** Insert at a group boundary without changing the GM's existing order.
+ * Ties stay behind seated groups. An arrival before the current turn
+ * waits until the next round, so nobody loses or repeats a turn. */
+export function insertWave(order: Combatant[], arrivals: Combatant[], rest: RestRolls) {
+  const key = (row: Combatant) => row.kind === "pc"
+    ? "p:" + (rest[row.characterId ?? ""]?.group ?? 1)
+    : "e:" + (row.waveId ?? "");
+  const wave = groupOrder(arrivals.map(row => ({
+    row, id: row.id, hunter: false, total: row.initiative, base: row.baseStats?.initiative, key: "wave",
+  })))[0];
+  if (!wave) throw new BattleError();
+  let at = 0;
+  while (at < order.length) {
+    let end = at + 1;
+    while (end < order.length && key(order[end]) === key(order[at])) end++;
+    if (order.slice(at, end).every(row => row.initiative < wave.high)) break;
+    at = end;
+  }
+  return [...order.slice(0, at), ...wave.members.map(member => member.row), ...order.slice(at)];
+}
+
 /** Build the entire proposed state before writing anything. The preview and
  * the Firestore transaction run the same checks and use the same turn order. */
 export function planBattle(
@@ -101,9 +122,23 @@ export function planBattle(
   const { mode, encounter, pcs, enemies, combatantIds } = request;
   const current = encounterCombatants(rows, encounter);
   const expected = new Set(combatantIds);
-  if (encounter.active || hasSavedBattle(encounter) !== (mode !== "start")
+  const wave = mode === "reinforce";
+  if (wave !== encounter.active || (!wave && hasSavedBattle(encounter) !== (mode !== "start"))
     || current.length !== expected.size || current.some(row => !expected.has(row.id))) {
     throw new BattleError();
+  }
+  if (wave) {
+    const incoming = request.opponents ?? [];
+    const tokens = new Set(current.map(row => row.mapToken));
+    if (!incoming.length || incoming.length > 40 || enemies.length || request.quickEnemies?.length
+      || (encounter.turnId != null && !current.some(row => row.id === encounter.turnId))) throw new BattleError();
+    for (const foe of incoming) {
+      const token = foe.mapRow?.token;
+      if (!token || tokens.has(token) || !foe.hidden || foe.targetId) {
+        throw new BattleError("Check for duplicate or unavailable reinforcement tokens.");
+      }
+      tokens.add(token);
+    }
   }
   // Older clients can leave rows from a partially started next encounter.
   // Never reuse those IDs or carry those enemies into a fresh encounter.
@@ -116,7 +151,7 @@ export function planBattle(
   const hunters = new Set(retained.filter(row => row.kind === "pc").map(row => row.characterId));
   const templates = new Set(retained.map(row => row.enemyTemplateId));
   const created: Combatant[] = [];
-  for (const pc of pcs) {
+  for (const pc of wave ? [] : pcs) {
     if (!pc.characterId || hunters.has(pc.characterId)) continue;
     hunters.add(pc.characterId);
     created.push(create({
@@ -140,19 +175,23 @@ export function planBattle(
     const count = new Map<string, number>();
     for (const { template } of planned) count.set(template.id, (count.get(template.id) ?? 0) + 1);
     const used = new Map<string, number>();
-    for (const { template, targetId, hidden } of planned) {
+    for (const { template, targetId, hidden, mapRow } of planned) {
       if (template.archived || (targetId && !hunters.has(targetId))) {
         throw new BattleError("The matchup changed. Check your party and bestiary before starting.");
       }
       const index = (used.get(template.id) ?? 0) + 1;
       used.set(template.id, index);
       templates.add(template.id);
-      const name = count.get(template.id) === 1 ? template.name : template.name + " " + index;
+      const name = mapRow?.name || (count.get(template.id) === 1 ? template.name : template.name + " " + index);
+      const maxHp = mapRow?.maxHp ?? template.maxHp;
+      if (mapRow && (name.length > 80 || (mapRow.hp != null && (!Number.isSafeInteger(mapRow.hp) || mapRow.hp < 1 || (maxHp != null && mapRow.hp > maxHp))))) {
+        throw new BattleError("Check the selected token names and HP before starting.");
+      }
       created.push(create({
         ...monsterRow({
-          ...battleStats(template), name, enemyTemplateId: template.id,
+          ...battleStats(template), name, enemyTemplateId: template.id, ...(mapRow && {maxHp}),
           ...(hidden && { hideHp: true, hideStats: true }),
-        }, encounterId), targetId,
+        }, encounterId), ...(mapRow?.token && { mapToken: mapRow.token }), ...(mapRow?.hp != null && {currentHp:mapRow.hp}), targetId,
       }));
     }
     for (const enemy of enemies) {
@@ -165,13 +204,24 @@ export function planBattle(
     }
   }
 
-  if (rest) {
+  if (rest || wave) {
     const quick = request.quickEnemies?.length ?? 0;
     for (const row of created.slice(0, created.length - quick)) {
       if (row.kind === "monster") row.initiative += d20();
     }
   }
   const combatants = [...retained, ...created];
+  if (wave) {
+    const revision = (encounter.revision ?? 0) + 1;
+    if (!Number.isSafeInteger(revision)) throw new BattleError();
+    const waveId = created[0].id;
+    for (const row of created) row.waveId = waveId;
+    const previous = initiativeOrder(current, encounter);
+    const order = insertWave(previous, created, rest ?? {});
+    const turnId = encounter.turnId ?? previous[0]?.id ?? order[0].id;
+    const combat = { ...encounter, turnId, revision, turnOrder: order.map(row => row.id) };
+    return { combat, combatants, retained, created };
+  }
   const saved = mode === "resume" ? encounter : null;
   const order = rest ? groupOrder(combatants.map(row => ({
     row, base: row.baseStats?.initiative, id: row.id, hunter: row.kind === "pc", total: row.initiative,

@@ -1,0 +1,1363 @@
+import { catalogue, placeProp, type PropChoice } from "./palette";
+import { TexturePicker } from "./TexturePicker";
+import { encodePlan } from "./planCodec";
+import {
+  adjustProp,
+  anchor,
+  attachProp,
+  detachProp,
+  privateCopy,
+} from "./propLinks";
+import { symbols } from "./fixtures";
+import { unsavedDesigns } from "./departure";
+import { ObjectPanel, ObjectPicker } from "./ObjectPanel";
+import type { Kind } from "./fixtures";
+import { doorStates as states, doorNames } from "./doors";
+import { useZoom } from "./camera";
+import { capture, stamp } from "./templates";
+import { snapshot, reopen } from "./blueprints";
+function last<T>(items: T[], test: (t: T) => boolean) {
+  for (let j = items.length - 1; j >= 0; j--) if (test(items[j])) return j;
+  return -1;
+}
+import { useContext, useState, type PointerEvent } from "react";
+import type { Door, Plan } from "./model";
+import { Chart, type Camera } from "./Chart";
+import { initialView, stone } from "./atlas";
+import {
+  commitDraft,
+  contains,
+  customObject,
+  door,
+  pointOn,
+  rebuild,
+  rectangle,
+  shape,
+  strip,
+  transformObject,
+  type Site,
+} from "./blueprints";
+import { nearestDoor, distanceTo } from "./obstruction";
+import type { XY } from "./vector";
+import { Sources } from "../board/Find";
+import { useShelf } from "../reference/model";
+import { BoardButton } from "../board/Board";
+
+type Picked = { type: "object" | "layer" | "door" | "site"; i: number };
+type History = {
+  initialFixtures: NonNullable<Plan["fixtures"]>;
+  initial: Plan["doors"];
+  past: Plan[];
+  now: Plan;
+  future: Plan[];
+};
+const drafts = new WeakMap<NonNullable<Plan["drawing"]>, History>();
+const tools = [
+  "Pan",
+  "Select",
+  "Room",
+  "Ground",
+  "Corridor",
+  "Polygon",
+  "Cave",
+  "Wall",
+  "Door",
+  "Template",
+  "Prop",
+  "Object",
+];
+
+export function SiteNotes({
+  p,
+  plans,
+  go,
+}: {
+  p: Plan;
+  plans: Record<string, Plan>;
+  go: (id: string) => void;
+}) {
+  const ref = useContext(Sources)!;
+  const { data } = useShelf();
+  if (!p.sites?.length) return null;
+  return (
+    <details>
+      <summary>Room notes · {p.sites.length}</summary>
+      {p.sites.map((s, i) => {
+        const page = s.journal && ref.saved.get(s.journal),
+          monster = ref.enemies.find((e) => e.id === s.monster),
+          item = data.items.find((e) => e.id === s.loot);
+        return (
+          <article key={i}>
+            <b>
+              {i + 1} · {s.title}
+            </b>{" "}
+            · {s.elevation ?? 0} ft.
+            <p>{s.notes}</p>
+            <div className="delve-row">
+              {page && (
+                <BoardButton
+                  label={page.title}
+                  tile={{
+                    id: "journal:" + page.id,
+                    journal: true,
+                    title: page.title,
+                    text: page.notes,
+                  }}
+                />
+              )}
+              {monster && (
+                <BoardButton
+                  label={monster.name}
+                  tile={{
+                    id: "enemy:" + monster.id,
+                    title: monster.name,
+                    text: ref.tactics.get(monster.id) ?? monster.note ?? "",
+                    pictures: data.links[monster.id]?.images,
+                  }}
+                />
+              )}
+              {item && (
+                <BoardButton
+                  label={item.name}
+                  tile={{
+                    id: "item:" + item.id,
+                    title: item.name,
+                    text: item.rules.join("\n"),
+                    pictures: item.images,
+                  }}
+                />
+              )}
+              {s.exit && plans[s.exit] && (
+                <button onClick={() => go(s.exit!)}>
+                  Travel to {plans[s.exit].name}
+                </button>
+              )}
+            </div>
+          </article>
+        );
+      })}
+    </details>
+  );
+}
+export function Studio({
+  roomTools,
+  base,
+  start,
+  plans,
+  save,
+  close,
+  prepare,
+  persist,
+  status,
+  retry,
+  conflict,
+}: {
+  roomTools?: import("react").ReactNode;
+  base: Plan;
+  start: Camera;
+  plans: Record<string, Plan>;
+  save: (p: Plan) => void;
+  close: () => void;
+  prepare: boolean;
+  persist: (s: Plan["working"]) => void;
+  status: string;
+  retry?: () => void;
+  conflict?: boolean;
+}) {
+  const [kind, setKind] = useState<Kind>("Chest");
+  const [linkDraft, stageLink] = useState<Plan>();
+  const [objectAt, inspectObject] = useState<{ x: number; y: number }>();
+  const [history, setHistory] = useState<History>(
+    () =>
+      drafts.get(base.drawing!) ?? {
+        initialFixtures: base.working?.initialFixtures ?? base.fixtures ?? [],
+        initial: base.working?.initial ?? base.doors,
+        past: [],
+        now: base.working ? reopen(base, base.working) : base,
+        future: [],
+      },
+  );
+  const p = history.now,
+    d = p.drawing!;
+  function keep() {
+    const draft = snapshot(base, p);
+    draft.initial = history.initial;
+    draft.initialFixtures = history.initialFixtures;
+    if (
+      new TextEncoder().encode(encodePlan({ ...base, working: draft })).length >
+      760000
+    ) {
+      warn("Private draft too large. Use smaller artwork.");
+      return;
+    }
+    persist(draft);
+    unsavedDesigns.delete(base.drawing!);
+  }
+  const [cam, move] = useState(start),
+    [tool, setTool] = useState(prepare ? "Site" : "Room"),
+    [view, setView] = useState(initialView);
+  const [terrain, paint] = useState("Stone"),
+    [rough, setRough] = useState(false),
+    [width, wide] = useState(2),
+    [state, latch] = useState<Door[3]>("closed");
+  const [points, plot] = useState<XY[]>([]),
+    [hover, aim] = useState<XY>(),
+    [snap, setSnap] = useState(true),
+    [error, warn] = useState("");
+  const [choice, pick] = useState<Picked>(),
+    [sample, copy] = useState(0);
+  const [swatch, chooseSwatch] = useState<PropChoice>();
+  const [query, filterProps] = useState("");
+  const palette =
+    tool === "Prop"
+      ? catalogue([p, ...Object.values(plans).filter((v) => v !== base)])
+      : [];
+  const [panel, mode] = useState(prepare);
+  const src = useContext(Sources)!,
+    { data } = useShelf();
+  const i = choice?.i ?? -1;
+  const obj = choice?.type === "object" ? d.objects[i] : undefined;
+  const centre = obj && anchor(obj);
+  const here =
+    centre && p.fixtures?.find((f) => f.x === centre.x && f.y === centre.y);
+  const linked = obj?.fixtureId
+    ? p.fixtures?.find((f) => f.id === obj.fixtureId)
+    : undefined;
+  const layer = choice?.type === "layer" ? d.layers[i] : undefined;
+  const site = choice?.type === "site" ? p.sites?.[i] : undefined;
+  function remember(change: Omit<History, "initial" | "initialFixtures">) {
+    const h = {
+      ...change,
+      initialFixtures: history.initialFixtures,
+      initial: history.initial,
+    };
+    drafts.set(base.drawing!, h);
+    unsavedDesigns.add(base.drawing!);
+    setHistory(h);
+    warn("");
+    plot([]);
+  }
+  function update(next: Plan) {
+    remember({ past: [...history.past.slice(-39), p], now: next, future: [] });
+  }
+  function switchTool(t: string) {
+    setTool(t);
+    pick(undefined);
+    plot([]);
+    warn("");
+    aim(undefined);
+  }
+  function select(at: XY) {
+    const prop = last(d.objects, (o) => pointOn(o, at)),
+      leaf = nearestDoor(p, at);
+    const index = last(
+      d.layers,
+      (l) =>
+        !!l.editable &&
+        (l.rings.some((poly) => contains(poly[0], at)) ||
+          l.lines.some((line) => distanceTo(at, line[0], line[1]) < 0.22)),
+    );
+    pick(
+      leaf >= 0
+        ? { type: "door", i: leaf }
+        : prop >= 0
+          ? { type: "object", i: prop }
+          : index >= 0
+            ? { type: "layer", i: index }
+            : undefined,
+    );
+  }
+  function finish(path: XY[]) {
+    try {
+      update(
+        shape(p, tool, path, terrain, width, state, tool === "Ground" && rough),
+      );
+    } catch (e) {
+      warn(String(e));
+      plot([]);
+    }
+  }
+  function locate(e: PointerEvent<SVGSVGElement>, doSnap = true): XY {
+    const r = e.currentTarget.getBoundingClientRect();
+    const pt: XY = [
+      cam.x + cam.width * ((e.clientX - r.left) / r.width - 0.5),
+      cam.y + cam.width * 0.6 * ((e.clientY - r.top) / r.height - 0.5),
+    ];
+    return doSnap && snap && !e.shiftKey && tool !== "Select" && tool !== "Cave"
+      ? [Math.round(pt[0]), Math.round(pt[1])]
+      : pt;
+  }
+  const [templateName, nameTemplate] = useState(""),
+    [selectedTemplate, chooseTemplate] = useState("");
+  const library = Object.values(plans).flatMap((source) => {
+    const map = source === base ? p : source;
+    return (map.drawing?.templates ?? []).map((t) => ({ map, t }));
+  });
+  const selected = library.find((entry) => entry.t.id === selectedTemplate);
+  function place(at: XY) {
+    if (tool === "Template") {
+      try {
+        warn("");
+        if (selected)
+          update(stamp(p, selected.t, selected.map.drawing!.images, at));
+        else if (!points.length) plot([at]);
+        else {
+          const next = capture(p, templateName, points[0], at);
+          update(next);
+          plot([]);
+          chooseTemplate(next.drawing!.templates!.at(-1)!.id);
+          nameTemplate("");
+        }
+      } catch (e) {
+        warn((e as Error).message);
+        plot([]);
+      }
+      return;
+    }
+    if (tool === "Select") {
+      select(at);
+      return;
+    }
+    if (tool === "Site") {
+      const sites = p.sites ?? [],
+        k = sites.findIndex((s) => Math.hypot(at[0] - s.x, at[1] - s.y) < 0.65);
+      if (k < 0)
+        update({
+          ...p,
+          sites: [
+            ...sites,
+            {
+              x: at[0],
+              y: at[1],
+              title: "Area " + (sites.length + 1),
+              id: crypto.randomUUID(),
+              notes: "",
+            },
+          ],
+        });
+      pick({ type: "site", i: k < 0 ? sites.length : k });
+      return;
+    }
+    if (tool === "Prop") {
+      if (swatch) {
+        const next = placeProp(p, swatch, at);
+        if (new TextEncoder().encode(encodePlan(next)).length > 750000) {
+          warn("Map is full. Choose smaller artwork.");
+          return;
+        }
+        warn("");
+        update(next);
+        return;
+      }
+      const o = d.objects[sample];
+      if (!o) {
+        warn("Import artwork first.");
+        return;
+      }
+      const [a, b, c, h, x, y] = o.matrix;
+      const next = transformObject(
+        o,
+        at[0] - x - (o.width * a + o.height * c) / 2,
+        at[1] - y - (o.width * b + o.height * h) / 2,
+        1,
+        0,
+      );
+      update({
+        ...p,
+        drawing: { ...d, objects: [...d.objects, privateCopy(next)] },
+      });
+      return;
+    }
+    if (!points.length || tool === "Polygon" || tool === "Cave") {
+      plot([...points, at]);
+      return;
+    }
+    finish([...points, at]);
+  }
+  function replaceSite(patch: Partial<Site>) {
+    update({
+      ...p,
+      sites: p.sites?.map((s, j) => (j === i ? { ...s, ...patch } : s)),
+    });
+  }
+  function adjust(
+    dx: number,
+    dy: number,
+    factor = 1,
+    angle = 0,
+    duplicate = false,
+  ) {
+    if (obj) {
+      try {
+        update(adjustProp(p, i, dx, dy, factor, angle, duplicate));
+        if (duplicate) pick({ type: "object", i: d.objects.length });
+      } catch (e) {
+        warn(String(e));
+      }
+    } else if (layer || choice?.type === "door") {
+      const poly = layer
+        ? (layer.rings[0]?.[0] ?? layer.lines[0])
+        : d.leaves[i];
+      const cx = poly.reduce((s, t) => s + t[0], 0) / poly.length,
+        cy = poly.reduce((s, t) => s + t[1], 0) / poly.length;
+      const moved = poly.map(([x, y]): XY => [
+        cx +
+          dx +
+          factor * ((x - cx) * Math.cos(angle) - (y - cy) * Math.sin(angle)),
+        cy +
+          dy +
+          factor * ((x - cx) * Math.sin(angle) + (y - cy) * Math.cos(angle)),
+      ]);
+      if (!layer) {
+        update(door(p, moved, p.doors[i][3], duplicate ? -1 : i));
+        if (duplicate) pick({ type: "door", i: p.doors.length });
+        return;
+      }
+      const layers = d.layers.slice();
+      layers[duplicate ? layers.length : i] = {
+        ...layer,
+        zone:
+          duplicate && layer.zone ? "draft-" + crypto.randomUUID() : layer.zone,
+        ...(layer.rings.length ? { rings: [[moved]] } : { lines: [moved] }),
+      };
+      try {
+        update(rebuild(p, layers));
+        if (duplicate) pick({ type: "layer", i: layers.length - 1 });
+      } catch (e) {
+        warn(String(e));
+      }
+    }
+  }
+  function remove() {
+    if (
+      linked &&
+      !window.confirm(
+        "Remove only the artwork? The interactive object will keep its icon, contents and settings.",
+      )
+    )
+      return;
+    if (obj)
+      update({
+        ...p,
+        drawing: { ...d, objects: d.objects.filter((_, j) => j !== i) },
+      });
+    if (layer)
+      try {
+        update(
+          rebuild(
+            p,
+            d.layers.filter((_, j) => j !== i),
+          ),
+        );
+      } catch (e) {
+        warn(String(e));
+        return;
+      }
+    if (site) update({ ...p, sites: p.sites?.filter((_, j) => j !== i) });
+    if (choice?.type === "door")
+      update({
+        ...p,
+        doors: p.doors.filter((_, j) => j !== i),
+        drawing: { ...d, leaves: d.leaves.filter((_, j) => j !== i) },
+      });
+    pick(undefined);
+  }
+  const first = points[0],
+    cursor = hover ?? first;
+  let preview: XY[] = [];
+  if (first) {
+    preview =
+      tool === "Room" || tool === "Ground" || tool === "Template"
+        ? rectangle(first, cursor)
+        : [...points, cursor];
+    if (
+      ["Door", "Corridor"].includes(tool) &&
+      Math.hypot(first[0] - cursor[0], first[1] - cursor[1]) > 0.1
+    )
+      preview = strip(first, cursor, tool === "Door" ? 0.22 : width);
+  }
+  const stage = useZoom(cam, move);
+  const unit = cam.width / 850;
+  const activePoly =
+    choice?.type === "door"
+      ? d.leaves[i]
+      : (layer?.rings[0]?.[0] ?? layer?.lines[0]);
+  return (
+    <section className="delve-ui delve-run studio">
+      <div className="delve-row studio-top">
+        <strong>{p.name}</strong>
+        {["Build", "Prepare"].map((name, k) => (
+          <button
+            key={name}
+            aria-pressed={panel === !!k}
+            onClick={() => {
+              mode(!!k);
+              switchTool(k ? "Site" : "Room");
+            }}
+          >
+            {name}
+          </button>
+        ))}
+        <button onClick={close}>Play</button>
+        <button
+          disabled={!history.past.length}
+          onClick={() => {
+            pick(undefined);
+            remember({
+              past: history.past.slice(0, -1),
+              now: history.past.at(-1)!,
+              future: [p, ...history.future],
+            });
+          }}
+        >
+          Undo
+        </button>
+        <button
+          disabled={!history.future.length}
+          onClick={() => {
+            pick(undefined);
+            remember({
+              past: [...history.past, p],
+              now: history.future[0],
+              future: history.future.slice(1),
+            });
+          }}
+        >
+          Redo
+        </button>
+        <button
+          className="apply-design"
+          onClick={() => {
+            try {
+              save(
+                commitDraft(base, p, history.initial, history.initialFixtures),
+              );
+              drafts.delete(base.drawing!);
+              unsavedDesigns.delete(base.drawing!);
+              close();
+            } catch (e) {
+              warn(String(e));
+            }
+          }}
+        >
+          Apply to map
+        </button>
+        <button onClick={keep}>Save draft</button>
+        {base.previous && (
+          <button
+            onClick={() => {
+              pick(undefined);
+              update(reopen(base, base.previous!));
+            }}
+          >
+            Load previous design
+          </button>
+        )}
+        <small role="status">{status}</small>
+        {panel && roomTools}
+        {retry && (
+          <button onClick={retry}>
+            {conflict ? "Recover as separate map" : "Retry map saves"}
+          </button>
+        )}
+      </div>
+      <div className="delve-row">
+        {(panel ? ["Pan", "Site", "Object"] : tools).map((t) => (
+          <button
+            key={t}
+            onClick={() => switchTool(t)}
+            aria-pressed={tool === t}
+          >
+            {t}
+          </button>
+        ))}
+        <label>
+          <input
+            type="checkbox"
+            checked={snap}
+            onChange={() => setSnap(!snap)}
+          />{" "}
+          Snap
+        </label>
+        <button
+          aria-label="Zoom in"
+          onClick={() => move({ ...cam, width: Math.max(4, cam.width * 0.7) })}
+        >
+          ＋
+        </button>
+        <button
+          aria-label="Zoom out"
+          onClick={() =>
+            move({ ...cam, width: Math.min(300, cam.width / 0.7) })
+          }
+        >
+          −
+        </button>
+        <button onClick={() => move(start)}>Reset view</button>
+      </div>
+      <div className="delve-row">
+        {["Room", "Ground", "Corridor", "Polygon", "Cave"].includes(tool) && (
+          <select
+            aria-label="Floor"
+            value={terrain}
+            onChange={(e) => paint(e.target.value)}
+          >
+            {Object.keys(stone).map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+        )}
+        {tool === "Template" && (
+          <>
+            <select
+              aria-label="Room template"
+              value={selected?.t.id ?? ""}
+              onChange={(e) => {
+                chooseTemplate(e.target.value);
+                plot([]);
+                warn("");
+              }}
+            >
+              <option value="">Save a new template</option>
+              {library.map(({ map, t }) => (
+                <option key={t.id} value={t.id}>
+                  {map.name} · {t.name}
+                </option>
+              ))}
+            </select>
+            {selected ? (
+              <>
+                <small>
+                  {selected.t.end[0] - selected.t.origin[0]} ×{" "}
+                  {selected.t.end[1] - selected.t.origin[1]} ·{" "}
+                  {selected.t.doors.length} doors · {selected.t.fixtures.length}{" "}
+                  objects
+                </small>
+                {selected.map === p && (
+                  <button
+                    onClick={() => {
+                      update({
+                        ...p,
+                        drawing: {
+                          ...d,
+                          templates: d.templates?.filter(
+                            (t) => t.id !== selectedTemplate,
+                          ),
+                        },
+                      });
+                      chooseTemplate("");
+                    }}
+                  >
+                    Remove template
+                  </button>
+                )}
+              </>
+            ) : (
+              <input
+                aria-label="Template name"
+                placeholder="Template name"
+                maxLength={70}
+                value={templateName}
+                onChange={(e) => nameTemplate(e.target.value)}
+              />
+            )}
+          </>
+        )}
+        {tool === "Ground" && (
+          <label>
+            <input
+              type="checkbox"
+              checked={rough}
+              onChange={(e) => setRough(e.target.checked)}
+            />{" "}
+            Difficult terrain · 2× movement
+          </label>
+        )}
+        {tool === "Corridor" && (
+          <label>
+            Width{" "}
+            <input
+              type="number"
+              min={1}
+              max={12}
+              value={width}
+              onChange={(e) => wide(Math.max(1, Math.min(12, +e.target.value)))}
+            />
+          </label>
+        )}
+        {tool === "Door" && (
+          <select
+            aria-label="Door state"
+            value={state}
+            onChange={(e) => latch(e.target.value as Door[3])}
+          >
+            {states.map((s) => (
+              <option key={s} value={s}>
+                {doorNames[s]}
+              </option>
+            ))}
+          </select>
+        )}
+        {tool === "Select" && d.objects.length > 0 && (
+          <select
+            aria-label="Placed artwork"
+            style={{ maxWidth: "min(100%,24rem)" }}
+            value={obj ? i : ""}
+            onChange={(e) => {
+              if (!e.target.value) {
+                pick(undefined);
+                return;
+              }
+              const index = Number(e.target.value),
+                at = anchor(d.objects[index]);
+              pick({ type: "object", i: index });
+              move({
+                x: at.x + 0.5,
+                y: at.y + 0.5,
+                width: Math.min(cam.width, 18),
+              });
+            }}
+          >
+            <option value="">Placed artwork · {d.objects.length}</option>
+            {d.objects.map((o, index) => {
+              const at = anchor(o);
+              return (
+                <option key={index} value={index}>
+                  {index + 1}. {o.name || o.group} · {at.x},{at.y}
+                  {o.fixtureId ? " · linked" : ""}
+                </option>
+              );
+            })}
+          </select>
+        )}
+        {tool === "Object" && (
+          <ObjectPicker
+            p={p}
+            kind={kind}
+            set={setKind}
+            choose={inspectObject}
+          />
+        )}
+        {objectAt && (
+          <ObjectPanel
+            draft
+            at={objectAt}
+            kind={kind}
+            p={linkDraft ?? p}
+            save={(fixtures) => update({ ...(linkDraft ?? p), fixtures })}
+            close={() => {
+              stageLink(undefined);
+              inspectObject(undefined);
+            }}
+          />
+        )}
+        {tool === "Prop" && (
+          <>
+            <details className="delve-palette">
+              <summary>Artwork library · {palette.length}</summary>
+              <input
+                type="search"
+                aria-label="Search props"
+                placeholder="Search name, collection or map"
+                value={query}
+                onChange={(e) => filterProps(e.target.value)}
+              />
+              <div>
+                {palette
+                  .filter((o) =>
+                    (o.group + " " + o.name)
+                      .toLowerCase()
+                      .includes(query.trim().toLowerCase()),
+                  )
+                  .map((o) => (
+                    <button
+                      key={o.src}
+                      type="button"
+                      aria-pressed={swatch?.src === o.src}
+                      title={o.group + " · " + o.name}
+                      onClick={(e) => {
+                        chooseSwatch(o);
+                        warn("");
+                        e.currentTarget.closest("details")!.open = false;
+                      }}
+                    >
+                      <img alt="" loading="lazy" src={o.src} />
+                      {o.name}
+                    </button>
+                  ))}
+              </div>
+            </details>
+            <select
+              aria-label="Prop"
+              value={swatch ? "" : sample}
+              onChange={(e) => {
+                chooseSwatch(undefined);
+                copy(+e.target.value);
+              }}
+            >
+              {swatch && (
+                <option disabled value="">
+                  {swatch.name}
+                </option>
+              )}
+              {d.objects.map(
+                (o, j) =>
+                  d.objects.findIndex((a) => a.image === o.image) === j && (
+                    <option key={j} value={j}>
+                      {o.name}
+                    </option>
+                  ),
+              )}
+            </select>
+            <label className="delve-import">
+              Import art
+              <input
+                type="file"
+                hidden
+                accept="image/png,image/jpeg,image/webp"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  e.target.value = "";
+                  try {
+                    if (
+                      file.size > 180000 ||
+                      !["image/png", "image/webp", "image/jpeg"].includes(
+                        file.type,
+                      )
+                    )
+                      throw Error("Choose a PNG, JPEG or WebP up to 180 KB.");
+                    const src = await new Promise<string>((done, fail) => {
+                      const reader = new FileReader();
+                      reader.onload = () => done(String(reader.result));
+                      reader.onerror = fail;
+                      reader.readAsDataURL(file);
+                    });
+                    const img = new Image();
+                    img.src = src;
+                    await img.decode();
+                    const next = customObject(
+                      d.images.length,
+                      file.name,
+                      [cam.x, cam.y],
+                      img.height / img.width,
+                    );
+                    update({
+                      ...p,
+                      drawing: {
+                        ...d,
+                        images: [...d.images, src],
+                        objects: [...d.objects, next],
+                      },
+                    });
+                    chooseSwatch(undefined);
+                    copy(d.objects.length);
+                  } catch (err) {
+                    warn(String(err));
+                  }
+                }}
+              />
+            </label>
+          </>
+        )}
+        {[
+          "Room",
+          "Ground",
+          "Corridor",
+          "Polygon",
+          "Cave",
+          "Wall",
+          "Door",
+        ].includes(tool) && (
+          <button disabled={!points.length} onClick={() => plot([])}>
+            Cancel
+          </button>
+        )}
+        {["Polygon", "Cave"].includes(tool) && (
+          <button disabled={points.length < 3} onClick={() => finish(points)}>
+            Close floor
+          </button>
+        )}
+        <small>
+          {tool === "Template"
+            ? selected
+              ? "Click unused space to place the top left corner. Apply the source map to reuse elsewhere."
+              : "Name it and mark two opposite corners around complete built rooms."
+            : tool === "Ground"
+              ? "Choose two corners on a floor."
+              : tool === "Object"
+                ? "Changes stay in the draft until applied"
+                : tool === "Pan"
+                  ? "Drag to pan"
+                  : tool === "Site"
+                    ? "Click a marker or place a new one"
+                    : tool === "Select"
+                      ? "Choose a prop, door or built room"
+                      : tool === "Prop"
+                        ? "Click to place a copy"
+                        : tool === "Cave"
+                          ? "Drag a freehand boundary"
+                          : tool === "Polygon"
+                            ? "Mark corners, then close the floor"
+                            : "Choose a start and end point"}
+        </small>
+      </div>
+      {error && <p role="alert">{error}</p>}
+      <div ref={stage} className="studio-field">
+        <Chart p={p} cam={cam} move={move} pick={() => {}} view={view} />
+        <svg
+          aria-label="Dungeon drawing"
+          viewBox={[
+            cam.x - cam.width / 2,
+            cam.y - 0.3 * cam.width,
+            cam.width,
+            0.6 * cam.width,
+          ].join(" ")}
+          style={{ pointerEvents: tool === "Pan" ? "none" : "auto" }}
+          onPointerDown={(e) => {
+            if (e.button !== 0) return;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            if (tool === "Object") {
+              const [x, y] = locate(e, false);
+              inspectObject({ x: Math.floor(x), y: Math.floor(y) });
+              return;
+            }
+            place(locate(e));
+          }}
+          onPointerMove={(e) => {
+            const at = locate(e);
+            aim(at);
+            const last = points.at(-1);
+            if (
+              tool === "Cave" &&
+              last &&
+              e.buttons === 1 &&
+              points.length < 480 &&
+              Math.hypot(last[0] - at[0], last[1] - at[1]) > 0.22
+            )
+              plot([...points, at]);
+          }}
+        >
+          {view.grid && (
+            <path
+              stroke="#d4c09539"
+              strokeWidth={unit}
+              d={Array.from(
+                { length: Math.ceil(cam.width) + 2 },
+                (_, n) =>
+                  "M" +
+                  (Math.floor(cam.x - cam.width / 2) + n) +
+                  " " +
+                  (cam.y - cam.width) +
+                  "v" +
+                  2 * cam.width +
+                  "M" +
+                  (cam.x - cam.width) +
+                  " " +
+                  (Math.floor(cam.y - cam.width / 2) + n) +
+                  "h" +
+                  2 * cam.width,
+              ).join("")}
+            />
+          )}
+          {tool === "Template" && selected && hover && (
+            <g
+              pointerEvents="none"
+              transform={`translate(${Math.round(hover[0]) - selected.t.origin[0]} ${Math.round(hover[1]) - selected.t.origin[1]})`}
+              stroke="#ffda91"
+              strokeWidth={unit * 2}
+              fill="#eabc6238"
+            >
+              {selected.t.layers.map((layer, j) => (
+                <g key={j}>
+                  {layer.rings.map((poly, k) => (
+                    <polygon key={k} points={poly[0].join(" ")} />
+                  ))}
+                  {layer.lines.map((line, k) => (
+                    <polyline
+                      key={"wall" + k}
+                      points={line.join(" ")}
+                      fill="none"
+                    />
+                  ))}
+                </g>
+              ))}
+              {selected.t.leaves.map((leaf, j) => (
+                <polygon
+                  key={"leaf" + j}
+                  points={leaf.join(" ")}
+                  fill="#ffda91"
+                />
+              ))}
+              {selected.t.fixtures.map((f) => (
+                <circle key={f.id} cx={f.x + 0.5} cy={f.y + 0.5} r={0.25} />
+              ))}
+            </g>
+          )}
+          {preview.length > 0 && (
+            <polyline
+              points={preview.join(" ")}
+              fill="#eabc6238"
+              stroke="#ffda91"
+              strokeWidth={unit * 2}
+            />
+          )}
+          {activePoly && (
+            <polygon
+              points={activePoly.join(" ")}
+              fill="#ffc4652a"
+              stroke="#ffe9ad"
+              strokeWidth={unit * 2}
+            />
+          )}
+          {obj && (
+            <rect
+              transform={"matrix(" + obj.matrix.join(" ") + ")"}
+              width={obj.width}
+              height={obj.height}
+              fill="none"
+              stroke="gold"
+              vectorEffect="non-scaling-stroke"
+              strokeWidth={2}
+            />
+          )}
+          {p.sites?.map((s, j) => (
+            <g key={j} transform={"translate(" + s.x + " " + s.y + ")"}>
+              <circle
+                r={Math.max(0.4, unit * 10)}
+                fill={s === site ? "#8c3726" : "#172f38"}
+                stroke="#f2cf8c"
+                strokeWidth={unit}
+              />
+              <text
+                y=".32em"
+                fontSize={Math.max(0.5, unit * 12)}
+                fill="white"
+                textAnchor="middle"
+              >
+                {j + 1}
+              </text>
+            </g>
+          ))}
+        </svg>
+      </div>
+      {choice && (
+        <div className="delve-row selected-drawing">
+          {site ? (
+            <>
+              <input
+                aria-label="Area name"
+                value={site.title}
+                onChange={(e) => replaceSite({ title: e.target.value })}
+              />
+              <label>
+                Elevation{" "}
+                <input
+                  type="number"
+                  value={site.elevation ?? 0}
+                  onChange={(e) => replaceSite({ elevation: +e.target.value })}
+                />{" "}
+                ft.
+              </label>
+              <label>
+                Light · ft.{" "}
+                <input
+                  type="number"
+                  min={0}
+                  max={300}
+                  step={5}
+                  value={site.light ?? 0}
+                  onChange={(e) =>
+                    replaceSite({
+                      light: Math.min(300, Math.max(0, +e.target.value)),
+                    })
+                  }
+                />
+              </label>
+              <select
+                value={site.monster ?? ""}
+                aria-label="Encounter"
+                onChange={(e) => replaceSite({ monster: e.target.value })}
+              >
+                <option value="">Encounter</option>
+                {src.enemies.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={site.loot ?? ""}
+                aria-label="Loot"
+                onChange={(e) => replaceSite({ loot: e.target.value })}
+              >
+                <option value="">Loot</option>
+                {data.items.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={site.journal ?? ""}
+                aria-label="Journal"
+                onChange={(e) => replaceSite({ journal: e.target.value })}
+              >
+                <option value="">Journal</option>
+                {[...src.saved.values()].map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.title}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={site.exit ?? ""}
+                aria-label="Exit"
+                onChange={(e) => replaceSite({ exit: e.target.value })}
+              >
+                <option value="">Connect level</option>
+                {Object.entries(plans)
+                  .filter(([, v]) => v !== base)
+                  .map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v.name}
+                    </option>
+                  ))}
+              </select>
+              <textarea
+                aria-label="Secrets and traps"
+                placeholder="Secrets and traps · GM only"
+                value={site.notes}
+                onChange={(e) => replaceSite({ notes: e.target.value })}
+              />
+            </>
+          ) : (
+            <>
+              <b>{obj?.name ?? layer?.name ?? "Door"}</b>
+              {layer && !!layer.rings.length && (
+                <TexturePicker
+                  key={"floor" + i}
+                  plan={p}
+                  index={i}
+                  slot="floorTile"
+                  update={update}
+                />
+              )}
+              {layer && !!layer.width && (
+                <TexturePicker
+                  key={"wall" + i}
+                  plan={p}
+                  index={i}
+                  slot="wallTile"
+                  update={update}
+                />
+              )}
+              {!!layer?.rings.length && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={!!layer.difficult}
+                    onChange={(e) =>
+                      update({
+                        ...p,
+                        drawing: {
+                          ...d,
+                          layers: d.layers.map((v, j) =>
+                            j === i ? { ...v, difficult: e.target.checked } : v,
+                          ),
+                        },
+                      })
+                    }
+                  />{" "}
+                  Difficult terrain · 2× movement
+                </label>
+              )}
+              {!!layer?.rings.length && (
+                <div className="delve-row">
+                  {(["elevation", "depth"] as const).map((field) => (
+                    <label key={field}>
+                      {field === "depth" ? "Water depth" : "Elevation"} (ft.){" "}
+                      <input
+                        type="number"
+                        step={1}
+                        min={field === "depth" ? 0 : undefined}
+                        placeholder="Inherit"
+                        value={layer[field] ?? ""}
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          if (
+                            !Number.isSafeInteger(+raw) ||
+                            (field === "depth" && +raw < 0)
+                          )
+                            return;
+                          const changed = { ...layer };
+                          if (raw === "") delete changed[field];
+                          else changed[field] = +raw;
+                          update({
+                            ...p,
+                            drawing: {
+                              ...d,
+                              layers: d.layers.map((v, j) =>
+                                j === i ? changed : v,
+                              ),
+                            },
+                          });
+                        }}
+                      />
+                    </label>
+                  ))}
+                  <small>
+                    Relative to map zero. Leave blank to inherit the floor
+                    below. Use 0 for dry ground.
+                  </small>
+                </div>
+              )}
+              {choice.type === "door" && (
+                <select
+                  value={p.doors[i][3]}
+                  aria-label="Change door"
+                  onChange={(e) =>
+                    update(door(p, d.leaves[i], e.target.value as Door[3], i))
+                  }
+                >
+                  {states.map((v) => (
+                    <option key={v} value={v}>
+                      {doorNames[v]}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {obj &&
+                (obj.fixtureId ? (
+                  <>
+                    <b>{linked?.title ?? "Missing object"}</b>
+                    {linked && (
+                      <button onClick={() => inspectObject(linked)}>
+                        Edit object
+                      </button>
+                    )}
+                    <button
+                      onClick={() => {
+                        try {
+                          update(detachProp(p, i));
+                        } catch (e) {
+                          warn(String(e));
+                        }
+                      }}
+                    >
+                      Unlink artwork
+                    </button>
+                    <small>
+                      Object visibility controls the artwork. Unlinking keeps
+                      the artwork private.
+                    </small>
+                  </>
+                ) : (
+                  <>
+                    {!here && (
+                      <select
+                        aria-label="Interactive prop type"
+                        value={kind}
+                        onChange={(e) => setKind(e.target.value as Kind)}
+                      >
+                        {Object.keys(symbols).map((k) => (
+                          <option key={k}>{k}</option>
+                        ))}
+                      </select>
+                    )}
+                    <button
+                      onClick={() => {
+                        try {
+                          const next = attachProp(p, i, kind);
+                          stageLink(next);
+                          inspectObject(anchor(obj));
+                        } catch (e) {
+                          warn(String(e));
+                        }
+                      }}
+                    >
+                      {here ? "Link to " + here.title : "Make interactive"}
+                    </button>
+                    <small>
+                      {here
+                        ? "Uses this object's visibility."
+                        : "Creates a hidden object at the centre of the artwork."}
+                    </small>
+                  </>
+                ))}
+              {obj && !obj.fixtureId && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={!!obj.public}
+                    onChange={() =>
+                      update({
+                        ...p,
+                        drawing: {
+                          ...d,
+                          objects: d.objects.map((a) =>
+                            a === obj ? { ...a, public: !a.public } : a,
+                          ),
+                        },
+                      })
+                    }
+                  />{" "}
+                  Show when visible
+                </label>
+              )}
+              {["←", "↑", "↓", "→"].map((name, j) => (
+                <button
+                  key={name}
+                  onClick={() =>
+                    adjust(
+                      [-1, 0, 0, 1][j] * (snap ? 1 : 0.1),
+                      [0, -1, 1, 0][j] * (snap ? 1 : 0.1),
+                    )
+                  }
+                >
+                  {name}
+                </button>
+              ))}
+              <button onClick={() => adjust(0, 0, 1, Math.PI / 12)}>
+                Rotate 15°
+              </button>
+              <button onClick={() => adjust(0, 0, 0.8)}>Shrink</button>
+              <button onClick={() => adjust(0, 0, 1.25)}>Grow</button>
+              <button onClick={() => adjust(1, 1, 1, 0, true)}>
+                Duplicate
+              </button>
+            </>
+          )}
+          <button onClick={remove}>Remove</button>
+        </div>
+      )}
+      <div className="delve-row">
+        {(["grid", "props", "labels", "overlay"] as const).map((k) => (
+          <button
+            key={k}
+            aria-pressed={view[k]}
+            onClick={() => setView({ ...view, [k]: !view[k] })}
+          >
+            {k}
+          </button>
+        ))}
+        <small>
+          Private draft · Save before refreshing. Play keeps the draft in this
+          window.
+        </small>
+        <button
+          onClick={() => {
+            if (confirm("Discard this private draft?")) {
+              drafts.delete(base.drawing!);
+              unsavedDesigns.delete(base.drawing!);
+              persist(undefined);
+              close();
+            }
+          }}
+        >
+          Discard draft
+        </button>
+      </div>
+    </section>
+  );
+}

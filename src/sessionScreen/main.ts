@@ -3,6 +3,8 @@
 // own fullscreen (the macOS green button). The DM desk fills #table from the
 // opener; this file only shows a one-time hint and keeps the window findable.
 import "./session-screen.css";
+import { restoreBlackout } from "./blackout";
+restoreBlackout(document);
 
 const hint = document.getElementById("session-screen-hint") as HTMLElement;
 const seenKey = "screen-hint-seen";

@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import type { SessionScreenController } from "../lib/session";
 import { useShelf } from "../../reference/model";
@@ -40,6 +40,11 @@ export function GameClock({ session, battle, round, visible }: {
   }, [clock, key]);
   const time = Math.floor(clock.minutes / 60) + "h " + String(clock.minutes % 60).padStart(2, "0") + "m";
   const sleepless = Math.floor(clock.awake / 60);
+  useLayoutEffect(() => {
+    if (!host || !shown || scene !== "delve") return;
+    host.style.setProperty("--delve-clock-space","7vmin");
+    return () => { host.style.removeProperty("--delve-clock-space"); };
+  }, [host, shown, scene]);
   const hall = scene === "ready";
   return <>
     {visible && <section className="gm-clock">
@@ -57,8 +62,8 @@ export function GameClock({ session, battle, round, visible }: {
       </div>
     </section>}
     {host && shown && createPortal(<div style={{position:"fixed", zIndex:2147483646, pointerEvents:"none",
-      top:hall?"50%":"3%",right:hall?"50%":"3%",transform:hall?"translate(50%,-50%)":undefined,
+      top:hall?"50%":scene==="delve"?"0.5vmin":"3%",right:hall?"50%":"3%",transform:hall?"translate(50%,-50%)":undefined,
       color:"#ffe1a4",background:"#090b10ed",border:"1px solid #ae864f",borderRadius:8,whiteSpace:"nowrap",
-      padding:".2em .55em",font:hall?"bold 10vmin Georgia":"bold 4vmin Georgia"}}>{time}</div>,host)}
+      padding:".2em .55em",font:hall?"bold 10vmin Georgia":scene==="delve"?"bold 3vmin Georgia":"bold 4vmin Georgia"}}>{time}</div>,host)}
   </>;
 }

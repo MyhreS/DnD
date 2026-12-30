@@ -1,5 +1,8 @@
+import { drawGroup, type Draw, type Table } from "./encounterTables";
+import type { Quality } from "./atmosphere";
 export type Point = { x: number; y: number };
 export type Piece = Point & {
+  formationId?: string;
   id: string;
   name: string;
   kind: "hunter" | "enemy" | "light" | "sphere" | "cone" | "line";
@@ -12,18 +15,95 @@ export type Piece = Point & {
   fatigue: number;
   condition: string;
   hidden?: boolean;
+  size?: keyof typeof import("./tokens").sizes;
+  squares?: number;
+  slot?: number;
+  battleLink?: { game: string; encounter: number; row: string };
+  enemyId?: string;
+  hunterId?: string;
+  hp?: number;
+  maxHp?: number;
+  ac?: number;
+  speed?: string;
+  walkFeet?: number;
+  travelMode?: (typeof import("./movement").modes)[number];
+  specialFeet?: Partial<
+    Record<Exclude<NonNullable<Piece["travelMode"]>, "Walk">, number>
+  >;
+  movement?: { round: string; token: string; feet: number };
+  initiative?: number;
+  cropX?: number;
+  cropY?: number;
+  cropZoom?: number;
+  darkvision?: number;
+  blindsight?: number;
+  truesight?: number;
+  blinded?: boolean;
+  invisible?: boolean;
+  tint?: string;
+  intensity?: number;
+  spread?: number;
 };
-export type Door = [number, number, boolean, "open" | "closed" | "locked" | "secret"];
+export type Door = [
+  number,
+  number,
+  boolean,
+  (
+    | "open"
+    | "closed"
+    | "locked"
+    | "secret"
+    | "ordinary"
+    | "barricaded"
+    | "destroyed"
+  ),
+  {
+    secret?: boolean;
+    underlying?: "closed" | "ordinary" | "locked" | "barricaded";
+    pick?: number;
+    breaking?: number;
+    key?: string;
+    requirement?: string;
+    trap?: {
+      name: string;
+      notes: string;
+      state: "armed" | "triggered" | "disarmed";
+    };
+    journal?: string;
+  }?,
+];
 export type Plan = {
+  cameraBookmarks?: { name: string; camera: Point & { width: number } }[];
+  sounds?: import("./soundCues").SoundPlan;
+  passages?: import("./passages").Passage[];
+  fixtures?: import("./fixtures").Fixture[];
+  atmosphere?: Quality;
+  references?: import("./rooms").Room[];
+  roomBook?: import("./rooms").Room[];
+  working?: import("./blueprints").Blueprint;
+  previous?: import("./blueprints").Blueprint;
+  sites?: import("./blueprints").Site[];
+  drawing?: import("./vector").Drawing;
   name: string;
   floor: Record<string, string>;
   labels: [number, number, string][];
   doors: Door[];
   stairs: string[];
   seen: string[];
+  formations?: import("./formations").Formation[];
+  reserves?: Record<string, number[]>;
+  stars?: string[];
+  recent?: string[];
+  concealed?: string[];
+  dynamic?: boolean;
+  simpleLight?: boolean;
+  viewer?: string;
+  sightFeet?: number;
   pieces: Piece[];
   dark: boolean;
   away: string;
+  tables?: Partial<Record<Table, string[]>>;
+  draws?: Partial<Record<Table, Draw>>;
   history: string[];
   random: number;
   wander: number;
@@ -42,10 +122,16 @@ export const lights: Record<string, [number, number, number]> = {
   Candle: [5, 10, 6],
   Fixed: [0, 0, 0],
 };
+export function lastLight(t: Piece) {
+  return t.fuel === 1 && lights[t.light]?.[2] > 0;
+}
 export function blank(name: string): Plan {
   const floor: Plan["floor"] = {};
   for (let y = 0; y < 24; y++)
-    for (let x = 0; x < 36; x++) floor[x + "," + y] = String(1 + Math.floor(x / 6) + 6 * Math.floor(y / 6));
+    for (let x = 0; x < 36; x++)
+      floor[x + "," + y] = String(
+        1 + Math.floor(x / 6) + 6 * Math.floor(y / 6),
+      );
   return {
     name,
     floor,
@@ -65,10 +151,19 @@ export function blank(name: string): Plan {
     tracking: true,
   };
 }
-export function step(p: Plan, rest: boolean, die = () => 1 + Math.floor(Math.random() * 6)) {
+export function step(
+  p: Plan,
+  rest: boolean,
+  die = () => 1 + Math.floor(Math.random() * 6),
+  random = Math.random,
+) {
+  let draws = p.draws;
   const count = p.history.length + 1,
     log = [rest ? "✓ Rest" : "Explore"];
-  const missed = count % 6 === 0 && !rest && !p.history.slice(-5).some((s) => s.startsWith("✓"));
+  const missed =
+    count % 6 === 0 &&
+    !rest &&
+    !p.history.slice(-5).some((s) => s.startsWith("✓"));
   if (missed) log.push("No rest · +1 exhaustion");
   for (const [label, interval, target] of [
     ["Encounter", p.random, p.chance],
@@ -76,15 +171,48 @@ export function step(p: Plan, rest: boolean, die = () => 1 + Math.floor(Math.ran
   ] as const) {
     if (interval && count % interval === 0) {
       const roll = die();
-      log.push(label + " " + roll + (roll >= target ? " · triggered" : " · clear"));
+      if (roll >= target) {
+        const table = label === "Encounter" ? "random" : "wander";
+        const draw = drawGroup(p, table, random, count);
+        if (draw) {
+          draws = { ...draws, [table]: draw };
+          log.push(
+            label +
+              " · " +
+              draw.name +
+              " (" +
+              draw.slot +
+              "/" +
+              draw.total +
+              ")",
+          );
+        }
+      }
+      log.push(
+        label + " " + roll + (roll >= target ? " · triggered" : " · clear"),
+      );
     }
   }
   const pieces = p.pieces.map((t) => {
-    const fatigue = t.kind === "hunter" ? Math.max(0, t.fatigue + (missed ? 1 : rest ? -1 : 0)) : t.fatigue;
-    if (t.fuel === 1) log.push(t.name + " · light out");
-    return { ...t, fatigue, fuel: Math.max(0, t.fuel - 1), light: t.fuel === 1 ? "Unlit" : t.light };
+    const fatigue =
+      t.kind === "hunter"
+        ? Math.max(0, t.fatigue + (missed ? 1 : rest ? -1 : 0))
+        : t.fatigue;
+    const expires = lastLight(t);
+    if (expires) log.push(t.name + " · light out");
+    return {
+      ...t,
+      fatigue,
+      fuel: lights[t.light]?.[2] > 0 ? Math.max(0, t.fuel - 1) : t.fuel,
+      light: expires ? "Unlit" : t.light,
+    };
   });
-  return { ...p, history: [...p.history, log.join(" / ")], pieces };
+  return {
+    ...p,
+    ...(draws ? { draws } : {}),
+    history: [...p.history, log.join(" / ")],
+    pieces,
+  };
 }
 export const key = ({ x, y }: Point) => x + "," + y;
 export const point = (s: string) => {
@@ -98,6 +226,19 @@ export function beam(a: Piece, b: Point, r: number) {
   if (d * 5 > r) return false;
   const theta = (a.angle * Math.PI) / 180;
   const forward = dx * Math.cos(theta) + dy * Math.sin(theta);
-  if (a.kind === "line") return forward >= 0 && Math.abs(dx * Math.sin(theta) - dy * Math.cos(theta)) < 0.5;
-  return !(a.light === "Bullseye" || a.kind === "cone") || forward >= d * Math.cos(Math.atan(0.5));
+  if (a.kind === "line")
+    return (
+      forward >= 0 &&
+      Math.abs(dx * Math.sin(theta) - dy * Math.cos(theta)) < 0.5
+    );
+  return (
+    !(a.light === "Bullseye" || a.kind === "cone") ||
+    forward >=
+      d *
+        Math.cos(
+          a.light === "Bullseye" && a.spread
+            ? (a.spread * Math.PI) / 360
+            : Math.atan(0.5),
+        )
+  );
 }

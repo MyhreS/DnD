@@ -16,3 +16,7 @@ html, body { margin: 0; height: 100%; background: #050608; }
   background: #090a0ecc;
   border: 1px dashed #c9a55a66;
 }
+
+/* Cover the entire local output, including overlay controls, video and join code. */
+html[data-blackout] { background: black !important; cursor: none !important; }
+html[data-blackout] body { opacity: 0 !important; transition: none !important; pointer-events: none !important; }

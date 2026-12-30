@@ -5,6 +5,7 @@
     "": {
       "name": "catacombs-and-starspawns",
       "dependencies": {
+        "fflate": "^0.8.4",
         "firebase": "^11.3.0",
         "pdfjs-dist": "6.5.438",
         "react": "^19.0.0",

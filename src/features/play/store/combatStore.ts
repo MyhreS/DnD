@@ -228,6 +228,7 @@ export const useCombatStore = create<CombatState>((set, get) => {
         ? battleGroups(request.encounter, previous).map(row => ({ ...row, archivedAt: Date.now() }))
         : [];
       savePreview(gameId, replacing ? plan.combatants : [...previous, ...plan.created], plan.combat, archives);
+      request.opponents?.[0]?.onLinked?.(gameId, plan.combat.encounterId, plan.created.filter(row=>row.kind==="monster").map(row=>row.id));
     }, "Couldn't open the battle. Check your connection and try again."),
 
     addMonster: (gameId, monster, encounterId = 0) => run(gameId, async () => {

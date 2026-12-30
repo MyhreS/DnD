@@ -1,3 +1,4 @@
+import {reorderHunters} from "./marching";
 import { createContext, useContext } from "react";
 import { lights, step, type Piece, type Plan } from "./model";
 export type Edit = (delta: Partial<Plan>) => void;
@@ -18,6 +19,11 @@ export function Light({ t, patch }: { t: Piece; patch: (part: Partial<Piece>) =>
           <option key={l}>{l}</option>
         ))}
       </select>
+      {t.light!=="Unlit"&&<details><summary>Light appearance</summary>
+      <label>Colour <input type="color" value={t.tint??(t.light==="Torch"?"#ff9a43":"#ffcf83")} onChange={e=>patch({tint:e.target.value})}/></label>
+      <label>Intensity <input type="range" min={0} max={1} step={.05} value={t.intensity??.8} onChange={e=>patch({intensity:+e.target.value})}/></label>
+      {t.light==="Bullseye"&&<label>Cone {Math.round(t.spread??53)}° <input type="range" min={10} max={180} value={t.spread??53} onChange={e=>patch({spread:+e.target.value})}/></label>}
+      </details>}
       {t.light !== "Unlit" && t.light !== "Fixed" && (
         <label>
           Fuel{" "}
@@ -79,8 +85,13 @@ export function March() {
           edit({ pieces: p.pieces.map((v) => (v === t ? other : v === other ? t : v)) });
         }
         return (
-          <div className="march-row" key={t.id}>
-            <b>
+          <div className="march-row" key={t.id}
+            onDragOver={e=>{if(e.dataTransfer.types.includes("application/x-delve-hunter"))e.preventDefault()}}
+            onDrop={e=>{
+              const pieces=reorderHunters(p,e.dataTransfer.getData("application/x-delve-hunter"),t.id);
+              if(pieces){e.preventDefault();e.stopPropagation();edit({pieces})}
+            }}>
+            <b draggable title="Drag to change marching order" style={{cursor:"grab"}} onDragStart={e=>{e.dataTransfer.setData("application/x-delve-hunter",t.id);e.stopPropagation()}}>
               {i + 1}. {t.name}
             </b>
             <button disabled={!i} onClick={() => swap(party[i - 1])}>

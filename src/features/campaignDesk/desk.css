@@ -205,3 +205,9 @@
 }
 .bestiary-actions, .beast-supplement { flex-wrap: wrap; }
 
+
+.desk-bar button.desk-blackout {
+  color: #ffdbb0; border: 1px solid #916037; border-radius: 4px;
+  background: #130f0e; padding: 4px 8px; min-height: 32px;
+}
+.desk-bar button.desk-blackout[aria-pressed=true] { background: #761c22; color: white; border-color: #fc958c; }

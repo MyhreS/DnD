@@ -1,10 +1,11 @@
+import type { EncounterPlan } from "./battles/lib/encounters";
 import { Sources } from "./board/Find";
 import { Rules } from "../rules/Rules";
-import { DelveProvider, Delves } from "./delves/Delves";
+import { DelveProvider, Delves, ReturnToMap } from "./delves/Delves";
 import { BoardProvider } from "./board/Board";
 import { RestContext, type RestRolls } from "./battles/lib/restOrder";
 import { RestInitiative } from "./battles/RestInitiative";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { SavedWorld } from "@/api/savedCampaigns";
 import type { EnemyTemplate, Game, HunterCard } from "@/types";
 import { RealmHeader } from "@/components/RealmHeader";
@@ -48,6 +49,7 @@ type Chapter = typeof chapters[number];
 interface Props {
   scope: CampaignScope;
   world: SavedWorld;
+  battleParty: import("@/types").GameParticipant[];
   roster: CampaignRoster;
   cards: HunterCard[];
   selected: Game | null;
@@ -61,7 +63,7 @@ interface Props {
   error: string | null;
   library: EnemyLibrary;
   catalogue: ReturnType<typeof useEncounterPlans>;
-  onPrepare: (planId: string) => void;
+  onPrepare: (planId: string, map?: EncounterPlan) => void;
   /** Start the waiting session, or open and start a new one. */
   onStartTable: () => void;
   /** Bring back a running battle the DM stepped away from. */
@@ -106,6 +108,18 @@ export function CampaignDesk(props: Props) {
     panel.reveal("screen");
   }
   const added = useBoardNotice();
+  const { session: output, isOpen: hasScreen, blackout } = sessionScreen;
+  useEffect(() => {
+    if (!hasScreen) return;
+    function conceal(e: KeyboardEvent) {
+      if (e.key !== "Escape" || !e.shiftKey || e.isComposing) return;
+      e.preventDefault();
+      e.stopPropagation();
+      output.cover(true);
+    }
+    window.addEventListener("keydown", conceal, true);
+    return () => window.removeEventListener("keydown", conceal, true);
+  }, [output, hasScreen]);
   const audience = mediaAudience(sessionScreen.isOpen, !!liveId, sessionScreen.videoSound);
   function pausePreview() {
     main.current?.querySelectorAll("video, audio").forEach((node) => (node as HTMLMediaElement).pause());
@@ -128,7 +142,7 @@ export function CampaignDesk(props: Props) {
     <Sources.Provider value={{ party:hunters.flatMap(hunter=>{
       const member=props.roster.members?.find(m=>m.uid===hunter.ownerUid&&m.characterId===hunter.id);
       return member?[{hunter,member}]:[];
-    }), loadShop: value=>{panel.expand("Shop");window.dispatchEvent(new CustomEvent("gm-load-shop",{detail:value}));}, enemies:library.templates, tactics:library.tactics, saved:book.state.saved }}><DelveProvider session={sessionScreen.session}><BoardProvider key={scope.uid+":"+scope.worldId} storeKey={scope.uid+":"+scope.worldId} onOpen={tile => {
+    }), loadShop: value=>{panel.expand("Shop");window.dispatchEvent(new CustomEvent("gm-load-shop",{detail:value}));}, enemies:library.templates, tactics:library.tactics, saved:book.state.saved }}><DelveProvider key={JSON.stringify([scope.uid,scope.worldId,scope.preview])} game={selected} session={sessionScreen.session}><BoardProvider key={scope.uid+":"+scope.worldId} storeKey={scope.uid+":"+scope.worldId} onOpen={tile => {
       // Adding a tile confirms it and leaves Controls alone. Only "Open" shows the board.
       if (!tile) panel.openBoard();
       else if (panel.collapsed || panel.screen !== "dm") added.flash(tile.title);
@@ -142,6 +156,10 @@ export function CampaignDesk(props: Props) {
             </button>
           ))}
         </nav>
+        <ReturnToMap/>
+        {hasScreen && <button type="button" className="desk-blackout" aria-pressed={blackout}
+          title="Local player window only · Shift + Escape hides the screen. Audio continues."
+          onClick={() => output.cover(!blackout)}>{blackout ? "Reveal screen" : "Blackout"}</button>}
         {panel.collapsed && <RestoreControls panel={panel} added={!!added.title} />}
         <CampaignCode code={props.world.joinCode} roster={props.roster} />
       </RealmHeader>
@@ -179,7 +197,8 @@ export function CampaignDesk(props: Props) {
             onPrepare={materials ? file => void prep.save([...materials, { kind: "media", id: file.id }]) : undefined} />
         {(chapter==="Delves"||chapter==="Battles")&&<button type="button" className="btn" onClick={()=>setSplit(!split)}>{split?"Single view":"Battles + Delves"}</button>}
         <div className={split&&(chapter==="Battles"||chapter==="Delves")?"delve-split":"desk-leaf"} hidden={chapter!=="Battles"&&chapter!=="Delves"}>
-        {(chapter==="Delves"||split)&&<div><Delves/></div>}
+        {(chapter==="Delves"||split)&&<div><Delves bridge={{party:props.battleParty,game:selected,available:selected?.status==="active"&&!selected.combat?.active&&!props.actions.busy, running:!!selected?.combat?.active,
+          review:map=>{if(!selected||selected.status!=="active"||selected.combat?.active||props.actions.busy)return;setSplit(true);props.onPrepare(map.id,map);turn("Battles");}}}/></div>}
         {(visited.has("Battles")||split) && <div className="desk-leaf" hidden={chapter !== "Battles"&&!split}>
           <BattlesChapter game={selected} history={session} preview={scope.preview} catalogue={props.catalogue} enemies={library.templates}
             onSessions={() => { if (selected) props.onOpen(selected.id); turn("Sessions"); }} onBestiary={() => turn("Bestiary")}

@@ -38,6 +38,8 @@ function fromDoc(id: string, data: DocumentData): Combatant {
   }));
   return {
     id,
+    ...(typeof data.waveId === "string" && { waveId: data.waveId }),
+    ...(typeof data.mapToken === "string" && { mapToken: data.mapToken }),
     encounterId: Number.isSafeInteger(data.encounterId) && data.encounterId >= 0 ? data.encounterId : 0,
     kind: data.kind === "pc" ? "pc" : "monster",
     name: typeof data.name === "string" ? data.name : "Combatant",
@@ -100,7 +102,7 @@ function freshRow(gameId: string, data: NewCombatant): Combatant {
  * the private rows in the transaction. Every roster change also writes the
  * parent, so a concurrent addition/removal invalidates the entire attempt. */
 export async function startBattle(gameId: string, request: BattleRequest): Promise<EncounterState> {
-  return runTransaction(db, async tx => {
+  const result = await runTransaction(db, async tx => {
     const { ref, data, combat } = await readGame(tx, gameId, request.encounter);
     if (data.status !== "active") throw new BattleError("Start the session before beginning a battle.");
     const replacing = request.mode === "new";
@@ -125,7 +127,7 @@ export async function startBattle(gameId: string, request: BattleRequest): Promi
       if (!snapshot.exists()) throw new BattleError();
       return fromDoc(snapshot.id, snapshot.data());
     });
-    const plan = planBattle(request, previous, row => freshRow(gameId, row));
+    const plan = planBattle({ ...request, encounter: combat }, previous, row => freshRow(gameId, row));
     if (replacing) {
       // Migrate older sessions with multiple numbered rosters in the same
       // collection without merging their combatants into a single snapshot.
@@ -146,8 +148,11 @@ export async function startBattle(gameId: string, request: BattleRequest): Promi
     plan.retained.forEach(row => publish(tx, gameId, row));
     plan.created.forEach(row => writeNew(tx, gameId, row, true));
     tx.update(ref, { combat: plan.combat });
-    return plan.combat;
+    return { combat:plan.combat, ids:plan.created.filter(row=>row.kind==="monster").map(row=>row.id) };
   });
+  // Run only after commit, never inside a retryable transaction.
+  request.opponents?.[0]?.onLinked?.(gameId, result.combat.encounterId, result.ids);
+  return result.combat;
 }
 
 export async function addCombatant(gameId: string, row: NewCombatant): Promise<void> {
