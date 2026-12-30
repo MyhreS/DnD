@@ -3,7 +3,8 @@
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 import catalogue from "../src/world/appearances.json" with { type: "json" };
-const appearances = [...catalogue.filter(a=>["wayfinder","scout","brute","deepcaller","tidereader","stalker","rook","crimson","gravehand","bloodbound"].includes(a.id)),{id:"stalker-watch"}];
+import outfits from "../src/world/fieldOutfits.json" with { type:"json" };
+const appearances = [...catalogue.filter(a=>["wayfinder","scout","brute","deepcaller","tidereader","stalker","rook","crimson","gravehand","bloodbound"].includes(a.id)),...outfits];
 import { previewFixture } from "./preview-fixture.mjs";
 
 const sizes = [
@@ -119,7 +120,7 @@ async function existingHunter(page, capture, fallback) {
     await Promise.all(imgs.map(img => img.decode()));
     return imgs.map(img => img.getAttribute("src"));
   });
-  assert.deepEqual(new Set(images), new Set(appearances.map(({ id }) => "/world/" + id.replace(/-watch$/, "") + ".webp")));
+  assert.deepEqual(new Set(images), new Set(appearances.map(({ id }) => "/world/" + id + ".webp")));
   assert.equal(await dialog.getByRole("button", { name: /^(All|Magic)$/ }).count(), 0);
   await button(dialog,"Night Watch Warden").click();
   if(hasGL) await dialog.locator('canvas[data-painted][data-model="stalker-watch"]').waitFor();
@@ -172,10 +173,10 @@ async function existingHunter(page, capture, fallback) {
   }
   if (capture) await shot(page, fallback ? "portrait-static" : "portrait-gravehand");
   await page.setViewportSize({ width: 390, height: 844 });
-  await button(dialog, "Countess Bloodbound").click();
-  if (hasGL) await dialog.locator('canvas[data-painted][data-model="bloodbound"]').waitFor();
+  await button(dialog, "The Mourner Stalker").click();
+  if (hasGL) await dialog.locator('canvas[data-painted][data-model="mourner"]').waitFor();
   await dialog.locator(".look-front").evaluate(img => img.decode());
-  if (capture && !fallback) await shot(page, "portrait-bloodbound");
+  if (capture && !fallback) await shot(page, "portrait-mourner");
   await zoom.click();
   assert.equal(await zoom.getAttribute("aria-pressed"), "false");
   const grid = dialog.locator(".look-choices");

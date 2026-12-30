@@ -20,9 +20,10 @@ const beltGear: Record<string, T.Vector4> = {
 // The costume is anchored to rest positions, not screen pixels. Blend
 // calibrated front, profile and back views on the curved seams. The rims
 // of plates and folds carry a different finish from cloth and skin.
-export function brocade(sheet: T.Texture, fitted: boolean, id: string) {
+export function brocade(sheet: T.Texture, fitted: boolean, id: string, fieldOutfit = false) {
   const material = new T.MeshStandardMaterial({ side: T.DoubleSide });
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.fieldOutfit = { value: fieldOutfit };
     shader.uniforms.fitted = { value: fitted };
     shader.uniforms.beltGear = { value: beltGear[id] ?? new T.Vector4() };
     shader.uniforms.mirrorPlate = { value: id === "bellknight" };
@@ -51,7 +52,7 @@ export function brocade(sheet: T.Texture, fitted: boolean, id: string) {
       );
     shader.fragmentShader =
       channels +
-      "uniform sampler2D tailoring; uniform bool fitted, mirrorPlate; uniform vec4 beltGear;\n" +
+      "uniform sampler2D tailoring; uniform bool fitted, mirrorPlate, fieldOutfit; uniform vec4 beltGear;\n" +
       shader.fragmentShader
         .replace(
           "#include <map_fragment>",
@@ -158,7 +159,12 @@ export function brocade(sheet: T.Texture, fitted: boolean, id: string) {
         // Alpha outlines the silhouette, but transparent pixels in a single
         // projection must not cut holes where another view has cloth.
         float available = max(max(mask.x, mask.y), mask.z);
-        if (vLayer.x < 8.5 && (available < 0.04 || (coverage < cut * 0.36 && available < 0.64))) discard;
+        if (vLayer.x < 8.5 && (available < 0.04 || (coverage < cut * 0.32))) discard;
+        if (fieldOutfit) {
+          float outline = yaw > 0. ? mask.x : mask.z;
+          if (abs(yaw) > 0.96 && outline < 0.22) discard;
+          if (abs(yaw) < 0.33 && mask.y < 0.22) discard;
+        }
         vec3 donor = (0.055 + w) * mask * vec3(1. + yaw, 1.6, 1. - yaw);
         vec3 blend = w * mask + (donor + 0.035 * mask) * (1.0 - coverage) * 1.9;
         blend /= max(dot(blend, vec3(1.)), 0.001);
@@ -172,41 +178,10 @@ export function brocade(sheet: T.Texture, fitted: boolean, id: string) {
           vec3 liningColour = mix(albedo, swatch.rgb, swatch.a);
           diffuseColor.rgb = mix(diffuseColor.rgb, liningColour * 0.68, lining * (fitted ? 1. - profile : 1.) * smoothstep(-0.8, 0.1, yaw));
         }
-        // Work in the undeformed coat pattern so stitched details move with the torso.
-        float haberdashery = 0.;
-        if (vLayer.x == 0. || vLayer.x == 4. || vLayer.x == 8.) {
-          vec3 pt = vTailoringPoint;
-          float down = 1000. - pt.y;
-          float halfWidth = abs(pt.x);
-          float coat = smoothstep(136., 175., down) * (1. - smoothstep(800., 950., down));
-          float grey = dot(diffuseColor.rgb, vec3(.25,.63,.12));
-          vec3 dyed = mix(diffuseColor.rgb, grey * vec3(.57,.62,.73), .57);
-          if (vLayer.x == 4.) dyed = mix(dyed, grey * vec3(.85,.29,.31), .52);
-          diffuseColor.rgb = mix(diffuseColor.rgb,dyed,coat);
-          if (vLayer.x == 0. && pt.z > 22. && down > 163. && down < 349. && halfWidth < 90.) {
-            float aa = clamp(fwidth(down) + fwidth(halfWidth), .65, 4.);
-            float edge = 49. - (down - 165.) * .28;
-            float lapel = halfWidth - edge;
-            float fold = smoothstep(-aa,aa,lapel) * (1. - smoothstep(15.,25.,lapel));
-            float stud = length(vec2(halfWidth - 24.,mod(down-240.,26.)-13.));
-            float buttons = (1. - smoothstep(3.-aa,3.+aa,stud)) * step(240.,down);
-            float piping = (1. - smoothstep(.2,1.3+aa,abs(lapel))) * (1.-smoothstep(290.,335.,down));
-            float chain = abs(down - 296. + .019 * (pt.x-49.) * (pt.x-49.));
-            float links = (1.-smoothstep(.25,1.6+aa,chain)) * step(24.,pt.x) * step(pt.x,74.);
-            haberdashery = max(buttons,max(.48*piping,links));
-            diffuseColor.rgb *= 1.-.53*fold;
-            diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.52,.289,.093)*(.68+grey),haberdashery);
-          }
-        }
-        if (vLayer.x == 13.) {
-          // Oilskin and wool follow the rest pose, including on the back.
-          vec2 weave = vTailoringPoint.xy + vec2(.5,-.3)*vTailoringPoint.z;
-          float grain = sin(weave.x*1.9)*cos(weave.y*2.3);
-          float wear = sin(weave.x*.13+weave.y*.21)*sin(weave.y*.09);
-          diffuseColor.rgb = vGarment.rgb * (1.14 + .15*wear + .12*grain*(1.-smoothstep(.6,2.,fwidth(weave.x))));
-        }
+        // Keep the artist's embroidery, lapels and buttons in the same
+        // painted fabric as the back and sleeves, including during turns.
         float thread = sqrt(max(0.0, dot(diffuseColor.rgb, vec3(0.25,0.62,0.13))));
-        float metal = clamp(.75*haberdashery + vGarment.a + (thread - 0.23) * 0.67, 0., 0.96);
+        float metal = clamp((fieldOutfit ? .28 : 1.) * vGarment.a + (thread - 0.23) * 0.67, 0., 0.96);
         // Keep wet tissue dielectric. A narrow moving reflection on the
         // cornea and droplets sits over the broader sheen of the tendons.
         bool wet = vLayer.x > 8.5 && vLayer.x < 11.5;

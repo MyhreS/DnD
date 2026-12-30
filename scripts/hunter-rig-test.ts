@@ -43,8 +43,8 @@ for (const { id, classId } of appearances) {
   assert(CLASSES.some(klass => klass.id === classId), "Unknown class for " + id);
   const resolved=hunterLook(classId,id)!;
   assert(wardrobe.includes(resolved));
-  assert.equal(hunterArt(id), "/world/" + baseFigure(resolved.id) + ".webp");
-  assert.equal(hunterAtlas(id), "/world/hunters/" + baseFigure(resolved.id) + ".webp");
+  assert.equal(hunterArt(id), "/world/" + resolved.id + ".webp");
+  assert.equal(hunterAtlas(id), "/world/hunters/" + resolved.id + ".webp");
   const portrait = await sharp("public/world/"+id+".webp").metadata();
   assert(portrait.hasAlpha && portrait.width === portrait.height && (portrait.width ?? 0) >= 1000, id + " invalid portrait");
   if (id === "palesaint") {
@@ -262,12 +262,20 @@ for (const { id, classId } of appearances) {
     id + " left an effect attached after a figure change");
 }
 
-assert.deepEqual(wardrobe.map(x=>x.id),["wayfinder","scout","brute","deepcaller","tidereader","stalker","rook","crimson","gravehand","bloodbound","stalker-watch"]);
+assert.equal(new Set(wardrobe.map(x=>x.id)).size,32);
+assert.equal(new Set(wardrobe.map(x=>x.name)).size,32);
+assert.equal(wardrobe.length,32);
 for(const look of wardrobe){
   assert.equal(hunterLook("warden",look.id)?.id,look.id);
+  assert.equal(hunterArt(look.id),"/world/"+look.id+".webp");
+  assert.equal(hunterAtlas(look.id),"/world/hunters/"+look.id+".webp");
+  for(const url of [hunterArt(look.id),hunterAtlas(look.id),"/world/hunters/"+baseFigure(look.id)+"-shadow.webp"]){
+    const meta=await sharp("public"+url).metadata();
+    assert(meta.width && meta.height);
+  }
   const rig=buildHunter(look.id,new Texture());
   assert(rig.mesh.geometry.attributes.position.count>1000);
   rig.dispose();
 }
 assert.equal(hunterLook("warden","bellknight")?.id,"stalker-watch");
-assert.equal(hunterArt("warden-watch"),"/world/stalker.webp");
+assert.equal(hunterArt("warden-watch"),"/world/stalker-watch.webp");
