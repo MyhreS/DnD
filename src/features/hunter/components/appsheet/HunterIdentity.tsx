@@ -13,7 +13,7 @@ export function HunterIdentity({ model }: { model: AppSheetModel }) {
   const name = sheetText(model.data, "name") || card.name;
   // Match the chapel's standing figure until a class has been chosen.
   const displayClass = klass ?? portraitClass({ ...card, sheet: model.data });
-  const figure = hunterLook(displayClass?.id, card.appearanceId)?.id ?? "warden";
+  const figure = hunterLook(displayClass?.id, card.appearanceId)?.id ?? "stalker-watch";
   const title = displayClass?.title || sheetClassName(model.data) || "No class";
   useHunterScene(figure, card.id);
 

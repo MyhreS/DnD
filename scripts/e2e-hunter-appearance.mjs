@@ -2,7 +2,8 @@
 // mode and the no-WebGL fallback with the disposable player fixture.
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
-import appearances from "../src/world/appearances.json" with { type: "json" };
+import catalogue from "../src/world/appearances.json" with { type: "json" };
+const appearances = [...catalogue.filter(a=>["wayfinder","scout","brute","deepcaller","tidereader","stalker","rook","crimson","gravehand","bloodbound"].includes(a.id)),{id:"stalker-watch"}];
 import { previewFixture } from "./preview-fixture.mjs";
 
 const sizes = [
@@ -118,23 +119,11 @@ async function existingHunter(page, capture, fallback) {
     await Promise.all(imgs.map(img => img.decode()));
     return imgs.map(img => img.getAttribute("src"));
   });
-  assert.deepEqual(new Set(images), new Set(appearances.map(({ id }) => "/world/" + id + ".webp")));
+  assert.deepEqual(new Set(images), new Set(appearances.map(({ id }) => "/world/" + id.replace(/-watch$/, "") + ".webp")));
   assert.equal(await dialog.getByRole("button", { name: /^(All|Magic)$/ }).count(), 0);
-  await button(dialog, "Stormbinder Deepcaller").click();
-  assert.equal(await options.count(), appearances.length);
-  if (hasGL) {
-    const view = dialog.locator('canvas[data-painted][data-model="stormbinder"]');
-    await view.waitFor();
-    await checkLayouts(page, "spellcasters", capture);
-    const still = await view.screenshot();
-    await button(dialog, "Call lightning").click();
-    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    assert.notDeepEqual(await view.screenshot(), still, "No spell pose with reduced motion");
-    await button(dialog, "Cinder Magus Deepcaller").click();
-    await dialog.locator('canvas[data-painted][data-model="cinder"]').waitFor();
-    await button(dialog, "Throw fire").click();
-    assert.equal(await button(dialog, "Call lightning").count(), 0);
-  } else assert.equal(await dialog.getByRole("group", { name: "Figure animations" }).count(), 0);
+  await button(dialog,"Night Watch Warden").click();
+  if(hasGL) await dialog.locator('canvas[data-painted][data-model="stalker-watch"]').waitFor();
+  assert.equal(await button(dialog,"Stormbinder Deepcaller").count(),0);
   await button(dialog, "Class default").click();
   assert.equal(await options.count(), appearances.length);
   if (fallback) assert.equal(hasGL, false);
@@ -143,7 +132,7 @@ async function existingHunter(page, capture, fallback) {
     const src = await choice.locator("img").getAttribute("src");
     assert.equal(await dialog.locator(".look-front").getAttribute("src"), src);
     if (hasGL) {
-      const id = src.split("/").pop().replace(".webp", "");
+      const id = await choice.locator("[data-look]").getAttribute("data-look");
       await dialog.locator('canvas[data-painted][data-model="' + id + '"]').waitFor();
       const controls = dialog.getByRole("group", { name: "Figure animations" });
       const look = appearances.find(item => item.id === id);
@@ -183,10 +172,10 @@ async function existingHunter(page, capture, fallback) {
   }
   if (capture) await shot(page, fallback ? "portrait-static" : "portrait-gravehand");
   await page.setViewportSize({ width: 390, height: 844 });
-  await button(dialog, "Pale Saint Bloodbound").click();
-  if (hasGL) await dialog.locator('canvas[data-painted][data-model="palesaint"]').waitFor();
+  await button(dialog, "Countess Bloodbound").click();
+  if (hasGL) await dialog.locator('canvas[data-painted][data-model="bloodbound"]').waitFor();
   await dialog.locator(".look-front").evaluate(img => img.decode());
-  if (capture && !fallback) await shot(page, "portrait-palesaint");
+  if (capture && !fallback) await shot(page, "portrait-bloodbound");
   await zoom.click();
   assert.equal(await zoom.getAttribute("aria-pressed"), "false");
   const grid = dialog.locator(".look-choices");
@@ -201,23 +190,23 @@ async function existingHunter(page, capture, fallback) {
   await model(page, "wayfinder").waitFor({ state: "attached" });
   if (hasGL) assert.equal(await turn.getAttribute("aria-valuenow"), "15", "Browsing moved the original hunter");
   await change.click();
-  await button(dialog, "Pale Saint Bloodbound").click();
+  await button(dialog, "Countess Bloodbound").click();
   await button(dialog, "Use appearance").click();
-  await model(page, "palesaint").waitFor({ state: "attached" });
+  await model(page, "bloodbound").waitFor({ state: "attached" });
   await sheet.locator(".hunter-controls [role=status]", { hasText: /^Saved$/ }).waitFor();
   assert.deepEqual(await sheet.locator(".appsheet-character-meta, .ledger-vital").allInnerTexts(), before);
   await button(sheet, "Back").click();
-  await page.locator('.hunter-slot img[src="/world/palesaint.webp"]').waitFor();
+  await page.locator('.hunter-slot img[src="/world/bloodbound.webp"]').waitFor();
   await button(page, "Edit Eileen the Crow").click();
-  await model(page, "palesaint").waitFor({ state: "attached" });
+  await model(page, "bloodbound").waitFor({ state: "attached" });
   await sheet.getByRole("button", { name: /Hunter & build/ }).click();
   const panel = page.locator(".character-sheet-page-stack");
   await button(panel, "Change figure").click();
-  assert.equal(await button(dialog, "Pale Saint Bloodbound").getAttribute("aria-pressed"), "true");
-  assert.equal(await button(dialog, "Pale Saint Bloodbound").evaluate(el => el === document.activeElement), true);
+  assert.equal(await button(dialog, "Countess Bloodbound").getAttribute("aria-pressed"), "true");
+  assert.equal(await button(dialog, "Countess Bloodbound").evaluate(el => el === document.activeElement), true);
   await button(dialog, "Class default").click();
   await button(dialog, "Cancel").click();
-  await model(page, "palesaint").waitFor({ state: "attached" });
+  await model(page, "bloodbound").waitFor({ state: "attached" });
   await button(panel, "Change figure").click();
   await button(dialog, "Class default").click();
   await button(dialog, "Use appearance").click();
@@ -244,10 +233,10 @@ async function newHunter(page, capture) {
   await button(page, "Change figure").click();
   const choices = chooser(page).locator(".look-choices button");
   assert.deepEqual(await choices.evaluateAll(items => items.slice(0, 3).map(item => item.getAttribute("aria-label"))),
-    ["Crimson Duke Bloodbound", "Gravehand Bloodbound", "Pale Saint Bloodbound"]);
-  await button(chooser(page), "Pale Saint Bloodbound").click();
+    ["Crimson Duke Bloodbound", "Gravehand Bloodbound", "Countess Bloodbound"]);
+  await button(chooser(page), "Countess Bloodbound").click();
   await button(chooser(page), "Use appearance").click();
-  await button(page, "Hunter Bloodbound").locator('img[src="/world/palesaint.webp"]').waitFor();
+  await button(page, "Hunter Bloodbound").locator('img[src="/world/bloodbound.webp"]').waitFor();
   assert.equal(await button(page, "Hunter Bloodbound").getAttribute("aria-pressed"), "true");
   if (capture) await shot(page, "creation-chosen-402");
   await button(page, "Change figure").click();

@@ -1,12 +1,25 @@
 import appearances from "./appearances.json";
 
 export const hunterLooks = appearances;
-const tailored=new Set(["warden","scout","brute","stalker","ironwright","rook","wayfinder","tidereader","deepcaller","crimson"]);
-export const wardrobe=[...appearances,...appearances.filter(a=>tailored.has(a.id)).map(a=>({
-  ...a,id:a.id+"-watch",name:a.name+" · Night watch"
-}))];
+// The full catalogue remains available to asset tooling. Only field outfits
+// are offered to players. Reuse Shade's turnaround for the Warden cape.
+const field = new Set(["wayfinder","scout","brute","deepcaller","tidereader","stalker","rook","crimson","gravehand","bloodbound"]);
+const watch = {...appearances.find(a=>a.id==="stalker")!, id:"stalker-watch", name:"Night Watch", classId:"warden"};
+export const wardrobe = [...appearances.filter(a=>field.has(a.id)),watch];
+const retired = new Map(Object.entries({
+  warden:watch.id,bellknight:watch.id,ironwright:"brute",
+  stormbinder:"tidereader",cinder:"deepcaller",moonveil:"tidereader",
+  mothwitch:"deepcaller",frostthorn:"tidereader",bonecaller:"deepcaller",
+  palesaint:"bloodbound",greyfang:"gravehand",redtusk:"crimson"
+}));
+
+export function resolveFigure(id:string){
+  const base=id.replace(/-watch$/, "");
+  if(id===watch.id)return id;
+  return retired.get(base) ?? (field.has(base)?base:undefined);
+}
 export function baseFigure(id:string){
-  return wardrobe.some(a=>a.id===id)?id.replace(/-watch$/,""):id;
+  return id.replace(/-watch$/, "");
 }
 
 // Width limits in multiples of the display area. Allow room for the
@@ -24,14 +37,17 @@ export function portraitFrame(id: string) {
 // The first look in each class is its default. Old sheets therefore need
 // no write. Only known IDs can become asset paths.
 export function hunterLook(classId?: string, appearanceId?: string | null) {
-  return wardrobe.find(look => look.id === appearanceId)
-    ?? hunterLooks.find(look => look.classId === classId);
+  const selected=appearanceId && resolveFigure(appearanceId);
+  return wardrobe.find(look=>look.id===selected)
+    ?? wardrobe.find(look=>look.classId===classId);
 }
 
-export function hunterArt(id?: string) {
-  return id && wardrobe.some(look => look.id === id) ? "/world/" + baseFigure(id) + ".webp" : undefined;
+export function hunterArt(id?:string){
+  const selected=id && resolveFigure(id);
+  return selected ? "/world/"+baseFigure(selected)+".webp" : undefined;
 }
 
-export function hunterAtlas(id: string) {
-  return hunterArt(id) ? "/world/hunters/" + baseFigure(id) + ".webp" : undefined;
+export function hunterAtlas(id:string){
+  const selected=resolveFigure(id);
+  return selected ? "/world/hunters/"+baseFigure(selected)+".webp" : undefined;
 }
