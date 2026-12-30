@@ -1,3 +1,4 @@
+import { catalogueWorld } from "./sharedCatalogue";
 import { collection, doc, onSnapshot, orderBy, query } from "firebase/firestore";
 import { prepareCampaign } from "./campaignAccess";
 import { auth, db } from "@/lib/firebase";
@@ -6,6 +7,7 @@ export interface SavedWorld {
   id: string;
   name: string;
   joinCode?: string;
+  catalogueId?: string;
 }
 
 function worlds(uid: string) {
@@ -19,7 +21,10 @@ export function watchWorlds(uid: string, next: (worlds: SavedWorld[]) => void, f
     return () => {};
   }
   return onSnapshot(query(worlds(uid), orderBy("createdAt", "desc")), (snapshot) => {
-    next(snapshot.docs.map((item) => ({ id: item.id, name: String(item.data().name), joinCode: item.data().joinCode })));
+    const catalogueId = catalogueWorld(snapshot.docs.map(item => ({
+      id: item.id, imported: item.get("referenceCatalogue") != null,
+    })));
+    next(snapshot.docs.map((item) => ({ catalogueId, id: item.id, name: String(item.data().name), joinCode: item.data().joinCode })));
   }, fail);
 }
 

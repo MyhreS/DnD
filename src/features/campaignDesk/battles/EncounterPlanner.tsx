@@ -184,7 +184,7 @@ export function EncounterPlanner({ game, catalogue, enemies, onPrepare, onBestia
         <p>Build a lineup from the bestiary and assign opponents. Only you see the matchups and notes.</p>
       </section>}
       {deleting && <ConfirmDialog title="Delete encounter?"
-        description={`Remove “${deleting.title}”? The enemies and past battles will stay in the campaign.`}
+        description={`Remove “${deleting.title}”? This removes the plan from all your campaigns. Enemies and past battles are kept.`}
         confirmLabel="Delete encounter" cancelLabel="Cancel" onCancel={() => setDeleting(null)}
         onConfirm={async () => {
           setDeleting(null);

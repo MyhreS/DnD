@@ -195,7 +195,7 @@ export async function loadCampaignMedia(scope: CampaignScope, media: CampaignMed
   if (mediaKind(media.contentType, media.size) !== media.kind) throw new MediaError("Unsupported media type.");
   const blob = scope.preview
     ? previewFile(scope, media.id).blob
-    : await getBlob(objectRef(scope, media.id), media.size + 1);
+    : await getBlob(objectRef(media.artworkWorld ? { ...scope, worldId: media.artworkWorld } : scope, media.id), media.size + 1);
   if (blob.size !== media.size) throw new MediaError("The file is incomplete. Upload it again.");
   await checkMediaHeader(blob, media.contentType);
   if (!scope.preview) signedInApp(scope);

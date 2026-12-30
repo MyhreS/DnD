@@ -11,6 +11,7 @@ interface Props {
   scope: CampaignScope;
   members: CampaignMember[] | null | undefined;
   sessions: number;
+  sharedSource?: boolean;
   onDelete: () => Promise<string | null>;
 }
 
@@ -34,7 +35,7 @@ export function DeleteCampaign({ name, onDelete, ...rest }: Props) {
   );
 }
 
-function DeleteDialog({ name, scope, members, sessions, onDelete, onCancel }: Omit<Props, "onDelete"> & {
+function DeleteDialog({ name, scope, sharedSource, members, sessions, onDelete, onCancel }: Omit<Props, "onDelete"> & {
   onDelete: () => Promise<void>; onCancel: () => void;
 }) {
   const cleanup = useCampaignCleanup(scope, members, sessions);
@@ -60,6 +61,7 @@ function DeleteDialog({ name, scope, members, sessions, onDelete, onCancel }: Om
       onConfirm={() => void confirm()}
       onCancel={() => { if (!busy) onCancel(); }}
     >
+      {sharedSource && <p role="alert">This campaign holds your shared library. Clearing its enemies, encounters or reference artwork affects all your campaigns.</p>}
       {cleanup.error && <p className="delete-campaign-error" role="alert">{cleanup.error}</p>}
       {!cleanup.blockers ? !cleanup.error && <p className="delete-campaign-status" role="status">Checking what’s left in the campaign…</p>
         : !empty ? <CampaignCleanup blockers={cleanup.blockers} busy={cleanup.busy} onClear={kind => void cleanup.clear(kind)} />

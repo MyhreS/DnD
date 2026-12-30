@@ -79,8 +79,9 @@ export function GamePage({ world, onDelete }: {
   const livePreview = previewGameMode === "live" || previewGameMode === "battle";
   const playingHunter = useMatch("/play/hunter/games") !== null;
   const party = useCampaignRoster(user?.uid, world, preview);
-  const enemyLibrary = useEnemyLibrary(user?.uid, preview, world?.id);
-  const catalogue = useEncounterPlans(user?.uid, world?.id, preview);
+  const libraryId = world?.catalogueId ?? world?.id;
+  const enemyLibrary = useEnemyLibrary(user?.uid, preview, libraryId);
+  const catalogue = useEncounterPlans(user?.uid, libraryId, preview);
   const [review, setReview] = useState<{ session: string; plan: string; map?: import("@/features/campaignDesk/battles/lib/encounters").EncounterPlan } | null>(null);
   const [games, setGames] = useState<Game[]>([]);
   // In the address (?session=<id>) so a reload or app update returns to it;
