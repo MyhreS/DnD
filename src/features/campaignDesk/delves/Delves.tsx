@@ -2312,7 +2312,7 @@ function Run({
                 put(
                   "hunter",
                   h.name,
-                  portraitLook(h)?.id.replace(/-watch$/, ""),
+                  portraitLook(h)?.id,
                   undefined,
                   h.id,
                 );

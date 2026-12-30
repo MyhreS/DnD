@@ -7,7 +7,7 @@ import { tuckSleeves, raisedCollar, trimmings } from "./trimmings";
 import type { Costume } from "./costume";
 import type { Joint, Tailor, Ring } from "./tailor";
 
-export function dress(cut: Tailor, fit: Costume, id: string, body: Joint[], watch = false) {
+export function dress(cut: Tailor, fit: Costume, id: string, body: Joint[]) {
   if (id === "frostthorn" || id === "bonecaller") return tabards(cut, fit, id === "frostthorn", body);
   if (id === "moonveil" || id === "mothwitch") return gown(cut, fit, id === "moonveil", body);
   if (id === "stormbinder" || id === "cinder") return mageVesture(cut, fit, id === "cinder", body);
@@ -125,7 +125,7 @@ export function dress(cut: Tailor, fit: Costume, id: string, body: Joint[], watc
       },
     },
   );
-  if (!watch && (hood || mage || id === "brute")) {
+  if (hood || mage || id === "brute") {
     const capelet = joint("Capelet", chest, 0, 193, -17);
     const mantleWidth = id === "tidereader" ? 170 : brute ? 215 : mage ? 149 : 169;
     const layers = hood ? 3 : 2;

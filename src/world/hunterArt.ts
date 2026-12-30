@@ -1,13 +1,17 @@
 import appearances from "./appearances.json";
 
+import outfits from "./fieldOutfits.json";
+
 export const hunterLooks = appearances;
-// The full catalogue remains available to asset tooling. Only field outfits
-// are offered to players. Reuse Shade's turnaround for the Warden cape.
+// Keep the original rig catalogue for tooling. Each field outfit has
+// its own turnaround and portrait and shares only the underlying skeleton.
 const field = new Set(["wayfinder","scout","brute","deepcaller","tidereader","stalker","rook","crimson","gravehand","bloodbound"]);
-const watch = {...appearances.find(a=>a.id==="stalker")!, id:"stalker-watch", name:"Night Watch", classId:"warden"};
-export const wardrobe = [...appearances.filter(a=>field.has(a.id)),watch];
+const patterns = new Map(outfits.map(o=>[o.id,o.rig]));
+export const wardrobe = [...appearances.filter(a=>field.has(a.id)),...outfits.map(o=>({
+  ...appearances.find(a=>a.id===o.rig)!, ...o
+}))];
 const retired = new Map(Object.entries({
-  warden:watch.id,bellknight:watch.id,ironwright:"brute",
+  warden:"stalker-watch",bellknight:"stalker-watch",ironwright:"brute",
   stormbinder:"tidereader",cinder:"deepcaller",moonveil:"tidereader",
   mothwitch:"deepcaller",frostthorn:"tidereader",bonecaller:"deepcaller",
   palesaint:"bloodbound",greyfang:"gravehand",redtusk:"crimson"
@@ -15,11 +19,11 @@ const retired = new Map(Object.entries({
 
 export function resolveFigure(id:string){
   const base=id.replace(/-watch$/, "");
-  if(id===watch.id)return id;
+  if(patterns.has(id))return id;
   return retired.get(base) ?? (field.has(base)?base:undefined);
 }
 export function baseFigure(id:string){
-  return id.replace(/-watch$/, "");
+  return patterns.get(id) ?? id;
 }
 
 // Width limits in multiples of the display area. Allow room for the
@@ -44,10 +48,10 @@ export function hunterLook(classId?: string, appearanceId?: string | null) {
 
 export function hunterArt(id?:string){
   const selected=id && resolveFigure(id);
-  return selected ? "/world/"+baseFigure(selected)+".webp" : undefined;
+  return selected ? "/world/"+selected+".webp" : undefined;
 }
 
 export function hunterAtlas(id:string){
   const selected=resolveFigure(id);
-  return selected ? "/world/hunters/"+baseFigure(selected)+".webp" : undefined;
+  return selected ? "/world/hunters/"+selected+".webp" : undefined;
 }

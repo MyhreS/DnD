@@ -13,7 +13,7 @@ import { idleClock, impulse, plantedLeg } from "./motion/idle";
 import { wind } from "./motion/wind";
 
 export function buildHunter(id: string, map: T.Texture, bindOnly = false) {
-  const watch = id!==baseFigure(id);
+  const outfit = id;
   id=baseFigure(id);
   const fit = costume(id);
   const cut = tailor(fit, id);
@@ -22,7 +22,7 @@ export function buildHunter(id: string, map: T.Texture, bindOnly = false) {
   const chest = cut.joint("Chest", spine, 0, 252);
   const neck = cut.joint("Neck", chest, 0, 161);
   const head = cut.joint("Head", neck, 0, 121, 8);
-  const { skirt, tail } = dress(cut, fit, id, [chest, spine, root], watch);
+  const { skirt, tail } = dress(cut, fit, id, [chest, spine, root]);
   headwear(cut, fit, id, head, neck);
   const gait = [-1, 1].map((s) => legs(cut, fit, id, root, s));
   const sleeves = [-1, 1].flatMap(s => {
@@ -30,30 +30,7 @@ export function buildHunter(id: string, map: T.Texture, bindOnly = false) {
     if (id === "gravehand" && s === 1) return [gravehand(cut, chest)];
     return [arms(cut, fit, id, chest, s)];
   });
-  if(watch){
-    // Open, pleated oilskin capelet over the original shoulder line.
-    const cloth = {
-      layer: "solid" as const, metal: .07, dye: 0x302d30,
-      folds: .072, sides: 112, gap: .39,
-      shape(v: { y: number }, angle: number) {
-        v.y += Math.max(0, v.y-190)*(.22-.42*Math.cos(angle));
-      }
-    };
-    // Two tiers of oilskin, cut high at the breast and long over the back.
-    for (const tier of [0,1]) {
-      const y=267-43*tier, r=174-4*tier, depth=105+6*tier;
-      cut.loft([chest],[
-        [142,0,64,64,-6],[156,0,85+9*tier,74+5*tier,-7],
-        [178,0,134+8*tier,86+6*tier,-6],[201,0,157+7*tier,96+6*tier,-5],
-        [y-5,0,r,depth,-5],[y,0,r,depth,-5]
-      ],{...cloth,dye:tier?0x433937:cloth.dye});
-      cut.loft([chest],[[y-4,0,r+1,depth+1,-5],[y-2,0,r+1,depth+1,-5]],
-        {...cloth,metal:.32,dye:0x806449});
-    }
-    cut.loft([chest],[[167,0,24,16,61],[190,0,33,14,76],[215,0,19,12,85],[248,0,6,6,95]],
-      {layer:"solid",folds:.15,dye:0x421a22});
-  }
-  const mesh = cut.finish(brocade(map, !!fit.pattern, id));
+  const mesh = cut.finish(brocade(map, !!fit.pattern, id, outfit!==id));
   const spell = bindOnly ? undefined : casting(id, mesh, map);
   const stance = gait.map(leg => plantedLeg(root, leg));
   const flutter = wind(mesh.skeleton, chest, skirt, tail);

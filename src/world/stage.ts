@@ -2,7 +2,7 @@ import * as T from "three";
 import { shadowFloor, windowLight } from "./windowShadow";
 import { buildHunter } from "./rig";
 import { idleClock } from "./motion/idle";
-import { hunterAtlas } from "./hunterArt";
+import { baseFigure, hunterAtlas } from "./hunterArt";
 import { castShadow, soleShadow, wetStone } from "./paving";
 
 export function makeStage(scene: T.Scene, canvas: HTMLElement, wake: () => void) {
@@ -59,7 +59,7 @@ export function makeStage(scene: T.Scene, canvas: HTMLElement, wake: () => void)
     }
     const url = hunterAtlas(id);
     if (!url) return;
-    loader.load(url.replace(".webp", "-shadow.webp"), (map) => {
+    loader.load("/world/hunters/" + baseFigure(id) + "-shadow.webp", (map) => {
       if (current !== id || shade.uniforms.atlas.value) {
         map.dispose();
         return;

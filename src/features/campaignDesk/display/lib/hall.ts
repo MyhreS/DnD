@@ -1,3 +1,4 @@
+import { baseFigure } from "@/world/hunterArt";
 import type { Game, HunterCard } from "@/types";
 import { portraitLook } from "@/features/hunter/lib/papersheet";
 import type { CampaignRoster } from "../../hooks/useCampaignRoster";
@@ -9,7 +10,7 @@ export function lobbyLooks(session: Game | undefined, members: CampaignRoster["m
   return [...seats].sort((a, b) => a.joinedAt - b.joinedAt).flatMap(seat => {
     const card = cards.find(c => c.id === seat.characterId && c.ownerUid === seat.uid);
     const look = card && portraitLook(card);
-    return look ? [look.id.replace(/-watch$/,"")] : [];
+    return look ? [look.id] : [];
   });
 }
 
@@ -31,7 +32,7 @@ const silhouettes: Record<string, [number, number]> = {
  * Use spare space between small groups and close ranks on a busy session screen. */
 export function arrangeHunters(looks: string[], aspect: number): Place[] {
   if (!looks.length || aspect <= 0) return [];
-  const sizes = looks.map(id => silhouettes[id] ?? [33, 33]);
+  const sizes = looks.map(id => silhouettes[baseFigure(id)] ?? [33, 33]);
   const span = sizes.reduce((sum, [left, right]) => sum + left + right, 0);
   const gaps = sizes.length - 1;
   const available = 0.945 * aspect;
