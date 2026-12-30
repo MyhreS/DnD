@@ -11,6 +11,8 @@ export type MediaKind = "image" | "video" | "audio" | "pdf";
 export type CueChannel = "screen" | "music";
 
 export interface CampaignMedia {
+  /** Only assigned to shared catalogue art, never used for mutations. */
+  artworkWorld?: string;
   id: string;
   title: string;
   folder?: string;

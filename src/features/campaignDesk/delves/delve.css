@@ -100,9 +100,17 @@
   color: #efce94;
   text-decoration: underline;
 }
-.campaign-chapter:has(.delve-run):not(:has(.desk-leaf[hidden] .delve-run)) {
+.campaign-desk .campaign-chapter:has(> .desk-split-toggle) {
+  row-gap: 5px;
+  justify-items: stretch;
   grid-template-rows: auto minmax(0, 1fr);
   align-items: start;
+}
+.campaign-desk .desk-split-toggle {
+  justify-self: start;
+  min-height: 34px;
+  padding: 4px 12px;
+  font-size: .95rem;
 }
 @media (max-width: 979px) {
   .delve-run {

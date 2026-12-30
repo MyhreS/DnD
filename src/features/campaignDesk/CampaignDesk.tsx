@@ -88,7 +88,7 @@ export function CampaignDesk(props: Props) {
   const main = useRef<HTMLElement>(null);
   const session = openSession ?? selected;
   const prep = useSessionPrep(scope, session?.id);
-  const shelf = useReferences(scope, true);
+  const shelf = useReferences(scope, true, props.world.catalogueId);
   const book = useJournal(scope, true, shelf.imported);
   const materials = session && session.status !== "ended" ? prep.items : null;
   const active = props.sessions.find(session => session.status !== "ended");
@@ -190,12 +190,12 @@ export function CampaignDesk(props: Props) {
         {chapter === "Traits" && <div className="desk-leaf"><Traits /></div>}
         {visited.has("Rites") && <div className="desk-leaf" hidden={chapter !== "Rites"}><Rites /></div>}
         {chapter === "Rules" && <div className="desk-leaf">
-          <Rules scope={scope} extras={shelf.data.dmBooks} />
+          <Rules scope={{ ...scope, worldId: props.world.catalogueId ?? scope.worldId }} extras={shelf.data.dmBooks} />
         </div>}
         <MediaChapters chapter={chapter} visited={visited} preparing={prep.busy} scope={scope} audience={audience} onCue={cue}
             prepared={new Set(prep.items?.filter(item => item.kind === "media").map(item => item.id))}
             onPrepare={materials ? file => void prep.save([...materials, { kind: "media", id: file.id }]) : undefined} />
-        {(chapter==="Delves"||chapter==="Battles")&&<button type="button" className="btn" onClick={()=>setSplit(!split)}>{split?"Single view":"Battles + Delves"}</button>}
+        {(chapter==="Delves"||chapter==="Battles")&&<button type="button" className="btn desk-split-toggle" aria-pressed={split} onClick={()=>setSplit(!split)}>{split?"Single view":"Battles + Delves"}</button>}
         <div className={split&&(chapter==="Battles"||chapter==="Delves")?"delve-split":"desk-leaf"} hidden={chapter!=="Battles"&&chapter!=="Delves"}>
         {(chapter==="Delves"||split)&&<div><Delves bridge={{party:props.battleParty,game:selected,available:selected?.status==="active"&&!selected.combat?.active&&!props.actions.busy, running:!!selected?.combat?.active,
           review:map=>{if(!selected||selected.status!=="active"||selected.combat?.active||props.actions.busy)return;setSplit(true);props.onPrepare(map.id,map);turn("Battles");}}}/></div>}
@@ -246,7 +246,7 @@ function Sessions({ scope, world, sessions, roster, loading, onCreate, onOpen, o
               + " · " + (session.attendeeRoster ?? session.participantRoster).length + " at the table"} />
         )) : query ? <p>No sessions match your search.</p> : !error && <p>No sessions yet.</p>}
       </nav>
-      {onDelete && <DeleteCampaign name={world.name} scope={scope} members={roster.members} sessions={sessions.length} onDelete={onDelete} />}
+      {onDelete && <DeleteCampaign sharedSource={world.catalogueId === world.id} name={world.name} scope={scope} members={roster.members} sessions={sessions.length} onDelete={onDelete} />}
     </section>
   );
 }
