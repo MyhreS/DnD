@@ -18,7 +18,7 @@ export function GameClock({ session, battle, round, visible }: {
   const key = ["cs.clock",scope.uid,scope.worldId].join(".");
   const [clock, set] = useState(() => read(key));
   useEffect(() => {
-    const tick=()=>set(c=>({...c,minutes:c.minutes+10,awake:c.awake+10}));
+    const tick=(e:Event)=>{const delta=(e as CustomEvent).detail===-10?-10:10;set(c=>({...c,minutes:Math.max(0,c.minutes+delta),awake:Math.max(0,c.awake+delta)}))};
     window.addEventListener("delve-stretch",tick);
     return ()=>window.removeEventListener("delve-stretch",tick);
   },[]);

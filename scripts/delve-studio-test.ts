@@ -2385,3 +2385,10 @@ for (const light of ["None", "constructor"]) {
   ];
   assert.equal(projection(scene).get("6,2"), 0);
 }
+
+import {step as tickPlan, undoStretch} from "../src/features/campaignDesk/delves/model";
+import {unturn} from "../src/features/campaignDesk/delves/orientation";
+const advancedPlan = {...gate,...tickPlan(gate,true)};
+assert.deepEqual(undoStretch(advancedPlan)?.history,gate.history);
+assert.deepEqual(unturn(4,3,1),[3,-4]);
+assert.deepEqual(unturn(3,-4,3),[4,3]);

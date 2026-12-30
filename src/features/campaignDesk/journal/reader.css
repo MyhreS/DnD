@@ -32,7 +32,7 @@
 .jr-body[data-spoken=true]>:not(h3,[data-voice="read aloud"]){display:none}
 .jr-voice{border-radius:0 7px 7px 0;line-height:1.55;white-space:pre-wrap}
 .jr-voice>b{display:block;font:700 12px/1.6 var(--font-display);text-transform:uppercase;letter-spacing:.12em;margin-bottom:3px}
-.jr-voice[data-voice="read aloud"]{color:#fff0d3;font-family:Georgia,serif;font-size:1.08em}
+.jr-voice[data-voice="read aloud"]{color:#fff0d3;font-family:Georgia,serif;font-size:1em}
 .jr-body .jr-red{color:#ff998d}.jr-body .jr-green{color:#afe7a5}.jr-body .jr-gold{color:#ffe093}.jr-body .jr-purple{color:#e1bbff}.jr-body .jr-blue{color:#94d5ff}
 .jr-body span[class^=jr-] strong{color:inherit}
 .jr-body .jr-mark{background:#805521;color:#fff6d6;border-radius:3px;padding:0 .14em}
@@ -66,3 +66,7 @@
 .cj-editor .cj-tabs{overflow-x:auto;flex-shrink:0}
 .cj-editor .cj-tabs button{padding-inline:6px}
 @container(max-width:500px){.jr-format select:first-child{max-width:110px}.jr-format :is(button,select){padding:5px;font-size:13px}}
+
+.jr-body .jr-voice>div,.jr-body .jr-voice>div>strong{font-size:inherit;line-height:inherit}
+.jr-new-speaker{border-top:1px solid #c7a77255;padding-top:.5em;margin-top:.5em}
+.jr-body .jr-new-speaker>strong{display:inline-block}

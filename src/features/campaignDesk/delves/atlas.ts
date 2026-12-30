@@ -134,8 +134,11 @@ function background(
           ctx.moveTo(x, y + i);
           ctx.lineTo(x + w, y + i);
         }
-        ctx.lineWidth = Math.max(0.016, 0.7 / m.a);
-        ctx.strokeStyle = "#19171662";
+        ctx.lineWidth = Math.max(0.026, 2.4 / m.a);
+        ctx.strokeStyle = "#090d13ab";
+        ctx.stroke();
+        ctx.lineWidth = Math.max(0.012, 1 / m.a);
+        ctx.strokeStyle = "#ffe8ba99";
         ctx.stroke();
       }
       if (l.width) {
@@ -271,6 +274,7 @@ export function drawAtlas(
   }
   if (view.props)
     for (const o of art.objects) {
+      if (/^compass\b/i.test(o.name)) continue;
       if (publicView && !propVisible(p, o, cells)) continue;
       const image = images[o.image];
       if (

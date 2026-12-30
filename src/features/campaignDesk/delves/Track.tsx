@@ -1,9 +1,20 @@
-import {reorderHunters} from "./marching";
+import { reorderHunters } from "./marching";
 import { createContext, useContext } from "react";
-import { lights, step, type Piece, type Plan } from "./model";
+import { lights, step, undoStretch, type Piece, type Plan } from "./model";
 export type Edit = (delta: Partial<Plan>) => void;
-export const MarchContext = createContext<{ p: Plan; edit: Edit } | null>(null);
-export function Light({ t, patch }: { t: Piece; patch: (part: Partial<Piece>) => void }) {
+export const MarchContext = createContext<{
+  p: Plan;
+  edit: Edit;
+  testing?: boolean;
+  setup?: boolean;
+} | null>(null);
+export function Light({
+  t,
+  patch,
+}: {
+  t: Piece;
+  patch: (part: Partial<Piece>) => void;
+}) {
   return (
     <>
       <select
@@ -12,18 +23,55 @@ export function Light({ t, patch }: { t: Piece; patch: (part: Partial<Piece>) =>
         onChange={(e) => {
           const light = e.target.value,
             hood = ["Hooded", "Lowered"];
-          patch({ light, fuel: hood.includes(t.light) && hood.includes(light) ? t.fuel : lights[light][2] });
+          patch({
+            light,
+            fuel:
+              hood.includes(t.light) && hood.includes(light)
+                ? t.fuel
+                : lights[light][2],
+          });
         }}
       >
         {Object.keys(lights).map((l) => (
           <option key={l}>{l}</option>
         ))}
       </select>
-      {t.light!=="Unlit"&&<details><summary>Light appearance</summary>
-      <label>Colour <input type="color" value={t.tint??(t.light==="Torch"?"#ff9a43":"#ffcf83")} onChange={e=>patch({tint:e.target.value})}/></label>
-      <label>Intensity <input type="range" min={0} max={1} step={.05} value={t.intensity??.8} onChange={e=>patch({intensity:+e.target.value})}/></label>
-      {t.light==="Bullseye"&&<label>Cone {Math.round(t.spread??53)}° <input type="range" min={10} max={180} value={t.spread??53} onChange={e=>patch({spread:+e.target.value})}/></label>}
-      </details>}
+      {t.light !== "Unlit" && (
+        <details>
+          <summary>Light appearance</summary>
+          <label>
+            Colour{" "}
+            <input
+              type="color"
+              value={t.tint ?? (t.light === "Torch" ? "#ff9a43" : "#ffcf83")}
+              onChange={(e) => patch({ tint: e.target.value })}
+            />
+          </label>
+          <label>
+            Intensity{" "}
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={t.intensity ?? 0.8}
+              onChange={(e) => patch({ intensity: +e.target.value })}
+            />
+          </label>
+          {t.light === "Bullseye" && (
+            <label>
+              Cone {Math.round(t.spread ?? 53)}°{" "}
+              <input
+                type="range"
+                min={10}
+                max={180}
+                value={t.spread ?? 53}
+                onChange={(e) => patch({ spread: +e.target.value })}
+              />
+            </label>
+          )}
+        </details>
+      )}
       {t.light !== "Unlit" && t.light !== "Fixed" && (
         <label>
           Fuel{" "}
@@ -79,25 +127,56 @@ export function March() {
       {!party.length && <p>Add Hunters in Delves to start tracking.</p>}
       {party.map((t, i) => {
         function patch(delta: Partial<Piece>) {
-          edit({ pieces: p.pieces.map((v) => (v === t ? { ...v, ...delta } : v)) });
+          edit({
+            pieces: p.pieces.map((v) => (v === t ? { ...v, ...delta } : v)),
+          });
         }
         function swap(other: Piece) {
-          edit({ pieces: p.pieces.map((v) => (v === t ? other : v === other ? t : v)) });
+          edit({
+            pieces: p.pieces.map((v) =>
+              v === t ? other : v === other ? t : v,
+            ),
+          });
         }
         return (
-          <div className="march-row" key={t.id}
-            onDragOver={e=>{if(e.dataTransfer.types.includes("application/x-delve-hunter"))e.preventDefault()}}
-            onDrop={e=>{
-              const pieces=reorderHunters(p,e.dataTransfer.getData("application/x-delve-hunter"),t.id);
-              if(pieces){e.preventDefault();e.stopPropagation();edit({pieces})}
-            }}>
-            <b draggable title="Drag to change marching order" style={{cursor:"grab"}} onDragStart={e=>{e.dataTransfer.setData("application/x-delve-hunter",t.id);e.stopPropagation()}}>
+          <div
+            className="march-row"
+            key={t.id}
+            onDragOver={(e) => {
+              if (e.dataTransfer.types.includes("application/x-delve-hunter"))
+                e.preventDefault();
+            }}
+            onDrop={(e) => {
+              const pieces = reorderHunters(
+                p,
+                e.dataTransfer.getData("application/x-delve-hunter"),
+                t.id,
+              );
+              if (pieces) {
+                e.preventDefault();
+                e.stopPropagation();
+                edit({ pieces });
+              }
+            }}
+          >
+            <b
+              draggable
+              title="Drag to change marching order"
+              style={{ cursor: "grab" }}
+              onDragStart={(e) => {
+                e.dataTransfer.setData("application/x-delve-hunter", t.id);
+                e.stopPropagation();
+              }}
+            >
               {i + 1}. {t.name}
             </b>
             <button disabled={!i} onClick={() => swap(party[i - 1])}>
               ↑
             </button>
-            <button disabled={i === party.length - 1} onClick={() => swap(party[i + 1])}>
+            <button
+              disabled={i === party.length - 1}
+              onClick={() => swap(party[i + 1])}
+            >
               ↓
             </button>
             <Light t={t} patch={patch} />
@@ -107,7 +186,9 @@ export function March() {
                 type="number"
                 min={0}
                 value={t.fatigue}
-                onChange={(e) => patch({ fatigue: Math.max(0, +e.target.value) })}
+                onChange={(e) =>
+                  patch({ fatigue: Math.max(0, +e.target.value) })
+                }
               />
             </label>
             <input
@@ -122,11 +203,22 @@ export function March() {
     </section>
   );
 }
-export function Track({ p, edit }: { p: Plan; edit: Edit }) {
+export function Track({
+  p,
+  edit,
+  testing,
+  setup,
+}: {
+  p: Plan;
+  edit: Edit;
+  testing?: boolean;
+  setup?: boolean;
+}) {
   const count = p.history.length;
   function tick(rest: boolean) {
     edit(step(p, rest));
-    window.dispatchEvent(new Event("delve-stretch"));
+    if (!testing)
+      window.dispatchEvent(new CustomEvent("delve-stretch", { detail: 10 }));
   }
   return (
     <section>
@@ -134,23 +226,110 @@ export function Track({ p, edit }: { p: Plan; edit: Edit }) {
         <strong>
           {Math.floor(count / 6)}h {(count % 6) * 10}m
         </strong>
-        <button onClick={() => tick(false)}>+ Stretch</button>
-        <button onClick={() => tick(true)}>✓ Rest · 10m</button>
+        <button disabled={setup} onClick={() => tick(false)}>
+          + Stretch
+        </button>
+        <button disabled={setup} onClick={() => tick(true)}>
+          ✓ Rest · 10m
+        </button>
+        <button
+          disabled={setup || !undoStretch(p)}
+          onClick={() => {
+            const delta = undoStretch(p);
+            if (!delta) return;
+            edit(delta);
+            if (!testing)
+              window.dispatchEvent(
+                new CustomEvent("delve-stretch", { detail: -10 }),
+              );
+          }}
+        >
+          ↶ Undo stretch
+        </button>
       </div>
-      <div className="delve-ticks">
-        {Array.from({ length: 6 }, (_, j) => {
-          const i = Math.floor(Math.max(count - 1, 0) / 6) * 6 + j,
-            log = p.history[i];
+      <div className="dv-hours">
+        <small>
+          10 minutes per square · ✓ rest once each hour · E encounter · W
+          wandering
+        </small>
+        {Array.from({ length: 4 }, (_, r) => {
+          const hour = Math.max(0, Math.floor(count / 6) - 1) + r;
+          const rested = p.history
+            .slice(hour * 6, hour * 6 + 6)
+            .some((l) => l.startsWith("✓"));
           return (
-            <span key={i} title={log}>
-              {log?.startsWith("✓") ? "✓" : i + 1}
-              {log?.includes("triggered") ? "!" : ""}
-            </span>
+            <div className="dv-hour" key={hour}>
+              <b>
+                Hour {hour + 1}
+                <small>
+                  {rested
+                    ? "✓ Rested"
+                    : count >= (hour + 1) * 6
+                      ? "Missed"
+                      : "Rest due"}
+                </small>
+              </b>
+              {Array.from({ length: 6 }, (_, j) => {
+                const i = hour * 6 + j,
+                  n = i + 1,
+                  log = p.history[i];
+                const due = [
+                  p.random && n % p.random === 0 ? "E" : "",
+                  p.wander && n % p.wander === 0 ? "W" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ");
+                const out = p.pieces
+                  .filter(
+                    (t) =>
+                      t.fuel === n - count &&
+                      n > count &&
+                      lights[t.light]?.[2] > 0,
+                  )
+                  .map((t) => t.name);
+                return (
+                  <span
+                    key={i}
+                    className={i === count ? "next" : log ? "done" : ""}
+                    title={
+                      log ||
+                      [due, ...out.map((x) => x + " · light expires")].join(" ")
+                    }
+                  >
+                    {log?.startsWith("✓") ? "✓ " : null}
+                    {n}
+                    <small>
+                      {log
+                        ? log.includes("triggered")
+                          ? "!"
+                          : log.includes("clear")
+                            ? "Clear"
+                            : "·"
+                        : due || "·"}
+                      {out.length ? " ◐" : ""}
+                    </small>
+                  </span>
+                );
+              })}
+            </div>
           );
         })}
+        {p.pieces
+          .filter((t) => t.fuel > 0 && lights[t.light]?.[2] > 0)
+          .map((t) => (
+            <small key={t.id}>
+              ◐ {t.name} · {t.light} expires on stretch {count + t.fuel}{" "}
+            </small>
+          ))}
       </div>
-      <p aria-live="polite">{p.history.at(-1) || "Six stretches per hour. Rest once to prevent exhaustion."}</p>
-      {count % 6 === 5 && !p.history.slice(-5).some((l) => l.startsWith("✓")) && <b>Rest due next stretch</b>}
+      <p aria-live="polite">
+        {p.history.at(-1) ||
+          "Six stretches per hour. Rest once to prevent exhaustion."}
+      </p>
+      {count % 6 === 5 &&
+        !p.history.slice(-5).some((l) => l.startsWith("✓")) && (
+          <b>Rest due next stretch</b>
+        )}
       <details>
         <summary>Encounter checks & history</summary>
         {(["random", "wander"] as const).map((k) => {
@@ -158,14 +337,20 @@ export function Track({ p, edit }: { p: Plan; edit: Edit }) {
           return (
             <div key={k} className="delve-row">
               {k === "random" ? "Random" : "Wandering"}
-              <select value={p[k]} onChange={(e) => edit({ [k]: +e.target.value })}>
+              <select
+                value={p[k]}
+                onChange={(e) => edit({ [k]: +e.target.value })}
+              >
                 {[0, 1, 2, 3, 4, 5, 6, 9, 12].map((n) => (
                   <option key={n} value={n}>
                     {n ? "Every " + n : "Off"}
                   </option>
                 ))}
               </select>
-              <select value={p[target]} onChange={(e) => edit({ [target]: +e.target.value })}>
+              <select
+                value={p[target]}
+                onChange={(e) => edit({ [target]: +e.target.value })}
+              >
                 {[6, 5, 4, 3, 2, 1].map((n) => (
                   <option key={n} value={n}>
                     d6 ≥ {n}
