@@ -262,9 +262,9 @@ for (const { id, classId } of appearances) {
     id + " left an effect attached after a figure change");
 }
 
-assert.equal(new Set(wardrobe.map(x=>x.id)).size,32);
-assert.equal(new Set(wardrobe.map(x=>x.name)).size,32);
-assert.equal(wardrobe.length,32);
+assert.equal(new Set(wardrobe.map(x=>x.id)).size,43);
+assert.equal(new Set(wardrobe.map(x=>x.name)).size,43);
+assert.equal(wardrobe.length,43);
 for(const look of wardrobe){
   assert.equal(hunterLook("warden",look.id)?.id,look.id);
   assert.equal(hunterArt(look.id),"/world/"+look.id+".webp");

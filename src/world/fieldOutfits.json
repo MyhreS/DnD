@@ -20,5 +20,16 @@
   {"id":"surgeon","name":"Night Surgeon","classId":"stalker","rig":"scout"},
   {"id":"outrider","name":"The Outrider","classId":"scout","rig":"scout"},
   {"id":"lantern","name":"Grave Lantern","classId":"warden","rig":"stalker"},
-  {"id":"mourner","name":"The Mourner","classId":"stalker","rig":"stalker"}
+  {"id":"mourner","name":"The Mourner","classId":"stalker","rig":"stalker"},
+  {"id":"hunter-brute","name":"Hunter Brute","classId":"brute","rig":"scout"},
+  {"id":"hunter-scout","name":"Hunter Scout","classId":"scout","rig":"scout"},
+  {"id":"hunter-stalker","name":"Hunter Stalker","classId":"stalker","rig":"scout"},
+  {"id":"hunter-deepcaller","name":"Hunter Deepcaller","classId":"deepcaller","rig":"stalker"},
+  {"id":"hunter-bloodbound","name":"Hunter Bloodbound","classId":"bloodbound","rig":"stalker"},
+  {"id":"hunter-warden","name":"Hunter Warden","classId":"warden","rig":"scout"},
+  {"id":"twinblades","name":"Twin Blades","classId":"stalker","rig":"scout"},
+  {"id":"cleaver","name":"The Cleaver","classId":"brute","rig":"stalker"},
+  {"id":"marksman","name":"Marksman","classId":"scout","rig":"scout"},
+  {"id":"rime","name":"Rime","classId":"bloodbound","rig":"stalker"},
+  {"id":"archivist-male","name":"Archivist (Male)","classId":"deepcaller","rig":"deepcaller"}
 ]
