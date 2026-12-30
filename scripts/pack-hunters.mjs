@@ -48,6 +48,8 @@ async function paddedAtlas(source) {
 await mkdir("public/world/hunters", { recursive: true });
 for (const { id: hunter, center } of appearances) {
   if (process.argv.length > 2 && !process.argv.slice(2).includes(hunter)) continue;
+  // These three now ship directly as hooded WebP turnarounds.
+  if (["gravehand", "crimson", "bloodbound"].includes(hunter)) continue;
   const source = sharp("art-src/hunters/" + hunter + ".png");
   const { width, height, hasAlpha } = await source.metadata();
   if (!hasAlpha || width < 1500 || height < 1000) throw Error("Unexpected turnaround for " + hunter);
