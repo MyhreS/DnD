@@ -1,3 +1,4 @@
+import { localPoint } from "./orientation";
 import { useEffect, useRef } from "react";
 import type { Camera } from "./Chart";
 
@@ -15,7 +16,7 @@ export function focusZoom(
   };
 }
 
-export function useZoom(cam: Camera, move?: (v: Camera) => void) {
+export function useZoom(cam: Camera, move?: (v: Camera) => void, turn = 0) {
   const stage = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const node = stage.current;
@@ -27,17 +28,18 @@ export function useZoom(cam: Camera, move?: (v: Camera) => void) {
       e.preventDefault();
       const delta =
         e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? 180 : 1);
+      const [dx, dy] = localPoint(e.clientX, e.clientY, box, turn);
       move!(
         focusZoom(
           cam,
           Math.exp(Math.max(-0.65, Math.min(0.65, delta * 0.0019))),
-          (e.clientX - box.left) / box.width - 0.5,
-          (e.clientY - box.top) / box.width - 0.3,
+          dx,
+          dy,
         ),
       );
     }
     node.addEventListener("wheel", wheel, { passive: false });
     return () => node.removeEventListener("wheel", wheel);
-  }, [cam, move]);
+  }, [cam, move, turn]);
   return stage;
 }

@@ -24,6 +24,7 @@ export function catalogue(plans: Plan[]) {
     const d = p.drawing;
     if (!d) continue;
     for (const o of d.objects) {
+      if (/^compass\b/i.test(o.name)) continue;
       const src = d.images[o.image];
       if (!src || unique.has(src) || !o.width) continue;
       const [a, b, c, h] = o.matrix;

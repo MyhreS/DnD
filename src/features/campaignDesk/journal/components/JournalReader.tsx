@@ -33,12 +33,13 @@ function parse(notes: string, load?: (value:string)=>void) {
   const topics: {label:string; index:number}[] = [];
   for (let i=0; i<lines.length;) {
     const line=lines[i], key=i;
-    if (/^@(parent|material|icon|rank) /.test(line) || !line.trim()) { i++; continue; }
+    if (/^@(parent|material|icon|rank) /.test(line)) { i++; continue; }
+    if (!line.trim()) { blocks.push(<div key={key} aria-hidden="true" style={{height:"1lh"}}/>); i++;continue; }
     if(line.startsWith("@shop ")) {
       blocks.push(<button key={key} type="button" className="btn" onClick={()=>load?.(line)}>Load shop in Controls</button>);
       i++; continue;
     }
-    const part=(text:string)=>text.match(/^(Read aloud|Scene|Dialogue|Option|GM note|GM|Lore note|Handout|P-option|NPC speak|NPC answer|NPC knows)(?: ([^:]+))?:\s*(.*)$/i);
+    const part=(text:string)=>text.match(/^(Read aloud|Scene|Dialogue|Option|GM note|GM|Lore note|Handout|P-option|NPC speak|NPC answer|NPC knows)(?: ([^:]+))?:[ \t]?(.*)$/i);
     const group=(tag:string)=>/^(Read aloud|Scene|NPC speak)$/i.test(tag)?"Read aloud":
       /^(P-option|Option|NPC answer|NPC knows|Dialogue)$/i.test(tag)?"Dialogue tree":/^gm/i.test(tag)?"GM note":/^handout$/i.test(tag)?"Handout":"Lore note";
     const voice=part(line);
@@ -47,14 +48,21 @@ function parse(notes: string, load?: (value:string)=>void) {
       const rows:ReactNode[]=[],copy:string[]=[];
       let last="";
       while(i<lines.length){
-        if(!lines[i].trim()){i++;continue}
+        if(!lines[i].trim()){
+          let j=i+1;while(j<lines.length&&!lines[j].trim())j++;
+          const next=j<lines.length&&part(lines[j]);
+          if(!next || group(next[1])!==kind)break;
+          rows.push(<div key={i} aria-hidden="true" style={{height:(j-i)+"lh"}}/>);
+          while(i<j){copy.push("");i++}continue;
+        }
         const row=part(lines[i]);
         if(!row||group(row[1])!==kind)break;
-        const [,tag,who,body]=row;
+        const [,tag,speaker,body]=row;
+        const who=speaker?.replaceAll("**","").trim();
         const label=/^(option|p-option)$/i.test(tag)?"P-option":/knows/i.test(tag)?who+" knows":who||"";
-        rows.push(<div key={i} style={{marginTop:4}}>{label&&(label!==last||label==="P-option")&&<strong style={{color:label==="P-option"?"#9cdbc3":/knows/i.test(tag)?"#95ccff":"#eed3af"}}>{label} · </strong>}{emphasis(body)}</div>);
+        rows.push(<div key={i} className={label&&last&&label!==last?"jr-new-speaker":""}>{label&&(label!==last||label==="P-option")&&<strong style={{color:label==="P-option"?"#9cdbc3":/knows/i.test(tag)?"#95ccff":"#eed3af"}}>{label} · </strong>}{emphasis(body)}</div>);
         last=label;copy.push(body);i++;
-        if(kind==="Handout")break;
+
       }
       blocks.push(<div key={key} className="jr-voice" data-voice={kind.toLowerCase()} style={{borderLeft:"3px solid "+color,padding:"8px 12px",background:color+"10",marginBottom:8}}>
         {kind==="Handout"&&<button type="button" className="cj-link" style={{float:"right"}} onClick={async e=>{
@@ -98,7 +106,7 @@ function parse(notes: string, load?: (value:string)=>void) {
     }
     const paragraph=[line];
     i++;
-    while(i<lines.length && lines[i].trim() && !/^@(parent|material|icon|rank) /.test(lines[i]) && !/^(Read aloud|Scene|Dialogue|Option|GM note|GM):/i.test(lines[i]) && !/^(#{1,4}|[-*]|\d+\.)\s/.test(lines[i]) && !tableHead(lines,i)) {
+    while(i<lines.length && lines[i].trim() && !/^@(parent|material|icon|rank) /.test(lines[i]) && !part(lines[i]) && !lines[i].startsWith("@shop ") && !/^(#{1,4}|[-*]|\d+\.)\s/.test(lines[i]) && !tableHead(lines,i)) {
       paragraph.push(lines[i++]);
     }
     blocks.push(<p key={key}>{paragraph.map((s,k)=><Fragment key={k}>{k>0 && <br/>}{emphasis(s)}</Fragment>)}</p>);

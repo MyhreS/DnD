@@ -77,7 +77,7 @@ export function JournalEditor({
     const next=block?part.split("\n").map(l=>{
       if(!l.trim() && part.length)return l;
       const plain=l.replace(/^(?:(?:Read aloud|Scene|Dialogue|Option|GM note|GM|Lore note|Handout|P-option|(?:NPC speak|NPC answer|NPC knows) [^:]+):\s*|#{1,4}\s+)/i,"");
-      return tag?(tag==="##"?"## ":tag+": ")+plain:plain;
+      return tag?(tag.startsWith("#")?tag+" ":tag+": ")+plain:plain;
     }).join("\n"):part.split("\n").map(x=>{
       if(!x.trim()&&part.length)return x;
       const before=tag==="**"?tag:"["+tag+"]",after=tag==="**"?tag:"[/"+tag+"]";
@@ -90,6 +90,19 @@ export function JournalEditor({
     const offset=part||block||!tag?0:next.indexOf("Text");
     area.focus();
     requestAnimationFrame(()=>area.setSelectionRange(left+offset,left+(offset?offset+4:next.length)));
+  }
+  function insertTable(){
+    const field=notes.current;if(!field||busy)return;
+    const columns=Number(window.prompt("Columns (2–12)","3"));
+    if(!Number.isInteger(columns)||columns<2||columns>12)return;
+    const count=Number(window.prompt("Data rows (1–50)","3"));
+    if(!Number.isInteger(count)||count<1||count>50)return;
+    const row=(cell:(i:number)=>string)=>"| "+Array.from({length:columns},(_,i)=>cell(i)).join(" | ")+" |";
+    const at=field.selectionEnd;
+    const table=(at?"\n\n":"")+[row(i=>"Column "+(i+1)),row(()=>"---"),...Array.from({length:count},()=>row(()=>" "))].join("\n")+"\n\n";
+    if(prose.length+table.length>capacity){setPasteLimit("notes");return}
+    journal.edit(entry,{notes:prose.slice(0,at)+table+prose.slice(at)+suffix});
+    const start=at+table.indexOf("Column 1");field.focus();requestAnimationFrame(()=>field.setSelectionRange(start,start+8));
   }
   const raw=entry.notes;
   const tail=raw.match(/(?:\n\n|^|\n)(?:@(?:material|parent|icon|rank) [^\n]+\n?)+$/)?.[0]??"";
@@ -205,11 +218,15 @@ export function JournalEditor({
               }
               format(tag==="plain"?"":tag,true)
             }}>
-              <option value="" disabled>Paragraph…</option><option value="plain">Plain text</option><option value="##">Heading</option>
+              <option value="" disabled>Paragraph…</option><option value="plain">Plain text</option><option value="##">Heading</option><option value="###">Subheading</option>
               {["Read aloud","GM note","Lore note","Handout"].map(t=><option key={t}>{t}</option>)}
               <option value="NPC speak">Read aloud · NPC speech</option>
               <optgroup label="Dialogue tree"><option value="P-option">P-option · player question</option><option value="NPC answer">NPC answer</option><option value="NPC knows">NPC knowledge</option></optgroup>
             </select>
+            <button type="button" onClick={()=>format("",true)}>Paragraph</button>
+            <button type="button" onClick={()=>format("##",true)}>Heading</button>
+            <button type="button" onClick={()=>format("###",true)}>Subheading</button>
+            <button type="button" onClick={insertTable}>Insert table</button>
             <button type="button" onClick={()=>format("Read aloud",true)}>Read aloud</button>
             <button type="button" onClick={()=>format("GM note",true)}>GM note</button>
             <button type="button" aria-expanded={custom} onClick={()=>customize(!custom)}>Custom ▾</button>

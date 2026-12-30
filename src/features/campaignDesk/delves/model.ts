@@ -105,6 +105,11 @@ export type Plan = {
   tables?: Partial<Record<Table, string[]>>;
   draws?: Partial<Record<Table, Draw>>;
   history: string[];
+  stretchUndo?: {
+    at: number;
+    draws?: Plan["draws"];
+    before: [string, number, string, number, number, string, number][];
+  };
   random: number;
   wander: number;
   chance: number;
@@ -209,6 +214,20 @@ export function step(
   });
   return {
     ...p,
+    stretchUndo: {
+      at: count,
+      draws: p.draws,
+      before: p.pieces.flatMap(
+        (t, i): [string, number, string, number, number, string, number][] => {
+          const a = pieces[i];
+          return t.fatigue === a.fatigue &&
+            t.light === a.light &&
+            t.fuel === a.fuel
+            ? []
+            : [[t.id, t.fatigue, t.light, t.fuel, a.fatigue, a.light, a.fuel]];
+        },
+      ),
+    },
     ...(draws ? { draws } : {}),
     history: [...p.history, log.join(" / ")],
     pieces,
@@ -241,4 +260,31 @@ export function beam(a: Piece, b: Point, r: number) {
             : Math.atan(0.5),
         )
   );
+}
+
+export function undoStretch(p: Plan): Partial<Plan> | undefined {
+  const u = p.stretchUndo;
+  if (
+    !u &&
+    p.history.at(-1) === "Explore" &&
+    !p.pieces.some((t) => lights[t.light]?.[2] > 0)
+  )
+    return { history: p.history.slice(0, -1), stretchUndo: undefined };
+  if (!u || u.at !== p.history.length) return;
+  const pieces = p.pieces.map((t) => {
+    const old = u.before.find((row) => row[0] === t.id);
+    if (!old) return t;
+    const [, fatigue, light, fuel, after, lit, left] = old;
+    return {
+      ...t,
+      ...(t.fatigue === after ? { fatigue } : {}),
+      ...(t.light === lit && t.fuel === left ? { light, fuel } : {}),
+    };
+  });
+  return {
+    pieces,
+    history: p.history.slice(0, -1),
+    draws: u.draws,
+    stretchUndo: undefined,
+  };
 }
