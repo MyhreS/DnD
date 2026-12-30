@@ -1,3 +1,4 @@
+import { DelveSeat } from "./DelveSeat";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useMatch, useNavigate } from "react-router-dom";
 import type { SavedWorld } from "@/api/savedCampaigns";
@@ -80,7 +81,7 @@ export function GamePage({ world, onDelete }: {
   const party = useCampaignRoster(user?.uid, world, preview);
   const enemyLibrary = useEnemyLibrary(user?.uid, preview, world?.id);
   const catalogue = useEncounterPlans(user?.uid, world?.id, preview);
-  const [review, setReview] = useState<{ session: string; plan: string } | null>(null);
+  const [review, setReview] = useState<{ session: string; plan: string; map?: import("@/features/campaignDesk/battles/lib/encounters").EncounterPlan } | null>(null);
   const [games, setGames] = useState<Game[]>([]);
   // In the address (?session=<id>) so a reload or app update returns to it;
   // only a confirmed loss of membership clears the saved session.
@@ -552,20 +553,20 @@ export function GamePage({ world, onDelete }: {
     <SessionCombatSection key={selected.id}
       game={selected} participants={displayedParticipants} characters={characters ?? []}
       isDm disabled={combatBusy || busy} enemyTemplates={enemyLibrary.templates}
-      plans={catalogue.plans ?? []} review={review?.session === selected.id ? review.plan : null}
+      plans={review?.session === selected.id && review.map ? [review.map, ...catalogue.plans ?? []] : catalogue.plans ?? []} review={review?.session === selected.id ? review.plan : null}
       dismissReview={() => setReview(null)} onReturnToBattle={() => setDismissedBattleKey(null)}
     />
   );
 
   if (world && user) return (
     <CampaignDesk
-      roster={party} cards={characters ?? []}
+      battleParty={displayedParticipants} roster={party} cards={characters ?? []}
       scope={{ uid: user.uid, worldId: world.id, preview }} world={world} onDelete={onDelete}
       selected={selected} sessions={sessions} creator={create}
       openSession={requested && requested.id === selected?.id ? selected : requested ?? null}
       error={error || charactersError || combatError || enemyLibrary.error} loading={loading} library={enemyLibrary}
       catalogue={catalogue} renderBattle={renderBattle} setup={combat}
-      onPrepare={plan => { if (selected) setReview({ session: selected.id, plan }); }}
+      onPrepare={(plan, map) => { if (selected) setReview({ session: selected.id, plan, map }); }}
       onAdd={canAdd ? addEnemyToBattle : undefined}
       onStartTable={() => void startTable()} onBattle={() => setDismissedBattleKey(null)}
       onOpen={(id) => { setError(null); setSelectedId(id); }}
@@ -685,6 +686,7 @@ export function GamePage({ world, onDelete }: {
                     </div>
                     <button className="btn btn-ghost" type="button" onClick={() => setOpenSheet(ownCard)}>Open sheet</button>
                   </section>}
+                  {!preview && selected.worldId && selected.status === "active" && ownCard && <DelveSeat gameId={selected.id} characterId={ownCard.id} />}
                   {selected.status === "active" && <PlayerShopPanel game={selected} hunter={ownCard} live={!preview} />}
                   {selected.campaignId === null && selected.status === "active" && !preview && <SessionLootFeed game={selected} characterId={ownParticipant?.characterId} isDm={false} threats={canAdd && !combatActive ? combatants : []} />}
                 </>

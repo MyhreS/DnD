@@ -350,6 +350,9 @@ export interface EnemyTemplate extends EnemyStats {
  * /games/{gameId}/combatants/{id}. PCs read HP/AC live from their HunterCard;
  * monsters carry their own HP. */
 export interface Combatant {
+  /** Private encounter bookkeeping. Never include in the player projection. */
+  waveId?: string;
+  mapToken?: string;
   id: string;
   kind: "pc" | "monster";
   /** The session battle this combatant belongs to. Legacy rows belong to battle 0. */

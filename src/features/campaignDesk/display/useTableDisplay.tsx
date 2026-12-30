@@ -55,7 +55,7 @@ export function useSessionScreen(
   );
 
   return {
-    open: session.open, isOpen: !!view.host, cue: session.cue,
+    blackout: !!view.blackout, open: session.open, isOpen: !!view.host, cue: session.cue,
     showBattle, showText, ready: session.ready,
     scene: view.scene, hasBattle, session,
     output, notice: view.notice, looks, videoSound: film.kind === "video" && !!film.sound,

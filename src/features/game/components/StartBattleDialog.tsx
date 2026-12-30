@@ -48,8 +48,12 @@ export function StartBattleDialog({
 
   async function start() {
     if (!canStart) return;
+    if (plan?.isCurrent && !plan.isCurrent()) {
+      setError("The selected enemies changed. Return to Delves and review the group again.");
+      return;
+    }
     setError(null);
-    const opponents = rows.map(row => ({ template: row.enemy!, targetId: row.target ? row.targetId : null, hidden: row.hidden }));
+    const opponents = rows.map((row, index) => ({ ...(plan?.mapRows?.[index] ? {mapRow:plan.mapRows[index], onLinked:index===0 ? plan.onLinked : undefined} : {}), template: row.enemy!, targetId: row.target ? row.targetId : null, hidden: row.hidden }));
     if (!await onStart(opponents, quick)) setError(useCombatStore.getState().error ?? "Check the party and try again.");
   }
 
@@ -111,9 +115,9 @@ export function StartBattleDialog({
                 {rows.map(({ enemy, target, targetId, hidden }, index) => {
                   const extra = index - slots.length;
                   return <div key={index}>
-                    <span><strong>{enemy?.name ?? "Unavailable enemy"}</strong>
+                    <span><strong>{plan?.mapRows?.[index]?.name ?? enemy?.name ?? "Unavailable enemy"}</strong>
                       <small>{targetId && !target ? "Absent Hunter · faces the party" : "vs. " + (target ?? "Whole party")}
-                        {hidden && " · stats hidden"}</small>
+                        {plan?.mapRows?.[index]?.hp != null && " · " + plan.mapRows[index].hp + " HP"}{hidden && " · stats hidden"}</small>
                     </span>
                     {extra >= 0 && <button type="button" aria-label={`Remove enemy ${index + 1}`} disabled={busy}
                       onClick={() => setExtras(extras.filter((_, i) => i !== extra))}>−</button>}

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mock } from "bun:test";
 import { hasSavedBattle } from "../src/features/game/lib/combatPresentation";
 import { emptyEncounter, normalizeEncounterState } from "../src/features/play/lib/turnTimer";
-import { BattleError, battleGroups, initiativeOrder, monsterRow, type BattleRequest } from "../src/features/campaignDesk/battles/lib/battle";
+import { insertWave, BattleError, battleGroups, initiativeOrder, monsterRow, type BattleRequest } from "../src/features/campaignDesk/battles/lib/battle";
 import type { Combatant, EncounterState, EnemyTemplate, Game, HunterCard } from "../src/types";
 
 // An isolated document store exercises the real transaction callback, including
@@ -323,6 +323,63 @@ state().stop();
 assert.equal(state().committedTurn, null);
 
 // Preview uses the same planner, never the mocked database or another game's rows.
+// A Delves lineup contains distinct wounded copies. Only the GM receives their row IDs.
+documents.set("games/linked-map", {status:"active",campaignId:null,participantRoster:[],combat:emptyEncounter()});
+let linkedIds:string[]=[];
+await api.startBattle("linked-map",{
+ mode:"start",encounter:emptyEncounter(),combatantIds:[],pcs:[],enemies:[],
+ opponents:[0,1].map(i=>({template:hound,targetId:null,hidden:true,mapRow:{name:"Pack "+(i+1),maxHp:36,hp:18+i},
+ onLinked:(_,__,ids)=>{linkedIds=ids;}}))
+});
+assert.equal(linkedIds.length,2);
+assert.deepEqual(linkedIds.map(id=>documents.get("games/linked-map/combatants/"+id)?.currentHp),[18,19]);
+for(const id of linkedIds){
+ const view=documents.get("games/linked-map/battleView/"+id)!;
+ assert.equal(view.currentHp??null,null);
+ assert.equal(view.enemyTemplateId??null,null);
+ assert.equal(view.mapRow,undefined);
+}
+console.log("Map opponents retain private individual HP and distinct battle IDs");
+
+const preWaveTurn = normalizeEncounterState(documents.get("games/linked-map")!.combat as EncounterState);
+let joined:string[]=[];
+const waveRequest:BattleRequest={
+ mode:"reinforce", encounter:preWaveTurn, pcs:[], enemies:[], combatantIds:linkedIds,
+ opponents:[0,1].map(i=>({template:hound,hidden:true,targetId:null,
+ mapRow:{token:"incoming"+i,name:"Reserve "+i,hp:12+i,maxHp:36},
+ onLinked:(_,__,ids)=>{joined=ids;}}))
+};
+const beforeWave=structuredClone(documents);
+failCommit=true;
+await assert.rejects(api.startBattle("linked-map",waveRequest),/offline/);
+failCommit=false;
+assert.deepEqual(documents,beforeWave);
+assert.equal(joined.length,0);
+await assert.rejects(api.startBattle("linked-map",{...waveRequest,opponents:[waveRequest.opponents![0],waveRequest.opponents![0]]}),BattleError);
+const arrived=await api.startBattle("linked-map",waveRequest);
+assert.equal(joined.length,2);
+assert.equal(arrived.round,preWaveTurn.round);
+assert.equal(arrived.turnId,preWaveTurn.turnId);
+assert.equal(arrived.encounterId,preWaveTurn.encounterId);
+assert.equal(arrived.revision,preWaveTurn.revision!+1);
+assert.equal(arrived.turnOrder!.length,4);
+assert.equal(Math.abs(arrived.turnOrder!.indexOf(joined[0])-arrived.turnOrder!.indexOf(joined[1])),1);
+for(const id of linkedIds)assert.deepEqual(documents.get("games/linked-map/combatants/"+id),beforeWave.get("games/linked-map/combatants/"+id));
+for(const id of joined){
+ const view=documents.get("games/linked-map/battleView/"+id)!;
+ assert.equal(view.waveId,undefined);
+ assert.equal(view.mapToken,undefined);
+ assert.equal(view.currentHp??null,null);
+ assert.equal(documents.get("games/linked-map/combatants/"+id)!.waveId,joined[0]);
+}
+await assert.rejects(api.startBattle("linked-map",waveRequest),BattleError);
+await assert.rejects(api.startBattle("linked-map",{...waveRequest,encounter:arrived,combatantIds:arrived.turnOrder!}),BattleError);
+const testRow=(id:string,initiative:number,kind:"monster"|"pc"="monster")=>({id,initiative,kind,characterId:id} as Combatant);
+const seated=[testRow("p",20,"pc"),testRow("q",2,"pc"),testRow("a",1),testRow("b",14)];
+const arriveAt=(score:number)=>insertWave(seated,[testRow("c",score)],{}).map(r=>r.id).indexOf("c");
+assert.deepEqual([21,20,17,14,1].map(arriveAt),[0,2,2,4,4]);
+assert.equal(insertWave(seated,[testRow("c",18)],{q:{group:2,total:2}})[1].id,"c");
+console.log("Wave placement, private links, atomic rollback, duplicate and stale turn guards passed");
 preview = true;
 let turn = emptyEncounter();
 const events = new EventTarget();
@@ -469,6 +526,25 @@ assert(!await state().addMonster("preview-empty", hound, turn.encounterId));
 assert(await state().startSessionEncounter("preview-empty", sample("new", [hound])));
 assert.equal(state().previewSessions["preview-empty"].history[0].combatants.length, 0);
 assert.equal(turn.encounterId, 1);
+const previewWave = () => ({...sample("reinforce"), opponents:waveRequest.opponents});
+const staleWave = previewWave();
+assert(await state().nextTurn("preview-empty", emptyGame(), state().combatants));
+assert(!await state().startSessionEncounter("preview-empty",staleWave));
+const beforeJoin = turn;
+assert(await state().startSessionEncounter("preview-empty",previewWave()));
+assert.equal(turn.turnId,beforeJoin.turnId);
+assert.equal(turn.round,beforeJoin.round);
+assert.equal(turn.turnOrder!.length,4);
+assert.equal(state().previewSessions["preview-empty"].history.length,1);
+const cycle = new Set<string>();
+const roundAtJoin=turn.round;
+for(let i=0;i<4;i++){
+  cycle.add(turn.turnId!);
+  assert(await state().nextTurn("preview-empty",emptyGame(),state().combatants));
+}
+assert.equal(cycle.size,4);
+assert.equal(turn.round,roundAtJoin+1);
+assert.equal(turn.turnId,beforeJoin.turnId);
 state().stop();
 console.log(`Session battles passed (${transactions} synthetic transaction attempts, isolated preview).`);
 

@@ -3,8 +3,11 @@ import type { EnemyTemplate, GameParticipant } from "@/types";
 /** `hidden` hides this foe's HP and AC from players for the battle. */
 export interface Matchup { enemyId: string; targetId: string | null; hidden?: boolean }
 export interface EncounterDraft { title: string; notes: string; slots: Matchup[] }
-export interface EncounterPlan extends EncounterDraft { id: string; revision: number; updatedAt: number }
-export interface Opponent { template: EnemyTemplate; targetId: string | null; hidden?: boolean }
+// Only populated in memory for an explicit Delves review. Never part of a saved draft.
+export type LinkEncounter = (gameId:string, encounterId:number, monsterIds:string[]) => void;
+export type MapRow = { token?: string; name: string; hp?: number; maxHp?: number };
+export interface EncounterPlan extends EncounterDraft { isCurrent?: () => boolean; onLinked?: LinkEncounter; mapRows?: MapRow[]; id: string; revision: number; updatedAt: number }
+export interface Opponent { onLinked?: LinkEncounter; mapRow?: MapRow; template: EnemyTemplate; targetId: string | null; hidden?: boolean }
 
 const validId = (id: unknown) => typeof id === "string" && /^[\w-]{1,128}$/.test(id);
 export const maxOpponents = 40;

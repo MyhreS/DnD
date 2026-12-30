@@ -1,3 +1,4 @@
+import { setBlackout } from "@/sessionScreen/blackout";
 import { noteMediaSound } from "@/api/campaignMedia";
 import type { CampaignMedia, CampaignScope, CueChannel } from "../../types";
 import { Player } from "./player";
@@ -10,6 +11,7 @@ import type { Offer } from "./offers";
 
 type Scene = "delve" | "shop" | "ready" | "battle" | "handout" | "image" | "video";
 export interface Presentation {
+  blackout?: boolean;
   host: HTMLElement | null;
   scene: Scene;
   offers?: Offer[];
@@ -119,7 +121,7 @@ export class SessionScreenController extends Store<Presentation> {
         this.players.screen.move(next.host);
         const resumed = !!reuse || this.orphan;
         this.orphan = false;
-        this.update({ host: next.host, notice: null, resumed });
+        this.update({ host: next.host, notice: null, resumed, blackout: next.host.ownerDocument.documentElement.hasAttribute("data-blackout") });
         // A new window starts at the hall, so a later reload does too.
         if (!resumed) remember(this.scope, { scene: "ready" });
         const replay = this.afterOpen;
@@ -145,6 +147,13 @@ export class SessionScreenController extends Store<Presentation> {
     return null;
   }
 
+  cover = (blackout: boolean) => {
+    const screen = this.screenWindow;
+    if (!screen?.available()) return;
+    setBlackout(screen.host.ownerDocument, blackout);
+    this.update({ blackout });
+  };
+
   open = () => {
     const screenWindow = this.ensureWindow();
     if (screenWindow) screenWindow.focus();
@@ -165,7 +174,7 @@ export class SessionScreenController extends Store<Presentation> {
     this.live?.release("screen");
     this.players.screen.stop();
     screenWindow?.close();
-    this.update({ ...waiting, host: null, notice: null });
+    this.update({ ...waiting, host: null, notice: null, blackout: false });
   };
 
   shutdown = () => {

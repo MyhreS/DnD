@@ -1,3 +1,4 @@
+import { DungeonTile, ViewMenu } from "../delves/BoardViews";
 import {March} from "../delves/Track";
 import {Scores} from "../bestiary/components/Scores";
 import {CombatLine} from "../bestiary/components/CombatLine";
@@ -79,6 +80,7 @@ function Board({tiles,large,select,solo,soloId,remove,open}:{
   }
   return <main>
     <header><strong>GM screen</strong><Find open={open} /><small>Private · {tiles.length}</small>
+      <ViewMenu/>
       <button onClick={()=>open({id:"march",title:"Marching order"})}>Marching order</button>
       <button onClick={reset}>Tile all</button>
       {!!tiles.length && <RealmSelect aria-label="Find tile" value="" onChange={e=>{soloId("");select([e.target.value]);}}>
@@ -111,6 +113,7 @@ function Board({tiles,large,select,solo,soloId,remove,open}:{
               <button aria-label={"Remove "+title} onClick={()=>remove(id)}>×</button>
             </div>
             <div className={sheet||tile.text||tile.id==="march"?"reading":"visual"}>
+              {tile.id.startsWith("delve-") && <DungeonTile id={tile.id}/>}
               {tile.id==="march" && <March/>}<Pictures key={tile.pictures?.join(",")} tile={tile} open={open} focus={focus}/>
               {sheet && <Stats tile={tile} sheet={sheet} open={open}/>}
               {tile.text && (tile.journal ? <JournalReader notes={tile.text}/> : <div className="copy">{tile.text}</div>)}
