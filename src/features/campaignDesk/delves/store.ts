@@ -168,16 +168,17 @@ export function usePlans(scope: CampaignScope) {
     return true;
   }
   function save(id: string, plan: Plan) {
-    if (!ref.current || pending.current || frozen.current) return;
+    if (!ref.current || pending.current || frozen.current) return false;
     const payload = encodePlan(plan);
     if (new TextEncoder().encode(payload).length > 800000) {
       say("Change rejected · map exceeds the save limit.");
-      return;
+      return false;
     }
     set((all) => ({ ...all, [id]: plan }));
-    if (preview) return;
+    if (preview) return true;
 
     void ref.current.enqueue(id, payload);
+    return true;
   }
   function recover() {
     const writer = ref.current,

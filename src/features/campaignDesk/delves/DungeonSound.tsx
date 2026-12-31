@@ -124,17 +124,15 @@ export function DungeonSound({
     edit({ sounds: { ...plan, [k]: n } });
   }
   return (
-    <details>
+    <details open>
       <summary>
         Dungeon sound ·{" "}
         {armed ? "Automatic" : bed || playing.length ? "Playing" : "Manual"}
         {notice ? " · Check audio" : ""}
       </summary>
       <p>
-        Choose audio from Media. Room loops replace dungeon ambience as the lead
-        Hunter moves. Objects sound on activation, search or destruction. While
-        visible loops follow object visibility. Encounters sound on first sight
-        and again when they return to view.
+        Choose a trigger and a track from Media. Automatic cues follow the lead
+        hunter.
       </p>
       <div className="delve-row">
         <select

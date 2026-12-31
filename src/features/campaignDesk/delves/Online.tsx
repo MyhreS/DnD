@@ -23,29 +23,29 @@ export function Online(movement: Movement) {
   const { scope } = useShelf();
   const current = useContext(DungeonViews);
   const game = current?.game;
-  const [open, toggle] = useState(false);
+  const [open, toggle] = useState(true);
   if (
     !game ||
     game.status !== "active" ||
     (!scope.preview &&
       (game.dmUid !== scope.uid || game.worldId !== scope.worldId))
   )
-    return null;
+    return <p>Start a session to share a hunter’s view.</p>;
   return (
-    <details onToggle={(e) => e.currentTarget.open && toggle(true)}>
+    <details open onToggle={(e) => e.currentTarget.open && toggle(true)}>
       <summary>Online players · permissions</summary>
       {open && (
         <>
           <p>
-            Shares a five-minute snapshot of visible squares around one hunter.
-            One request per share. Republish after changes. Use Check requests
-            to review. Revoke to end access.
+            Share one hunter’s view for five minutes. Each share allows one
+            request. Share again after moving.
           </p>
           {scope.preview && <p>Preview only · online sharing disabled.</p>}
           {(game.participantRoster ?? [])
             .filter((v) => v.role === "player" && v.characterId)
             .map((v) => (
               <details
+                name="delve-seat"
                 key={JSON.stringify([
                   current.id,
                   game.id,
