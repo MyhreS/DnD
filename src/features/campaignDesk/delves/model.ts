@@ -75,6 +75,7 @@ export type Door = [
 export type Plan = {
   record?: "map" | "delve";
   archived?: boolean;
+  purged?: boolean;
   localClock?: boolean;
   sourceId?: string;
   legacyOf?: string;

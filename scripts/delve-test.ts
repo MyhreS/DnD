@@ -71,3 +71,33 @@ import { fresh } from "../src/features/campaignDesk/delves/records";
   assert.equal(fresh(source, "Copy").record, "map");
   assert.equal(second.record, "delve");
 }
+
+import { shelves, purge, editable, readMap, exportMap } from "../src/features/campaignDesk/delves/records";
+{
+  const archived = {...blank("Vault"), archived:true, pieces:[hunter], seen:["1,2"]};
+  const recovered = shelves({upper:archived, lower:{...archived,name:"Crypt"}});
+  assert.equal(recovered.maps.length,2);
+  assert.equal(recovered.runs.length,0);
+  assert.equal(recovered.archive.length,2);
+  const entry=recovered.archive[0];
+  const map=entry.companion!.plan;
+  assert.equal(map.record,"map");
+  assert.equal(map.pieces.length,0);
+  assert.deepEqual(map.seen,[]);
+  assert.equal(entry.plan.pieces.length,1);
+  assert.throws(()=>purge(map));
+  const run=fresh(map,"Night","upper");
+  const separate={upper:map,old:purge(entry.plan),night:run};
+  assert.equal(shelves(separate).maps.length,1);
+  assert.equal(shelves(separate).archive.length,0);
+  const removed=shelves({...separate,night:{...run,archived:true}});
+  assert.equal(removed.maps.length,1);
+  assert.equal(removed.runs.length,0);
+  assert.equal(removed.archive.length,1);
+  const withoutMap=shelves({...separate,upper:purge({...map,archived:true})});
+  assert.equal(withoutMap.maps.length,0);
+  assert.equal(withoutMap.runs.length,1);
+  assert.deepEqual(readMap(exportMap(editable(map))).floor,map.floor);
+  assert.throws(()=>readMap("{}"));
+  assert.equal(shelves({upper:blank("Unused")}).maps[0].companion,undefined);
+}

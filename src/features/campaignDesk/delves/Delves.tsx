@@ -426,9 +426,10 @@ type Bridge = {
 export function Delves({ bridge }: { bridge: Bridge }) {
   const c = useContext(Context)!,
     ctx = c.plans[c.id] ? { p: c.plans[c.id], edit: c.updatePlan } : null;
-  if ((c.library || !c.plans[c.id]?.record) && ctx)
+  if ((c.library || !c.plans[c.id]?.record) && (ctx || c.status === "Ready"))
     return (
       <Library
+        pair={c.commitPair}
         editing={c.plans[c.id]?.record === "map"}
         plans={c.plans}
         save={c.storePlan}

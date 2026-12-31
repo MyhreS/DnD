@@ -92,7 +92,7 @@ export function usePlans(scope: CampaignScope) {
           writer.rev.set(x.id, x.revision);
         }
       }
-      if (!Object.keys(result).length)
+      if (preview && !Object.keys(result).length)
         result.exploration = blank("Exploration");
       if (!gone) {
         frozen.current = false;
