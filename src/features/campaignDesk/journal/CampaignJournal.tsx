@@ -1,3 +1,4 @@
+import { Recovery } from "./components/Recovery";
 import { chapterOrder } from "./lib/chapters";
 import { useShelf } from "../reference/model";
 import { useState } from "react";
@@ -28,6 +29,7 @@ export function CampaignJournal(props: JournalProps) {
 function JournalBook({ notes, book, scope, audience, onPresent, prepared, onPrepare }: JournalProps) {
   const shelf = useShelf();
   const { journal, state, retry } = book;
+  const [recovery, showRecovery]=useState(false);
   const [query, setQuery] = useState("");
 
   const [action, setAction] = useState<JournalAction | null>(null);
@@ -46,7 +48,7 @@ function JournalBook({ notes, book, scope, audience, onPresent, prepared, onPrep
 
   if (shelf.loading) return <p role="status">Opening journal…</p>;
   const startActions = {
-    busy: !!state.busy, start, onImport: () => setAction({ type: "import" }),
+    busy: !!state.busy, start, onRecovery:()=>showRecovery(true), onImport: () => setAction({ type: "import" }),
   };
   if (state.phase !== "ready") {
     return (
@@ -63,6 +65,8 @@ function JournalBook({ notes, book, scope, audience, onPresent, prepared, onPrep
 
   return (
     <section className="cj-book desk-panel" aria-label="Campaign journal">
+      {book.backupFailed && <p role="alert">Browser backup unavailable. Export your saved entries now.</p>}
+      {recovery && <Recovery scope={scope} book={book} close={()=>showRecovery(false)} />}
       {state.error && <p role="alert">{state.error}</p>}
       {state.incomplete && <p role="alert">Some entries couldn’t be read. Exports will omit them.</p>}
       {!active ? <JournalWelcome {...startActions} /> : (

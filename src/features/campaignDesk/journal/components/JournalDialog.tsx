@@ -39,7 +39,7 @@ export function JournalDialog({ action, cancel, onRemove, onImport }: DialogProp
         <>
           <p className="cj-dialog-title">{action.entry.title.trim() || "Untitled entry"}</p>
           <p>{action.type === "delete"
-            ? "The private notes and handout will be permanently deleted."
+            ? "The saved entry will move to this browser’s Recycle bin for 30 days."
             : "Your unsaved changes to this entry will be lost."}</p>
           <footer>
             <button type="button" className="btn btn-ghost" onClick={cancel}>Cancel</button>

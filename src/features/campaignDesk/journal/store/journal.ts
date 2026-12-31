@@ -1,3 +1,4 @@
+import { vault } from "../lib/recovery";
 import { createStore } from "zustand/vanilla";
 import type { CampaignScope } from "../../types";
 import {
@@ -75,6 +76,10 @@ function createJournal(scope: CampaignScope) {
     if (get().busy || get().phase !== "ready") return;
     set({ busy, error: "" });
     try {
+      if (busy==="delete" && (!scope.preview || typeof indexedDB!=="undefined")) {
+        if(get().incomplete)throw Error();
+        await vault(scope).capture([...get().saved.values()]);
+      }
       await operation();
       set({ busy: null });
     } catch {
@@ -149,7 +154,29 @@ function createJournal(scope: CampaignScope) {
     });
   }
 
-  return { store, open, start, edit, pin, save, remove, add };
+  function recover(items: JournalEntry[], replace = false) {
+    return commit("import", async ()=>{
+      const {saved,drafts,incomplete}=get();
+      if(incomplete || drafts.size || !items.length || (replace && items.length!==1)) throw Error();
+      await vault(scope).capture([...saved.values()],true);
+      const api=scope.preview ? null : await import("@/api/campaignJournal");
+      if(replace) {
+        const original=saved.get(items[0].id);
+        if(!original) throw Error();
+        await api?.changeJournalEntry(scope,original,items[0]);
+      } else {
+        if(items.some(p=>saved.has(p.id))) throw Error();
+        for(let i=0;i<items.length;i+=50) await api?.addJournalEntries(scope,items.slice(i,i+50));
+      }
+      if(scope.preview){
+        const next=new Map(saved);
+        for(const p of items) next.set(p.id,p);
+        set({saved:next});
+      }
+      set({selected:items[0].id,reading:true});
+    });
+  }
+  return { store, open, start, edit, pin, save, remove, add, recover };
 }
 
 export type Journal = ReturnType<typeof createJournal>;

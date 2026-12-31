@@ -7,10 +7,11 @@ import { Sigil } from "./Sigil";
 interface StartProps {
   start: (kind: EntryKind,parent?:string) => void;
   onImport: () => void;
+  onRecovery: () => void;
   busy: boolean;
 }
 
-export function JournalWelcome({ start, onImport, busy }: StartProps) {
+export function JournalWelcome({ start, onImport, onRecovery, busy }: StartProps) {
   return (
     <div className="cj-welcome">
       <div className="cj-front">
@@ -18,6 +19,7 @@ export function JournalWelcome({ start, onImport, busy }: StartProps) {
         <h1 className="page-title">Campaign journal</h1>
         <p>Keep your notes private. Use Controls to present a handout.</p>
         <div className="cj-first-actions">
+          <button className="cj-link" onClick={onRecovery}>Backup &amp; Recovery</button>
           <button type="button" className="btn btn-primary" disabled={busy} onClick={() => start("note")}>
             <Mark name="plus" /> New entry
           </button>
@@ -57,7 +59,7 @@ interface IndexProps extends StartProps {
 const date = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" });
 
 export function JournalIndex({
-  move, entries, active, drafts, query, setQuery, foldKey, open, start, busy, onImport, onExport, canExport, importing,
+  move, entries, active, drafts, query, setQuery, foldKey, open, start, busy, onImport, onRecovery, onExport, canExport, importing,
 }: IndexProps) {
   const notes = active.kind === "note";
   const [fold,setFold]=useState(() => {
@@ -143,6 +145,7 @@ export function JournalIndex({
             ))}
       </div>
       <footer className="cj-files">
+        <button className="cj-link" onClick={onRecovery} title="Backup &amp; Recovery">Backups</button>
         <button type="button" className="cj-link" disabled={busy} onClick={onImport}>
           <Mark name="import" /> {importing ? "Importing…" : "Import"}
         </button>

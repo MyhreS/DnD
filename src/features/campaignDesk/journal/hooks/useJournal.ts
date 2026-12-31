@@ -1,3 +1,4 @@
+import { vault } from "../lib/recovery";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import type { CampaignScope } from "../../types";
@@ -37,6 +38,16 @@ export function useJournal({ preview, uid, worldId }: CampaignScope, enabled: bo
     };
   }, [attempt, enabled, preview, uid, worldId, store]);
 
+  const [backupFailed, warnBackup] = useState(false);
+  useEffect(()=>{
+    if(!enabled || state.phase!=="ready" || state.incomplete || state.busy) return;
+    const local=vault({uid,worldId,preview});
+    const save=()=>local.capture([...state.saved.values()]).then(()=>warnBackup(false),()=>warnBackup(true));
+    void save();
+    const timer=window.setInterval(save,3600000);
+    return ()=>window.clearInterval(timer);
+  },[enabled,uid,worldId,preview,state.phase,state.incomplete,state.busy,state.saved]);
+
   const unsaved = state.drafts.size > 0 || !!state.busy;
   useEffect(() => {
     if (!unsaved) return;
@@ -51,7 +62,7 @@ export function useJournal({ preview, uid, worldId }: CampaignScope, enabled: bo
   const visible = imported?.size ? { ...state, saved: new Map(
     [...state.saved].filter(([id]) => !imported.has(id) || state.drafts.has(id)),
   ) } : state;
-  return { state: visible, journal, retry: () => setAttempt(n => n + 1) };
+  return { backupFailed, state: visible, journal, retry: () => setAttempt(n => n + 1) };
 }
 
 export function useJournalPosition(selected: JournalEntry | undefined, reading: boolean) {
