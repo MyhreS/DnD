@@ -32,10 +32,31 @@ const Mini = memo(function Mini({ floor }: { floor: Plan["floor"] }) {
     </svg>
   );
 });
+import {
+  editable,
+  exportMap,
+  purge,
+  readMap,
+  shelves,
+  type Entry,
+} from "./records";
+import { useMemo } from "react";
+
+function download(p: Plan) {
+  const a = document.createElement("a");
+  const url = URL.createObjectURL(
+    new Blob([exportMap(p)], { type: "application/json" }),
+  );
+  a.href = url;
+  a.download = p.name.replace(/[^\p{L}\p{N} _.-]/gu, "_") + ".csmap";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
 export function Library({
   editing,
   plans,
   save,
+  pair,
   open,
   status,
   retry,
@@ -43,324 +64,401 @@ export function Library({
   editing: boolean;
   plans: Record<string, Plan>;
   save: (id: string, p: Plan) => boolean;
+  pair: (a: string, p: Plan, b: string, q: Plan) => Promise<boolean>;
   open: (id: string, setup: boolean) => void;
   status: string;
   retry?: () => void;
 }) {
-  const entries = Object.entries(plans);
-  const maps = entries.filter(([, p]) => !p.archived && p.record !== "delve");
-  const ready = maps.filter(([, p]) => Object.keys(p.floor).length);
-  const runs = entries.filter(
-    ([id, p]) =>
-      !p.archived &&
-      p.record !== "map" &&
-      !entries.some(([, v]) => v.legacyOf === id),
-  );
-  const [tab, set] = useState(
-      !editing && runs.length ? "Saved delves" : "Map library",
-    ),
+  const { maps, runs, archive } = useMemo(() => shelves(plans), [plans]);
+  const [tab, setTab] = useState(editing ? "Map library" : "Delves");
+  const [selected, pick] = useState(""),
     [form, show] = useState(""),
-    [name, type] = useState(""),
-    [source, pick] = useState(""),
-    [prep, attach] = useState<File>(),
+    [name, type] = useState("");
+  const [busy, wait] = useState(false),
     [error, warn] = useState(""),
-    [localClock, isolate] = useState(false),
-    [busy, wait] = useState(false);
-  function start(mode: string, key = "") {
+    [localClock, isolate] = useState(false);
+  const [prep, attach] = useState<File>(),
+    [grid, setGrid] = useState(false);
+  const library = tab === "Map library",
+    bin = tab === "Archive";
+  const items = library ? maps : bin ? archive : runs;
+  const current = items.find((e) => e.id === selected);
+  const choosing = form === "run";
+  function navigate(next: string, mode = "", id = "") {
+    setTab(next);
+    pick(id);
     show(mode);
-    isolate(false);
-    type("");
-    pick(mode === "run" ? key || ready[0]?.[0] || "" : "");
     warn("");
+    type("");
     attach(undefined);
+    isolate(false);
+    setGrid(false);
   }
-  function create(p: Plan, setup = true) {
+  async function perform(action: () => Promise<void>) {
+    if (busy) return;
+    wait(true);
+    warn("");
+    try {
+      await action();
+    } catch (e) {
+      warn(e instanceof Error ? e.message : "Could not save changes.");
+    } finally {
+      wait(false);
+    }
+  }
+  function add(p: Plan) {
     const key = crypto.randomUUID();
-    if (save(key, p)) {
-      start("");
-      open(key, setup);
-    } else warn("Could not save. Check the save status before trying again.");
+    if (!save(key, p))
+      throw Error("Could not save. Check the save status and map size.");
+    return key;
   }
-  const archive = entries.filter(([, p]) => p.archived);
-  const list =
-    tab === "Archive" ? archive : tab === "Map library" ? maps : runs;
+  function change(entry: Entry, next: Plan, launch = false) {
+    void perform(async () => {
+      const real = (key: string) =>
+        key.startsWith("run:") ? crypto.randomUUID() : key;
+      const key = real(entry.id),
+        other = entry.companion;
+      if (other) {
+        if (!(await pair(key, next, real(other.id), other.plan)))
+          throw Error("Please reload your library.");
+      } else if (next !== plans[key] && !save(key, next))
+        throw Error("Could not save. Check the save status.");
+      if (launch) open(key, next.record === "map");
+      else pick("");
+    });
+  }
+  function remove(entry: Entry) {
+    const p = entry.plan,
+      kind = p.record === "map" ? "map" : "delve";
+    if (
+      window.confirm(
+        bin
+          ? "Permanently delete the " +
+              kind +
+              " “" +
+              p.name +
+              "”? This cannot be undone."
+          : "Move the " +
+              kind +
+              " “" +
+              p.name +
+              "” to Archive? " +
+              (library
+                ? "Existing delves will keep their copies."
+                : "The original map stays in the library."),
+      )
+    )
+      change(entry, bin ? purge(p) : { ...p, archived: true });
+  }
   return (
     <section className="delve-ui dv-library">
       <header>
-        <h2>Delves</h2>
+        <h2>{choosing ? "Choose a starting map" : tab}</h2>
         <small role="status">{status}</small>
         {retry && <button onClick={retry}>Recover saves</button>}
-        <button onClick={() => start("map")}>+ New map</button>
-        <button className="dv-primary" onClick={() => start("run")}>
-          + New delve
-        </button>
       </header>
-      <nav>
-        {["Saved delves", "Map library", "Archive"].map((s, i) => (
-          <button
-            key={s}
-            aria-pressed={tab === s}
-            onClick={() => {
-              set(s);
-              start("");
-            }}
-          >
-            {s} · {[runs, maps, archive][i].length}
-          </button>
-        ))}
-      </nav>
-      {form && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!name.trim()) return;
-            if (form === "run")
-              create({
-                ...fresh(plans[source], name.trim(), source),
-                localClock,
-              });
-            else {
-              const map = studioMap(name.trim());
-              create({
-                ...(source === "grid"
-                  ? shape(
-                      map,
-                      "Room",
-                      [
-                        [0, 0],
-                        [36, 24],
-                      ],
-                      "Stone",
-                      1,
-                      "closed",
-                    )
-                  : map),
-                record: "map",
-              });
-            }
-          }}
-        >
-          <strong>
-            {form === "run" ? "Start a fresh delve" : "Create a map"}
-          </strong>
-          {form === "run" ? (
-            ready.length ? (
-              <label>
-                Starting map
-                <select value={source} onChange={(e) => pick(e.target.value)}>
-                  {ready.map(([k, p]) => (
-                    <option key={k} value={k}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : (
-              <p>Build or import a map with a floor first.</p>
-            )
-          ) : (
-            <label>
-              Canvas
-              <select
-                value={source === "grid" ? "grid" : "blank"}
-                onChange={(e) => pick(e.target.value)}
+      <fieldset disabled={busy}>
+        <nav>
+          {["Delves", "Map library", "Archive"].map((title, i) => (
+            <button
+              key={title}
+              aria-pressed={title === tab}
+              onClick={() => navigate(title)}
+            >
+              {title} · {[runs, maps, archive][i].length}
+            </button>
+          ))}
+          <span style={{ flex: 1 }} />
+          {choosing ? (
+            <button onClick={() => navigate("Delves")}>Cancel new delve</button>
+          ) : library ? (
+            <>
+              <button onClick={() => navigate(tab, "import")}>Import</button>
+              <button
+                className="dv-primary"
+                onClick={() => navigate(tab, "map")}
               >
-                <option value="blank">Blank</option>
-                <option value="grid">36 × 24 grid</option>
-              </select>
-            </label>
+                + New map
+              </button>
+            </>
+          ) : (
+            !bin && (
+              <button
+                className="dv-primary"
+                onClick={() => navigate("Map library", "run")}
+              >
+                + New delve
+              </button>
+            )
           )}
-          <label>
-            {form === "run" ? "Delve" : "Map"} name
-            <input
-              autoFocus
-              required
-              maxLength={80}
-              value={name}
-              onChange={(e) => type(e.target.value)}
-            />
-          </label>
-          {form === "run" && (
-            <label style={{ display: "flex", alignItems: "center" }}>
-              <input
-                type="checkbox"
-                checked={localClock}
-                onChange={(e) => isolate(e.target.checked)}
-              />
-              Keep stretches off the campaign clock
-            </label>
-          )}
-          <button
-            className="dv-primary"
-            disabled={!name.trim() || (form === "run" && !source)}
-          >
-            {form === "run" ? "Create & add hunters" : "Open editor"}
-          </button>
-          <button type="button" onClick={() => start("")}>
-            Cancel
-          </button>
-        </form>
-      )}
-      {tab === "Map library" && (
-        <details>
-          <summary>Import a Dungeon Scrawl map</summary>
-          <div className="delve-row">
+        </nav>
+        {error && <p role="alert">{error}</p>}
+        {form === "import" && (
+          <form onSubmit={(e) => e.preventDefault()}>
             <label>
-              Optional GM preparation
+              Optional GM preparation for .ds
               <input
                 type="file"
                 onChange={(e) => attach(e.target.files?.[0])}
               />
             </label>
             <label>
-              Map (.ds)
+              Import .csmap or Dungeon Scrawl .ds
               <input
                 type="file"
-                accept=".ds"
-                disabled={busy}
-                onChange={async (e) => {
-                  const f = e.target.files?.[0];
-                  if (!f) return;
+                accept=".csmap,.ds"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
                   e.target.value = "";
-                  wait(true);
-                  try {
-                    const p = prep
-                      ? await prepareMap(f, prep)
-                      : await importMap(f, 0);
-                    create(fresh(p, p.name));
-                  } catch (err) {
-                    warn(String(err));
-                  } finally {
-                    wait(false);
-                  }
+                  if (!file) return;
+                  void perform(async () => {
+                    if (file.size > 1000000 && /\.csmap$/i.test(file.name))
+                      throw Error("Map exceeds the import limit.");
+                    const p = /\.csmap$/i.test(file.name)
+                      ? readMap(await file.text())
+                      : prep
+                        ? await prepareMap(file, prep)
+                        : await importMap(file, 0);
+                    const key = add({ ...p, record: "map" });
+                    navigate(tab, "", key);
+                  });
                 }}
               />
             </label>
+            <button type="button" onClick={() => navigate(tab)}>
+              Cancel
+            </button>
+          </form>
+        )}
+        {(form === "map" || (choosing && current)) && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!name.trim()) return;
+              void perform(async () => {
+                if (choosing && current) {
+                  if (!Object.keys(current.plan.floor).length) return;
+                  open(
+                    add({
+                      ...fresh(current.plan, name.trim(), current.id),
+                      localClock,
+                    }),
+                    true,
+                  );
+                } else if (form === "map") {
+                  const p = studioMap(name.trim());
+                  open(
+                    add({
+                      ...(grid
+                        ? shape(
+                            p,
+                            "Room",
+                            [
+                              [0, 0],
+                              [36, 24],
+                            ],
+                            "Stone",
+                            1,
+                            "closed",
+                          )
+                        : p),
+                      record: "map",
+                    }),
+                    true,
+                  );
+                }
+              });
+            }}
+          >
+            {choosing ? (
+              <strong>{current?.plan.name}</strong>
+            ) : (
+              <label>
+                Canvas
+                <select
+                  value={grid ? "grid" : "blank"}
+                  onChange={(e) => setGrid(e.target.value === "grid")}
+                >
+                  <option value="blank">Blank</option>
+                  <option value="grid">36 × 24 grid</option>
+                </select>
+              </label>
+            )}
+            <label>
+              {choosing ? "Delve" : "Map"} name
+              <input
+                required
+                maxLength={80}
+                autoFocus
+                value={name}
+                onChange={(e) => type(e.target.value)}
+              />
+            </label>
+            {choosing && (
+              <label style={{ display: "flex", alignItems: "center" }}>
+                <input
+                  type="checkbox"
+                  checked={localClock}
+                  onChange={(e) => isolate(e.target.checked)}
+                />
+                Keep stretches off the campaign clock
+              </label>
+            )}
+            <button
+              className="dv-primary"
+              disabled={
+                !name.trim() ||
+                !!(
+                  choosing &&
+                  current &&
+                  !Object.keys(current.plan.floor).length
+                )
+              }
+            >
+              {choosing ? "Create & add hunters" : "Open editor"}
+            </button>
+            {!choosing && (
+              <button type="button" onClick={() => navigate(tab)}>
+                Cancel
+              </button>
+            )}
+          </form>
+        )}
+        {choosing && !current && (
+          <p>Select a map below. The new delve starts with an empty party.</p>
+        )}
+        {library && !form && current && (
+          <div className="dv-actions">
+            <strong>{current.plan.name}</strong>
+            <button
+              className="dv-primary"
+              onClick={() => change(current, editable(current.plan), true)}
+            >
+              Open
+            </button>
+            <button
+              onClick={() =>
+                void perform(async () => {
+                  const p = current.plan;
+                  const title = window
+                    .prompt(
+                      "Name the duplicate",
+                      p.name.slice(0, 70) + " · copy",
+                    )
+                    ?.trim();
+                  if (title)
+                    pick(
+                      add({ ...structuredClone(p), name: title.slice(0, 80) }),
+                    );
+                })
+              }
+            >
+              Duplicate
+            </button>
+            <button onClick={() => download(current.plan)}>Export</button>
+            <button
+              onClick={() => {
+                const title = window
+                  .prompt("Rename map", current.plan.name)
+                  ?.trim();
+                if (title)
+                  change(current, {
+                    ...current.plan,
+                    name: title.slice(0, 80),
+                  });
+              }}
+            >
+              Rename
+            </button>
+            <button onClick={() => remove(current)}>Delete</button>
           </div>
-        </details>
-      )}
-      {error && <p role="alert">{error}</p>}
-      {!list.length && (
-        <p>
-          {tab === "Archive"
-            ? "Nothing archived."
-            : tab === "Map library"
-              ? "Create a map or import a .ds file."
-              : "Choose New delve to start from a map. Each delve has its own party and exploration."}
-        </p>
-      )}
-      <div className="dv-shelf">
-        {list.map(([id, p]) => {
-          const hunters = p.pieces.filter((t) => t.kind === "hunter").length;
-          const design = tab === "Map library" || p.record === "map";
-          const clone = () => {
-            const copy = fresh(p, p.name.slice(0, 70) + " · copy");
-            if (copy.drawing) create(copy);
-            else {
-              if (save(crypto.randomUUID(), copy)) set("Map library");
-            }
-          };
-          return (
-            <article key={id}>
-              <Mini floor={p.floor} />
-              <h3>{p.name}</h3>
-              <small>
-                {design
-                  ? Object.keys(p.floor).length + " squares"
-                  : [
-                      plans[p.sourceId || ""]?.name,
-                      hunters + (hunters === 1 ? " hunter" : " hunters"),
-                      p.history.length +
-                        (p.history.length === 1 ? " stretch" : " stretches"),
-                      p.localClock ? "Local clock" : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-              </small>
-              <footer>
-                {p.archived ? (
-                  <button onClick={() => save(id, { ...p, archived: false })}>
-                    Restore
-                  </button>
-                ) : (
-                  <>
-                    {design ? (
-                      <>
-                        <button
-                          className="dv-primary"
-                          disabled={!Object.keys(p.floor).length}
-                          onClick={() => start("run", id)}
-                        >
-                          New delve
-                        </button>
-                        {p.record === "map" && p.drawing && (
-                          <button onClick={() => open(id, true)}>Edit</button>
-                        )}
-                        <button onClick={clone}>
-                          {p.record || !p.drawing
-                            ? "Duplicate"
-                            : "Duplicate & edit"}
-                        </button>
-                      </>
-                    ) : (
+        )}
+        {!items.length && (
+          <p>
+            {bin
+              ? "Archive is empty."
+              : library
+                ? "Create or import a map in Map library."
+                : "No saved delves. Choose New delve to start from a map."}
+          </p>
+        )}
+        <div className="dv-shelf">
+          {items.map((entry) => {
+            const { id, plan: p } = entry;
+            const hunters = p.pieces.filter((t) => t.kind === "hunter").length;
+            const title = (
+              <>
+                <Mini floor={p.floor} />
+                <strong>{p.name}</strong>
+                <small>
+                  {p.record === "map"
+                    ? "Map · " + Object.keys(p.floor).length + " squares"
+                    : [
+                        bin ? "Delve" : "",
+                        plans[p.sourceId || ""]?.name,
+                        hunters + (hunters === 1 ? " hunter" : " hunters"),
+                        p.history.length +
+                          (p.history.length === 1 ? " stretch" : " stretches"),
+                        p.localClock ? "Local clock" : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                </small>
+              </>
+            );
+            return library ? (
+              <button
+                className="dv-select"
+                key={id}
+                aria-pressed={id === selected}
+                onClick={() => {
+                  pick(id);
+                  if (!choosing) show("");
+                  warn("");
+                }}
+              >
+                {title}
+              </button>
+            ) : (
+              <article key={id}>
+                {title}
+                <footer>
+                  {bin ? (
+                    <button
+                      onClick={() => change(entry, { ...p, archived: false })}
+                    >
+                      Restore
+                    </button>
+                  ) : (
+                    <>
                       <button
                         className="dv-primary"
-                        onClick={() =>
-                          p.record
-                            ? open(id, false)
-                            : create(
-                                {
-                                  ...structuredClone(p),
-                                  record: "delve",
-                                  legacyOf: id,
-                                  sourceId: id,
-                                  passages: [],
-                                },
-                                false,
-                              )
-                        }
+                        onClick={() => change(entry, p, true)}
                       >
                         Resume
                       </button>
-                    )}
-                    {p.record && (
                       <button
                         onClick={() => {
                           const title = window
-                            .prompt("Rename " + p.name, p.name)
+                            .prompt("Rename delve", p.name)
                             ?.trim();
-                          if (title && title !== p.name)
-                            save(id, { ...p, name: title.slice(0, 80) });
+                          if (title)
+                            change(entry, { ...p, name: title.slice(0, 80) });
                         }}
                       >
                         Rename
                       </button>
-                    )}
-                    <button
-                      onClick={() => {
-                        if (
-                          window.confirm(
-                            "Archive " +
-                              p.name +
-                              "? " +
-                              (!p.record
-                                ? "This legacy map and its original progress will move together. "
-                                : "") +
-                              "You can restore it later.",
-                          )
-                        )
-                          save(id, { ...p, archived: true });
-                      }}
-                    >
-                      Archive
-                    </button>
-                  </>
-                )}
-              </footer>
-            </article>
-          );
-        })}
-      </div>
+                    </>
+                  )}
+                  <button onClick={() => remove(entry)}>
+                    {bin ? "Delete permanently" : "Delete"}
+                  </button>
+                </footer>
+              </article>
+            );
+          })}
+        </div>
+      </fieldset>
     </section>
   );
 }
