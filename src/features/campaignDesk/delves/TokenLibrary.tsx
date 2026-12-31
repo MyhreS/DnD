@@ -5,10 +5,10 @@ import type { Plan } from "./model";
 export const tokenMime = "application/x-delve-token";
 export function TokenLibrary({
   p,
-  put,
+  put,npc,
   star,
 }: {
-  p: Plan;
+  p: Plan;npc:boolean;
   put: (id: string) => void;
   star: (ids: string[]) => void;
 }) {
@@ -26,6 +26,7 @@ export function TokenLibrary({
   const stars = p.stars ?? [];
   const hits = index(query).filter((e) => {
     const group = tactics.get(e.id)?.match(/^Group · (.+)$/m)?.[1] ?? "";
+    if(/^NPC/i.test(group)!==npc)return false;
     switch (category) {
       case "All":
         return true;
@@ -44,8 +45,8 @@ export function TokenLibrary({
   if (category === "Recent")
     hits.sort((a, b) => p.recent!.indexOf(a.id) - p.recent!.indexOf(b.id));
   return (
-    <details className="delve-library">
-      <summary>Token library · Bestiary</summary>
+    <div className="delve-library">
+
       <div className="delve-row">
         <input
           type="search"
@@ -58,15 +59,14 @@ export function TokenLibrary({
           value={category}
           onChange={(e) => filter(e.target.value)}
         >
-          {[
+          {(npc?["All","Recent","Favourites"]:[
             "All",
-            "NPCs",
             "General",
             "Old Ones",
             "Summons",
             "Recent",
             "Favourites",
-          ].map((s) => (
+          ]).map((s) => (
             <option key={s}>{s}</option>
           ))}
         </select>
@@ -105,6 +105,6 @@ export function TokenLibrary({
           );
         })}
       </div>
-    </details>
+    </div>
   );
 }
