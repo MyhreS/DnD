@@ -50,3 +50,24 @@ assert.equal(mixed.history[0], "Explore / Torch · light out / Hooded · light o
 assert.deepEqual(mixed.pieces.map(t => t.light), ["Unlit", "Fixed", "Unlit", "Unlit"]);
 assert(!step(mixed, false).history[1].includes("light out"));
 console.log("Delve checks passed");
+
+import { fresh } from "../src/features/campaignDesk/delves/records";
+{
+  const source = blank("Original");
+  source.pieces = [hunter, { ...hunter, id: "torch", kind: "light" }];
+  source.history = ["Explore"];
+  source.seen = ["1,1"];
+  const first = fresh(source, "Practice", "original");
+  const second = fresh(source, "Session", "original");
+  first.pieces.push(hunter);
+  first.pieces[0].fuel = 0;
+  first.floor["1,1"] = "edited";
+  assert.deepEqual(second.pieces, [source.pieces[1]]);
+  assert.equal(second.pieces[0].fuel, 6);
+  assert.equal(second.floor["1,1"], source.floor["1,1"]);
+  assert.deepEqual(second.history, []);
+  assert.deepEqual(second.seen, []);
+  assert.deepEqual(source.history, ["Explore"]);
+  assert.equal(fresh(source, "Copy").record, "map");
+  assert.equal(second.record, "delve");
+}

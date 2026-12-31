@@ -73,6 +73,11 @@ export type Door = [
   }?,
 ];
 export type Plan = {
+  record?: "map" | "delve";
+  archived?: boolean;
+  localClock?: boolean;
+  sourceId?: string;
+  legacyOf?: string;
   cameraBookmarks?: { name: string; camera: Point & { width: number } }[];
   sounds?: import("./soundCues").SoundPlan;
   passages?: import("./passages").Passage[];

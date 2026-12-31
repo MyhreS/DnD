@@ -296,3 +296,33 @@
 .dv-hunter span{flex:1;overflow-wrap:anywhere}
 .dv-hunter small{display:block}
 .dv-hunter button:last-child{color:#ffc4b1}
+
+.delve-ui.dv-library{padding:clamp(12px,2vw,26px);background:linear-gradient(120deg,#19242b,#0a1117);max-height:calc(100dvh - 112px);overflow:auto;border:1px solid #776343}
+.dv-library :is(header,nav,form,footer),.dv-floors{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dv-library :is(h2,h3){font-family:var(--font-display);color:#f1d6a4;overflow-wrap:anywhere;margin:0}
+.dv-library header small,.dv-modes strong{margin-right:auto}
+.dv-library nav{margin:18px 0;border-bottom:1px solid #45515c;padding-bottom:10px}
+.dv-library form{padding:16px;background:#203139;align-items:end;border-left:3px solid #8cd9bb}
+.dv-library form strong{flex-basis:100%}
+.dv-library label{display:grid;gap:4px;font-size:13px;color:#bbd8de;min-width:0}
+.dv-library :is(input,select){max-width:100%;min-width:0}
+.dv-library .dv-primary{background:#9fe1bf;color:#13221f;border:1px solid #ade2cd;font-weight:650}
+.dv-library .dv-primary:hover{background:#c2f3da;color:#122122}
+.dv-shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:14px;margin-top:16px}
+.dv-shelf article{display:flex;flex-direction:column;gap:8px;border-radius:9px;padding:12px;background:#161f26;border:1px solid #40505b}
+.dv-shelf small{color:#bed1d9;margin-bottom:8px}
+.dv-shelf footer{margin-top:auto}
+.dv-shelf footer button:last-child:not(:only-child){margin-left:auto;color:#dcbbb4;border-color:transparent;background:none}
+.dv-mini{box-sizing:border-box;display:grid;place-items:center;width:100%;height:125px;padding:10px;color:#b3a386;background-color:#0d161d;background-image:linear-gradient(#94aeb110 1px,transparent 1px),linear-gradient(90deg,#94aeb110 1px,transparent 1px);background-size:16px 16px;border-radius:5px}
+.dv-floors button canvas{display:block;width:62px;height:24px;border-radius:3px}
+.delve-run [hidden]{display:none!important}
+.dv-drawer{max-height:32dvh;overflow:auto;scrollbar-color:#907e61 #131b22}
+.dv-drawer>div:not([hidden]){background:#19242c;padding:10px;border-left:3px solid var(--mode)}
+.dv-drawer details details{border-top:1px solid #45525b;padding:6px}
+.dv-drawer summary{cursor:pointer;color:#f2d69c;font-weight:600}
+.dv-modes strong{overflow-wrap:anywhere;color:#f3daaa}
+.dv-modes small[role]{flex:0 1 auto;font-size:12px}
+.delve-run .dv-jump button{font-size:14px;min-height:36px}
+.dv-jump button:nth-child(n+7){color:#b9dafa;background:#213141}
+.dv-jump button[aria-pressed=true]{background:var(--mode);color:#102021}
+button.btn.desk-split-toggle{width:fit-content;justify-self:start;padding:4px 12px;font-size:13px}

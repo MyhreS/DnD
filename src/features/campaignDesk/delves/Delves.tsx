@@ -1,3 +1,4 @@
+import { Library } from "./Library";
 import { Bearing, north } from "./orientation";
 import { encodePlan } from "./planCodec";
 import { groundLabel, crossingLabel, legCosts } from "./terrain";
@@ -20,7 +21,6 @@ import {
   type FogEdit,
   type MoveEdit,
 } from "./playHistory";
-import { prepareMap } from "./preparation";
 import { Online } from "./Online";
 import { forgetGroup } from "./encounterTables";
 import { useMemo } from "react";
@@ -73,7 +73,6 @@ import { frameCells, frameToken, editedPlan } from "./framing";
 import { DoorBar } from "./DoorBar";
 import { restoreGeometry } from "./blueprints";
 import { Studio, SiteNotes } from "./Studio";
-import { studioMap } from "./blueprints";
 import { nearestDoor } from "./obstruction";
 import { initialView } from "./atlas";
 import {
@@ -94,7 +93,6 @@ import { March, MarchContext, Track, Light, type Edit } from "./Track";
 import { Connections } from "./Connections";
 import { usePlans } from "./store";
 import {
-  blank,
   key,
   lastLight,
   point,
@@ -116,8 +114,8 @@ type Controls = {
   held: boolean;
   hold: (camera?: Camera) => void;
   rotateMap: () => void;
-  phase: "Setup" | "Test" | "Play";
-  switchPhase: (next: "Setup" | "Test" | "Play") => void;
+  phase: "Setup" | "Play";
+  switchPhase: (next: "Setup" | "Play") => void;
   commitPair: ReturnType<typeof usePlans>["commitPair"];
   line?: Ruler;
   measure: (v?: Ruler) => void;
@@ -140,7 +138,10 @@ type Controls = {
   id: string;
   select: (id: string) => void;
   plans: Record<string, Plan>;
-  add: (plan?: Plan) => void;
+  library: boolean;
+  updatePlan: Edit;
+  home: () => void;
+  storePlan: ReturnType<typeof usePlans>["save"];
   status: string;
   retry?: () => void;
   conflict?: boolean;
@@ -157,40 +158,14 @@ export function DelveProvider({
 }) {
   const { scope } = useShelf();
   const liveStore = usePlans(scope);
-  const [phase, setPhase] = useState<"Setup" | "Test" | "Play">("Play");
-  const [trial, setTrial] = useState<Record<string, Plan>>({});
-  const testing = phase === "Test";
-  const { plans, save, commitPair, status, retry, conflict, recover } = testing
-    ? {
-        ...liveStore,
-        plans: trial,
-        status: "Test only · changes discarded on exit",
-        retry: undefined,
-        conflict: false,
-        save: (key: string, value: Plan) =>
-          setTrial((prev) => ({ ...prev, [key]: value })),
-        commitPair: async (
-          a: string,
-          source: Plan,
-          b: string,
-          target: Plan,
-        ) => {
-          setTrial((prev) => ({ ...prev, [a]: source, [b]: target }));
-          return true;
-        },
-      }
-    : liveStore;
+  const [phase, setPhase] = useState<"Setup" | "Play">("Play");
+
+  const [library, shelf] = useState(true);
+  const { plans, save, commitPair, status, retry, conflict, recover } =
+    liveStore;
   function switchPhase(next: typeof phase) {
     if (next === phase) return;
-    if (
-      testing &&
-      !window.confirm(
-        "Leave Test and discard all practice moves and stretches?",
-      )
-    )
-      return;
     if (screen.scene === "delve") session.ready();
-    setTrial(next === "Test" ? structuredClone(liveStore.plans) : {});
     setPhase(next);
     setRequest({ map: "", formation: "" });
     setRuler(undefined);
@@ -226,7 +201,11 @@ export function DelveProvider({
   };
   const [chosen, choose] = useState(""),
     [view, move] = useState<Camera>();
-  const id = plans[chosen] ? chosen : Object.keys(plans)[0],
+  const id = plans[chosen]
+      ? chosen
+      : (Object.keys(plans).find(
+          (k) => plans[k].record === "delve" && !plans[k].archived,
+        ) ?? Object.keys(plans)[0]),
     p = plans[id],
     floor = p?.floor,
     overview = useMemo(() => floorCamera(floor), [floor]),
@@ -282,17 +261,12 @@ export function DelveProvider({
     if (screen.scene === "delve") session.ready();
     setRuler(undefined);
     setPrefs({ key: "", layers: defaultLayers });
+    shelf(false);
     choose(next);
     move(undefined);
   }
-  function add(plan?: Plan) {
-    const name = plan?.name || window.prompt("New grid name")?.trim();
-    if (!name) return;
-    const next = crypto.randomUUID();
-    save(next, plan ?? blank(name));
-    select(next);
-  }
   const edit: Edit = (delta) => {
+    if (library || !p.record) return;
     save(
       id,
       phase === "Setup" || ("stretchUndo" in delta && !delta.stretchUndo)
@@ -343,7 +317,13 @@ export function DelveProvider({
           select,
           plans,
           id,
-          add,
+          library,
+          updatePlan: edit,
+          storePlan: save,
+          home: () => {
+            select(id);
+            shelf(true);
+          },
           status,
           conflict,
           retry: conflict
@@ -359,14 +339,19 @@ export function DelveProvider({
       >
         <MarchContext.Provider
           value={
-            p
-              ? { p, edit, setup: phase === "Setup", testing: phase !== "Play" }
+            !library && p?.record === "delve"
+              ? {
+                  p,
+                  edit,
+                  setup: phase === "Setup",
+                  testing: phase !== "Play" || p.localClock,
+                }
               : null
           }
         >
           <DungeonViews.Provider
             value={
-              p
+              !library && p?.record === "delve"
                 ? {
                     id,
                     cam,
@@ -393,7 +378,8 @@ export function DelveProvider({
           >
             {children}
           </DungeonViews.Provider>
-          {p &&
+          {!library &&
+            p?.record === "delve" &&
             screen.host &&
             screen.scene === "delve" &&
             createPortal(
@@ -439,7 +425,21 @@ type Bridge = {
 };
 export function Delves({ bridge }: { bridge: Bridge }) {
   const c = useContext(Context)!,
-    ctx = useContext(MarchContext);
+    ctx = c.plans[c.id] ? { p: c.plans[c.id], edit: c.updatePlan } : null;
+  if ((c.library || !c.plans[c.id]?.record) && ctx)
+    return (
+      <Library
+        editing={c.plans[c.id]?.record === "map"}
+        plans={c.plans}
+        save={c.storePlan}
+        open={(id, setup) => {
+          c.switchPhase(setup ? "Setup" : "Play");
+          c.select(id);
+        }}
+        status={c.status}
+        retry={c.retry}
+      />
+    );
   if (!ctx)
     return (
       <div className="delve-ui">
@@ -473,18 +473,24 @@ function Run({
   plans,
   id,
   select,
-  add,
+  home,
+  storePlan,
   session,
   status,
   retry,
   conflict,
 }: Controls & { p: Plan; edit: Edit; bridge: Bridge }) {
+  const runs = Object.fromEntries(
+    Object.entries(plans).filter(
+      ([, v]) => v.record === "delve" && !v.archived,
+    ),
+  );
   const direction = (north(p) + useContext(Bearing)) % 4;
   const [workspace, openStudio] = useState(
-    p.drawing && !Object.keys(p.floor).length ? "Build" : "Play",
+    p.drawing && (p.record === "map" || !Object.keys(p.floor).length)
+      ? "Build"
+      : "Play",
   );
-  const [newName, nameDungeon] = useState<string | null>(null);
-  const [prep, attachPrep] = useState<File>();
   const [restore, review] = useState<Plan>();
   const [override, allow] = useState(phase === "Setup");
   const [fogHistory, setFogHistory] = useState<History<FogEdit>>({
@@ -1319,11 +1325,14 @@ function Run({
           start={cam}
           plans={plans}
           save={(next) => {
-            edit(next);
+            if (!storePlan(id, next))
+              throw Error(
+                "Could not save this design. Check save status and map size.",
+              );
             move(fit(next));
             if (live) session.ready();
           }}
-          close={() => openStudio("Play")}
+          close={() => (p.record === "map" ? home() : openStudio("Play"))}
           prepare={workspace === "Prepare"}
         />
       </Bearing.Provider>
@@ -1331,24 +1340,33 @@ function Run({
   return (
     <section className="delve-ui delve-run" data-phase={phase}>
       <div className="dv-modes">
-        {(["Setup", "Test", "Play"] as const).map((item, i) => (
-          <button
-            key={item}
-            aria-pressed={phase === item}
-            onClick={() => switchPhase(item)}
-          >
-            {["◇ ", "◌ ", "▶ "][i]}
-            {item}
+        <button onClick={home}>‹ Library</button>
+        <strong>{p.name}</strong>
+        {p.record === "delve" &&
+          (["Setup", "Play"] as const).map((item) => (
+            <button
+              key={item}
+              aria-pressed={phase === item}
+              onClick={() => switchPhase(item)}
+            >
+              {item}
+            </button>
+          ))}
+        <small role="status">{status}</small>
+        {retry && (
+          <button onClick={retry}>
+            {conflict ? "Recover as separate map" : "Retry map saves"}
           </button>
-        ))}
-        <small>
-          {phase === "Setup"
-            ? "Place tokens freely · saves positions without exploring"
-            : phase === "Test"
-              ? "Practice copy · no campaign saves or clock changes"
-              : "Live · changes save automatically"}
-        </small>
-      </div>
+        )}
+        {phase === "Play" && (
+          <button
+            disabled={phase !== "Play"}
+            onClick={() => (live ? session.ready() : session.show("delve"))}
+          >
+            {live ? "Clear player map" : "Show player map"}
+          </button>
+        )}
+      </div>{" "}
       <nav className="dv-jump" aria-label="Dungeon shortcuts">
         <button
           title="Rotate view 90° left"
@@ -1362,11 +1380,19 @@ function Run({
           </span>{" "}
           N
         </button>
-        {["Map", "Party", "Tools", "Fog", "Time"].map((name) => (
+        {[
+          "Map",
+          "Party",
+          "Tools",
+          "Fog",
+          "Time",
+          "Display",
+          ...(phase === "Play" ? ["Access", "Sound"] : []),
+        ].map((name) => (
           <button
             key={name}
             aria-pressed={panel === name}
-            onClick={(e) => {
+            onClick={() => {
               showPanel(name);
               if (name === "Map") {
                 mode("Move");
@@ -1374,978 +1400,821 @@ function Run({
                 setReview(undefined);
                 setPath(undefined);
               }
-              e.currentTarget
-                .closest("nav")
-                ?.scrollIntoView({ block: "start" });
             }}
           >
             {name}
           </button>
         ))}
       </nav>
-      <div className="delve-row">
-        <select
-          aria-label="Dungeon"
-          value={id}
-          onChange={(e) => select(e.target.value)}
-        >
-          {Object.entries(plans).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v.name}
-            </option>
-          ))}
-        </select>
-        {phase !== "Test" && (
-          <details className="dv-library">
-            <summary>New map</summary>
-            <div className="delve-row">
-              {newName === null ? (
-                <button onClick={() => nameDungeon("")}>+ Dungeon</button>
-              ) : (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (newName.trim()) {
-                      add(studioMap(newName.trim()));
-                      nameDungeon(null);
-                    }
-                  }}
-                >
-                  <input
-                    aria-label="Dungeon name"
-                    placeholder="Dungeon name"
-                    maxLength={90}
-                    value={newName}
-                    onChange={(e) => nameDungeon(e.target.value)}
-                  />
-                  <button type="submit" disabled={!newName.trim()}>
-                    Create
-                  </button>
-                  <button type="button" onClick={() => nameDungeon(null)}>
-                    Cancel
-                  </button>
-                </form>
-              )}
-              <button onClick={() => add()}>+ Grid</button>
-            </div>
-          </details>
-        )}
-        {phase !== "Test" && p.drawing && (
-          <>
-            <button
-              onClick={() => {
-                stage("");
-                openStudio("Build");
-              }}
-            >
-              Build
-            </button>
-            <button
-              onClick={() => {
-                stage("");
-                openStudio("Prepare");
-              }}
-            >
-              Prepare
-            </button>
-          </>
-        )}
-        {phase !== "Test" && (
-          <details>
-            <summary>Import &amp; copies</summary>
-            <div className="delve-row">
-              {!p.drawing && !!p.doors.length && (
-                <label className="delve-import">
-                  Restore original drawing
-                  <input
-                    type="file"
-                    hidden
-                    accept=".ds"
-                    onChange={async (e) => {
-                      const f = e.target.files?.[0];
-                      if (!f) return;
-                      e.target.value = "";
-                      try {
-                        const native = await importMap(f, 0);
-                        restoreGeometry(p, native);
-                        review(native);
-                      } catch (err) {
-                        report(String(err));
-                      }
-                    }}
-                  />
-                </label>
-              )}
-              <button
-                onClick={() =>
-                  add({ ...p, name: p.name.slice(0, 77) + " · copy" })
-                }
-              >
-                Duplicate
-              </button>
-              <label className="delve-import">
-                Attach GM preparation
-                <input
-                  type="file"
-                  hidden
-                  accept=".json"
-                  onChange={(e) => {
-                    attachPrep(e.target.files?.[0]);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
-              {prep && (
-                <button onClick={() => attachPrep(undefined)}>
-                  Remove {prep.name}
-                </button>
-              )}
-              <label className="delve-import">
-                {prep ? "Import matching .ds" : "Import .ds"}
-                <input
-                  type="file"
-                  hidden
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    e.target.value = "";
-                    const unit = 0;
-                    try {
-                      add(
-                        prep
-                          ? await prepareMap(file, prep)
-                          : await importMap(file, unit),
-                      );
-                      attachPrep(undefined);
-                    } catch (err) {
-                      if (prep) {
-                        alert(
-                          err instanceof Error &&
-                            !(
-                              err instanceof SyntaxError ||
-                              err instanceof TypeError
-                            ) &&
-                            err.message
-                            ? err.message
-                            : "Check the preparation and map files.",
-                        );
-                        return;
-                      }
-                      alert(
-                        "Use a native single-map Dungeon Scrawl file with a visible floor layer.",
-                      );
-                    }
-                  }}
-                />
-              </label>
-            </div>
-          </details>
-        )}
-        {phase !== "Setup" && workspace === "Play" && (
-          <Connections
-            {...{ p, id, plans, edit, commitPair, fit }}
-            selected={members.map((t) => t.id)}
-            clear={() => {
-              if (live) session.ready();
-            }}
-            go={(next, pt) => {
-              select(next);
-              move({ x: pt.x + 0.5, y: pt.y + 0.5, width: 16 });
-            }}
-          />
-        )}
-        <small role="status">{status}</small>
-        {retry && (
-          <button onClick={retry}>
-            {conflict ? "Recover as separate map" : "Retry map saves"}
-          </button>
-        )}
-        <button
-          disabled={phase !== "Play"}
-          onClick={() => (live ? session.ready() : session.show("delve"))}
-        >
-          {live ? "Clear player map" : "Show player map"}
-        </button>
-        <details className="dv-screen">
-          <summary>Screen &amp; camera</summary>
+      <div className="dv-drawer">
+        <div hidden={panel !== "Display"}>
           <div className="delve-row">
-            <button
-              aria-pressed={held}
-              onClick={() => hold(held ? undefined : cam)}
-            >
-              {held ? "Follow GM again" : "Hold player camera"}
-            </button>
-            {held && <button onClick={() => hold(cam)}>Send GM view</button>}
-            <details>
-              <summary>Camera views</summary>
-              <small>
-                {held
-                  ? "Player framing is independent. Tokens and fog still update."
-                  : "Players follow GM movements. Hold the player camera to look around privately."}
-              </small>
-              <div className="delve-row">
-                {held && (
-                  <button onClick={() => move(playerCam)}>
-                    Go to player view
-                  </button>
-                )}
-                {t && (
-                  <button onClick={() => move(frameToken(t))}>
-                    Focus selected token
-                  </button>
-                )}
+            {!p.drawing && !!p.doors.length && (
+              <label className="delve-import">
+                Restore original drawing
                 <input
-                  placeholder="View name"
-                  aria-label="Camera bookmark name"
-                  value={bookmarkName}
-                  maxLength={60}
-                  onChange={(e) => nameBookmark(e.target.value)}
-                />
-                <button
-                  disabled={
-                    !bookmarkName.trim() ||
-                    bookmarks.some(
-                      (b) =>
-                        b.name.toLowerCase() ===
-                        bookmarkName.trim().toLowerCase(),
-                    )
-                  }
-                  onClick={() => {
-                    const cameraBookmarks = [
-                      ...bookmarks,
-                      { name: bookmarkName.trim(), camera: cam },
-                    ];
-                    if (
-                      new TextEncoder().encode(
-                        encodePlan({ ...p, cameraBookmarks }),
-                      ).length > 800000
-                    ) {
-                      report("Not enough map space for a bookmark.");
-                      return;
+                  type="file"
+                  hidden
+                  accept=".ds"
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    if (!f) return;
+                    e.target.value = "";
+                    try {
+                      const native = await importMap(f, 0);
+                      restoreGeometry(p, native);
+                      review(native);
+                    } catch (err) {
+                      report(String(err));
                     }
-                    edit({ cameraBookmarks });
-                    nameBookmark("");
                   }}
-                >
-                  Save GM view
-                </button>
-              </div>
-              {bookmarks.map((b) => (
-                <div className="delve-row" key={b.name}>
-                  <button onClick={() => move(b.camera)}>{b.name}</button>
-                  <button
-                    aria-label={"Remove view " + b.name}
-                    onClick={() => {
-                      if (window.confirm("Remove saved view “" + b.name + "”?"))
-                        edit({
-                          cameraBookmarks: bookmarks.filter((v) => v !== b),
-                        });
-                    }}
-                  >
-                    Remove
-                  </button>
-                </div>
-              ))}
-            </details>
-            <details>
-              <summary>Player map layers</summary>
+                />
+              </label>
+            )}
+            {phase !== "Setup" && workspace === "Play" && (
+              <Connections
+                {...{ p, id, plans: runs, edit, commitPair, fit }}
+                selected={members.map((t) => t.id)}
+                clear={() => {
+                  if (live) session.ready();
+                }}
+                go={(next, pt) => {
+                  select(next);
+                  move({ x: pt.x + 0.5, y: pt.y + 0.5, width: 16 });
+                }}
+              />
+            )}
+            <details open className="dv-screen">
+              <summary>Screen &amp; camera</summary>
               <div className="delve-row">
-                {(
-                  [
-                    "hunters",
-                    "enemies",
-                    "effects",
-                    "health",
-                    "conditions",
-                    "march",
-                    "measurements",
-                  ] as const
-                ).map((key) => (
-                  <label key={key}>
+                <button
+                  aria-pressed={held}
+                  onClick={() => hold(held ? undefined : cam)}
+                >
+                  {held ? "Follow GM again" : "Hold player camera"}
+                </button>
+                {held && (
+                  <button onClick={() => hold(cam)}>Send GM view</button>
+                )}
+                <details>
+                  <summary>Camera views</summary>
+                  <small>
+                    {held
+                      ? "Player framing is independent. Tokens and fog still update."
+                      : "Players follow GM movements. Hold the player camera to look around privately."}
+                  </small>
+                  <div className="delve-row">
+                    {held && (
+                      <button onClick={() => move(playerCam)}>
+                        Go to player view
+                      </button>
+                    )}
+                    {t && (
+                      <button onClick={() => move(frameToken(t))}>
+                        Focus selected token
+                      </button>
+                    )}
+                    <input
+                      placeholder="View name"
+                      aria-label="Camera bookmark name"
+                      value={bookmarkName}
+                      maxLength={60}
+                      onChange={(e) => nameBookmark(e.target.value)}
+                    />
+                    <button
+                      disabled={
+                        !bookmarkName.trim() ||
+                        bookmarks.some(
+                          (b) =>
+                            b.name.toLowerCase() ===
+                            bookmarkName.trim().toLowerCase(),
+                        )
+                      }
+                      onClick={() => {
+                        const cameraBookmarks = [
+                          ...bookmarks,
+                          { name: bookmarkName.trim(), camera: cam },
+                        ];
+                        if (
+                          new TextEncoder().encode(
+                            encodePlan({ ...p, cameraBookmarks }),
+                          ).length > 800000
+                        ) {
+                          report("Not enough map space for a bookmark.");
+                          return;
+                        }
+                        edit({ cameraBookmarks });
+                        nameBookmark("");
+                      }}
+                    >
+                      Save GM view
+                    </button>
+                  </div>
+                  {bookmarks.map((b) => (
+                    <div className="delve-row" key={b.name}>
+                      <button onClick={() => move(b.camera)}>{b.name}</button>
+                      <button
+                        aria-label={"Remove view " + b.name}
+                        onClick={() => {
+                          if (
+                            window.confirm(
+                              "Remove saved view “" + b.name + "”?",
+                            )
+                          )
+                            edit({
+                              cameraBookmarks: bookmarks.filter((v) => v !== b),
+                            });
+                        }}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                </details>
+                <details>
+                  <summary>Player map layers</summary>
+                  <div className="delve-row">
+                    {(
+                      [
+                        "hunters",
+                        "enemies",
+                        "effects",
+                        "health",
+                        "conditions",
+                        "march",
+                        "measurements",
+                      ] as const
+                    ).map((key) => (
+                      <label key={key}>
+                        <input
+                          type="checkbox"
+                          checked={layers[key]}
+                          onChange={(e) => setLayer(key, e.target.checked)}
+                        />
+                        {
+                          {
+                            hunters: "Hunter names",
+                            enemies: "Enemy token names (reveals identities)",
+                            effects: "Area effects",
+                            health: "Health bands",
+                            conditions: "Visible conditions",
+                            march: "Marching order",
+                            measurements: "Measurements",
+                          }[key]
+                        }
+                      </label>
+                    ))}
+                  </div>
+                </details>
+                {bridge.running && (
+                  <label title="Visible tokens only. Enemies appear as numbered foes.">
                     <input
                       type="checkbox"
-                      checked={layers[key]}
-                      onChange={(e) => setLayer(key, e.target.checked)}
-                    />
-                    {
-                      {
-                        hunters: "Hunter names",
-                        enemies: "Enemy token names (reveals identities)",
-                        effects: "Area effects",
-                        health: "Health bands",
-                        conditions: "Visible conditions",
-                        march: "Marching order",
-                        measurements: "Measurements",
-                      }[key]
-                    }
+                      checked={initiative}
+                      onChange={(e) => showInitiative(e.target.checked)}
+                    />{" "}
+                    Player initiative
                   </label>
-                ))}
+                )}
               </div>
             </details>
-            {bridge.running && (
-              <label title="Visible tokens only. Enemies appear as numbered foes.">
-                <input
-                  type="checkbox"
-                  checked={initiative}
-                  onChange={(e) => showInitiative(e.target.checked)}
-                />{" "}
-                Player initiative
-              </label>
-            )}
-          </div>
-        </details>
-        <ViewMenu />
-        <BoardButton
-          tile={{ id: "march", title: "Marching order" }}
-          label="Marching order · GM screen"
-        />
-      </div>
-      {phase === "Play" && (
-        <details>
-          <summary>Online play &amp; sound</summary>
-          <div className="delve-row">
-            <Online
-              round={round}
-              move={(id, dx, dy) => moveBy(id, dx, dy, true)}
+            <ViewMenu />
+            <BoardButton
+              tile={{ id: "march", title: "Marching order" }}
+              label="Marching order · GM screen"
             />
-            <DungeonSound p={p} edit={edit} session={session} />
           </div>
-        </details>
-      )}
-      <div className="dv-guide">
-        <strong>{panel}</strong>{" "}
-        {panel === "Party"
-          ? "Add or find a token. Remove only takes it off this map."
-          : panel === "Fog"
-            ? "Control player visibility or reset exploration."
-            : panel === "Tools"
-              ? "Choose a tool, then use it on the map. Map returns to Move."
-              : panel === "Time"
-                ? "Track stretches, light and marching order."
-                : "Drag tokens to move. Party adds hunters. Fog resets exploration."}
-      </div>
-      <div hidden={panel !== "Fog"}>
-        {" "}
-        <div className="delve-row">
-          <label>
-            <input
-              type="checkbox"
-              checked={p.dark}
-              onChange={() => edit({ dark: !p.dark })}
-            />{" "}
-            Blackout
-          </label>
-          <select
-            aria-label="Unoccupied rooms"
-            value={p.away}
-            onChange={(e) => edit({ away: e.target.value })}
-          >
-            <option value="show">Keep explored</option>
-            <option value="black">Blacken unoccupied</option>
-            <option value="hide">Hide unoccupied</option>
-          </select>
-          <label>
-            <input
-              type="checkbox"
-              checked={!!p.dynamic}
-              onChange={() => changeFog(p.seen, p.concealed ?? [], !p.dynamic)}
-            />{" "}
-            Dynamic vision
-          </label>
-          {p.dynamic && (
-            <>
-              <select
-                aria-label="View through"
-                value={p.viewer ?? ""}
-                onChange={(e) => edit({ viewer: e.target.value })}
-              >
-                <option value="">Party vision</option>
-                {p.pieces
-                  .filter((t) => t.kind === "hunter" && !t.hidden)
-                  .map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
-                {p.viewer &&
-                  !p.pieces.some((t) => t.id === p.viewer && !t.hidden) && (
-                    <option value={p.viewer}>Hunter unavailable</option>
-                  )}
-              </select>
-              <select
-                aria-label="Vision distance"
-                value={p.sightFeet ?? 60}
-                onChange={(e) => edit({ sightFeet: +e.target.value })}
-              >
-                {[15, 30, 60, 90, 120, 180, 240].map((n) => (
-                  <option key={n} value={n}>
-                    {n} ft.
-                  </option>
-                ))}
-              </select>
-            </>
-          )}
-          <button
-            disabled={!fogHistory.past.length}
-            onClick={() => travelFog(false)}
-          >
-            Undo fog
-          </button>
-          <button
-            disabled={!fogHistory.future.length}
-            onClick={() => travelFog(true)}
-          >
-            Redo fog
-          </button>
+        </div>
+        {phase === "Play" && (
+          <>
+            <div hidden={panel !== "Access"}>
+              {" "}
+              <Online
+                round={round}
+                move={(id, dx, dy) => moveBy(id, dx, dy, true)}
+              />
+            </div>
+            <div hidden={panel !== "Sound"}>
+              <DungeonSound p={p} edit={edit} session={session} />
+            </div>
+          </>
+        )}
+        <div hidden={panel !== "Fog"}>
+          {" "}
           <div className="delve-row">
             <label>
-              Room effects{" "}
-              <select
-                value={p.atmosphere ?? "Low"}
-                onChange={(e) =>
-                  edit({ atmosphere: e.target.value as Plan["atmosphere"] })
-                }
-              >
-                <option value="Off">Off</option>
-                <option value="Still">Still · reduced motion</option>
-                <option value="Low">Low · 10 fps</option>
-                <option value="Full">Full · 20 fps</option>
-              </select>
+              <input
+                type="checkbox"
+                checked={p.dark}
+                onChange={() => edit({ dark: !p.dark })}
+              />{" "}
+              Blackout
             </label>
-            <small>
-              {" "}
-              Both screens respect the device’s reduced motion setting.
-            </small>
-            <p>
-              Dynamic vision remembers visible ground. Blackout requires light.
-              Manually hidden squares stay hidden until revealed.
-            </p>
-            {confirmFog ? (
-              <>
-                <button
-                  onClick={() =>
-                    changeFog(
-                      confirmFog === "Reset" ? [] : Object.keys(p.floor),
-                      [],
-                      false,
-                    )
-                  }
-                >
-                  {confirmFog === "Reset"
-                    ? "Clear explored and hidden squares? Tokens, doors, time and artwork stay."
-                    : "Reveal every square?"}{" "}
-                  Confirm {confirmFog} and switch to manual
-                </button>
-                <button onClick={() => confirmChange("")}>Cancel</button>
-              </>
-            ) : (
-              <>
-                <button onClick={() => confirmChange("Reset")}>
-                  Reset exploration
-                </button>
-                <button onClick={() => confirmChange("Reveal all")}>
-                  Reveal all
-                </button>
-              </>
-            )}
-          </div>
-          <span>Drag to pan · 5 ft / square · {p.seen.length} explored</span>
-        </div>
-      </div>
-      <div hidden={panel !== "Time"}>
-        {" "}
-        <div className="dv-section" data-jump="Time">
-          Exploration
-        </div>
-        <div className="delve-row">
-          <label>
-            <input
-              type="checkbox"
-              checked={p.tracking}
-              onChange={() => edit({ tracking: !p.tracking })}
-            />{" "}
-            Stretches
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={p.order}
-              onChange={() => edit({ order: !p.order })}
-            />{" "}
-            Marching order
-          </label>
-        </div>
-        {p.tracking && (
-          <Track
-            p={p}
-            edit={edit}
-            setup={phase === "Setup"}
-            testing={phase !== "Play"}
-          />
-        )}
-        {p.order && <March />}
-      </div>
-      <div hidden={panel !== "Tools"}>
-        <div data-jump="Tools" className="dv-section">
-          Map tools
-        </div>
-        <div className="delve-row dv-tools">
-          {[
-            "Move",
-            "Route",
-            "Measure",
-            "Select",
-            "New room",
-            "Object",
-            "Reveal room",
-            "Hide room",
-            "Reveal",
-            "Hide",
-            "Door",
-          ].map((k) => (
-            <button
-              key={k}
-              data-kind={
-                /Reveal|Hide/.test(k)
-                  ? "fog"
-                  : /Door|Object|room/.test(k)
-                    ? "room"
-                    : "move"
-              }
-              aria-pressed={tool === k}
-              onClick={() => {
-                stage("");
-                setReview(undefined);
-                setPath(undefined);
-                routeMessage("");
-                if (k === "Route") {
-                  requestAnimationFrame(() =>
-                    chartBox.current?.scrollIntoView({ block: "center" }),
-                  );
+            <select
+              aria-label="Unoccupied rooms"
+              value={p.away}
+              onChange={(e) => edit({ away: e.target.value })}
+            >
+              <option value="show">Keep explored</option>
+              <option value="black">Blacken unoccupied</option>
+              <option value="hide">Hide unoccupied</option>
+            </select>
+            <label>
+              <input
+                type="checkbox"
+                checked={!!p.dynamic}
+                onChange={() =>
+                  changeFog(p.seen, p.concealed ?? [], !p.dynamic)
                 }
-                setFollow(false);
-                mode(k);
-                plot([]);
-              }}
-            >
-              {k}
-            </button>
-          ))}
-          {tool === "Measure" && (
-            <span>
-              {!line
-                ? "Choose the first square"
-                : line[0] === line[1]
-                  ? "Choose the second square"
-                  : Math.round(rulerDistance(...line) * 10) / 10 +
-                    " ft · straight line"}
-            </span>
-          )}
-          {line && <button onClick={() => measure()}>Clear ruler</button>}
-          {tool === "Object" && (
-            <ObjectPicker
-              p={p}
-              kind={kind}
-              set={setKind}
-              choose={inspectObject}
-            />
-          )}
-          {objectAt && (
-            <ObjectPanel
-              at={objectAt}
-              p={p}
-              kind={kind}
-              save={(fixtures, doors) =>
-                edit(doors ? { fixtures, doors } : { fixtures })
-              }
-              close={() => inspectObject(undefined)}
-            />
-          )}
-          {roomTools}
-          {tool === "Boundary" && (
-            <button
-              onClick={() => {
-                outline(undefined);
-                mode("Move");
-                report("");
-              }}
-            >
-              Cancel boundary
-            </button>
-          )}
-          {tool === "New room" && (
-            <small>Tap a floor square to place a GM room marker.</small>
-          )}
-          {marking && (
-            <>
-              <select
-                aria-label="Fog shape"
-                value={style}
-                onChange={(e) => {
-                  setStyle(e.target.value as Brush);
-                  plot([]);
-                }}
-              >
-                {brushes.map((k) => (
-                  <option key={k}>{k}</option>
-                ))}
-              </select>
-              {style !== "Polygon" && (
+              />{" "}
+              Dynamic vision
+            </label>
+            {p.dynamic && (
+              <>
                 <select
-                  aria-label="Brush width"
-                  value={radius}
-                  onChange={(e) => brush(+e.target.value)}
+                  aria-label="View through"
+                  value={p.viewer ?? ""}
+                  onChange={(e) => edit({ viewer: e.target.value })}
                 >
-                  {[1, 2, 3, 5].map((n) => (
+                  <option value="">Party vision</option>
+                  {p.pieces
+                    .filter((t) => t.kind === "hunter" && !t.hidden)
+                    .map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                  {p.viewer &&
+                    !p.pieces.some((t) => t.id === p.viewer && !t.hidden) && (
+                      <option value={p.viewer}>Hunter unavailable</option>
+                    )}
+                </select>
+                <select
+                  aria-label="Vision distance"
+                  value={p.sightFeet ?? 60}
+                  onChange={(e) => edit({ sightFeet: +e.target.value })}
+                >
+                  {[15, 30, 60, 90, 120, 180, 240].map((n) => (
                     <option key={n} value={n}>
-                      {2 * n - 1} squares
+                      {n} ft.
                     </option>
                   ))}
                 </select>
-              )}
-              {(style === "Polygon" || style === "Corridor") && (
+              </>
+            )}
+            <button
+              disabled={!fogHistory.past.length}
+              onClick={() => travelFog(false)}
+            >
+              Undo fog
+            </button>
+            <button
+              disabled={!fogHistory.future.length}
+              onClick={() => travelFog(true)}
+            >
+              Redo fog
+            </button>
+            <div className="delve-row">
+              <label>
+                Room effects{" "}
+                <select
+                  value={p.atmosphere ?? "Low"}
+                  onChange={(e) =>
+                    edit({ atmosphere: e.target.value as Plan["atmosphere"] })
+                  }
+                >
+                  <option value="Off">Off</option>
+                  <option value="Still">Still · reduced motion</option>
+                  <option value="Low">Low · 10 fps</option>
+                  <option value="Full">Full · 20 fps</option>
+                </select>
+              </label>
+              <small>
+                {" "}
+                Both screens respect the device’s reduced motion setting.
+              </small>
+              <p>
+                Dynamic vision remembers visible ground. Blackout requires
+                light. Manually hidden squares stay hidden until revealed.
+              </p>
+              {confirmFog ? (
                 <>
-                  <span>{vertices.length} points</span>
                   <button
-                    onClick={() => plot(vertices.slice(0, -1))}
-                    disabled={!vertices.length}
+                    onClick={() => changeFog(Object.keys(p.floor), [], false)}
                   >
-                    Back
+                    Reveal every square? Confirm {confirmFog} and switch to
+                    manual
                   </button>
-                  <button
-                    disabled={!pending.length || vertices.length < 2}
-                    onClick={() => mark(pending)}
-                  >
-                    Apply · {pending.length}
+                  <button onClick={() => confirmChange("")}>Cancel</button>
+                </>
+              ) : (
+                <>
+                  <button onClick={() => confirmChange("Reveal all")}>
+                    Reveal all
                   </button>
-                  <button onClick={() => plot([])}>Cancel</button>
                 </>
               )}
-              {style === "Paint" && (
-                <span>Drag to paint · release to apply</span>
-              )}
-            </>
-          )}
-          <button onClick={() => zoom(0.65)}>＋</button>
-          <button onClick={() => zoom(1.5)}>−</button>
-          <button onClick={() => move(fit(p))}>Fit</button>
-          <button
-            onClick={(e) => {
-              const node = e.currentTarget.closest("section");
-              if (document.fullscreenElement) void document.exitFullscreen();
-              else if (node?.requestFullscreen) void node.requestFullscreen();
-            }}
-          >
-            Fullscreen
-          </button>
+            </div>
+            <span>Drag to pan · 5 ft / square · {p.seen.length} explored</span>
+          </div>
         </div>
-        {tool === "Door" &&
-          (p.doors[doorIndex] ? (
-            <DoorBar
-              index={doorIndex}
-              entry={p.doors[doorIndex]}
-              update={(entry) => {
-                const doors = p.doors.map((d, i) =>
-                  i === doorIndex ? entry : d,
-                );
-                const blocked = closingOn(p, { ...p, doors });
-                if (blocked && !override) {
-                  report(blocked.name + " is in the doorway.");
-                  return;
-                }
-                report("");
-                edit({ doors });
-              }}
-            />
-          ) : (
-            <small>Select a door to inspect it.</small>
-          ))}
-        {p.drawing && (
+        <div hidden={panel !== "Time"}>
+          {" "}
+          <div className="dv-section" data-jump="Time">
+            Exploration
+          </div>
           <div className="delve-row">
-            {(Object.keys(view) as (keyof typeof view)[]).map((k) => (
+            <label>
+              <input
+                type="checkbox"
+                checked={p.tracking}
+                onChange={() => edit({ tracking: !p.tracking })}
+              />{" "}
+              Stretches
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={p.order}
+                onChange={() => edit({ order: !p.order })}
+              />{" "}
+              Marching order
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={!p.localClock}
+                onChange={(e) => edit({ localClock: !e.target.checked })}
+              />{" "}
+              Advance campaign clock
+            </label>
+          </div>
+          {p.tracking && (
+            <Track
+              p={p}
+              edit={edit}
+              setup={phase === "Setup"}
+              testing={phase !== "Play" || p.localClock}
+            />
+          )}
+          {p.order && <March />}
+        </div>
+        <div hidden={panel !== "Tools"}>
+          <div data-jump="Tools" className="dv-section">
+            Map tools
+          </div>
+          <div className="delve-row dv-tools">
+            {[
+              "Move",
+              "Route",
+              "Measure",
+              "Select",
+              "New room",
+              "Object",
+              "Reveal room",
+              "Hide room",
+              "Reveal",
+              "Hide",
+              "Door",
+            ].map((k) => (
               <button
                 key={k}
-                aria-pressed={view[k]}
-                onClick={() => setView({ ...view, [k]: !view[k] })}
-              >
-                {k === "overlay" ? "Inspect geometry" : k}
-              </button>
-            ))}
-            <small>
-              {p.drawing.layers.length} layers · {p.doors.length} doors ·{" "}
-              {p.drawing.objects.length} props
-            </small>
-          </div>
-        )}
-        {p.drawing && (
-          <label>
-            <input
-              type="checkbox"
-              checked={override}
-              onChange={(e) => allow(e.target.checked)}
-            />{" "}
-            GM override
-          </label>
-        )}
-        <div className="delve-row">
-          <button
-            disabled={!history.past.length}
-            onClick={() => travelMove(false)}
-          >
-            Undo move
-          </button>
-          <button
-            disabled={!history.future.length}
-            onClick={() => travelMove(true)}
-          >
-            Redo move
-          </button>
-          {tool === "Select" && (
-            <>
-              <small>
-                Tap tokens to group them. Choose Move to move together.
-              </small>
-              <button
-                onClick={() =>
-                  setMarked(
-                    p.pieces
-                      .filter((v) => v.kind === "hunter")
-                      .map((v) => v.id),
-                  )
+                data-kind={
+                  /Reveal|Hide/.test(k)
+                    ? "fog"
+                    : /Door|Object|room/.test(k)
+                      ? "room"
+                      : "move"
                 }
-              >
-                Party
-              </button>
-            </>
-          )}
-          {!!members.length && (
-            <>
-              <span title={members.map((v) => v.name).join(", ")}>
-                {members.length} selected
-              </span>
-              <button
+                aria-pressed={tool === k}
                 onClick={() => {
-                  setMarked([]);
                   stage("");
-                  focus("");
+                  setReview(undefined);
+                  setPath(undefined);
+                  routeMessage("");
+                  if (k === "Route") {
+                    requestAnimationFrame(() =>
+                      chartBox.current?.scrollIntoView({ block: "center" }),
+                    );
+                  }
+                  setFollow(false);
+                  mode(k);
+                  plot([]);
                 }}
               >
-                Clear selection
+                {k}
               </button>
-              {!!foes.length && (
-                <>
-                  <button
-                    onClick={() =>
-                      edit({
-                        pieces: p.pieces.map((v) =>
-                          marked.includes(v.id) && v.kind === "enemy"
-                            ? { ...v, hidden: true }
-                            : v,
-                        ),
-                      })
-                    }
-                  >
-                    Conceal foes
-                  </button>
-                  <button
-                    onClick={() =>
-                      edit({
-                        pieces: p.pieces.map((v) =>
-                          marked.includes(v.id) && v.kind === "enemy"
-                            ? { ...v, hidden: false }
-                            : v,
-                        ),
-                      })
-                    }
-                  >
-                    Reveal foes
-                  </button>
-                  <input
-                    aria-label="Encounter name"
-                    placeholder="Encounter name"
-                    maxLength={80}
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                  />
-                  <button disabled={!title.trim()} onClick={saveGroup}>
-                    Save formation
-                  </button>
-                  <button
-                    disabled={
-                      phase !== "Play" ||
-                      busy ||
-                      (bridge.running ? !rows : !bridge.available)
-                    }
-                    onClick={prepare}
-                  >
-                    {bridge.running
-                      ? "Add reinforcements"
-                      : "Review in Battles"}{" "}
-                    · {foes.length}
-                  </button>
-                  <small>
-                    {bridge.running
-                      ? "Highest roll sets the group’s place. Players see names in Battles."
-                      : bridge.available
-                        ? "Uses the session party. Starting combat lists selected enemies even if concealed here."
-                        : "Start a session to review a battle."}
-                  </small>
-                </>
-              )}
-            </>
-          )}
-        </div>
-        {views?.queued && groups.some((g) => g.id === views.queued) && (
-          <div className="delve-row">
-            <button
-              onClick={() => {
-                stage(views.queued);
-                views.queue("");
-                mode("Move");
-                report("Choose a square for the concealed group.");
-              }}
-            >
-              Prepare concealed ·{" "}
-              {groups.find((g) => g.id === views.queued)?.name}
-            </button>
-            <button onClick={() => views.queue("")}>Dismiss</button>
-          </div>
-        )}
-        {!!groups.length && (
-          <div className="delve-row">
-            <select
-              aria-label="Prepared reinforcements"
-              value={armed}
-              onChange={(e) => {
-                stage(e.target.value);
-                mode("Move");
-                report("");
-              }}
-            >
-              <option value="">Place reinforcements…</option>
-              {groups.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name} ·{" "}
-                  {p.reserves?.[g.id]
-                    ? p.reserves[g.id].length + " in reserve"
-                    : g.members.length}
-                </option>
-              ))}
-            </select>
-            {armed && (
+            ))}
+            {tool === "Measure" && (
+              <span>
+                {!line
+                  ? "Choose the first square"
+                  : line[0] === line[1]
+                    ? "Choose the second square"
+                    : Math.round(rulerDistance(...line) * 10) / 10 +
+                      " ft · straight line"}
+              </span>
+            )}
+            {line && <button onClick={() => measure()}>Clear ruler</button>}
+            {tool === "Object" && (
+              <ObjectPicker
+                p={p}
+                kind={kind}
+                set={setKind}
+                choose={inspectObject}
+              />
+            )}
+            {objectAt && (
+              <ObjectPanel
+                at={objectAt}
+                p={p}
+                kind={kind}
+                save={(fixtures, doors) =>
+                  edit(doors ? { fixtures, doors } : { fixtures })
+                }
+                close={() => inspectObject(undefined)}
+              />
+            )}
+            {roomTools}
+            {tool === "Boundary" && (
+              <button
+                onClick={() => {
+                  outline(undefined);
+                  mode("Move");
+                  report("");
+                }}
+              >
+                Cancel boundary
+              </button>
+            )}
+            {tool === "New room" && (
+              <small>Tap a floor square to place a GM room marker.</small>
+            )}
+            {marking && (
               <>
-                <small>
-                  Tap the top left square. Enemies stay concealed. Select the
-                  same group again to place reserves.
-                </small>
-                <button onClick={() => stage("")}>Cancel placement</button>
-                <button
-                  onClick={() => {
-                    if (
-                      !window.confirm(
-                        "Forget this formation? Placed enemies will stay on the map.",
-                      )
-                    )
-                      return;
-                    edit(forgetGroup(p, armed));
-                    if (views?.queued === armed) views.queue("");
-                    stage("");
+                <select
+                  aria-label="Fog shape"
+                  value={style}
+                  onChange={(e) => {
+                    setStyle(e.target.value as Brush);
+                    plot([]);
                   }}
                 >
-                  Forget formation
+                  {brushes.map((k) => (
+                    <option key={k}>{k}</option>
+                  ))}
+                </select>
+                {style !== "Polygon" && (
+                  <select
+                    aria-label="Brush width"
+                    value={radius}
+                    onChange={(e) => brush(+e.target.value)}
+                  >
+                    {[1, 2, 3, 5].map((n) => (
+                      <option key={n} value={n}>
+                        {2 * n - 1} squares
+                      </option>
+                    ))}
+                  </select>
+                )}
+                {(style === "Polygon" || style === "Corridor") && (
+                  <>
+                    <span>{vertices.length} points</span>
+                    <button
+                      onClick={() => plot(vertices.slice(0, -1))}
+                      disabled={!vertices.length}
+                    >
+                      Back
+                    </button>
+                    <button
+                      disabled={!pending.length || vertices.length < 2}
+                      onClick={() => mark(pending)}
+                    >
+                      Apply · {pending.length}
+                    </button>
+                    <button onClick={() => plot([])}>Cancel</button>
+                  </>
+                )}
+                {style === "Paint" && (
+                  <span>Drag to paint · release to apply</span>
+                )}
+              </>
+            )}
+            <button onClick={() => zoom(0.65)}>＋</button>
+            <button onClick={() => zoom(1.5)}>−</button>
+            <button onClick={() => move(fit(p))}>Fit</button>
+            <button
+              onClick={(e) => {
+                const node = e.currentTarget.closest("section");
+                if (document.fullscreenElement) void document.exitFullscreen();
+                else if (node?.requestFullscreen) void node.requestFullscreen();
+              }}
+            >
+              Fullscreen
+            </button>
+          </div>
+          {tool === "Door" &&
+            (p.doors[doorIndex] ? (
+              <DoorBar
+                index={doorIndex}
+                entry={p.doors[doorIndex]}
+                update={(entry) => {
+                  const doors = p.doors.map((d, i) =>
+                    i === doorIndex ? entry : d,
+                  );
+                  const blocked = closingOn(p, { ...p, doors });
+                  if (blocked && !override) {
+                    report(blocked.name + " is in the doorway.");
+                    return;
+                  }
+                  report("");
+                  edit({ doors });
+                }}
+              />
+            ) : (
+              <small>Select a door to inspect it.</small>
+            ))}
+          {p.drawing && (
+            <div className="delve-row">
+              {(Object.keys(view) as (keyof typeof view)[]).map((k) => (
+                <button
+                  key={k}
+                  aria-pressed={view[k]}
+                  onClick={() => setView({ ...view, [k]: !view[k] })}
+                >
+                  {k === "overlay" ? "Inspect geometry" : k}
+                </button>
+              ))}
+              <small>
+                {p.drawing.layers.length} layers · {p.doors.length} doors ·{" "}
+                {p.drawing.objects.length} props
+              </small>
+            </div>
+          )}
+          {p.drawing && (
+            <label>
+              <input
+                type="checkbox"
+                checked={override}
+                onChange={(e) => allow(e.target.checked)}
+              />{" "}
+              GM override
+            </label>
+          )}
+          <div className="delve-row">
+            <button
+              disabled={!history.past.length}
+              onClick={() => travelMove(false)}
+            >
+              Undo move
+            </button>
+            <button
+              disabled={!history.future.length}
+              onClick={() => travelMove(true)}
+            >
+              Redo move
+            </button>
+            {tool === "Select" && (
+              <>
+                <small>
+                  Tap tokens to group them. Choose Move to move together.
+                </small>
+                <button
+                  onClick={() =>
+                    setMarked(
+                      p.pieces
+                        .filter((v) => v.kind === "hunter")
+                        .map((v) => v.id),
+                    )
+                  }
+                >
+                  Party
                 </button>
               </>
             )}
+            {!!members.length && (
+              <>
+                <span title={members.map((v) => v.name).join(", ")}>
+                  {members.length} selected
+                </span>
+                <button
+                  onClick={() => {
+                    setMarked([]);
+                    stage("");
+                    focus("");
+                  }}
+                >
+                  Clear selection
+                </button>
+                {!!foes.length && (
+                  <>
+                    <button
+                      onClick={() =>
+                        edit({
+                          pieces: p.pieces.map((v) =>
+                            marked.includes(v.id) && v.kind === "enemy"
+                              ? { ...v, hidden: true }
+                              : v,
+                          ),
+                        })
+                      }
+                    >
+                      Conceal foes
+                    </button>
+                    <button
+                      onClick={() =>
+                        edit({
+                          pieces: p.pieces.map((v) =>
+                            marked.includes(v.id) && v.kind === "enemy"
+                              ? { ...v, hidden: false }
+                              : v,
+                          ),
+                        })
+                      }
+                    >
+                      Reveal foes
+                    </button>
+                    <input
+                      aria-label="Encounter name"
+                      placeholder="Encounter name"
+                      maxLength={80}
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                    />
+                    <button disabled={!title.trim()} onClick={saveGroup}>
+                      Save formation
+                    </button>
+                    <button
+                      disabled={
+                        phase !== "Play" ||
+                        busy ||
+                        (bridge.running ? !rows : !bridge.available)
+                      }
+                      onClick={prepare}
+                    >
+                      {bridge.running
+                        ? "Add reinforcements"
+                        : "Review in Battles"}{" "}
+                      · {foes.length}
+                    </button>
+                    <small>
+                      {bridge.running
+                        ? "Highest roll sets the group’s place. Players see names in Battles."
+                        : bridge.available
+                          ? "Uses the session party. Starting combat lists selected enemies even if concealed here."
+                          : "Start a session to review a battle."}
+                    </small>
+                  </>
+                )}
+              </>
+            )}
           </div>
-        )}
-        {(changed > 0 || repairs > 0) && (
+          {views?.queued && groups.some((g) => g.id === views.queued) && (
+            <div className="delve-row">
+              <button
+                onClick={() => {
+                  stage(views.queued);
+                  views.queue("");
+                  mode("Move");
+                  report("Choose a square for the concealed group.");
+                }}
+              >
+                Prepare concealed ·{" "}
+                {groups.find((g) => g.id === views.queued)?.name}
+              </button>
+              <button onClick={() => views.queue("")}>Dismiss</button>
+            </div>
+          )}
+          {!!groups.length && (
+            <div className="delve-row">
+              <select
+                aria-label="Prepared reinforcements"
+                value={armed}
+                onChange={(e) => {
+                  stage(e.target.value);
+                  mode("Move");
+                  report("");
+                }}
+              >
+                <option value="">Place reinforcements…</option>
+                {groups.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name} ·{" "}
+                    {p.reserves?.[g.id]
+                      ? p.reserves[g.id].length + " in reserve"
+                      : g.members.length}
+                  </option>
+                ))}
+              </select>
+              {armed && (
+                <>
+                  <small>
+                    Tap the top left square. Enemies stay concealed. Select the
+                    same group again to place reserves.
+                  </small>
+                  <button onClick={() => stage("")}>Cancel placement</button>
+                  <button
+                    onClick={() => {
+                      if (
+                        !window.confirm(
+                          "Forget this formation? Placed enemies will stay on the map.",
+                        )
+                      )
+                        return;
+                      edit(forgetGroup(p, armed));
+                      if (views?.queued === armed) views.queue("");
+                      stage("");
+                    }}
+                  >
+                    Forget formation
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+          {(changed > 0 || repairs > 0) && (
+            <div className="delve-row">
+              <button
+                onClick={() => {
+                  edit({ pieces: results });
+                  report(
+                    repairs
+                      ? "Battle links and remaining HP copied to the map."
+                      : "Battle HP copied to the map.",
+                  );
+                }}
+              >
+                {repairs
+                  ? "Restore battle links · " + repairs
+                  : "Keep battle HP · " + changed}
+              </button>
+              <small>
+                {repairs
+                  ? "Recovered matching tokens from Battles. Save these links and remaining HP."
+                  : "Save remaining HP before replacing this battle."}{" "}
+                Temporary HP stays in Battles.
+              </small>
+            </div>
+          )}
+          {notice && <small role="status">{notice}</small>}
+        </div>
+        <div hidden={panel !== "Party"}>
+          {hunters.map((h) => (
+            <div className="dv-hunter" key={h.id}>
+              <span>
+                {h.name}
+                <small>
+                  Square {h.x}, {h.y}
+                </small>
+              </span>
+              <button onClick={() => locateHunter(h)}>Find</button>
+              <button onClick={() => removePiece(h)}>Remove</button>
+            </div>
+          ))}
+          <div data-jump="Party" className="dv-section">
+            Tokens &amp; light
+          </div>{" "}
           <div className="delve-row">
-            <button
-              onClick={() => {
-                edit({ pieces: results });
-                report(
-                  repairs
-                    ? "Battle links and remaining HP copied to the map."
-                    : "Battle HP copied to the map.",
-                );
+            <select
+              aria-label="Add Hunter"
+              value=""
+              onChange={(e) => {
+                const h = source.party?.find(
+                  (a) => a.hunter.id === e.target.value,
+                )?.hunter;
+                if (h)
+                  put("hunter", h.name, portraitLook(h)?.id, undefined, h.id);
               }}
             >
-              {repairs
-                ? "Restore battle links · " + repairs
-                : "Keep battle HP · " + changed}
+              <option value="">+ Hunter</option>
+              {source.party?.map(({ hunter: h }) => (
+                <option
+                  key={h.id}
+                  value={h.id}
+                  disabled={hunters.some((v) => v.hunterId === h.id)}
+                >
+                  {h.name}
+                  {hunters.some((v) => v.hunterId === h.id) ? " · on map" : ""}
+                </option>
+              ))}
+            </select>
+            <button
+              onClick={() => {
+                const n = prompt("Hunter name");
+                if (n) put("hunter", n);
+              }}
+            >
+              + Guest
             </button>
-            <small>
-              {repairs
-                ? "Recovered matching tokens from Battles. Save these links and remaining HP."
-                : "Save remaining HP before replacing this battle."}{" "}
-              Temporary HP stays in Battles.
-            </small>
-          </div>
-        )}
-        {notice && <small role="status">{notice}</small>}
-      </div>
-      <div hidden={panel !== "Party"}>
-        {hunters.map((h) => (
-          <div className="dv-hunter" key={h.id}>
-            <span>
-              {h.name}
-              <small>
-                Square {h.x}, {h.y}
-              </small>
-            </span>
-            <button onClick={() => locateHunter(h)}>Find</button>
-            <button onClick={() => removePiece(h)}>Remove</button>
-          </div>
-        ))}
-        <div data-jump="Party" className="dv-section">
-          Tokens &amp; light
-        </div>{" "}
-        <div className="delve-row">
-          <select
-            aria-label="Add Hunter"
-            value=""
-            onChange={(e) => {
-              const h = source.party?.find(
-                (a) => a.hunter.id === e.target.value,
-              )?.hunter;
-              if (h)
-                put(
-                  "hunter",
-                  h.name,
-                  portraitLook(h)?.id,
-                  undefined,
-                  h.id,
-                );
-            }}
-          >
-            <option value="">+ Hunter</option>
-            {source.party?.map(({ hunter: h }) => (
-              <option
-                key={h.id}
-                value={h.id}
-                disabled={hunters.some((v) => v.hunterId === h.id)}
-              >
-                {h.name}
-                {hunters.some((v) => v.hunterId === h.id) ? " · on map" : ""}
-              </option>
+            {(["light", "sphere", "cone", "line"] as const).map((k) => (
+              <button key={k} onClick={() => put(k, k)}>
+                + {k}
+              </button>
             ))}
-          </select>
-          <button
-            onClick={() => {
-              const n = prompt("Hunter name");
-              if (n) put("hunter", n);
-            }}
-          >
-            + Guest
-          </button>
-          {(["light", "sphere", "cone", "line"] as const).map((k) => (
-            <button key={k} onClick={() => put(k, k)}>
-              + {k}
-            </button>
-          ))}
-        </div>{" "}
-        <TokenLibrary p={p} put={spawn} star={(stars) => edit({ stars })} />
-      </div>
+          </div>{" "}
+          <TokenLibrary p={p} put={spawn} star={(stars) => edit({ stars })} />
+        </div>
+      </div>{" "}
       {currentActor && (
         <div className="delve-row">
           <strong style={{ color: "#71e3d2" }}>
@@ -2609,7 +2478,7 @@ function Run({
           }
         />
       </div>
-      <SiteNotes p={p} plans={plans} go={select} />
+      <SiteNotes p={p} plans={runs} go={select} />
       <details>
         <summary>Map controls & door key</summary>
         {p.drawing && (

@@ -1,3 +1,4 @@
+import { material } from "./surfaces";
 import { catalogue, placeProp, type PropChoice } from "./palette";
 import { TexturePicker } from "./TexturePicker";
 import { encodePlan } from "./planCodec";
@@ -498,7 +499,9 @@ export function Studio({
             {name}
           </button>
         ))}
-        <button onClick={close}>Play</button>
+        <button onClick={close}>
+          {base.record === "map" ? "‹ Library" : "Play"}
+        </button>
         <button
           disabled={!history.past.length}
           onClick={() => {
@@ -568,7 +571,7 @@ export function Studio({
             onClick={() => switchTool(t)}
             aria-pressed={tool === t}
           >
-            {t}
+            {t === "Prop" ? "Props & art" : t === "Ground" ? "Paint floor" : t}
           </button>
         ))}
         <label>
@@ -597,15 +600,29 @@ export function Studio({
       </div>
       <div className="delve-row">
         {["Room", "Ground", "Corridor", "Polygon", "Cave"].includes(tool) && (
-          <select
-            aria-label="Floor"
-            value={terrain}
-            onChange={(e) => paint(e.target.value)}
-          >
-            {Object.keys(stone).map((t) => (
-              <option key={t}>{t}</option>
+          <div className="dv-floors">
+            {Object.entries(stone).map(([name, color]) => (
+              <button
+                key={name}
+                aria-pressed={terrain === name}
+                onClick={() => paint(name)}
+              >
+                <canvas
+                  width={90}
+                  height={36}
+                  ref={(el) => {
+                    const c = el?.getContext("2d");
+                    if (c) {
+                      c.setTransform(10, 0, 0, 10, 0, 0);
+                      c.fillStyle = material(c, name, color);
+                      c.fillRect(0, 0, 9, 4);
+                    }
+                  }}
+                />
+                {name}
+              </button>
             ))}
-          </select>
+          </div>
         )}
         {tool === "Template" && (
           <>
@@ -753,7 +770,7 @@ export function Studio({
         )}
         {tool === "Prop" && (
           <>
-            <details className="delve-palette">
+            <details open className="delve-palette">
               <summary>Artwork library · {palette.length}</summary>
               <input
                 type="search"
@@ -1342,7 +1359,7 @@ export function Studio({
           </button>
         ))}
         <small>
-          Private draft · Save before refreshing. Play keeps the draft in this
+          Private draft · Save before refreshing. Leaving keeps the draft in this
           window.
         </small>
         <button
