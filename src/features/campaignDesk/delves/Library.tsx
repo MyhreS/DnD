@@ -80,7 +80,7 @@ export function Library({
   const [prep, attach] = useState<File>(),
     [grid, setGrid] = useState(false);
   const library = tab === "Map library",
-    bin = tab === "Archive";
+    bin = tab === "Deleted";
   const items = library ? maps : bin ? archive : runs;
   const current = items.find((e) => e.id === selected);
   const choosing = form === "run";
@@ -142,7 +142,7 @@ export function Library({
               kind +
               " “" +
               p.name +
-              "” to Archive? " +
+              "” to Deleted? " +
               (library
                 ? "Existing delves will keep their copies."
                 : "The original map stays in the library."),
@@ -159,7 +159,7 @@ export function Library({
       </header>
       <fieldset disabled={busy}>
         <nav>
-          {["Delves", "Map library", "Archive"].map((title, i) => (
+          {["Delves", "Map library", "Deleted"].map((title, i) => (
             <button
               key={title}
               aria-pressed={title === tab}
@@ -376,7 +376,7 @@ export function Library({
         {!items.length && (
           <p>
             {bin
-              ? "Archive is empty."
+              ? "Deleted is empty."
               : library
                 ? "Create or import a map in Map library."
                 : "No saved delves. Choose New delve to start from a map."}
