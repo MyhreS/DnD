@@ -101,3 +101,14 @@ import { shelves, purge, editable, readMap, exportMap } from "../src/features/ca
   assert.throws(()=>readMap("{}"));
   assert.equal(shelves({upper:blank("Unused")}).maps[0].companion,undefined);
 }
+
+import {undoStretch,lightForecast} from "../src/features/campaignDesk/delves/model";
+{
+ const original={...blank("Lights"),pieces:[{...hunter,name:"Tobias",light:"Hooded",fuel:3},{...hunter,id:"b",name:"Eve",light:"Unlit",fuel:0}],lightOrders:[{at:1,id:"b",action:"Torch"},{at:2,id:"a",action:"Pause"},{at:5,id:"a",action:"Resume"}]};
+ assert.deepEqual(lightForecast(original,10).get(6),["Tobias · Hooded","Eve · Torch"]);
+ const one=step(original,false),two=step(one,false);
+ assert.equal(two.pieces[0].fuel,2);
+ assert.equal(two.pieces[0].light,"Unlit");
+ assert.equal(undoStretch(two)!.pieces![0].light,"Hooded");
+ assert.deepEqual(undoStretch(two)!.lightOrders,one.lightOrders);
+}

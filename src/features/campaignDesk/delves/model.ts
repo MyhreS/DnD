@@ -8,6 +8,7 @@ export type Piece = Point & {
   kind: "hunter" | "enemy" | "light" | "sphere" | "cone" | "line";
   look?: string;
   image?: string;
+  pausedLight?: string;
   light: string;
   fuel: number;
   angle: number;
@@ -110,8 +111,11 @@ export type Plan = {
   away: string;
   tables?: Partial<Record<Table, string[]>>;
   draws?: Partial<Record<Table, Draw>>;
+  lightOrders?: LightOrder[];
   history: string[];
   stretchUndo?: {
+    orders?:LightOrder[];
+    paused?:[string,string|null,string|null][];
     at: number;
     draws?: Plan["draws"];
     before: [string, number, string, number, number, string, number][];
@@ -133,6 +137,31 @@ export const lights: Record<string, [number, number, number]> = {
   Candle: [5, 10, 6],
   Fixed: [0, 0, 0],
 };
+export type LightOrder={at:number;id:string;action:string};
+export function lampAction(t:Piece,action:string):Piece{
+ if(action==="Pause")return lights[t.light]?.[2]>0&&t.light!=="Torch"?{...t,pausedLight:t.light,light:"Unlit"}:t;
+ if(action==="Resume")return t.pausedLight?{...t,light:t.pausedLight,pausedLight:undefined}:t;
+ if(!Object.hasOwn(lights,action))return t;
+ return {...t,light:action,pausedLight:undefined,fuel:lights[action][2]};
+}
+export function burn(t:Piece){
+ if(!lights[t.light]?.[2])return t;
+ return {...t,fuel:Math.max(0,t.fuel-1),light:lastLight(t)?"Unlit":t.light};
+}
+export function lightForecast(p:Plan,until:number){
+ const out=new Map<number,string[]>(), orders=p.lightOrders??[];
+ for(const piece of p.pieces){
+  let t=piece;
+  if(!lights[t.light]?.[2]&&!orders.some(o=>o.id===t.id))continue;
+  for(let at=p.history.length+1;at<=until;at++){
+   const event=orders.find(o=>o.at===at&&o.id===t.id);
+   if(event)t=lampAction(t,event.action);
+   if(lastLight(t))out.set(at,[...(out.get(at)??[]),t.name+" · "+t.light]);
+   t=burn(t);
+  }
+ }
+ return out;
+}
 export function lastLight(t: Piece) {
   return t.fuel === 1 && lights[t.light]?.[2] > 0;
 }
@@ -204,23 +233,22 @@ export function step(
       );
     }
   }
-  const pieces = p.pieces.map((t) => {
+  const orders=p.lightOrders?.filter(o=>o.at===count);
+ const pieces=p.pieces.map(original=>{
+ const order=orders?.find(o=>o.id===original.id);
+ const t=order?lampAction(original,order.action):original;
+ if(order)log.push(t.name+" · "+order.action+(t===original?" skipped":""));
     const fatigue =
       t.kind === "hunter"
         ? Math.max(0, t.fatigue + (missed ? 1 : rest ? -1 : 0))
         : t.fatigue;
-    const expires = lastLight(t);
-    if (expires) log.push(t.name + " · light out");
-    return {
-      ...t,
-      fatigue,
-      fuel: lights[t.light]?.[2] > 0 ? Math.max(0, t.fuel - 1) : t.fuel,
-      light: expires ? "Unlit" : t.light,
-    };
-  });
-  return {
-    ...p,
-    stretchUndo: {
+    if(lastLight(t))log.push(t.name+" · light out");
+ return {...burn(t),fatigue};
+ });
+ return {
+ ...p,lightOrders:p.lightOrders?.filter(o=>o.at!==count),
+ stretchUndo:{
+ orders, paused:p.pieces.flatMap((t,i):[string,string|null,string|null][]=>t.pausedLight===pieces[i].pausedLight?[]:[[t.id,t.pausedLight??null,pieces[i].pausedLight??null]]),
       at: count,
       draws: p.draws,
       before: p.pieces.flatMap(
@@ -228,7 +256,7 @@ export function step(
           const a = pieces[i];
           return t.fatigue === a.fatigue &&
             t.light === a.light &&
-            t.fuel === a.fuel
+            t.fuel === a.fuel && t.pausedLight===a.pausedLight
             ? []
             : [[t.id, t.fatigue, t.light, t.fuel, a.fatigue, a.light, a.fuel]];
         },
@@ -281,15 +309,17 @@ export function undoStretch(p: Plan): Partial<Plan> | undefined {
     const old = u.before.find((row) => row[0] === t.id);
     if (!old) return t;
     const [, fatigue, light, fuel, after, lit, left] = old;
+    const paused=u.paused?.find(v=>v[0]===t.id);
     return {
       ...t,
       ...(t.fatigue === after ? { fatigue } : {}),
-      ...(t.light === lit && t.fuel === left ? { light, fuel } : {}),
+      ...(t.light === lit && t.fuel === left && (!paused||t.pausedLight===(paused[2]??undefined)) ? { light, fuel, ...(paused?{pausedLight:paused[1]??undefined}:{}) } : {}),
     };
   });
   return {
     pieces,
     history: p.history.slice(0, -1),
+    lightOrders:[...(u.orders??[]),...(p.lightOrders??[])],
     draws: u.draws,
     stretchUndo: undefined,
   };

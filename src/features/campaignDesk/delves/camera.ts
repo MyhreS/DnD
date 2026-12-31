@@ -16,13 +16,13 @@ export function focusZoom(
   };
 }
 
-export function useZoom(cam: Camera, move?: (v: Camera) => void, turn = 0) {
+export function useZoom(cam: Camera, move?: (v: Camera) => void, turn = 0, requireCtrl=false) {
   const stage = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const node = stage.current;
     if (!node || !move) return;
     function wheel(e: WheelEvent) {
-      if (e.defaultPrevented || e.altKey || e.metaKey) return;
+      if ((requireCtrl&&!e.ctrlKey)||e.defaultPrevented || e.altKey || e.metaKey) return;
       const box = node!.getBoundingClientRect();
       if (box.width < 1) return;
       e.preventDefault();
@@ -40,6 +40,6 @@ export function useZoom(cam: Camera, move?: (v: Camera) => void, turn = 0) {
     }
     node.addEventListener("wheel", wheel, { passive: false });
     return () => node.removeEventListener("wheel", wheel);
-  }, [cam, move, turn]);
+  }, [cam, move, turn,requireCtrl]);
   return stage;
 }

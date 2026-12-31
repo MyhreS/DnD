@@ -1,3 +1,4 @@
+import {calculatedSheetFields} from "@/features/hunter/lib/characterAutomation";
 import { Library } from "./Library";
 import { Bearing, north } from "./orientation";
 import { encodePlan } from "./planCodec";
@@ -94,7 +95,7 @@ import { Connections } from "./Connections";
 import { usePlans } from "./store";
 import {
   key,
-  lastLight,
+  lights,lastLight,
   point,
   type Plan,
   type Piece,
@@ -525,7 +526,10 @@ function Run({
     tool: string;
     cells: string[];
   }>();
-  const [panel, showPanel] = useState(phase === "Setup" ? "Party" : "Map");
+
+ const [panel,showPanel]=useState(phase==="Setup"?"Tokens":"");
+ const [category,chooseCategory]=useState("Party");
+ const [expanded,expand]=useState(false);
   function removePiece(piece: Piece) {
     if (
       !window.confirm(
@@ -542,7 +546,7 @@ function Run({
     setHistory({ past: [], future: [] });
     setMarked(marked.filter((id) => id !== piece.id));
     edit({
-      pieces: p.pieces.filter((v) => v.id !== piece.id),
+      pieces: p.pieces.filter((v) => v.id !== piece.id),lightOrders:p.lightOrders?.filter(o=>o.id!==piece.id),
       ...(p.viewer === piece.id ? { viewer: "" } : {}),
     });
     if (selected === piece.id) focus("");
@@ -552,15 +556,14 @@ function Run({
     focus(piece.id);
     setMarked([]);
     stage("");
-    mode("Move");
-    showPanel("Map");
+    showPanel("");
     move({ x: piece.x + 0.5, y: piece.y + 0.5, width: 16 });
     requestAnimationFrame(() =>
       chartBox.current?.scrollIntoView({ block: "center" }),
     );
   }
   const [tool, mode] = useState("Move"),
-    [selected, focus] = useState(""),
+    [selected,setSelected]=useState(""),
     [radius, brush] = useState(1);
   const reviewing =
     roomReview?.plan === p && roomReview.tool === tool && workspace === "Play"
@@ -887,7 +890,6 @@ function Run({
     });
     report(routeIds.length + " moved · " + result.feet.toFixed(1) + " ft.");
     setPath(undefined);
-    mode("Move");
   }
 
   const rows = useSessionCombatants(bridge.game?.id ?? null);
@@ -895,7 +897,12 @@ function Run({
   const round = turn?.active
     ? JSON.stringify([bridge.game?.id, turn.encounterId, turn.round])
     : "";
+
+ const hunterSpeeds=useMemo(()=>new Map(source.party?.map(({hunter})=>[hunter.id,String(calculatedSheetFields(hunter).speed??hunter.sheet?.speed??"")])),[source.party]);
+ function focus(id:string){setSelected(id);expand(!!id)}
   function sourceSpeed(v: Piece) {
+
+ if(v.hunterId)return hunterSpeeds.get(v.hunterId)||v.speed;
     if (!v.enemyId || v.speed) return v.speed;
     const enemy = source.enemies.find((e) => e.id === v.enemyId);
     return enemy
@@ -1005,7 +1012,7 @@ function Run({
       hp,
       maxHp: hp,
       ac: enemy?.ac ?? undefined,
-      speed: sheet?.speed,
+      speed: kind==="hunter"&&link?hunterSpeeds.get(link):sheet?.speed,
       initiative: enemy?.initiative ?? undefined,
       id: crypto.randomUUID(),
       name: copyName(name, p.pieces),
@@ -1013,8 +1020,8 @@ function Run({
       look,
       image,
       angle: 0,
-      light: kind === "light" ? "Fixed" : "Unlit",
-      fuel: 0,
+      light: kind === "light" ? name : "Unlit",
+      fuel: kind==="light"?lights[name][2]:0,
       condition: "",
       range: 20,
       fatigue: 0,
@@ -1126,7 +1133,6 @@ function Run({
         return;
       }
       outline(undefined);
-      mode("Move");
       inspect(next);
       return;
     }
@@ -1144,7 +1150,6 @@ function Run({
         ),
         zone,
       });
-      mode("Move");
       return;
     }
     if (armed) {
@@ -1340,7 +1345,7 @@ function Run({
     );
   return (
     <section className="delve-ui delve-run" data-phase={phase}>
-      <div className="dv-modes">
+<div className="dv-ribbon">      <div className="dv-modes">
         <button onClick={home}>‹ Library</button>
         <strong>{p.name}</strong>
         {p.record === "delve" &&
@@ -1383,8 +1388,7 @@ function Run({
         </button>
         {[
           "Map",
-          "Party",
-          "Tools",
+ "Tokens",          "Tools",
           "Fog",
           "Time",
           "Display",
@@ -1394,13 +1398,8 @@ function Run({
             key={name}
             aria-pressed={panel === name}
             onClick={() => {
-              showPanel(name);
-              if (name === "Map") {
-                mode("Move");
-                stage("");
-                setReview(undefined);
-                setPath(undefined);
-              }
+
+ showPanel(panel===name?"":name);expand(false);
             }}
           >
             {name}
@@ -1408,6 +1407,35 @@ function Run({
         ))}
       </nav>
       <div className="dv-drawer">
+
+ <div hidden={panel!=="Map"}>
+      <SiteNotes p={p} plans={runs} go={select} />
+      <details>
+        <summary>Map controls & door key</summary>
+        {p.drawing && (
+          <label>
+            <input
+              type="checkbox"
+              checked={!!p.simpleLight}
+              onChange={() => edit({ simpleLight: !p.simpleLight })}
+            />{" "}
+            Simplified lighting
+          </label>
+        )}
+        <p>
+          Pan by dragging the floor. Pinch or hold Ctrl while scrolling to zoom. Add a
+          token, then tap its destination or drag it. Enemies start concealed.
+          Room boundaries are estimated from the drawing. Use Reveal or Hide for
+          individual squares.
+        </p>
+        <p>
+          Green open · red closed · blue specially locked · grey locked · orange
+          secret. Select a door to change its state. Closing a discovered door
+          leaves it visible. Aim starts east and turns clockwise.
+        </p>
+      </details>
+
+ </div>
         <div hidden={panel !== "Display"}>
           <div className="delve-row">
             {!p.drawing && !!p.doors.length && (
@@ -1721,9 +1749,6 @@ function Run({
         </div>
         <div hidden={panel !== "Time"}>
           {" "}
-          <div className="dv-section" data-jump="Time">
-            Exploration
-          </div>
           <div className="delve-row">
             <label>
               <input
@@ -1761,10 +1786,7 @@ function Run({
           {p.order && <March />}
         </div>
         <div hidden={panel !== "Tools"}>
-          <div data-jump="Tools" className="dv-section">
-            Map tools
-          </div>
-          <div className="delve-row dv-tools">
+<div className="dv-compact" data-jump="Tools">          <div className="delve-row dv-tools">
             {[
               "Move",
               "Route",
@@ -1793,11 +1815,6 @@ function Run({
                   setReview(undefined);
                   setPath(undefined);
                   routeMessage("");
-                  if (k === "Route") {
-                    requestAnimationFrame(() =>
-                      chartBox.current?.scrollIntoView({ block: "center" }),
-                    );
-                  }
                   setFollow(false);
                   mode(k);
                   plot([]);
@@ -1946,10 +1963,6 @@ function Run({
                   {k === "overlay" ? "Inspect geometry" : k}
                 </button>
               ))}
-              <small>
-                {p.drawing.layers.length} layers · {p.doors.length} doors ·{" "}
-                {p.drawing.objects.length} props
-              </small>
             </div>
           )}
           {p.drawing && (
@@ -2158,23 +2171,11 @@ function Run({
             </div>
           )}
           {notice && <small role="status">{notice}</small>}
-        </div>
-        <div hidden={panel !== "Party"}>
-          {hunters.map((h) => (
-            <div className="dv-hunter" key={h.id}>
-              <span>
-                {h.name}
-                <small>
-                  Square {h.x}, {h.y}
-                </small>
-              </span>
-              <button onClick={() => locateHunter(h)}>Find</button>
-              <button onClick={() => removePiece(h)}>Remove</button>
-            </div>
-          ))}
-          <div data-jump="Party" className="dv-section">
-            Tokens &amp; light
-          </div>{" "}
+</div>        </div>
+
+ <div hidden={panel!=="Tokens"} data-jump="Tokens">
+ <div className="delve-row dv-categories">{["Party","Enemies","NPCs","Light","Areas"].map(v=><button key={v} aria-pressed={category===v} onClick={()=>chooseCategory(v)}>{v}</button>)}</div>
+ {category==="Party"&&<>
           <div className="delve-row">
             <select
               aria-label="Add Hunter"
@@ -2207,32 +2208,73 @@ function Run({
             >
               + Guest
             </button>
-            {(["light", "sphere", "cone", "line"] as const).map((k) => (
+</div><div className="dv-party">          {hunters.map((h) => (
+            <div className="dv-hunter" key={h.id}>
+              <span>
+                {h.name}
+                <small>
+                  Square {h.x}, {h.y}
+                </small>
+              </span>
+              <button onClick={() => locateHunter(h)}>Find</button>
+              <button onClick={() => removePiece(h)}>Remove</button>
+            </div>
+          ))}
+</div></>}
+ {category==="Light"&&<div className="delve-row">{["Torch","Lamp","Hooded","Bullseye","Candle","Fixed"].map(v=><button key={v} onClick={()=>put("light",v)}>+ {v==="Fixed"?"Fixed light":v}</button>)}</div>}
+ {category==="Areas"&&<div className="delve-row">
+            {(["sphere", "cone", "line"] as const).map((k) => (
               <button key={k} onClick={() => put(k, k)}>
                 + {k}
               </button>
             ))}
-          </div>{" "}
-          <TokenLibrary p={p} put={spawn} star={(stars) => edit({ stars })} />
+          </div>
+}
+ {(category==="Enemies"||category==="NPCs")&&<TokenLibrary key={category} npc={category==="NPCs"} p={p} put={spawn} star={(stars)=>edit({stars})}/>}
         </div>
       </div>{" "}
-      {currentActor && (
-        <div className="delve-row">
-          <strong style={{ color: "#71e3d2" }}>
-            Round {turn?.round} · {currentActor.name}
-          </strong>
-          {acting ? (
-            <>
-              {movementLabel(acting)}
-              <button onClick={() => focus(acting.id)}>
-                Inspect active token
-              </button>
-            </>
-          ) : (
-            <small>No linked token on this map</small>
-          )}
-        </div>
+
+ <div className="dv-inspector">
+ <div className="delve-row">
+        <select
+          value={selected}
+          aria-label="Selected token"
+          onChange={(e) => focus(e.target.value)}
+        >
+          <option value="">Select token</option>
+          {p.pieces.map((v, i) => (
+            <option key={v.id} value={v.id}>
+              {i + 1} · {v.name}
+            </option>
+          ))}
+        </select>
+
+ {t&&<button aria-pressed={expanded} onClick={()=>expand(!expanded)}>{expanded?"Hide details":"Token details"}</button>}
+ <small className="dv-active">{tool}</small>
+      {p.pieces.some(lastLight) && (
+        <small role="status">
+          Last stretch of light ·{" "}
+          {p.pieces
+            .filter(lastLight)
+            .map((t) => t.name)
+            .join(", ")}
+        </small>
       )}
+      <details className="dv-player">
+        <summary>Player preview</summary>
+        <PlayerMap
+          p={p}
+          cam={playerCam}
+          game={bridge.game}
+          id={id}
+          enabled={initiative}
+          layers={layers}
+          line={line}
+        />
+      </details>
+
+ </div>
+ {expanded&&t&&<div className="dv-info">
       {t && actor(t) && (
         <div className="delve-row">
           <strong>{t.name}</strong>
@@ -2264,7 +2306,7 @@ function Run({
               })}
             </select>
           </label>
-          <label>
+<details><summary>Override speed</summary>          <label>
             {t.travelMode ?? "Walk"} (ft.){" "}
             <input
               type="number"
@@ -2288,12 +2330,193 @@ function Run({
               }}
             />
           </label>
-          {movementLabel(t)}
+</details>          {movementLabel(t)}
           <small>{groundLabel(p, t)}</small>
-          <small>{round ? "This round" : "Per route"} · advisory</small>
         </div>
       )}
-      <div data-jump="Map" ref={chartBox} className="delve-map-review">
+<div className="delve-row"><Light t={t} patch={patch}/>        {t && (
+          <>
+            <button
+              onClick={() => move({ x: t.x + 0.5, y: t.y + 0.5, width: 20 })}
+            >
+              Locate
+            </button>
+            {t.kind !== "hunter" && t.kind !== "light" && (
+              <button onClick={() => patch({ hidden: !t.hidden })}>
+                {t.hidden ? "Allow players to see" : "Conceal"}
+              </button>
+            )}
+            {phase === "Play" && linked && bridge.game && (
+              <LinkedHealth key={linked.id} game={bridge.game} row={linked} />
+            )}
+            {stat && (
+              <button onClick={() => spawn(stat.id)}>Add another</button>
+            )}
+            {stat && (
+              <TokenReference
+                key={t.id}
+                id={"delve:" + JSON.stringify([id, t.id])}
+                name={t.name || stat.name}
+                pictures={pictures}
+                sheet={(() => {
+                  const sheet = profile(source.tactics.get(stat.id), stat.note);
+                  return {
+                    ...sheet,
+                    hp: String(
+                      linked?.currentHp ?? t.hp ?? stat.maxHp ?? sheet.hp,
+                    ),
+                    ac: String(linked?.ac ?? t.ac ?? stat.ac ?? sheet.ac),
+                    initiative: String(linked?.initiative ?? stat.initiative),
+                  };
+                })()}
+              />
+            )}
+            {(t.kind === "enemy" || t.kind === "hunter") && (
+              <details>
+                <summary>{t.size ?? "Medium"} · Token</summary>
+                <div className="delve-row">
+                  <select
+                    aria-label="Creature size"
+                    value={t.size ?? "Medium"}
+                    onChange={(e) => {
+                      const size = e.target.value as keyof typeof sizes;
+                      const dest = location(
+                        p,
+                        { ...t, size, squares: undefined },
+                        t,
+                        override,
+                      );
+                      if (dest) {
+                        patch({ size, squares: undefined, slot: dest.slot });
+                        report("");
+                      } else report("Move this token to a larger space first.");
+                    }}
+                  >
+                    {Object.entries(sizes).map(([size, n]) => (
+                      <option key={size} value={size}>
+                        {size} · {n} × {n}
+                      </option>
+                    ))}
+                  </select>
+                  {stat && !linked && (
+                    <>
+                      <label>
+                        HP{" "}
+                        <input
+                          style={{ width: 70 }}
+                          type="number"
+                          min={0}
+                          value={t.hp ?? 0}
+                          onChange={(e) =>
+                            patch({ hp: Math.max(0, +e.target.value) })
+                          }
+                        />
+                      </label>
+                      <span>
+                        / {t.maxHp ?? "—"} · AC {t.ac ?? "—"} · Initiative{" "}
+                        {t.initiative ?? "—"} · {t.speed}
+                      </span>
+                    </>
+                  )}
+                  {pictures && pictures.length > 1 && (
+                    <select
+                      aria-label="Artwork"
+                      value={t.image}
+                      onChange={(e) => patch({ image: e.target.value })}
+                    >
+                      {pictures.map((id, i) => (
+                        <option key={id} value={id}>
+                          Portrait {i + 1}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  {t.image &&
+                    (["cropX", "cropY", "cropZoom"] as const).map((k, i) => (
+                      <label key={k}>
+                        {["Horizontal", "Vertical", "Zoom"][i]}
+                        <input
+                          type="range"
+                          min={i === 2 ? 100 : 0}
+                          max={i === 2 ? 300 : 100}
+                          value={t[k] ?? (i === 2 ? 100 : 50)}
+                          onChange={(e) => patch({ [k]: +e.target.value })}
+                        />
+                      </label>
+                    ))}
+                </div>
+              </details>
+            )}
+            {t.kind === "hunter" && (
+              <details>
+                <summary>Senses</summary>
+                <small>
+                  Ranges in feet · 0 disables a sense. Use Dynamic vision for
+                  Hunter sight.
+                </small>
+                <div className="delve-row">
+                  {(Object.keys(senses) as (keyof typeof senses)[]).map((s) => (
+                    <label key={s}>
+                      {senses[s]}{" "}
+                      <input
+                        type="number"
+                        min={0}
+                        max={240}
+                        step={5}
+                        style={{ width: 68 }}
+                        value={t[s] ?? 0}
+                        onChange={(e) =>
+                          patch({
+                            [s]: Math.max(0, Math.min(240, +e.target.value)),
+                          })
+                        }
+                      />
+                    </label>
+                  ))}
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={!!t.blinded}
+                      onChange={() => patch({ blinded: !t.blinded })}
+                    />{" "}
+                    Blinded
+                  </label>
+                </div>
+              </details>
+            )}
+            {t.kind === "enemy" && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={!!t.invisible}
+                  onChange={() => patch({ invisible: !t.invisible })}
+                />{" "}
+                Invisible
+              </label>
+            )}
+            <button onClick={() => removePiece(t)}>Remove token</button>
+          </>
+        )}
+      </div>
+
+ </div>}</div>
+      {currentActor && (
+        <div className="delve-row">
+          <strong style={{ color: "#71e3d2" }}>
+            Round {turn?.round} · {currentActor.name}
+          </strong>
+          {acting ? (
+            <>
+              {movementLabel(acting)}
+              <button onClick={() => focus(acting.id)}>
+                Inspect active token
+              </button>
+            </>
+          ) : (
+            <small>No linked token on this map</small>
+          )}
+        </div>
+      )}
         {tool === "Route" && (
           <div className="delve-row delve-confirm delve-route" role="status">
             <strong>
@@ -2434,6 +2657,7 @@ function Run({
             <button onClick={() => setReview(undefined)}>Cancel</button>
           </div>
         )}
+</div>      <div data-jump="Map" ref={chartBox} className="delve-map-review">
         <Chart
           line={line}
           openRoom={tool === "Move" && !armed ? inspect : undefined}
@@ -2479,230 +2703,6 @@ function Run({
           }
         />
       </div>
-      <SiteNotes p={p} plans={runs} go={select} />
-      <details>
-        <summary>Map controls & door key</summary>
-        {p.drawing && (
-          <label>
-            <input
-              type="checkbox"
-              checked={!!p.simpleLight}
-              onChange={() => edit({ simpleLight: !p.simpleLight })}
-            />{" "}
-            Simplified lighting
-          </label>
-        )}
-        <p>
-          Pan by dragging the floor. Scroll to zoom around the pointer. Add a
-          token, then tap its destination or drag it. Enemies start concealed.
-          Room boundaries are estimated from the drawing. Use Reveal or Hide for
-          individual squares.
-        </p>
-        <p>
-          Green open · red closed · blue specially locked · grey locked · orange
-          secret. Select a door to change its state. Closing a discovered door
-          leaves it visible. Aim starts east and turns clockwise.
-        </p>
-      </details>
-      {p.pieces.some(lastLight) && (
-        <small role="status">
-          Last stretch of light ·{" "}
-          {p.pieces
-            .filter(lastLight)
-            .map((t) => t.name)
-            .join(", ")}
-        </small>
-      )}
-      <details>
-        <summary>Player preview</summary>
-        <PlayerMap
-          p={p}
-          cam={playerCam}
-          game={bridge.game}
-          id={id}
-          enabled={initiative}
-          layers={layers}
-          line={line}
-        />
-      </details>
-      <div className="delve-row">
-        <select
-          value={selected}
-          aria-label="Selected token"
-          onChange={(e) => focus(e.target.value)}
-        >
-          <option value="">Select token</option>
-          {p.pieces.map((v, i) => (
-            <option key={v.id} value={v.id}>
-              {i + 1} · {v.name}
-            </option>
-          ))}
-        </select>
-        {t && (
-          <>
-            <button
-              onClick={() => move({ x: t.x + 0.5, y: t.y + 0.5, width: 20 })}
-            >
-              Locate
-            </button>
-            {t.kind !== "hunter" && t.kind !== "light" && (
-              <button onClick={() => patch({ hidden: !t.hidden })}>
-                {t.hidden ? "Allow players to see" : "Conceal"}
-              </button>
-            )}
-            {phase === "Play" && linked && bridge.game && (
-              <LinkedHealth key={linked.id} game={bridge.game} row={linked} />
-            )}
-            {stat && (
-              <button onClick={() => spawn(stat.id)}>Add another</button>
-            )}
-            {stat && (
-              <TokenReference
-                key={t.id}
-                id={"delve:" + JSON.stringify([id, t.id])}
-                name={t.name || stat.name}
-                pictures={pictures}
-                sheet={(() => {
-                  const sheet = profile(source.tactics.get(stat.id), stat.note);
-                  return {
-                    ...sheet,
-                    hp: String(
-                      linked?.currentHp ?? t.hp ?? stat.maxHp ?? sheet.hp,
-                    ),
-                    ac: String(linked?.ac ?? t.ac ?? stat.ac ?? sheet.ac),
-                    initiative: String(linked?.initiative ?? stat.initiative),
-                  };
-                })()}
-              />
-            )}
-            {(t.kind === "enemy" || t.kind === "hunter") && (
-              <details>
-                <summary>{t.size ?? "Medium"} · Token</summary>
-                <div className="delve-row">
-                  <select
-                    aria-label="Creature size"
-                    value={t.size ?? "Medium"}
-                    onChange={(e) => {
-                      const size = e.target.value as keyof typeof sizes;
-                      const dest = location(
-                        p,
-                        { ...t, size, squares: undefined },
-                        t,
-                        override,
-                      );
-                      if (dest) {
-                        patch({ size, squares: undefined, slot: dest.slot });
-                        report("");
-                      } else report("Move this token to a larger space first.");
-                    }}
-                  >
-                    {Object.entries(sizes).map(([size, n]) => (
-                      <option key={size} value={size}>
-                        {size} · {n} × {n}
-                      </option>
-                    ))}
-                  </select>
-                  {stat && !linked && (
-                    <>
-                      <label>
-                        HP{" "}
-                        <input
-                          style={{ width: 70 }}
-                          type="number"
-                          min={0}
-                          value={t.hp ?? 0}
-                          onChange={(e) =>
-                            patch({ hp: Math.max(0, +e.target.value) })
-                          }
-                        />
-                      </label>
-                      <span>
-                        / {t.maxHp ?? "—"} · AC {t.ac ?? "—"} · Initiative{" "}
-                        {t.initiative ?? "—"} · {t.speed}
-                      </span>
-                    </>
-                  )}
-                  {pictures && pictures.length > 1 && (
-                    <select
-                      aria-label="Artwork"
-                      value={t.image}
-                      onChange={(e) => patch({ image: e.target.value })}
-                    >
-                      {pictures.map((id, i) => (
-                        <option key={id} value={id}>
-                          Portrait {i + 1}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                  {t.image &&
-                    (["cropX", "cropY", "cropZoom"] as const).map((k, i) => (
-                      <label key={k}>
-                        {["Horizontal", "Vertical", "Zoom"][i]}
-                        <input
-                          type="range"
-                          min={i === 2 ? 100 : 0}
-                          max={i === 2 ? 300 : 100}
-                          value={t[k] ?? (i === 2 ? 100 : 50)}
-                          onChange={(e) => patch({ [k]: +e.target.value })}
-                        />
-                      </label>
-                    ))}
-                </div>
-              </details>
-            )}
-            <Light t={t} patch={patch} />
-            {t.kind === "hunter" && (
-              <details>
-                <summary>Senses</summary>
-                <small>
-                  Ranges in feet · 0 disables a sense. Use Dynamic vision for
-                  Hunter sight.
-                </small>
-                <div className="delve-row">
-                  {(Object.keys(senses) as (keyof typeof senses)[]).map((s) => (
-                    <label key={s}>
-                      {senses[s]}{" "}
-                      <input
-                        type="number"
-                        min={0}
-                        max={240}
-                        step={5}
-                        style={{ width: 68 }}
-                        value={t[s] ?? 0}
-                        onChange={(e) =>
-                          patch({
-                            [s]: Math.max(0, Math.min(240, +e.target.value)),
-                          })
-                        }
-                      />
-                    </label>
-                  ))}
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={!!t.blinded}
-                      onChange={() => patch({ blinded: !t.blinded })}
-                    />{" "}
-                    Blinded
-                  </label>
-                </div>
-              </details>
-            )}
-            {t.kind === "enemy" && (
-              <label>
-                <input
-                  type="checkbox"
-                  checked={!!t.invisible}
-                  onChange={() => patch({ invisible: !t.invisible })}
-                />{" "}
-                Invisible
-              </label>
-            )}
-            <button onClick={() => removePiece(t)}>Remove token</button>
-          </>
-        )}
-      </div>
     </section>
   );
 }
@@ -2715,3 +2715,4 @@ export function ReturnToMap() {
     </button>
   ) : null;
 }
+

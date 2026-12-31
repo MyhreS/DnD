@@ -9,7 +9,7 @@ export function fresh(source: Plan, name: string, sourceId?: string): Plan {
     sourceId,
     archived: false,
     seen: [],
-    history: [],
+    history: [],lightOrders:undefined,
     draws: undefined,
     stretchUndo: undefined,
     viewer: undefined,

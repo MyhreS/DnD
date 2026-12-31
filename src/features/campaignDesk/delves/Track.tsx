@@ -1,6 +1,6 @@
 import { reorderHunters } from "./marching";
-import { createContext, useContext } from "react";
-import { lights, step, undoStretch, type Piece, type Plan } from "./model";
+import { createContext, useContext,useState } from "react";
+import { lights, lampAction,lightForecast, step, undoStretch, type Piece, type Plan } from "./model";
 export type Edit = (delta: Partial<Plan>) => void;
 export const MarchContext = createContext<{
   p: Plan;
@@ -17,6 +17,7 @@ export function Light({
 }) {
   return (
     <>
+      {t.pausedLight?<button onClick={()=>patch({light:t.pausedLight,pausedLight:undefined})}>Resume {t.pausedLight} · {t.fuel} left</button>:null}
       <select
         aria-label="Light source"
         value={t.light}
@@ -24,7 +25,7 @@ export function Light({
           const light = e.target.value,
             hood = ["Hooded", "Lowered"];
           patch({
-            light,
+            light, pausedLight:undefined,
             fuel:
               hood.includes(t.light) && hood.includes(light)
                 ? t.fuel
@@ -36,6 +37,7 @@ export function Light({
           <option key={l}>{l}</option>
         ))}
       </select>
+      {t.light!=="Torch"&&lights[t.light]?.[2]>0&&<button onClick={()=>patch({pausedLight:t.light,light:"Unlit"})}>Pause</button>}
       {t.light !== "Unlit" && (
         <details>
           <summary>Light appearance</summary>
@@ -215,6 +217,16 @@ export function Track({
   setup?: boolean;
 }) {
   const count = p.history.length;
+ const [chosen,choose]=useState(0);
+ const at=Math.max(chosen,count+1);
+ const carriers=p.pieces.filter(t=>t.kind==="hunter"||t.kind==="light");
+ const [carrier,select]=useState("");
+ const target=carriers.find(v=>v.id===carrier)??carriers[0];
+ const [action,setAction]=useState("Torch");
+ const forecast=lightForecast(p,count+84);
+ const startHour=Math.max(0,Math.floor(count/6)-1);
+ const hours=Math.max(4,Math.ceil(Math.max(0,...forecast.keys(),...(p.lightOrders??[]).map(o=>o.at))/6)-startHour);
+
   function tick(rest: boolean) {
     edit(step(p, rest));
     if (!testing)
@@ -247,12 +259,20 @@ export function Track({
           ↶ Undo stretch
         </button>
       </div>
+      <div className="delve-row dv-lamps">
+ {target?<><label>Stretch <input aria-label="Light stretch" type="number" min={count+1} max={count+42} value={at} onChange={e=>choose(Math.min(count+42,+e.target.value))}/></label>
+ <select aria-label="Light carrier" value={target.id} onChange={e=>select(e.target.value)}>{carriers.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select>
+ <select aria-label="Light action" value={action} onChange={e=>setAction(e.target.value)}>{["Torch","Lamp","Hooded","Bullseye","Candle","Pause","Resume","Unlit"].map(v=><option key={v} value={v}>{v==="Unlit"?"Extinguish":v==="Hooded"||v==="Bullseye"?v+" lantern":v}</option>)}</select>
+ <button onClick={()=>edit({lightOrders:[...(p.lightOrders??[]).filter(o=>o.at!==at||o.id!==target.id),{at,id:target.id,action}]})}>Schedule at start of #{at}</button></>:<small>Add a hunter or light under Tokens to track fuel.</small>}
+ {(p.lightOrders??[]).map(o=><button key={o.id+":"+o.at} title="Cancel scheduled change" onClick={()=>edit({lightOrders:p.lightOrders?.filter(x=>x!==o)})}>#{o.at} · {p.pieces.find(t=>t.id===o.id)?.name} · {o.action} ×</button>)}
+ </div>
+ <div className="delve-row">{carriers.filter(t=>t.pausedLight||lights[t.light]?.[2]).map(t=><span key={t.id}>{t.name} · {t.pausedLight||t.light} · {t.fuel} left <button onClick={()=>edit({pieces:p.pieces.map(v=>v===t?lampAction(t,t.pausedLight?"Resume":"Pause"):v)})} disabled={t.light==="Torch"}>{t.pausedLight?"Resume":"Pause"}</button></span>)}</div>
       <div className="dv-hours">
         <small>
           10 minutes per square · ✓ rest once each hour · E encounter · W
           wandering
         </small>
-        {Array.from({ length: 4 }, (_, r) => {
+        {Array.from({ length: Math.min(16,hours) }, (_, r) => {
           const hour = Math.max(0, Math.floor(count / 6) - 1) + r;
           const rested = p.history
             .slice(hour * 6, hour * 6 + 6)
@@ -279,18 +299,9 @@ export function Track({
                 ]
                   .filter(Boolean)
                   .join(" ");
-                const out = p.pieces
-                  .filter(
-                    (t) =>
-                      t.fuel === n - count &&
-                      n > count &&
-                      lights[t.light]?.[2] > 0,
-                  )
-                  .map((t) => t.name);
-                return (
-                  <span
-                    key={i}
-                    className={i === count ? "next" : log ? "done" : ""}
+                const out=forecast.get(n)??[];
+ const scheduled=(p.lightOrders??[]).filter(o=>o.at===n);
+ return (<button disabled={n<=count} onClick={()=>choose(n)} key={i} aria-pressed={at===n} className={(i===count?"next":log?"done":"")+(out.length?" expires":"") }
                     title={
                       log ||
                       [due, ...out.map((x) => x + " · light expires")].join(" ")
@@ -306,21 +317,11 @@ export function Track({
                             ? "Clear"
                             : "·"
                         : due || "·"}
-                      {out.length ? " ◐" : ""}
-                    </small>
-                  </span>
-                );
-              })}
-            </div>
-          );
-        })}
-        {p.pieces
-          .filter((t) => t.fuel > 0 && lights[t.light]?.[2] > 0)
-          .map((t) => (
-            <small key={t.id}>
-              ◐ {t.name} · {t.light} expires on stretch {count + t.fuel}{" "}
-            </small>
-          ))}
+                      {scheduled.map(o=><span key={o.id}>{p.pieces.find(t=>t.id===o.id)?.name} · {o.action}</span>)}
+ {out.map((label,index)=><span key={index}>{label} out</span>)}
+ </small></button>);
+ })}</div>);
+ })}
       </div>
       <p aria-live="polite">
         {p.history.at(-1) ||

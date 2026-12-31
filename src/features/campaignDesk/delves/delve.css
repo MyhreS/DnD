@@ -334,3 +334,20 @@ button.btn.desk-split-toggle{width:fit-content;justify-self:start;padding:4px 12
 .dv-shelf .dv-select[aria-pressed=true]{background:#203f40;border-color:#9fe1bf;color:#f6dfaa;box-shadow:inset 0 0 0 1px #9fe1bf}
 .dv-shelf strong{font:600 18px var(--font-display);overflow-wrap:anywhere}
 .dv-shelf .dv-select[aria-pressed=true] .dv-mini{color:#9fe1bf}
+
+.dv-ribbon{position:sticky;top:-4px;z-index:12;background:#0f1921;border-bottom:1px solid #536475;max-height:56dvh;overflow:auto;font-size:13px}
+.dv-ribbon .dv-modes,.dv-ribbon .dv-jump,.dv-ribbon .delve-row{gap:4px;margin:0;padding:3px 4px}
+.dv-ribbon .dv-jump{top:0;z-index:14}
+.dv-ribbon :is(button,select,input:not([type=checkbox],[type=range])){font-size:13px;padding:4px 7px;min-height:27px;max-width:100%}
+.dv-ribbon .dv-jump button{font-size:13px;min-height:30px;padding:4px 8px;white-space:nowrap}
+.dv-ribbon .dv-drawer>div:not([hidden]){padding:4px 6px}
+.dv-compact,.dv-ribbon .dv-info{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.dv-compact>.delve-row{display:contents}
+.dv-compact select,.dv-inspector select{max-width:min(220px,55vw)}
+.dv-ribbon .dv-info{max-height:23dvh;overflow:auto;border-left:3px solid #d4b070;background:#1c2730}
+.dv-player[open]{width:100%;max-width:480px;max-height:30dvh;overflow:auto}
+.dv-hour button{min-width:0;overflow-wrap:anywhere;white-space:normal}
+.dv-hour small span{display:block;margin-top:3px;color:#d6edff}
+.dv-hour button.expires{background:#622d23;border:1px solid #ff9879;color:white}
+.dv-hour .expires small span{color:#ffdf9f;font-weight:bold}
+@media(max-width:760px){.dv-ribbon .dv-jump{flex-wrap:nowrap;overflow-x:auto}}

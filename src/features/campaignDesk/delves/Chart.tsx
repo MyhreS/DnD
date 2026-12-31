@@ -16,7 +16,7 @@ import {
   type PointerEvent,
 } from "react";
 import { useShelf } from "../reference/model";
-import { usePortrait } from "../display/hooks/useHall";
+import {hunterArt} from "@/world/hunterArt";
 import { useMediaPreview } from "../media/hooks/useMediaPreview";
 import type { CampaignMedia } from "../types";
 import { beam, key, point, type Piece, type Plan, type Point } from "./model";
@@ -43,16 +43,8 @@ function ImageToken({ file, t }: { file: CampaignMedia; t: Piece }) {
   );
 }
 function Hunter({ look }: { look: string }) {
-  const ref = usePortrait(look);
-  return (
-    <div
-      ref={ref}
-      style={{
-        height: "100%",
-        background: "var(--portrait) center top / cover",
-      }}
-    />
-  );
+  const art=hunterArt(look);
+ return art?<div aria-hidden style={{width:"100%",height:"100%",borderRadius:"50%",backgroundColor:"#514539",backgroundImage:"url("+art+")",backgroundSize:"365% auto",backgroundPosition:look==="gravehand"?"42% top":"center top",backgroundRepeat:"no-repeat"}}/>:<>◆</>;
 }
 type Props = {
   p: Plan;
@@ -117,7 +109,7 @@ export function Chart({
   const X = cam.x - cam.width / 2,
     Y = cam.y - cam.width * 0.3;
   const q = useContext(Bearing);
-  const stage = useZoom(cam, move, q);
+  const stage = useZoom(cam, move, q,true);
   function exact(x: number, y: number, r: DOMRect): [number, number] {
     const [dx, dy] = localPoint(x, y, r, q);
     return [cam.x + dx * cam.width, cam.y + dy * cam.width];
