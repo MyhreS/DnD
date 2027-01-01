@@ -6,7 +6,7 @@ import { observers } from "./visible";
 import { sightFan } from "./sight";
 import { lights, type Piece } from "./model";
 import { openings } from "./obstruction";
-import { doorInk } from "./doors";
+import { doorInk, swing } from "./doors";
 import { material } from "./surfaces";
 import type { Plan } from "./model";
 import { beam, key, point } from "./model";
@@ -344,6 +344,8 @@ export function drawAtlas(
       ctx.stroke(trace([[seam.start, seam.end]], false));
       return;
     }
+    ctx.save();
+    if (state === "open") swing(ctx, start[0], start[1]);
     ctx.fillStyle = publicView
       ? state === "open"
         ? "#af9e7e"
@@ -353,6 +355,7 @@ export function drawAtlas(
     ctx.strokeStyle = "#151112";
     ctx.lineWidth = 0.045;
     ctx.stroke(shape);
+    ctx.restore();
     if (!publicView && view.overlay) {
       ctx.strokeStyle = "#6cffff";
       ctx.lineWidth = 0.045;

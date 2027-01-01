@@ -3,7 +3,7 @@ import { paintFixtures } from "./fixtures";
 import { rooms, roomTitle, type Room } from "./rooms";
 import { tokenMime } from "./TokenLibrary";
 import { span, tokenMask, occupied } from "./tokens";
-import { doorInk } from "./doors";
+import { doorInk, swing } from "./doors";
 import { Bearing, localPoint, unturn } from "./orientation";
 import { useContext } from "react";
 import { useZoom } from "./camera";
@@ -247,6 +247,7 @@ export function Chart({
         if (publicView) ctx.clip(path);
         ctx.translate(x, y);
         if (!h) ctx.rotate(Math.PI / 2);
+        if (state === "open") swing(ctx, -1, 0);
         ctx.fillStyle = publicView ? "#28211e" : doorInk[state];
 
         {

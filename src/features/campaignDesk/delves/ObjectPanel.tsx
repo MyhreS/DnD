@@ -331,8 +331,8 @@ export function ObjectPanel({
                   warn("");
                 }}
               >
-                {Array.from({ length: Math.max(12, width, height) }, (_, j) => (
-                  <option key={j}>{j + 1}</option>
+                {Array.from({ length: Math.max(24, width, height) }, (_, j) => (
+                  <option key={j} value={j + 1}>{(j + 1) * 5} ft · {j + 1} sq</option>
                 ))}
               </select>
             </label>

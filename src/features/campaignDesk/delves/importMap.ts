@@ -111,10 +111,10 @@ export async function importMap(file: File, unit: number) {
             style.fill?.colour.colour === 0xffa00b
               ? "secret"
               : color === 0x16cd0b
-                ? "open"
+                ? "closed"
                 : color === 0xb1fcd
                   ? "locked"
-                  : "closed";
+                  : "ordinary";
           art.leaves.push(pts);
           p.doors.push([...center, horizontal, kind]);
         } else if (o.name === "Stairs geometry")
