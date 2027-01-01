@@ -27,6 +27,7 @@ export type Decoration = {
   fixtureId?: string;
 };
 export type Drawing = {
+  marks?: import("./annotations").Mark[];
   palette?: import("./palette").Swatch[];
   templates?: import("./templates").Template[];
   sourceFloor?: Record<string, string>;

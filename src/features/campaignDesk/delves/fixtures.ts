@@ -241,19 +241,20 @@ export function paintFixtures(
   cells: Map<string, number>,
   painted?: Set<string>,
   clips?: Path2D[],
+  turn=0, showIcons=true,
 ) {
   // A lit cell can straddle a sight line or a lantern edge.
   if (publicView && clips?.length) {
     ctx.save();
     try {
       for (const clip of clips) ctx.clip(clip);
-      paintFixtureCells(ctx, p, publicView, cells, painted);
+      paintFixtureCells(ctx, p, publicView, cells, painted, turn, showIcons);
     } finally {
       ctx.restore();
     }
-  } else paintFixtureCells(ctx, p, publicView, cells, painted);
+  } else paintFixtureCells(ctx, p, publicView, cells, painted, turn, showIcons);
 }
-function hiddenMarker(ctx: CanvasRenderingContext2D, o: Fixture) {
+function hiddenMarker(ctx: CanvasRenderingContext2D, o: Fixture, turn:number) {
   const cells = footprint(o);
   const color = o.destroyed ? "#ada59d" :
     (o.kind === "Trap" || o.kind === "Pit") ? "#ff7968" :
@@ -281,6 +282,7 @@ function hiddenMarker(ctx: CanvasRenderingContext2D, o: Fixture) {
   const regular=w*h===cells.length;
   const size=regular ? Math.min(w,h,2)*0.88 : 0.88;
   ctx.translate(regular ? Math.min(...xs)+w/2 : o.x+0.5, regular ? Math.min(...ys)+h/2 : o.y+0.5);
+  ctx.rotate(-turn*Math.PI/2);
   ctx.scale(size/24,size/24);
   ctx.translate(-12,-12);
   ctx.lineWidth=1.9;
@@ -294,14 +296,15 @@ function paintFixtureCells(
   p: Plan,
   publicView: boolean,
   cells: Map<string, number>,
-  painted?: Set<string>,
+  painted: Set<string>|undefined,
+  turn:number, showIcons:boolean,
 ) {
   for (const o of p.fixtures ?? []) {
     // Artwork and searchable loot stay in the scene without a treasure badge.
     if (o.kind === "Chest") continue;
     if (o.hidden) {
       const hazardOrControl = ["Pit", "Trap", "Lever", "Pressure plate"].includes(o.kind);
-      if (!publicView && (hazardOrControl || !o.gear?.length)) hiddenMarker(ctx, o);
+      if (showIcons && !publicView && (hazardOrControl || !o.gear?.length)) hiddenMarker(ctx, o,turn);
       continue;
     }
     if (publicView && (o.destroyed || painted?.has(o.id))) continue;
@@ -328,6 +331,7 @@ function paintFixtureCells(
         ctx.restore();
         continue;
       }
+      if(!showIcons) continue;
       if (!publicView && cell !== footprint(o)[0]) {
         ctx.save();
         ctx.globalAlpha *= 0.32;
@@ -342,6 +346,9 @@ function paintFixtureCells(
         ctx.translate(o.x + 0.64, o.y + 0.64);
         ctx.scale(0.4, 0.4);
       } else ctx.translate(cell.x + 0.05, cell.y + 0.05);
+      ctx.translate(.45,.45);
+      ctx.rotate(-turn*Math.PI/2);
+      ctx.translate(-.45,-.45);
       ctx.scale(0.9 / 24, 0.9 / 24);
       ctx.globalAlpha *= 0.32;
       ctx.strokeStyle = o.destroyed

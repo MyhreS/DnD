@@ -1,4 +1,7 @@
-import {Handles,change as dragChange} from "./handles";
+import {MarkFrame,combine,IconPicker,widthFactor,type Mark} from "./annotations";
+import {callouts} from "./callouts";
+import {useEffect,useMemo} from "react";
+import {snapPoint,Handles,change as dragChange} from "./handles";
 import { material } from "./surfaces";
 import { catalogue, placeProp, type PropChoice } from "./palette";
 import { TexturePicker } from "./TexturePicker";
@@ -65,6 +68,8 @@ const tools = [
   "Door",
   "Template",
   "Prop",
+  "Icons",
+  "References",
   "Object",
 ];
 
@@ -243,6 +248,8 @@ export function Studio({
   }
   function switchTool(t: string) {
     setTool(t);
+    focusMark("");editingMark(false);
+    if(t==="Icons"||t==="References")setView({...view,[t==="Icons"?"icons":"labels"]:true});
     pick(undefined);
     plot([]);
     warn("");
@@ -284,7 +291,7 @@ export function Studio({
       cam.x + cam.width * ((e.clientX - r.left) / r.width - 0.5),
       cam.y + cam.width * 0.6 * ((e.clientY - r.top) / r.height - 0.5),
     ];
-    return doSnap && snap && !e.shiftKey && tool !== "Select" && tool !== "Cave"
+    return doSnap && snap && !e.metaKey && !e.ctrlKey && !e.shiftKey && tool !== "Select" && tool !== "Cave"
       ? [Math.round(pt[0]), Math.round(pt[1])]
       : pt;
   }
@@ -477,17 +484,56 @@ export function Studio({
     )
       preview = strip(first, cursor, tool === "Door" ? 0.22 : width);
   }
+  const undoButton=useRef<HTMLButtonElement>(null),redoButton=useRef<HTMLButtonElement>(null);
+  const [activeMark,focusMark]=useState(""),[isEditing,editingMark]=useState(false);
+  const [symbol,chooseSymbol]=useState<Kind>("Lever");
+  const [draftMark,previewMark]=useState<Mark>();
+  const autoMarks=useMemo(()=>callouts(p),[p.floor,p.labels,p.sites,p.roomBook]);
+  const visibleMarks=combine(autoMarks,d.marks??[]).filter(m=>m.icon?view.icons!==false:view.labels);
+  const selectedMark=draftMark??visibleMarks.find(m=>m.id===activeMark);
+  function withMark(m:Mark){
+    const {id,x,y,text,icon,radius,edgeX,edgeY,roomId}=m;
+    return {...d,marks:[...(d.marks??[]).filter(v=>v.id!==id),{id,x,y,text,icon,radius,edgeX,edgeY,roomId}]};
+  }
+  function commitMark(m:Mark){update({...p,drawing:withMark(m)})}
+  function markAt([x,y]:XY){
+    return [...visibleMarks].reverse().find(m=>Math.abs(x-m.x)<=m.radius*widthFactor(m.text)&&Math.abs(y-m.y)<=m.radius);
+  }
+  function tap(at:XY,free:boolean){
+    const hit=markAt(at);
+    if(hit){
+      pick(undefined);focusMark(hit.id);editingMark(false);return;
+    }
+    if(tool==="Icons"||tool==="References"){
+      const icon=tool==="Icons"?symbol:undefined;
+      const [x,y]=icon&&!free?snapPoint(...at):at;
+      const id=crypto.randomUUID();
+      commitMark({id,x,y,text:icon?"":"1",icon,radius:icon ? .5 : .88,edgeX:x+2,edgeY:y+1});
+      focusMark(id);editingMark(!icon);pick(undefined);return;
+    }
+    focusMark("");editingMark(false);select(at);
+  }
+  useEffect(()=>{
+    function shortcut(e:KeyboardEvent){
+      if(e.defaultPrevented||!(e.metaKey||e.ctrlKey)||e.altKey||e.key.toLowerCase()!=="z")return;
+      if(e.target instanceof Element&&e.target.closest("input,textarea,select,[contenteditable=true]"))return;
+      e.preventDefault();
+      (e.shiftKey?redoButton:undoButton).current?.click();
+    }
+    window.addEventListener("keydown",shortcut);
+    return ()=>window.removeEventListener("keydown",shortcut);
+  },[]);
   const stage = useZoom(cam, move);
   const gesture=useRef<{id:number;index:number;grip:string;start:XY;px:number;py:number;camera:Camera;scale:number;dragged:boolean}|null>(null);
   const [ghost,setGhost]=useState<{index:number;object:typeof d.objects[number]}>();
-  const displayed=ghost?{...p,drawing:{...d,objects:d.objects.map((o,j)=>j===ghost.index?ghost.object:o)}}:p;
+  const displayed=draftMark?{...p,drawing:withMark(draftMark)}:ghost?{...p,drawing:{...d,objects:d.objects.map((o,j)=>j===ghost.index?ghost.object:o)}}:p;
   function motion(e:PointerEvent<SVGSVGElement>,finish=false){
     const g=gesture.current;
     if(!g||g.id!==e.pointerId)return;
     const mx=e.clientX-g.px,my=e.clientY-g.py;
     if(finish){gesture.current=null;setGhost(undefined)}
     if(!g.dragged&&Math.hypot(mx,my)<4){
-      if(finish&&g.grip==="pan"&&tool==="Select")select(g.start);
+      if(finish&&g.grip==="pan"&&e.button===0)tap(g.start,!snap||e.metaKey||e.ctrlKey);
       return;
     }
     g.dragged=true;
@@ -498,7 +544,7 @@ export function Studio({
     }
     const o=d.objects[g.index];
     if(!o)return;
-    const delta=dragChange(o,g.grip,g.start,[g.start[0]+dx,g.start[1]+dy],e.shiftKey);
+    const delta=dragChange(o,g.grip,g.start,[g.start[0]+dx,g.start[1]+dy],snap&&!e.metaKey&&!e.ctrlKey);
     const args=[delta.dx,delta.dy,delta.factor,delta.angle] as const;
     if(!finish)setGhost({index:g.index,object:transformObject(o,...args)});
     else try{update(adjustProp(p,g.index,...args,false))}catch(err){warn(String(err))}
@@ -528,8 +574,10 @@ export function Studio({
           {base.record === "map" ? "‹ Library" : "Play"}
         </button>
         <button
+          ref={undoButton}
           disabled={!history.past.length}
           onClick={() => {
+            focusMark("");editingMark(false);previewMark(undefined);gesture.current=null;setGhost(undefined);
             pick(undefined);
             remember({
               past: history.past.slice(0, -1),
@@ -541,8 +589,10 @@ export function Studio({
           Undo
         </button>
         <button
+          ref={redoButton}
           disabled={!history.future.length}
           onClick={() => {
+            focusMark("");editingMark(false);previewMark(undefined);gesture.current=null;setGhost(undefined);
             pick(undefined);
             remember({
               past: [...history.past, p],
@@ -590,7 +640,7 @@ export function Studio({
         )}
       </div>
       <div className="delve-row">
-        {(panel ? ["Select", "Site", "Object"] : tools).map((t) => (
+        {(panel ? ["Select", "Icons", "References", "Site", "Object"] : tools).map((t) => (
           <button
             key={t}
             onClick={() => switchTool(t)}
@@ -793,6 +843,15 @@ export function Studio({
             }}
           />
         )}
+        {tool==="Icons"&&<IconPicker value={symbol} choose={v=>{chooseSymbol(v);focusMark("")}}/>}
+        {tool==="References"&&<small>Click to add a reference. Double-click a selected label to type. Drag the gold line’s endpoint to its target.</small>}
+        {selectedMark&&<>
+          {!selectedMark.icon&&<button onClick={()=>editingMark(true)}>Edit text</button>}
+          <button onClick={()=>{
+            update({...p,drawing:{...d,marks:d.marks?.filter(v=>v.id!==selectedMark.id)}});
+            focusMark("");editingMark(false);
+          }}>{selectedMark.roomId?"Reset reference":"Remove marker"}</button>
+        </>}
         {tool === "Prop" && (
           <>
             <details open className="delve-palette">
@@ -925,14 +984,14 @@ export function Studio({
             ? selected
               ? "Click unused space to place the top left corner. Apply the source map to reuse elsewhere."
               : "Name it and mark two opposite corners around complete built rooms."
-            : tool === "Ground"
+            : tool==="References"||tool==="Icons" ? "Drag empty space to pan" : tool === "Ground"
               ? "Choose two corners on a floor."
               : tool === "Object"
                 ? "Changes stay in the draft until applied"
                   : tool === "Site"
                     ? "Click a marker or place a new one"
                     : tool === "Select"
-                      ? "Drag empty space to pan · drag a prop to move · pull handles to resize or rotate"
+                      ? "Drag to pan · select first, then drag · hold ⌘ to move or rotate freely"
                       : tool === "Prop"
                         ? "Click to place a copy"
                         : tool === "Cave"
@@ -957,11 +1016,10 @@ export function Studio({
           onPointerDown={(e) => {
             if(gesture.current || (e.button!==0&&e.button!==1))return;
             e.currentTarget.setPointerCapture(e.pointerId);
-            if(tool==="Select"||e.button===1){
+            if(tool==="Select"||tool==="Icons"||tool==="References"||e.button===1){
               const start=locate(e,false);
               const grip=(e.target as Element).getAttribute("data-grip");
-              const index=e.button===1?-1:grip?i:view.props?last(d.objects,o=>!/^compass\b/i.test(o.name)&&pointOn(o,start)):-1;
-              if(index>=0)pick({type:"object",i:index});
+              const index=e.button===0&&tool==="Select"&&obj&&view.props&&(grip||(!markAt(start)&&pointOn(obj,start)))?i:-1;
               gesture.current={id:e.pointerId,index,grip:index<0?"pan":grip||"move",start,px:e.clientX,py:e.clientY,camera:cam,scale:cam.width/e.currentTarget.getBoundingClientRect().width,dragged:false};
               return;
             }
@@ -1062,7 +1120,7 @@ export function Studio({
               strokeWidth={unit * 2}
             />
           )}
-          {obj && tool==="Select" && <Handles obj={ghost?.object??obj} unit={unit}/>}
+          {obj && view.props && tool==="Select" && <Handles obj={ghost?.object??obj} unit={unit}/>}
           {p.sites?.map((s, j) => (
             <g key={j} transform={"translate(" + s.x + " " + s.y + ")"}>
               <circle
@@ -1081,6 +1139,8 @@ export function Studio({
               </text>
             </g>
           ))}
+          {selectedMark&&<MarkFrame key={selectedMark.id} mark={selectedMark} unit={unit} snap={snap}
+            editing={isEditing} edit={editingMark} preview={previewMark} commit={commitMark}/>}
         </svg>
       </div>
       {choice && (
@@ -1374,7 +1434,7 @@ export function Studio({
         </div>
       )}
       <div className="delve-row">
-        {(["grid", "props", "labels", "overlay"] as const).map((k) => (
+        {(["grid", "props", "icons", "labels", "overlay"] as const).map((k) => (
           <button
             key={k}
             aria-pressed={view[k]}
