@@ -13,7 +13,7 @@ import {
   detachProp,
   privateCopy,
 } from "./propLinks";
-import { symbols } from "./fixtures";
+import { covers, symbols } from "./fixtures";
 import { unsavedDesigns } from "./departure";
 import { ObjectPanel, ObjectPicker } from "./ObjectPanel";
 import type { Kind } from "./fixtures";
@@ -499,6 +499,17 @@ export function Studio({
   function markAt([x,y]:XY){
     return [...visibleMarks].reverse().find(m=>Math.abs(x-m.x)<=m.radius*widthFactor(m.text)&&Math.abs(y-m.y)<=m.radius);
   }
+  function deleteSelection(){
+    if(!selectedMark){remove();return}
+    // Removing a room badge must never remove the room or its journal links.
+    const marks=(d.marks??[]).filter(v=>v.id!==selectedMark.id);
+    if(selectedMark.roomId){
+      const {id,x,y,edgeX,edgeY,text,radius,roomId}=selectedMark;
+      marks.push({id,x,y,edgeX,edgeY,text,radius,roomId,suppressed:true});
+    }
+    update({...p,drawing:{...d,marks}});
+    focusMark("");editingMark(false);
+  }
   function tap(at:XY,free:boolean){
     const hit=markAt(at);
     if(hit){
@@ -555,7 +566,15 @@ export function Studio({
       ? d.leaves[i] && leafShape(d,i,p.doors[i][3]==="open")
       : (layer?.rings[0]?.[0] ?? layer?.lines[0]);
   return (
-    <section className="delve-ui delve-run studio">
+    <section className="delve-ui delve-run studio" onKeyDown={e=>{
+      if(e.defaultPrevented||e.key!=="Backspace"||e.nativeEvent.isComposing||
+        e.metaKey||e.ctrlKey||e.altKey||gesture.current||draftMark||isEditing||objectAt||
+        (!choice&&!selectedMark))return;
+      if(e.target instanceof Element&&e.target.closest("input,textarea,select,[contenteditable],dialog,[role=textbox]"))return;
+      e.preventDefault();
+      e.stopPropagation();
+      if(!e.repeat)deleteSelection();
+    }}>
       <div className="delve-row studio-top">
         <strong>{p.name}</strong>
         {["Build", "Prepare"].map((name, k) => (
@@ -845,8 +864,11 @@ export function Studio({
         )}
         {tool==="Icons"&&<IconPicker value={symbol} choose={v=>{chooseSymbol(v);focusMark("")}}/>}
         {tool==="References"&&<small>Click to add a reference. Double-click a selected label to type. Drag the gold line’s endpoint to its target.</small>}
+        {tool==="References"&&d.marks?.some(m=>m.suppressed)&&
+          <button onClick={()=>update({...p,drawing:{...d,marks:d.marks?.filter(m=>!m.suppressed)}})}>Restore hidden room numbers</button>}
         {selectedMark&&<>
           {!selectedMark.icon&&<button onClick={()=>editingMark(true)}>Edit text</button>}
+          {selectedMark.roomId&&<button onClick={deleteSelection}>Hide number</button>}
           <button onClick={()=>{
             update({...p,drawing:{...d,marks:d.marks?.filter(v=>v.id!==selectedMark.id)}});
             focusMark("");editingMark(false);
@@ -991,7 +1013,7 @@ export function Studio({
                   : tool === "Site"
                     ? "Click a marker or place a new one"
                     : tool === "Select"
-                      ? "Drag to pan · select first, then drag · hold ⌘ to move or rotate freely"
+                      ? "Drag to pan · ⌘-click an icon to select · Backspace to remove · hold ⌘ to move freely"
                       : tool === "Prop"
                         ? "Click to place a copy"
                         : tool === "Cave"
@@ -1006,6 +1028,26 @@ export function Studio({
         <Chart p={displayed} cam={cam} move={move} pick={() => {}} view={view} />
         <svg
           aria-label="Dungeon drawing"
+          tabIndex={0}
+          onPointerDownCapture={e=>{
+            if(e.button!==0||gesture.current||(e.target as Element).closest("input,textarea,[contenteditable]"))return;
+            e.currentTarget.focus({preventScroll:true});
+            if(!(e.metaKey||e.ctrlKey)||view.icons===false)return;
+            const at=locate(e,false);
+            const hit=[...visibleMarks].reverse().find(m=>m.icon&&
+              Math.abs(at[0]-m.x)<=m.radius&&Math.abs(at[1]-m.y)<=m.radius);
+            // Leave the selected icon's handles available for free dragging.
+            if(hit?.id===activeMark)return;
+            if(!hit&&selectedMark?.icon&&(e.target as Element).closest("[data-action]"))return;
+            const cell={x:Math.floor(at[0]),y:Math.floor(at[1])};
+            const fixture=p.fixtures?.find(o=>o.kind!=="Chest"&&covers(o,cell));
+            if(!hit&&!fixture)return;
+            e.preventDefault();
+            e.stopPropagation();
+            switchTool("Select");
+            if(hit)focusMark(hit.id);
+            else inspectObject(cell);
+          }}
           viewBox={[
             cam.x - cam.width / 2,
             cam.y - 0.3 * cam.width,

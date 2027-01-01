@@ -94,6 +94,7 @@ export function ObjectPanel({
   }
   const [error, warn] = useState("");
   const modal = useRef<HTMLDialogElement>(null);
+  const removeButton=useRef<HTMLButtonElement>(null);
   const { data, files } = useShelf(),
     src = useContext(Sources)!;
   const page = o.journal && src.saved.get(o.journal);
@@ -142,6 +143,14 @@ export function ObjectPanel({
   return (
     <dialog
       ref={modal}
+      onKeyDown={e=>{
+        if(!draft||!old||e.defaultPrevented||e.key!=="Backspace"||e.nativeEvent.isComposing||
+          e.metaKey||e.ctrlKey||e.altKey)return;
+        if(e.target instanceof Element&&e.target.closest("input,textarea,select,[contenteditable],[role=textbox]"))return;
+        e.preventDefault();
+        e.stopPropagation();
+        if(!e.repeat)removeButton.current?.click();
+      }}
       className="delve-reference"
       aria-label="Object details"
       onCancel={(e) => {
@@ -515,7 +524,7 @@ export function ObjectPanel({
         );
       })}
       {old && (
-        <button
+        <button ref={removeButton}
           onClick={() => {
             if (
               window.confirm(
