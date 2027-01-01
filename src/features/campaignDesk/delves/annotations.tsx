@@ -9,13 +9,14 @@ export type Mark = {
   id:string; x:number; y:number; radius:number;
   text:string; icon?:Kind; edgeX:number; edgeY:number;
   roomId?:string;
+  suppressed?:boolean;
 };
 export type DisplayMark=Mark & {room?:Room};
 export function combine(auto:ReturnType<typeof callouts>,marks:Mark[]):DisplayMark[]{
   const byRoom=new Map(marks.filter(m=>m.roomId).map(m=>[m.roomId,m]));
   return [...auto.map(({room,...pos})=>({
     ...(byRoom.get(room.id)??{...pos,id:"room-"+room.id,roomId:room.id,text:room.number}),room
-  })),...marks.filter(m=>!m.roomId)];
+  })),...marks.filter(m=>!m.roomId)].filter(m=>!m.suppressed);
 }
 export function widthFactor(text:string) {
   const n=Array.from(text).length;
