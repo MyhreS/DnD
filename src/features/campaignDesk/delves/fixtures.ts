@@ -258,16 +258,15 @@ function hiddenMarker(ctx: CanvasRenderingContext2D, o: Fixture) {
   const color = o.destroyed ? "#ada59d" :
     (o.kind === "Trap" || o.kind === "Pit") ? "#ff7968" :
     (o.kind === "Lever" || o.kind === "Pressure plate") ? "#d1a0ff" :
-    (o.kind === "Chest" || o.gear?.length) ? "#ffcf69" : "#73ded7";
+    "#73ded7";
   const occupied = new Set(cells.map(key));
   ctx.save();
   ctx.strokeStyle = color;
-  ctx.fillStyle = color + "33";
+  ctx.globalAlpha *= 0.32;
   ctx.lineWidth = 0.065;
   ctx.setLineDash([0.16, 0.09]);
   ctx.beginPath();
   for (const {x,y} of cells) {
-    ctx.fillRect(x,y,1,1);
     for (const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
       if (occupied.has(key({x:x+dx,y:y+dy}))) continue;
       const a=x+0.5+dx*0.47, b=y+0.5+dy*0.47;
@@ -284,8 +283,6 @@ function hiddenMarker(ctx: CanvasRenderingContext2D, o: Fixture) {
   ctx.translate(regular ? Math.min(...xs)+w/2 : o.x+0.5, regular ? Math.min(...ys)+h/2 : o.y+0.5);
   ctx.scale(size/24,size/24);
   ctx.translate(-12,-12);
-  ctx.fillStyle="#191623eb";
-  ctx.fillRect(0,0,24,24);
   ctx.lineWidth=1.9;
   ctx.lineJoin="round";
   ctx.lineCap="round";
@@ -300,8 +297,11 @@ function paintFixtureCells(
   painted?: Set<string>,
 ) {
   for (const o of p.fixtures ?? []) {
+    // Artwork and searchable loot stay in the scene without a treasure badge.
+    if (o.kind === "Chest") continue;
     if (o.hidden) {
-      if (!publicView) hiddenMarker(ctx, o);
+      const hazardOrControl = ["Pit", "Trap", "Lever", "Pressure plate"].includes(o.kind);
+      if (!publicView && (hazardOrControl || !o.gear?.length)) hiddenMarker(ctx, o);
       continue;
     }
     if (publicView && (o.destroyed || painted?.has(o.id))) continue;
@@ -330,10 +330,9 @@ function paintFixtureCells(
       }
       if (!publicView && cell !== footprint(o)[0]) {
         ctx.save();
-        ctx.fillStyle = o.destroyed ? "#bd483422" : "#e1bd8326";
+        ctx.globalAlpha *= 0.32;
         ctx.strokeStyle = "#e1bd83aa";
         ctx.lineWidth = 0.035;
-        ctx.fillRect(cell.x, cell.y, 1, 1);
         ctx.strokeRect(cell.x + 0.04, cell.y + 0.04, 0.92, 0.92);
         ctx.restore();
         continue;
@@ -344,19 +343,16 @@ function paintFixtureCells(
         ctx.scale(0.4, 0.4);
       } else ctx.translate(cell.x + 0.05, cell.y + 0.05);
       ctx.scale(0.9 / 24, 0.9 / 24);
-      ctx.fillStyle = "#15191b";
+      ctx.globalAlpha *= 0.32;
       ctx.strokeStyle = o.destroyed
         ? "#e66b58"
-        : o.hidden
-          ? "#bd9cd6"
-          : o.active
+        : o.active
             ? "#8ee6d2"
             : "#e1bd83";
       ctx.lineWidth = 1.4;
       ctx.lineJoin = "round";
       ctx.lineCap = "round";
-      ctx.fillRect(0, 0, 24, 24);
-      if (o.hidden) ctx.setLineDash([2, 3]);
+
       ctx.strokeRect(0, 0, 24, 24);
       ctx.setLineDash([]);
       ctx.stroke(new Path2D(symbols[o.kind]));
