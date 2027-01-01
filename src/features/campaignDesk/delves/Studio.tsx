@@ -1,3 +1,4 @@
+import {Handles,change as dragChange} from "./handles";
 import { material } from "./surfaces";
 import { catalogue, placeProp, type PropChoice } from "./palette";
 import { TexturePicker } from "./TexturePicker";
@@ -21,7 +22,7 @@ function last<T>(items: T[], test: (t: T) => boolean) {
   for (let j = items.length - 1; j >= 0; j--) if (test(items[j])) return j;
   return -1;
 }
-import { useContext, useState, type PointerEvent } from "react";
+import { useRef, useContext, useState, type PointerEvent } from "react";
 import type { Door, Plan } from "./model";
 import { Chart, type Camera } from "./Chart";
 import { initialView, stone } from "./atlas";
@@ -38,7 +39,7 @@ import {
   transformObject,
   type Site,
 } from "./blueprints";
-import { nearestDoor, distanceTo } from "./obstruction";
+import { leafShape, nearestDoor, distanceTo } from "./obstruction";
 import type { XY } from "./vector";
 import { Sources } from "../board/Find";
 import { useShelf } from "../reference/model";
@@ -54,7 +55,6 @@ type History = {
 };
 const drafts = new WeakMap<NonNullable<Plan["drawing"]>, History>();
 const tools = [
-  "Pan",
   "Select",
   "Room",
   "Ground",
@@ -195,7 +195,7 @@ export function Studio({
     unsavedDesigns.delete(base.drawing!);
   }
   const [cam, move] = useState(start),
-    [tool, setTool] = useState(prepare ? "Site" : "Room"),
+    [tool, setTool] = useState(prepare ? "Site" : "Select"),
     [view, setView] = useState(initialView);
   const [terrain, paint] = useState("Stone"),
     [rough, setRough] = useState(false),
@@ -249,7 +249,7 @@ export function Studio({
     aim(undefined);
   }
   function select(at: XY) {
-    const prop = last(d.objects, (o) => pointOn(o, at)),
+    const prop = view.props ? last(d.objects, (o) => !/^compass\b/i.test(o.name) && pointOn(o, at)) : -1,
       leaf = nearestDoor(p, at);
     const index = last(
       d.layers,
@@ -478,10 +478,35 @@ export function Studio({
       preview = strip(first, cursor, tool === "Door" ? 0.22 : width);
   }
   const stage = useZoom(cam, move);
+  const gesture=useRef<{id:number;index:number;grip:string;start:XY;px:number;py:number;camera:Camera;scale:number;dragged:boolean}|null>(null);
+  const [ghost,setGhost]=useState<{index:number;object:typeof d.objects[number]}>();
+  const displayed=ghost?{...p,drawing:{...d,objects:d.objects.map((o,j)=>j===ghost.index?ghost.object:o)}}:p;
+  function motion(e:PointerEvent<SVGSVGElement>,finish=false){
+    const g=gesture.current;
+    if(!g||g.id!==e.pointerId)return;
+    const mx=e.clientX-g.px,my=e.clientY-g.py;
+    if(finish){gesture.current=null;setGhost(undefined)}
+    if(!g.dragged&&Math.hypot(mx,my)<4){
+      if(finish&&g.grip==="pan"&&tool==="Select")select(g.start);
+      return;
+    }
+    g.dragged=true;
+    const dx=mx*g.scale,dy=my*g.scale;
+    if(g.grip==="pan"){
+      move({...g.camera,x:g.camera.x-dx,y:g.camera.y-dy});
+      return;
+    }
+    const o=d.objects[g.index];
+    if(!o)return;
+    const delta=dragChange(o,g.grip,g.start,[g.start[0]+dx,g.start[1]+dy],e.shiftKey);
+    const args=[delta.dx,delta.dy,delta.factor,delta.angle] as const;
+    if(!finish)setGhost({index:g.index,object:transformObject(o,...args)});
+    else try{update(adjustProp(p,g.index,...args,false))}catch(err){warn(String(err))}
+  }
   const unit = cam.width / 850;
   const activePoly =
     choice?.type === "door"
-      ? d.leaves[i]
+      ? d.leaves[i] && leafShape(d,i,p.doors[i][3]==="open")
       : (layer?.rings[0]?.[0] ?? layer?.lines[0]);
   return (
     <section className="delve-ui delve-run studio">
@@ -493,7 +518,7 @@ export function Studio({
             aria-pressed={panel === !!k}
             onClick={() => {
               mode(!!k);
-              switchTool(k ? "Site" : "Room");
+              switchTool(k ? "Site" : "Select");
             }}
           >
             {name}
@@ -565,7 +590,7 @@ export function Studio({
         )}
       </div>
       <div className="delve-row">
-        {(panel ? ["Pan", "Site", "Object"] : tools).map((t) => (
+        {(panel ? ["Select", "Site", "Object"] : tools).map((t) => (
           <button
             key={t}
             onClick={() => switchTool(t)}
@@ -904,12 +929,10 @@ export function Studio({
               ? "Choose two corners on a floor."
               : tool === "Object"
                 ? "Changes stay in the draft until applied"
-                : tool === "Pan"
-                  ? "Drag to pan"
                   : tool === "Site"
                     ? "Click a marker or place a new one"
                     : tool === "Select"
-                      ? "Choose a prop, door or built room"
+                      ? "Drag empty space to pan · drag a prop to move · pull handles to resize or rotate"
                       : tool === "Prop"
                         ? "Click to place a copy"
                         : tool === "Cave"
@@ -921,7 +944,7 @@ export function Studio({
       </div>
       {error && <p role="alert">{error}</p>}
       <div ref={stage} className="studio-field">
-        <Chart p={p} cam={cam} move={move} pick={() => {}} view={view} />
+        <Chart p={displayed} cam={cam} move={move} pick={() => {}} view={view} />
         <svg
           aria-label="Dungeon drawing"
           viewBox={[
@@ -930,10 +953,18 @@ export function Studio({
             cam.width,
             0.6 * cam.width,
           ].join(" ")}
-          style={{ pointerEvents: tool === "Pan" ? "none" : "auto" }}
+          style={{ cursor: tool==="Select"?"grab":"crosshair" }}
           onPointerDown={(e) => {
-            if (e.button !== 0) return;
+            if(gesture.current || (e.button!==0&&e.button!==1))return;
             e.currentTarget.setPointerCapture(e.pointerId);
+            if(tool==="Select"||e.button===1){
+              const start=locate(e,false);
+              const grip=(e.target as Element).getAttribute("data-grip");
+              const index=e.button===1?-1:grip?i:view.props?last(d.objects,o=>!/^compass\b/i.test(o.name)&&pointOn(o,start)):-1;
+              if(index>=0)pick({type:"object",i:index});
+              gesture.current={id:e.pointerId,index,grip:index<0?"pan":grip||"move",start,px:e.clientX,py:e.clientY,camera:cam,scale:cam.width/e.currentTarget.getBoundingClientRect().width,dragged:false};
+              return;
+            }
             if (tool === "Object") {
               const [x, y] = locate(e, false);
               inspectObject({ x: Math.floor(x), y: Math.floor(y) });
@@ -941,7 +972,11 @@ export function Studio({
             }
             place(locate(e));
           }}
+          onPointerCancel={()=>{gesture.current=null;setGhost(undefined)}}
+          onPointerUp={e=>motion(e,true)}
           onPointerMove={(e) => {
+            if(gesture.current){motion(e);return}
+            if(tool==="Select")return;
             const at = locate(e);
             aim(at);
             const last = points.at(-1);
@@ -1027,17 +1062,7 @@ export function Studio({
               strokeWidth={unit * 2}
             />
           )}
-          {obj && (
-            <rect
-              transform={"matrix(" + obj.matrix.join(" ") + ")"}
-              width={obj.width}
-              height={obj.height}
-              fill="none"
-              stroke="gold"
-              vectorEffect="non-scaling-stroke"
-              strokeWidth={2}
-            />
-          )}
+          {obj && tool==="Select" && <Handles obj={ghost?.object??obj} unit={unit}/>}
           {p.sites?.map((s, j) => (
             <g key={j} transform={"translate(" + s.x + " " + s.y + ")"}>
               <circle

@@ -5,8 +5,8 @@ import { reach, blinded } from "./senses";
 import { observers } from "./visible";
 import { sightFan } from "./sight";
 import { lights, type Piece } from "./model";
-import { openings } from "./obstruction";
-import { doorInk, swing } from "./doors";
+import { openings, leafShape } from "./obstruction";
+import { doorInk } from "./doors";
 import { material } from "./surfaces";
 import type { Plan } from "./model";
 import { beam, key, point } from "./model";
@@ -186,7 +186,7 @@ export function drawAtlas(
       background(ctx, layer, view.grid, images, art.images);
     // Erase the drawn wall beneath a breach within the existing fog clip.
     p.doors.forEach((d, i) => {
-      if (d[3] !== "destroyed" || !openings(art)[i]?.covered) return;
+      if ((d[3] !== "destroyed" && d[3] !== "open") || !openings(art)[i]?.covered) return;
       const { start, end } = axis(art.leaves[i]);
       ctx.save();
       ctx.lineCap = "butt";
@@ -334,8 +334,8 @@ export function drawAtlas(
     const poly = art.leaves[index];
     if (!poly) return;
     if (publicView && state === "destroyed") return;
-    const shape = trace([poly]);
-    const { start, end } = axis(poly);
+    const shape = trace([leafShape(art,index,state==="open")]);
+    const { start, end } = openings(art)[index];
     if (publicView && state === "secret") {
       const seam = openings(art)[index];
       if (seam.covered) return;
@@ -345,7 +345,7 @@ export function drawAtlas(
       return;
     }
     ctx.save();
-    if (state === "open") swing(ctx, start[0], start[1]);
+
     ctx.fillStyle = publicView
       ? state === "open"
         ? "#af9e7e"
