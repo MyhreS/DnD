@@ -247,6 +247,7 @@ export function commitDraft(
 // Design snapshots share the immutable artwork and imported geometry with the
 // live map. Only editable layers, placements and preparation notes are stored.
 export type Blueprint = {
+  marks?: Drawing["marks"];
   templates?: Drawing["templates"];
   fixtures?: Fixture[];
   initialFixtures?: Fixture[];
@@ -264,6 +265,7 @@ export function snapshot(base: Plan, draft: Plan): Blueprint {
     layers: d.layers.filter((l) => l.editable),
     templates: d.templates,
     objects: d.objects,
+    marks: d.marks,
     fixtures: draft.fixtures ?? [],
     initialFixtures: base.fixtures ?? [],
     extras: d.images.slice(base.drawing!.images.length),
@@ -281,6 +283,7 @@ export function reopen(base: Plan, s: Blueprint): Plan {
     layers,
     templates: s.templates,
     objects: s.objects,
+    marks: s.marks ?? [],
     images: [...d.images, ...s.extras],
     leaves: s.leaves,
   };

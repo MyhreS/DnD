@@ -1,3 +1,4 @@
+import {combine,drawMark,widthFactor} from "./annotations";
 import {callouts} from "./callouts";
 import { atmosphere } from "./atmosphere";
 import { paintFixtures } from "./fixtures";
@@ -116,6 +117,7 @@ export function Chart({
     return [cam.x + dx * cam.width, cam.y + dy * cam.width];
   }
   const labels=useMemo(()=>publicView||!view.labels?[]:callouts(p),[publicView,view.labels,p.floor,p.labels,p.roomBook,p.sites]);
+  const marks=useMemo(()=>publicView?[]:combine(labels,p.drawing?.marks??[]).filter(m=>m.icon?view.icons!==false:view.labels),[publicView,labels,p.drawing?.marks,view.icons,view.labels]);
   const size = 1600 / cam.width;
   const [images, loaded] = useState<HTMLImageElement[]>([]);
   const sources = p.drawing?.images;
@@ -260,33 +262,8 @@ export function Chart({
         ctx.restore();
       }
     }
-    if (view.props) paintFixtures(ctx, p, publicView, cells, painted, clips);
-    for(const {x,y,edgeX,edgeY,room,radius} of labels){
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(x,y);
-      ctx.lineTo(edgeX,edgeY);
-      ctx.strokeStyle="#ead09bbf";
-      ctx.lineWidth=Math.min(.075,1.6/size);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(edgeX,edgeY,Math.min(.1,2.5/size),0,Math.PI*2);
-      ctx.fillStyle="#efd291";ctx.fill();
-      ctx.translate(x,y);
-      ctx.rotate(-q*Math.PI/2);
-      ctx.beginPath();
-      ctx.scale(radius/.9,radius/.9);
-      ctx.arc(0,0,.9,0,Math.PI*2);
-      ctx.fillStyle="#101820";
-      ctx.fill();
-      ctx.stroke();
-      ctx.font="bold 1.05px Georgia,serif";
-      ctx.textAlign="center";
-      ctx.textBaseline="middle";
-      ctx.fillStyle="#fff3be";
-      ctx.fillText(room.number,0,.04,1.55);
-      ctx.restore();
-    }
+    paintFixtures(ctx, p, publicView, cells, painted, clips,q,view.icons!==false);
+    for(const m of marks)drawMark(ctx,m,q,size);
     if (fx.current)
       return atmosphere(
         fx.current,
@@ -296,7 +273,7 @@ export function Chart({
         { x: X, y: Y, width: cam.width },
         clips,
       );
-  }, [q, p, cells, publicView, images, view, X, Y, size, cam.width, labels]);
+  }, [q, p, cells, publicView, images, view, X, Y, size, cam.width, marks]);
   function coord(e: PointerEvent<HTMLDivElement>) {
     const r = e.currentTarget.getBoundingClientRect();
     return {
@@ -565,7 +542,7 @@ export function Chart({
         {!publicView &&
           openRoom &&
           view.labels &&
-          labels.map(({room:r,x,y,radius}) => (
+          marks.map(({room:r,x,y,radius,text}) => r && (
               <button
                 key={r.id}
                 type="button"
@@ -574,7 +551,7 @@ export function Chart({
                 title={roomTitle(r)}
                 style={{
                   transform: "translate(-50%,-50%) rotate(" + -q * 90 + "deg)",
-                  background:"transparent",border:"none",boxShadow:"none",padding:0,minWidth:0,minHeight:0,width:200*radius/cam.width+"%",height:200*radius/(.6*cam.width)+"%",
+                  background:"transparent",border:"none",boxShadow:"none",padding:0,minWidth:0,minHeight:0,width:200*radius*widthFactor(text)/cam.width+"%",height:200*radius/(.6*cam.width)+"%",
                   left: ((x - X) * 100) / cam.width + "%",
                   top: ((y - Y) * 100) / (cam.width * 0.6) + "%",
                 }}

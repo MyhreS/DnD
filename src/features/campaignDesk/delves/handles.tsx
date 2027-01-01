@@ -20,15 +20,18 @@ export function Handles({obj,unit}:{obj:Decoration;unit:number}){
       return <circle key={index} cx={x} cy={y} r={unit*4.5} data-grip={u+","+v}
         style={{cursor:["nwse-resize","nesw-resize","nwse-resize","nesw-resize","ns-resize","ew-resize","ns-resize","ew-resize"][index]}}/>;
     })}
-    <circle cx={rx} cy={ry} r={unit*6} data-grip="rotate" style={{cursor:"grab"}}><title>Rotate · Shift snaps to 15°</title></circle>
+    <circle cx={rx} cy={ry} r={unit*6} data-grip="rotate" style={{cursor:"grab"}}><title>Rotate · Hold ⌘ for free rotation</title></circle>
   </g>
 }
-export function change(o:Decoration,grip:string,start:XY,end:XY,shift:boolean){
+export function change(o:Decoration,grip:string,start:XY,end:XY,snap=false){
   const [x,y]=point(o,.5,.5);
   let dx=end[0]-start[0],dy=end[1]-start[1],factor=1,angle=0;
   if(grip==="rotate"){
     angle=Math.atan2(end[1]-y,end[0]-x)-Math.atan2(start[1]-y,start[0]-x);
-    if(shift) angle=Math.round(angle*12/Math.PI)*Math.PI/12;
+    if(snap){
+      const current=Math.atan2(o.matrix[1],o.matrix[0]);
+      angle=Math.round((current+angle)*4/Math.PI)*Math.PI/4-current;
+    }
     dx=dy=0;
   }else if(grip!=="move"){
     const [u,v]=grip.split(",").map(Number);
@@ -38,5 +41,15 @@ export function change(o:Decoration,grip:string,start:XY,end:XY,shift:boolean){
     dx=(x-ax)*(factor-1);
     dy=(y-ay)*(factor-1);
   }
+  if(snap && grip==="move"){
+    const [u,v]=snapPoint(x+dx,y+dy);
+    dx=u-x;dy=v-y;
+  }
   return {dx,dy,factor,angle};
+}
+
+export function snapPoint(x:number,y:number):XY {
+  const a=Math.round(x),b=Math.round(y);
+  const c=Math.floor(x)+.5,d=Math.floor(y)+.5;
+  return Math.hypot(x-a,y-b)<Math.hypot(x-c,y-d)?[a,b]:[c,d];
 }

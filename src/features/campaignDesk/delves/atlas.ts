@@ -39,12 +39,14 @@ export const stone: Record<string, string> = {
 export type View = {
   grid: boolean;
   props: boolean;
+  icons?: boolean;
   labels: boolean;
   overlay: boolean;
 };
 export const initialView: View = {
   grid: true,
   props: true,
+  icons: true,
   labels: true,
   overlay: false,
 };
