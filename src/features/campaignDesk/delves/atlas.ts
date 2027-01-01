@@ -2,7 +2,7 @@ import { roomKey } from "./partitions";
 import { blocks, footprint } from "./fixtures";
 import { propVisible } from "./propLinks";
 import { reach, blinded } from "./senses";
-import { observers } from "./visible";
+import { observers, propLights } from "./visible";
 import { sightFan } from "./sight";
 import { lights, type Piece } from "./model";
 import { openings, leafShape } from "./obstruction";
@@ -202,16 +202,16 @@ export function drawAtlas(
     for (const s of p.stairs) ctx.stroke(new Path2D(s));
   }
   const { sources, viewers, here, masked } = observers(p);
-  const shines = sources.map((t) => {
+  const shines = (publicView?sources:[...sources.filter(t=>!t.emission),...propLights(p)]).map((t) => {
     const [bright, outer] = lights[t.light];
     const radius = outer || t.range;
     const spread =
-      t.light === "Bullseye"
+      t.emission ? t.emission.spread : t.light === "Bullseye"
         ? (t.spread ?? (360 * Math.atan(0.5)) / Math.PI)
         : 360;
     return {
       t,
-      bright,
+      bright:t.emission?.bright??bright,
       radius,
       path: trace([sightFan(p, t, radius, t.angle, spread)]),
     };
@@ -287,6 +287,7 @@ export function drawAtlas(
         continue;
       const draw = () => {
         ctx.save();
+        ctx.globalAlpha *= o.opacity??1;
         ctx.transform(...o.matrix);
         ctx.drawImage(image, 0, 0, o.width, o.height);
         if (o.fixtureId) painted?.add(o.fixtureId);
@@ -367,18 +368,25 @@ export function drawAtlas(
     }
   });
   if (publicView) ctx.restore();
-  if (!p.simpleLight)
-    for (const { t, path, bright, radius } of shines) {
-      if (radius <= 0) continue;
+  for (const { t, path, bright, radius } of shines) {
+      if (radius <= 0 || (p.simpleLight&&!t.emission)) continue;
       const x = t.x + 0.5,
         y = t.y + 0.5;
       const color = tint(t);
       const glow = ctx.createRadialGradient(x, y, 0, x, y, radius / 5);
       glow.addColorStop(0, color + "ac");
       glow.addColorStop(Math.min(0.94, bright / radius), color + "62");
-      glow.addColorStop(1, color + "09");
+      if(t.emission){
+        const start=Math.min(.94,bright/radius);
+        glow.addColorStop(start+(1-start)*t.emission.falloff,color+"24");
+        glow.addColorStop(1,color+"00");
+      }else glow.addColorStop(1, color + "09");
       ctx.save();
       ctx.globalAlpha = Math.max(0, Math.min(1, t.intensity ?? 0.8));
+      if(t.emission && t.emission.effect!=="Steady" && p.atmosphere==="Full"){
+        const phase=performance.now()*.002+x*13+y*7;
+        ctx.globalAlpha*=t.emission.effect==="Pulse"?.82+.18*Math.sin(phase):.89+.07*Math.sin(phase*13)+.04*Math.cos(phase*23);
+      }
       ctx.globalCompositeOperation = "screen";
       ctx.fillStyle = glow;
       ctx.fill(path);

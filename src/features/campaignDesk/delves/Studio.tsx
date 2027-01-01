@@ -246,6 +246,14 @@ export function Studio({
   function update(next: Plan) {
     remember({ past: [...history.past.slice(-39), p], now: next, future: [] });
   }
+  function patchArt(patch:Partial<typeof d.objects[number]>,position=i){
+    if(!obj)return;
+    const objects=d.objects.slice();
+    objects.splice(i,1);
+    objects.splice(position,0,{...obj,...patch});
+    update({...p,drawing:{...d,objects}});
+    pick({type:"object",i:position});
+  }
   function switchTool(t: string) {
     setTool(t);
     focusMark("");editingMark(false);
@@ -395,6 +403,7 @@ export function Studio({
     angle = 0,
     duplicate = false,
   ) {
+    if(obj?.pinned)return;
     if (obj) {
       try {
         update(adjustProp(p, i, dx, dy, factor, angle, duplicate));
@@ -437,6 +446,7 @@ export function Studio({
     }
   }
   function remove() {
+    if(obj?.pinned)return;
     if (
       linked &&
       !window.confirm(
@@ -835,7 +845,7 @@ export function Studio({
               return (
                 <option key={index} value={index}>
                   {index + 1}. {o.name || o.group} · {at.x},{at.y}
-                  {o.fixtureId ? " · linked" : ""}
+                  {o.fixtureId ? " · linked" : ""}{o.emission?" · light":""}{o.pinned?" · locked":""}
                 </option>
               );
             })}
@@ -1061,7 +1071,7 @@ export function Studio({
             if(tool==="Select"||tool==="Icons"||tool==="References"||e.button===1){
               const start=locate(e,false);
               const grip=(e.target as Element).getAttribute("data-grip");
-              const index=e.button===0&&tool==="Select"&&obj&&view.props&&(grip||(!markAt(start)&&pointOn(obj,start)))?i:-1;
+              const index=e.button===0&&tool==="Select"&&obj&&!obj.pinned&&view.props&&(grip||(!markAt(start)&&pointOn(obj,start)))?i:-1;
               gesture.current={id:e.pointerId,index,grip:index<0?"pan":grip||"move",start,px:e.clientX,py:e.clientY,camera:cam,scale:cam.width/e.currentTarget.getBoundingClientRect().width,dragged:false};
               return;
             }
@@ -1162,7 +1172,7 @@ export function Studio({
               strokeWidth={unit * 2}
             />
           )}
-          {obj && view.props && tool==="Select" && <Handles obj={ghost?.object??obj} unit={unit}/>}
+          {obj && !obj.pinned && view.props && tool==="Select" && <Handles obj={ghost?.object??obj} unit={unit}/>}
           {p.sites?.map((s, j) => (
             <g key={j} transform={"translate(" + s.x + " " + s.y + ")"}>
               <circle
@@ -1278,6 +1288,13 @@ export function Studio({
           ) : (
             <>
               <b>{obj?.name ?? layer?.name ?? "Door"}</b>
+              {obj && <>
+                <label><input type="checkbox" checked={!!obj.pinned} onChange={()=>patchArt({pinned:!obj.pinned})}/> Lock position</label>
+                <button onClick={()=>patchArt({},0)}>Send to back</button>
+                <button onClick={()=>patchArt({},d.objects.length-1)}>Bring to front</button>
+                <label>Opacity <input type="range" min={0} max={1} step={.05} value={obj.opacity??1} onChange={e=>patchArt({opacity:+e.target.value})}/></label>
+                <ArtLight obj={obj} patch={patchArt}/>
+              </>}
               {layer && !!layer.rings.length && (
                 <TexturePicker
                   key={"floor" + i}
@@ -1504,4 +1521,32 @@ export function Studio({
       </div>
     </section>
   );
+}
+
+function ArtLight({obj,patch}:{obj:import("./vector").Decoration;patch:(change:Partial<import("./vector").Decoration>)=>void}){
+ const l=obj.emission;
+ const presets=[["Lantern","#ffb85c"],["Torch","#ff943c"],["Globe","#68bfff"],["Fungi","#ac5aff"],["Ritual","#e448c8"],["Green fire","#39dc87"],["Blood","#b51e35"]];
+ if(!l)return <button onClick={()=>patch({emission:{tint:"#ffb85c",radius:20,bright:5,spread:360,angle:0,intensity:.85,falloff:.45,effect:"Steady"}})}>+ Attach light</button>;
+ function set(delta:Partial<import("./vector").Emission>){
+  if(!l)return;
+  const next={...l,...delta};
+  next.bright=Math.min(next.bright,next.radius);
+  patch({emission:next});
+ }
+ return <fieldset>
+  <legend>Attached light</legend>
+  {!obj.public&&!obj.fixtureId&&<small>Enable Show when visible to emit light.</small>}
+  <label><input type="checkbox" checked={!l.off} onChange={()=>set({off:!l.off})}/> On</label>
+  <select aria-label="Light preset" value="" onChange={e=>{if(e.target.value)set({tint:e.target.value})}}>
+   <option value="">Colour presets</option>{presets.map(([name,tint])=><option key={name} value={tint}>{name}</option>)}
+  </select>
+  <input aria-label="Colour" type="color" value={l.tint} onChange={e=>set({tint:e.target.value})}/>
+  <input aria-label="Hex colour" key={l.tint} defaultValue={l.tint} onBlur={e=>{if(/^#[a-f0-9]{6}$/i.test(e.target.value))set({tint:e.target.value});else e.target.value=l.tint}}/>
+  {([["radius","Outer ft",1,240,1],["bright","Bright ft",0,l.radius,1],["intensity","Intensity",0,1,.05],["falloff","Falloff",.05,.95,.05],["angle","Direction",0,360,1],["spread","Cone °",1,360,1]] as const).map(([key,label,min,max,step])=>
+   <label key={key}>{label} <input type="number" min={min} max={max} step={step} value={l[key]} onChange={e=>set({[key]:Math.min(max,Math.max(min,+e.target.value))})}/></label>)}
+  <select aria-label="Effect at Full quality" value={l.effect} onChange={e=>set({effect:e.target.value as typeof l.effect})}>
+   <option>Steady</option><option>Pulse</option><option>Flicker</option>
+  </select>
+  <button onClick={()=>patch({emission:undefined})}>Detach light</button>
+ </fieldset>;
 }

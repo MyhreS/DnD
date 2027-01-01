@@ -41,6 +41,7 @@ export type Piece = Point & {
   truesight?: number;
   blinded?: boolean;
   invisible?: boolean;
+  emission?: import("./vector").Emission;
   tint?: string;
   intensity?: number;
   spread?: number;
@@ -287,7 +288,7 @@ export function beam(a: Piece, b: Point, r: number) {
       Math.abs(dx * Math.sin(theta) - dy * Math.cos(theta)) < 0.5
     );
   return (
-    !(a.light === "Bullseye" || a.kind === "cone") ||
+    a.emission ? forward >= d*Math.cos(a.emission.spread*Math.PI/360)-1e-7 : !(a.light === "Bullseye" || a.kind === "cone") ||
     forward >=
       d *
         Math.cos(

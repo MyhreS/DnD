@@ -16,7 +16,15 @@ export type Layer = {
   elevation?: number;
   depth?: number;
 };
+export type Emission = {
+  tint:string; bright:number; radius:number; intensity:number;
+  spread:number; angle:number; falloff:number;
+  effect:"Steady"|"Pulse"|"Flicker"; off?:boolean;
+};
 export type Decoration = {
+  emission?:Emission;
+  pinned?:boolean;
+  opacity?:number;
   name: string;
   image: number;
   matrix: Matrix;
