@@ -74,6 +74,8 @@ export type Door = [
   }?,
 ];
 export type Plan = {
+  simple?: boolean;
+  pictures?: string[];
   record?: "map" | "delve";
   archived?: boolean;
   purged?: boolean;

@@ -1,3 +1,4 @@
+import { MapGallery } from "../delves/Delves";
 import { useState } from "react";
 import { MediaLibrary, type MediaProps } from "../media/MediaLibrary";
 import { Library } from "./Library";
@@ -5,6 +6,7 @@ import { useShelf } from "./model";
 
 export function MediaChapters({ chapter, visited, ...props }: MediaProps & { chapter: string; visited: ReadonlySet<string> }) {
   const { data, loading, error, retry } = useShelf();
+  const [vtt, setVtt] = useState(false);
   const [choice, setChoice] = useState("");
   const kinds = [...new Set(data.albums.map(album => album.kind))].sort((a, b) => {
     const rank = (key: string) => key === "Scenes" ? 0 : key === "Factions" ? 1 : 2;
@@ -12,7 +14,13 @@ export function MediaChapters({ chapter, visited, ...props }: MediaProps & { cha
   });
   const active = choice || kinds[0] || "Files";
   return <>
-    {visited.has("Maps") && <div className="desk-leaf" hidden={chapter !== "Maps"}><MediaLibrary {...props} maps /></div>}
+    {visited.has("Maps") && <div className="desk-leaf" hidden={chapter !== "Maps"}><div className="map-book">
+      <nav className="delve-ui delve-row" aria-label="Map collections">
+        <button aria-pressed={!vtt} onClick={()=>setVtt(false)}>Map images</button>
+        <button aria-pressed={vtt} onClick={()=>setVtt(true)}>VTT maps</button>
+      </nav>
+      {vtt ? chapter==="Maps" && <MapGallery/> : <MediaLibrary {...props} maps />}
+    </div></div>}
     {visited.has("Media") && <div className="desk-leaf ref-media" hidden={chapter !== "Media"}>
       {error && <button type="button" className="game-text-button" onClick={retry}>Retry collections</button>}
       {!!kinds.length && <nav aria-label="Media collections">{[...kinds, "Sound", "Files"].map(name =>

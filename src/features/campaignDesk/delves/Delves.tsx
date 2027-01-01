@@ -102,7 +102,13 @@ import {
   type Point,
 } from "./model";
 import { importMap } from "./importMap";
+import { Simple, Pictures } from "./Pictures";
 import "./delve.css";
+
+export function MapGallery(){
+ const c=useContext(Context)!;
+ return <Pictures plans={c.plans} />;
+}
 
 function fit(p: Plan) {
   return floorCamera(p.floor);
@@ -270,7 +276,7 @@ export function DelveProvider({
     if (library || !p.record) return;
     save(
       id,
-      phase === "Setup" || ("stretchUndo" in delta && !delta.stretchUndo)
+      p.simple || phase === "Setup" || ("stretchUndo" in delta && !delta.stretchUndo)
         ? { ...p, ...delta }
         : editedPlan(p, delta),
     );
@@ -352,7 +358,7 @@ export function DelveProvider({
         >
           <DungeonViews.Provider
             value={
-              !library && p?.record === "delve"
+              !library && p?.record === "delve" && !p.simple
                 ? {
                     id,
                     cam,
@@ -380,7 +386,7 @@ export function DelveProvider({
             {children}
           </DungeonViews.Provider>
           {!library &&
-            p?.record === "delve" &&
+            p?.record === "delve" && !p.simple &&
             screen.host &&
             screen.scene === "delve" &&
             createPortal(
@@ -449,6 +455,7 @@ export function Delves({ bridge }: { bridge: Bridge }) {
         {c.retry && <button onClick={c.retry}>Reload dungeon maps</button>}
       </div>
     );
+  if(ctx.p.simple) return <Simple key={c.id} {...ctx} plans={c.plans} home={c.home} status={c.status} retry={c.retry} />;
   return <Run bridge={bridge} key={c.phase + c.id} {...ctx} {...c} />;
 }
 function Run({
@@ -484,7 +491,7 @@ function Run({
 }: Controls & { p: Plan; edit: Edit; bridge: Bridge }) {
   const runs = Object.fromEntries(
     Object.entries(plans).filter(
-      ([, v]) => v.record === "delve" && !v.archived,
+      ([, v]) => v.record === "delve" && !v.simple && !v.archived,
     ),
   );
   const direction = (north(p) + useContext(Bearing)) % 4;

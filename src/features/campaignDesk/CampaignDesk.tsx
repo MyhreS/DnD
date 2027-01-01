@@ -155,6 +155,7 @@ export function CampaignDesk(props: Props) {
               {item === "Items" ? "Gear" : item}
             </button>
           ))}
+        {(chapter==="Delves"||chapter==="Battles")&&<button type="button" className="desk-join" aria-pressed={split} onClick={()=>setSplit(!split)}>{split?"Single view":"Battles + Delves"}</button>}
         </nav>
         <ReturnToMap/>
         {hasScreen && <button type="button" className="desk-blackout" aria-pressed={blackout}
@@ -195,7 +196,6 @@ export function CampaignDesk(props: Props) {
         <MediaChapters chapter={chapter} visited={visited} preparing={prep.busy} scope={scope} audience={audience} onCue={cue}
             prepared={new Set(prep.items?.filter(item => item.kind === "media").map(item => item.id))}
             onPrepare={materials ? file => void prep.save([...materials, { kind: "media", id: file.id }]) : undefined} />
-        {(chapter==="Delves"||chapter==="Battles")&&<button type="button" className="btn desk-split-toggle" aria-pressed={split} onClick={()=>setSplit(!split)}>{split?"Single view":"Battles + Delves"}</button>}
         <div className={split&&(chapter==="Battles"||chapter==="Delves")?"delve-split":"desk-leaf"} hidden={chapter!=="Battles"&&chapter!=="Delves"}>
         {(chapter==="Delves"||split)&&<div><Delves bridge={{party:props.battleParty,game:selected,available:selected?.status==="active"&&!selected.combat?.active&&!props.actions.busy, running:!!selected?.combat?.active,
           review:map=>{if(!selected||selected.status!=="active"||selected.combat?.active||props.actions.busy)return;setSplit(true);props.onPrepare(map.id,map);turn("Battles");}}}/></div>}

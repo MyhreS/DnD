@@ -32,7 +32,7 @@ export function MediaLibrary(props: MediaProps) {
 
 function ScopedLibrary({ scope, audience, onCue, onPrepare, prepared, preparing, maps = false, sound = false }: MediaProps) {
   const { files: all, error, retry } = useShelf().media;
-  const files = all?.filter(f => isMap(f) === maps && (!sound || f.kind === "audio"));
+  const files = all?.filter(f => (isMap(f) && f.kind === "image") === maps && (!sound || f.kind === "audio"));
   const label = maps ? "Maps" : sound ? "Sound" : "Media";
   const { upload, transfer, cancel, notice, dismiss } = useMediaUpload(scope, maps ? "Maps" : undefined);
   const [dragging, setDragging] = useState(false);
@@ -53,7 +53,7 @@ function ScopedLibrary({ scope, audience, onCue, onPrepare, prepared, preparing,
   function add(selected: FileList | null) {
     if (transfer || !selected?.length) return;
     changeView(allFiles);
-    void upload(Array.from(selected).filter(f => sound ? f.type.startsWith("audio/") : !maps || /^(image\/|application\/pdf)/.test(f.type)));
+    void upload(Array.from(selected).filter(f => sound ? f.type.startsWith("audio/") : !maps || f.type.startsWith("image/")));
   }
 
   function start(file: CampaignMedia, channel: CueChannel) {
@@ -129,7 +129,7 @@ function ScopedLibrary({ scope, audience, onCue, onPrepare, prepared, preparing,
         setDragging(false);
         add(event.dataTransfer.files);
       }}>
-      <input hidden type="file" multiple accept={sound ? "audio/*" : maps ? "image/*,application/pdf" : mediaAccept} ref={picker} aria-label="Choose media files"
+      <input hidden type="file" multiple accept={sound ? "audio/*" : maps ? "image/*" : mediaAccept} ref={picker} aria-label="Choose media files"
         onChange={event => { add(event.target.files); event.target.value = ""; }} />
       {!files.length && !selected ? (
         <section className="desk-panel media-cover">
@@ -139,7 +139,7 @@ function ScopedLibrary({ scope, audience, onCue, onPrepare, prepared, preparing,
           {!transfer && uploadButton}
           {status}
           <p className="media-formats">Drop files here · Up to 250 MiB each<br />
-            {maps ? "PDF, JPEG, PNG, WebP and GIF" : sound ? "MP3, WAV, M4A, Ogg and WebM"
+            {maps ? "JPEG, PNG, WebP and GIF" : sound ? "MP3, WAV, M4A, Ogg and WebM"
               : "PDF, JPEG, PNG, WebP, GIF, MP3, WAV, M4A, Ogg, MP4, MOV and WebM"}
           </p>
           {scope.preview && <p className="media-temporary">Preview files disappear on reload.</p>}
@@ -155,7 +155,7 @@ function ScopedLibrary({ scope, audience, onCue, onPrepare, prepared, preparing,
               {uploadButton}
             </div>
             {status}
-            <MediaIndex files={files} folders={folders} view={view} list={list}
+            <MediaIndex imagesOnly={maps} files={files} folders={folders} view={view} list={list}
               onChange={changeView} onReset={() => changeView(allFiles)}>
               {file => (
                 <MediaChoice key={file.id} file={file} current={file.id === current}

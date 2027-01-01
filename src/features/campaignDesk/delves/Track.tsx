@@ -223,9 +223,9 @@ export function Track({
  const [carrier,select]=useState("");
  const target=carriers.find(v=>v.id===carrier)??carriers[0];
  const [action,setAction]=useState("Torch");
- const forecast=lightForecast(p,count+84);
- const startHour=Math.max(0,Math.floor(count/6)-1);
- const hours=Math.max(4,Math.ceil(Math.max(0,...forecast.keys(),...(p.lightOrders??[]).map(o=>o.at))/6)-startHour);
+ const startHour=Math.max(0,Math.floor(count/6)-12);
+ const end=(startHour+24)*6;
+ const forecast=lightForecast(p,end);
 
   function tick(rest: boolean) {
     edit(step(p, rest));
@@ -260,35 +260,26 @@ export function Track({
         </button>
       </div>
       <div className="delve-row dv-lamps">
- {target?<><label>Stretch <input aria-label="Light stretch" type="number" min={count+1} max={count+42} value={at} onChange={e=>choose(Math.min(count+42,+e.target.value))}/></label>
+ {target?<><label>Stretch <input aria-label="Light stretch" type="number" min={count+1} max={end} value={at} onChange={e=>choose(Math.min(end,+e.target.value))}/></label>
  <select aria-label="Light carrier" value={target.id} onChange={e=>select(e.target.value)}>{carriers.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select>
  <select aria-label="Light action" value={action} onChange={e=>setAction(e.target.value)}>{["Torch","Lamp","Hooded","Bullseye","Candle","Pause","Resume","Unlit"].map(v=><option key={v} value={v}>{v==="Unlit"?"Extinguish":v==="Hooded"||v==="Bullseye"?v+" lantern":v}</option>)}</select>
- <button onClick={()=>edit({lightOrders:[...(p.lightOrders??[]).filter(o=>o.at!==at||o.id!==target.id),{at,id:target.id,action}]})}>Schedule at start of #{at}</button></>:<small>Add a hunter or light under Tokens to track fuel.</small>}
+ <button onClick={()=>edit({lightOrders:[...(p.lightOrders??[]).filter(o=>o.at!==at||o.id!==target.id),{at,id:target.id,action}]})}>Schedule at start of #{at}</button></>:<small>{p.simple?"Add a hunter or light above to track fuel.":"Add a hunter or light under Tokens to track fuel."}</small>}
  {(p.lightOrders??[]).map(o=><button key={o.id+":"+o.at} title="Cancel scheduled change" onClick={()=>edit({lightOrders:p.lightOrders?.filter(x=>x!==o)})}>#{o.at} · {p.pieces.find(t=>t.id===o.id)?.name} · {o.action} ×</button>)}
  </div>
  <div className="delve-row">{carriers.filter(t=>t.pausedLight||lights[t.light]?.[2]).map(t=><span key={t.id}>{t.name} · {t.pausedLight||t.light} · {t.fuel} left <button onClick={()=>edit({pieces:p.pieces.map(v=>v===t?lampAction(t,t.pausedLight?"Resume":"Pause"):v)})} disabled={t.light==="Torch"}>{t.pausedLight?"Resume":"Pause"}</button></span>)}</div>
       <div className="dv-hours">
         <small>
           10 minutes per square · ✓ rest once each hour · E encounter · W
-          wandering
+          wandering · ◆ scheduled · orange light expires
         </small>
-        {Array.from({ length: Math.min(16,hours) }, (_, r) => {
-          const hour = Math.max(0, Math.floor(count / 6) - 1) + r;
+        {Array.from({ length: 24 }, (_, r) => {
+          const hour = startHour + r;
           const rested = p.history
             .slice(hour * 6, hour * 6 + 6)
             .some((l) => l.startsWith("✓"));
           return (
             <div className="dv-hour" key={hour}>
-              <b>
-                Hour {hour + 1}
-                <small>
-                  {rested
-                    ? "✓ Rested"
-                    : count >= (hour + 1) * 6
-                      ? "Missed"
-                      : "Rest due"}
-                </small>
-              </b>
+              <b title={rested?"Rested":count>=(hour+1)*6?"Missed rest":"Rest due"}>{hour+1}h {rested?"✓":count>=(hour+1)*6?"!":""}</b>
               {Array.from({ length: 6 }, (_, j) => {
                 const i = hour * 6 + j,
                   n = i + 1,
@@ -302,27 +293,15 @@ export function Track({
                 const out=forecast.get(n)??[];
  const scheduled=(p.lightOrders??[]).filter(o=>o.at===n);
  return (<button disabled={n<=count} onClick={()=>choose(n)} key={i} aria-pressed={at===n} className={(i===count?"next":log?"done":"")+(out.length?" expires":"") }
-                    title={
-                      log ||
-                      [due, ...out.map((x) => x + " · light expires")].join(" ")
-                    }
+                    title={["Stretch "+n,log||due,...scheduled.map(o=>p.pieces.find(t=>t.id===o.id)?.name+" · "+o.action),...out.map(x=>x+" · light expires")].filter(Boolean).join(" · ")}
                   >
-                    {log?.startsWith("✓") ? "✓ " : null}
-                    {n}
-                    <small>
-                      {log
-                        ? log.includes("triggered")
-                          ? "!"
-                          : log.includes("clear")
-                            ? "Clear"
-                            : "·"
-                        : due || "·"}
-                      {scheduled.map(o=><span key={o.id}>{p.pieces.find(t=>t.id===o.id)?.name} · {o.action}</span>)}
- {out.map((label,index)=><span key={index}>{label} out</span>)}
- </small></button>);
+                    {log?.startsWith("✓")?"✓":n}
+                    <sup>{log?log.includes("triggered")?"!":"":scheduled.length?"◆":due.replace(" ","")}</sup>
+                  </button>);
  })}</div>);
  })}
       </div>
+      {!!forecast.size && <div className="delve-row">{Array.from(forecast).sort(([a],[b])=>a-b).map(([n,names])=><small key={n} style={{color:"#ffbd84"}}>#{n} · {names.join(", ")} out</small>)}</div>}
       <p aria-live="polite">
         {p.history.at(-1) ||
           "Six stretches per hour. Rest once to prevent exhaustion."}
