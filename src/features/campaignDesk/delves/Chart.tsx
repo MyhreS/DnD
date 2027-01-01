@@ -123,6 +123,12 @@ export function Chart({
   const size = (poster ? 5120 : 1600) / cam.width;
   const [images, loaded] = useState<HTMLImageElement[]>([]);
   const sources = p.drawing?.images;
+  const [lightFrame,refreshLight]=useState(0);
+  useLayoutEffect(()=>{
+    if(poster||p.atmosphere!=="Full"||!p.drawing?.objects.some(o=>o.emission&&!o.emission.off&&o.emission.effect!=="Steady")||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+    const timer=setInterval(()=>{if(ref.current?.getClientRects().length&&!document.hidden)refreshLight(n=>n+1)},125);
+    return ()=>clearInterval(timer);
+  },[poster,p.atmosphere,p.drawing]);
   useLayoutEffect(() => {
     let cancelled = false;
     if (!sources?.length) {
@@ -275,7 +281,7 @@ export function Chart({
         { x: X, y: Y, width: cam.width },
         clips,
       );
-  }, [q, p, cells, publicView, images, view, X, Y, size, cam.width, marks]);
+  }, [q, p, cells, publicView, images, view, X, Y, size, cam.width, marks, lightFrame]);
   function coord(e: PointerEvent<HTMLDivElement>) {
     const r = e.currentTarget.getBoundingClientRect();
     return {

@@ -5,6 +5,7 @@ import { blinded, distance, reach, perceived } from "./senses";
 import { passable } from "./doors";
 import { obstructed } from "./obstruction";
 import { axis, crossingEdges } from "./vector";
+import type { Piece } from "./model";
 import { beam, key, lights, point, type Plan, type Point } from "./model";
 export function edges(p: Plan, closed = true) {
   const block = new Set<string>();
@@ -58,6 +59,21 @@ function clear(a: Point, b: Point, p: Plan, walls: Set<string>) {
   }
   return true;
 }
+export function propLights(p:Plan){
+ const result:Piece[]=[];
+ for(const [i,o] of (p.drawing?.objects??[]).entries()){
+  const l=o.emission;
+  if(!l||l.off||!(l.intensity>0)||!(l.radius>0))continue;
+  const fixture=o.fixtureId?p.fixtures?.find(f=>f.id===o.fixtureId):undefined;
+  if(o.fixtureId?(!fixture||fixture.hidden||fixture.destroyed):!o.public)continue;
+  const [a,b,c,d,tx,ty]=o.matrix;
+  const x=tx+(a*o.width+c*o.height)/2, y=ty+(b*o.width+d*o.height)/2;
+  result.push({id:"art:"+i,name:o.name,kind:"light",x:x-.5,y:y-.5,
+   angle:l.angle+Math.atan2(b,a)*180/Math.PI,range:Math.min(240,l.radius),
+   light:"Fixed",fuel:0,condition:"",fatigue:0,tint:l.tint,intensity:l.intensity,emission:l});
+ }
+ return result;
+}
 export function observers(p: Plan) {
   const masked = new Set(p.concealed);
   const hunters = p.pieces.filter(
@@ -105,6 +121,10 @@ export function observers(p: Plan) {
         fuel: 0,
       });
   }
+  for(const source of propLights(p)){
+   const cell=Math.floor(source.x+.5)+","+Math.floor(source.y+.5);
+   if(!masked.has(cell)&&(p.dynamic||seen.has(cell))&&(p.away==="show"||here.has(roomKey(p,cell))))sources.push(source);
+  }
   return { hunters, viewers, seen, here, sources, masked };
 }
 export function projection(p: Plan) {
@@ -138,6 +158,7 @@ export function projection(p: Plan) {
       if (beam(a, b, outer || a.range) && clear(a, b, p, walls))
         level = Math.max(
           level,
+          a.emission ? (beam(a,b,a.emission.bright)?3:2) :
           (a.light === "Fixed" || bright > 0) &&
             beam(a, b, a.light === "Fixed" ? a.range : bright)
             ? 3
