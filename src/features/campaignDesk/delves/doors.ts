@@ -1,9 +1,9 @@
 import type { Door } from "./model";
 export const doorNames = {
-  open: "Open",
-  closed: "Closed",
-  locked: "Sealed",
-  ordinary: "Locked",
+  open: "Unlocked · open",
+  closed: "Unlocked · closed",
+  locked: "Special lock",
+  ordinary: "Key or lockpick",
   secret: "Secret",
   barricaded: "Barricaded",
   destroyed: "Destroyed",
@@ -11,9 +11,9 @@ export const doorNames = {
 export const doorStates = Object.keys(doorNames) as Door[3][];
 export const doorInk = {
   open: "#61d478",
-  closed: "#db4839",
+  closed: "#61d478",
   locked: "#299bff",
-  ordinary: "#abb0b7",
+  ordinary: "#ef5147",
   secret: "#ff991d",
   barricaded: "#a57950",
   destroyed: "#69625a",
@@ -58,4 +58,10 @@ export function pullLever(doors: Door[], link?: [number, number, boolean]) {
       ? changeDoor(entry, d[3] === "open" ? "closed" : "open")
       : entry,
   );
+}
+
+export function swing(ctx: CanvasRenderingContext2D, x: number, y: number) {
+  ctx.translate(x, y);
+  ctx.rotate(-Math.PI * 0.39);
+  ctx.translate(-x, -y);
 }

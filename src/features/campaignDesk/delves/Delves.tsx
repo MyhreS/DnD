@@ -1429,9 +1429,10 @@ function Run({
           individual squares.
         </p>
         <p>
-          Green open · red closed · blue specially locked · grey locked · orange
-          secret. Select a door to change its state. Closing a discovered door
-          leaves it visible. Aim starts east and turns clockwise.
+          Green straight · unlocked and closed. Green angled · open.
+          Red · key or lockpick. Blue · special lock. Orange · secret.
+          Players see neutral doors and plain walls over secrets.
+          Aim starts east and turns clockwise.
         </p>
       </details>
 

@@ -253,6 +253,45 @@ export function paintFixtures(
     }
   } else paintFixtureCells(ctx, p, publicView, cells, painted);
 }
+function hiddenMarker(ctx: CanvasRenderingContext2D, o: Fixture) {
+  const cells = footprint(o);
+  const color = o.destroyed ? "#ada59d" :
+    (o.kind === "Trap" || o.kind === "Pit") ? "#ff7968" :
+    (o.kind === "Lever" || o.kind === "Pressure plate") ? "#d1a0ff" :
+    (o.kind === "Chest" || o.gear?.length) ? "#ffcf69" : "#73ded7";
+  const occupied = new Set(cells.map(key));
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color + "33";
+  ctx.lineWidth = 0.065;
+  ctx.setLineDash([0.16, 0.09]);
+  ctx.beginPath();
+  for (const {x,y} of cells) {
+    ctx.fillRect(x,y,1,1);
+    for (const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+      if (occupied.has(key({x:x+dx,y:y+dy}))) continue;
+      const a=x+0.5+dx*0.47, b=y+0.5+dy*0.47;
+      ctx.moveTo(a-dy/2,b+dx/2);
+      ctx.lineTo(a+dy/2,b-dx/2);
+    }
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+  const xs=cells.map(c=>c.x), ys=cells.map(c=>c.y);
+  const w=Math.max(...xs)-Math.min(...xs)+1, h=Math.max(...ys)-Math.min(...ys)+1;
+  const regular=w*h===cells.length;
+  const size=regular ? Math.min(w,h,2)*0.88 : 0.88;
+  ctx.translate(regular ? Math.min(...xs)+w/2 : o.x+0.5, regular ? Math.min(...ys)+h/2 : o.y+0.5);
+  ctx.scale(size/24,size/24);
+  ctx.translate(-12,-12);
+  ctx.fillStyle="#191623eb";
+  ctx.fillRect(0,0,24,24);
+  ctx.lineWidth=1.9;
+  ctx.lineJoin="round";
+  ctx.lineCap="round";
+  ctx.stroke(new Path2D(symbols[o.kind]));
+  ctx.restore();
+}
 function paintFixtureCells(
   ctx: CanvasRenderingContext2D,
   p: Plan,
@@ -261,7 +300,11 @@ function paintFixtureCells(
   painted?: Set<string>,
 ) {
   for (const o of p.fixtures ?? []) {
-    if (publicView && (o.hidden || o.destroyed || painted?.has(o.id))) continue;
+    if (o.hidden) {
+      if (!publicView) hiddenMarker(ctx, o);
+      continue;
+    }
+    if (publicView && (o.destroyed || painted?.has(o.id))) continue;
     for (const cell of footprint(o)) {
       if (publicView && (cells.get(key(cell)) ?? 0) <= 0) continue;
       if (o.kind === "Pit" && o.retractable && !o.destroyed && !o.hidden) {

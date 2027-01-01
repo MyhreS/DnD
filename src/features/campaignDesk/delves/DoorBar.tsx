@@ -72,7 +72,7 @@ export function DoorBar({
           {state === "barricaded"
             ? "Clear barricade"
             : state === "locked"
-              ? "Unseal"
+              ? "Unlock special lock"
               : "Unlock"}
         </button>
       )}
@@ -89,7 +89,7 @@ export function DoorBar({
       </select>
       {info.key && <span>Key · {info.key}</span>}
       {info.requirement && <span>{info.requirement}</span>}
-      {info.pick && <span>Pick DC {info.pick}</span>}
+      {state !== "locked" && info.pick && <span>Pick DC {info.pick}</span>}
       {info.breaking && <span>Break DC {info.breaking}</span>}
       {page && (
         <BoardButton
