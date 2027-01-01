@@ -14,6 +14,7 @@ export interface MediaView {
 }
 
 interface Props {
+  imagesOnly?: boolean;
   files: CampaignMedia[];
   folders: string[];
   view: MediaView;
@@ -23,7 +24,7 @@ interface Props {
   children: (file: CampaignMedia) => ReactNode;
 }
 
-export function MediaIndex({ files, folders, view, onChange, onReset, list, children }: Props) {
+export function MediaIndex({ imagesOnly, files, folders, view, onChange, onReset, list, children }: Props) {
   const search = view.query.trim().toLocaleLowerCase();
   const folder = folders.includes(view.folder) ? view.folder : "";
   const results = files.filter(file =>
@@ -52,12 +53,12 @@ export function MediaIndex({ files, folders, view, onChange, onReset, list, chil
           <button type="button" aria-pressed={!view.byType} onClick={() => onChange({ byType: false })}>Recent</button>
           <button type="button" aria-pressed={view.byType} onClick={() => onChange({ byType: true })}>By type</button>
         </div>
-        <div className="media-filters" role="group" aria-label="Filter media">
+        {!imagesOnly && <div className="media-filters" role="group" aria-label="Filter media">
           {filters.map(([value, label]) => (
             <button key={value} type="button" aria-pressed={view.kind === value}
               onClick={() => onChange({ kind: value })}>{label}</button>
           ))}
-        </div>
+        </div>}
       </div>
       <div ref={list} className="media-results desktop-list desk-choices" role="group" aria-label="Media files">
         {groups.map(({ label, items }) => items.length > 0 && (

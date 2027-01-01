@@ -211,3 +211,11 @@
   background: #130f0e; padding: 4px 8px; min-height: 32px;
 }
 .desk-bar button.desk-blackout[aria-pressed=true] { background: #761c22; color: white; border-color: #fc958c; }
+
+.campaign-desk:has(> .desk-console[data-collapsed]) > .campaign-chapter {width:100%}
+.campaign-desk:has(> .desk-console[data-collapsed]) .studio .studio-field {max-width:none}
+@media(min-width:980px){
+ .campaign-desk:has(> .desk-console[data-collapsed]) {--desk-pad-left:16px;--desk-pad-right:16px}
+}
+.campaign-desk .desk-bar nav button.desk-join {border:1px solid var(--gold-dim);border-radius:4px;align-self:center;white-space:nowrap;padding:5px 9px;font-size:13px;color:var(--gold)}
+.campaign-desk .desk-bar nav button.desk-join[aria-pressed=true]{background:var(--gold);color:#171716}

@@ -49,6 +49,7 @@ function Hunter({ look }: { look: string }) {
  return art?<div aria-hidden style={{width:"100%",height:"100%",borderRadius:"50%",backgroundColor:"#514539",backgroundImage:"url("+art+")",backgroundSize:"365% auto",backgroundPosition:look==="gravehand"?"42% top":"center top",backgroundRepeat:"no-repeat"}}/>:<>◆</>;
 }
 type Props = {
+  poster?: boolean;
   p: Plan;
   cam: Camera;
   move?: (c: Camera) => void;
@@ -90,6 +91,7 @@ export function Chart({
   markings,
   dropToken,
   line,
+  poster = false,
   panOnly = false,
   publicView = false,
 }: Props) {
@@ -118,7 +120,7 @@ export function Chart({
   }
   const labels=useMemo(()=>publicView||!view.labels?[]:callouts(p),[publicView,view.labels,p.floor,p.labels,p.roomBook,p.sites]);
   const marks=useMemo(()=>publicView?[]:combine(labels,p.drawing?.marks??[]).filter(m=>m.icon?view.icons!==false:view.labels),[publicView,labels,p.drawing?.marks,view.icons,view.labels]);
-  const size = 1600 / cam.width;
+  const size = (poster ? 5120 : 1600) / cam.width;
   const [images, loaded] = useState<HTMLImageElement[]>([]);
   const sources = p.drawing?.images;
   useLayoutEffect(() => {
@@ -426,8 +428,8 @@ export function Chart({
       >
         <canvas
           ref={ref}
-          width={1600}
-          height={960}
+          width={poster ? 5120 : 1600}
+          height={poster ? 3072 : 960}
           style={{ width: "100%", display: "block" }}
         />
         {p.atmosphere !== "Off" && p.roomBook?.some((r) => r.effect) && (

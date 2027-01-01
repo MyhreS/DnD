@@ -3,7 +3,7 @@ import { studioMap, shape } from "./blueprints";
 import { fresh } from "./records";
 import { prepareMap } from "./preparation";
 import { importMap } from "./importMap";
-import type { Plan } from "./model";
+import { blank, type Plan } from "./model";
 const Mini = memo(function Mini({ floor }: { floor: Plan["floor"] }) {
   const cells = Object.keys(floor).map((s) => s.split(",").map(Number));
   if (!cells.length) return <div className="dv-mini">Blank canvas</div>;
@@ -70,7 +70,7 @@ export function Library({
   retry?: () => void;
 }) {
   const { maps, runs, archive } = useMemo(() => shelves(plans), [plans]);
-  const [tab, setTab] = useState(editing ? "Map library" : "Delves");
+  const [tab, setTab] = useState(editing ? "VTT map library" : "Delves");
   const [selected, pick] = useState(""),
     [form, show] = useState(""),
     [name, type] = useState("");
@@ -79,7 +79,7 @@ export function Library({
     [localClock, isolate] = useState(false);
   const [prep, attach] = useState<File>(),
     [grid, setGrid] = useState(false);
-  const library = tab === "Map library",
+  const library = tab === "VTT map library",
     bin = tab === "Deleted";
   const items = library ? maps : bin ? archive : runs;
   const current = items.find((e) => e.id === selected);
@@ -159,7 +159,7 @@ export function Library({
       </header>
       <fieldset disabled={busy}>
         <nav>
-          {["Delves", "Map library", "Deleted"].map((title, i) => (
+          {["Delves", "VTT map library", "Deleted"].map((title, i) => (
             <button
               key={title}
               aria-pressed={title === tab}
@@ -182,17 +182,27 @@ export function Library({
               </button>
             </>
           ) : (
-            !bin && (
+            !bin && (<>
+              <button onClick={()=>navigate(tab,"simple")}>+ Simple delve</button>
               <button
                 className="dv-primary"
-                onClick={() => navigate("Map library", "run")}
+                onClick={() => navigate("VTT map library", "run")}
               >
-                + New delve
-              </button>
+                + New VTT delve
+              </button></>
             )
           )}
         </nav>
         {error && <p role="alert">{error}</p>}
+        {form === "simple" && <form onSubmit={event=>{
+          event.preventDefault();
+          if(name.trim()) void perform(async()=>open(add({...blank(name.trim()),floor:{},simple:true,record:"delve",localClock}),false));
+        }}>
+          <input aria-label="Simple delve name" placeholder="Delve name" required maxLength={80} value={name} onChange={e=>type(e.target.value)}/>
+          <label><input type="checkbox" checked={!localClock} onChange={e=>isolate(!e.target.checked)}/> Advance campaign clock</label>
+          <button disabled={busy||!name.trim()} className="dv-primary">Create simple delve</button>
+          <button type="button" onClick={()=>navigate(tab)}>Cancel</button>
+        </form>}
         {form === "import" && (
           <form onSubmit={(e) => e.preventDefault()}>
             <label>
@@ -378,8 +388,8 @@ export function Library({
             {bin
               ? "Deleted is empty."
               : library
-                ? "Create or import a map in Map library."
-                : "No saved delves. Choose New delve to start from a map."}
+                ? "Create or import a map in VTT map library."
+                : "No saved delves. Choose a simple delve or start from a VTT map."}
           </p>
         )}
         <div className="dv-shelf">
@@ -388,7 +398,7 @@ export function Library({
             const hunters = p.pieces.filter((t) => t.kind === "hunter").length;
             const title = (
               <>
-                <Mini floor={p.floor} />
+                {p.simple?<div className="dv-mini">◷ Simple delve</div>:<Mini floor={p.floor} />}
                 <strong>{p.name}</strong>
                 <small>
                   {p.record === "map"
