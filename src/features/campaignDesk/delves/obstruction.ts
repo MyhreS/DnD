@@ -1,3 +1,16 @@
+export function swingEnd(a:XY,b:XY):XY {
+  const angle=-Math.PI*.39, x=b[0]-a[0], y=b[1]-a[1];
+  return [a[0]+x*Math.cos(angle)-y*Math.sin(angle),a[1]+x*Math.sin(angle)+y*Math.cos(angle)];
+}
+export function leafShape(d:Drawing,i:number,open:boolean):XY[] {
+  const {start,end}=openings(d)[i];
+  const tip=open?swingEnd(start,end):end;
+  const dx=tip[0]-start[0],dy=tip[1]-start[1],len=Math.hypot(dx,dy)||1;
+  const source=d.leaves[i], span=axis(source);
+  const half=Math.hypot(source[0][0]-span.start[0],source[0][1]-span.start[1]);
+  const x=-dy*half/len,y=dx*half/len;
+  return [[start[0]+x,start[1]+y],[tip[0]+x,tip[1]+y],[tip[0]-x,tip[1]-y],[start[0]-x,start[1]-y]];
+}
 import { passable } from "./doors";
 import { axis, intersects, type XY, type Drawing } from "./vector";
 import type { Point, Plan } from "./model";
@@ -54,9 +67,9 @@ export function nearestDoor(p: Plan, at: XY) {
     best = 0.44;
   p.doors.forEach(([x, y], i) => {
     const poly = p.drawing?.leaves[i];
-    const span = poly && axis(poly);
+    const span = poly && openings(p.drawing!)[i];
     const d = span
-      ? distanceTo(at, span.start, span.end)
+      ? Math.min(distanceTo(at, span.start, span.end),p.doors[i][3]==="open" ? distanceTo(at, span.start, swingEnd(span.start,span.end)) : Infinity)
       : Math.hypot(x - at[0], y - at[1]) / 3;
     if (d < best) {
       best = d;
@@ -155,6 +168,26 @@ function resolvePortal(d: Drawing, poly: XY[]) {
         best = Math.min(best, t);
     }
     return Number.isFinite(best) ? [a[0] + best * dx, a[1] + best * dy] : a;
+  }
+  // Imported leaves can depict a partially open door. Reconstruct the closed
+  // span only when two collinear wall ends face each other across a real gap.
+  if (Math.min(Math.abs(start[0]-end[0]),Math.abs(start[1]-end[1])) > 0.02) {
+    const {center} = axis(poly);
+    const tips = [...near].flatMap(([a,b])=>[[a,b],[b,a]] as Segment[])
+      .filter(([a])=>Math.hypot(a[0]-center[0],a[1]-center[1]) < len*1.25);
+    tips.sort(([a],[b])=>Math.hypot(a[0]-center[0],a[1]-center[1])-Math.hypot(b[0]-center[0],b[1]-center[1]));
+    for (const [a,u] of tips) for (const [b,v] of tips) {
+      const dx=b[0]-a[0], dy=b[1]-a[1], gap=Math.hypot(dx,dy);
+      if (gap<len*.92 || gap>len*1.4 || distanceTo(center,a,b)>len*.55) continue;
+      const faces=(x:XY,y:XY,sign:number)=>{
+        const w=x[0]-y[0],h=x[1]-y[1];
+        return sign*(dx*w+dy*h)>0.025 && Math.abs(dx*h-dy*w)<0.001;
+      };
+      if (!faces(a,u,1)||!faces(b,v,-1)) continue;
+      const mid:XY=[a[0]+dx/2,a[1]+dy/2];
+      if (walls.some(([x,y])=>distanceTo(mid,x,y)<.05)) continue;
+      return {start:a,end:b,covered:false};
+    }
   }
   const covered = Array.from({ length: 17 }, (_, i): XY => [
     start[0] + ((end[0] - start[0]) * i) / 16,

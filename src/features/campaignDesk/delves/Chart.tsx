@@ -1,6 +1,7 @@
+import {callouts} from "./callouts";
 import { atmosphere } from "./atmosphere";
 import { paintFixtures } from "./fixtures";
-import { rooms, roomTitle, type Room } from "./rooms";
+import { roomTitle, type Room } from "./rooms";
 import { tokenMime } from "./TokenLibrary";
 import { span, tokenMask, occupied } from "./tokens";
 import { doorInk, swing } from "./doors";
@@ -114,6 +115,7 @@ export function Chart({
     const [dx, dy] = localPoint(x, y, r, q);
     return [cam.x + dx * cam.width, cam.y + dy * cam.width];
   }
+  const labels=useMemo(()=>publicView||!view.labels?[]:callouts(p),[publicView,view.labels,p.floor,p.labels,p.roomBook,p.sites]);
   const size = 1600 / cam.width;
   const [images, loaded] = useState<HTMLImageElement[]>([]);
   const sources = p.drawing?.images;
@@ -259,20 +261,31 @@ export function Chart({
       }
     }
     if (view.props) paintFixtures(ctx, p, publicView, cells, painted, clips);
-    if (!publicView && view.labels && !openRoom) {
-      ctx.textAlign = "center";
-      ctx.font = "bold 1.2px serif";
-      ctx.lineWidth = 0.2;
-      ctx.strokeStyle = "#141014";
-      ctx.fillStyle = "#fff3be";
-      for (const [x, y, n] of p.labels) {
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate((-q * Math.PI) / 2);
-        ctx.strokeText(n, 0, 0);
-        ctx.fillText(n, 0, 0);
-        ctx.restore();
-      }
+    for(const {x,y,edgeX,edgeY,room,radius} of labels){
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(x,y);
+      ctx.lineTo(edgeX,edgeY);
+      ctx.strokeStyle="#ead09bbf";
+      ctx.lineWidth=Math.min(.075,1.6/size);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(edgeX,edgeY,Math.min(.1,2.5/size),0,Math.PI*2);
+      ctx.fillStyle="#efd291";ctx.fill();
+      ctx.translate(x,y);
+      ctx.rotate(-q*Math.PI/2);
+      ctx.beginPath();
+      ctx.scale(radius/.9,radius/.9);
+      ctx.arc(0,0,.9,0,Math.PI*2);
+      ctx.fillStyle="#101820";
+      ctx.fill();
+      ctx.stroke();
+      ctx.font="bold 1.05px Georgia,serif";
+      ctx.textAlign="center";
+      ctx.textBaseline="middle";
+      ctx.fillStyle="#fff3be";
+      ctx.fillText(room.number,0,.04,1.55);
+      ctx.restore();
     }
     if (fx.current)
       return atmosphere(
@@ -283,7 +296,7 @@ export function Chart({
         { x: X, y: Y, width: cam.width },
         clips,
       );
-  }, [q, p, cells, publicView, images, view, X, Y, size, cam.width, openRoom]);
+  }, [q, p, cells, publicView, images, view, X, Y, size, cam.width, labels]);
   function coord(e: PointerEvent<HTMLDivElement>) {
     const r = e.currentTarget.getBoundingClientRect();
     return {
@@ -552,15 +565,7 @@ export function Chart({
         {!publicView &&
           openRoom &&
           view.labels &&
-          rooms(p)
-            .filter(
-              (r) =>
-                r.x >= X &&
-                r.x <= X + cam.width &&
-                r.y >= Y &&
-                r.y <= Y + cam.width * 0.6,
-            )
-            .map((r) => (
+          labels.map(({room:r,x,y,radius}) => (
               <button
                 key={r.id}
                 type="button"
@@ -569,14 +574,14 @@ export function Chart({
                 title={roomTitle(r)}
                 style={{
                   transform: "translate(-50%,-50%) rotate(" + -q * 90 + "deg)",
-                  left: ((r.x - X) * 100) / cam.width + "%",
-                  top: ((r.y - Y) * 100) / (cam.width * 0.6) + "%",
+                  background:"transparent",border:"none",boxShadow:"none",padding:0,minWidth:0,minHeight:0,width:200*radius/cam.width+"%",height:200*radius/(.6*cam.width)+"%",
+                  left: ((x - X) * 100) / cam.width + "%",
+                  top: ((y - Y) * 100) / (cam.width * 0.6) + "%",
                 }}
                 onPointerDown={(e) => e.stopPropagation()}
                 onKeyDown={(e) => e.stopPropagation()}
                 onClick={() => openRoom(r)}
               >
-                {r.number}
               </button>
             ))}
         {pieces.map((t) => {
