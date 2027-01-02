@@ -322,12 +322,14 @@ repository, which is public, and is never committed.
    benefits (p. 25) still say "Reduce Exhaustion by 1", and the Short Rest
    benefits don't mention it. The Players Card says "Ask GM". Which is it?
    *The app now does Short −1 and keeps Long −1.*
+   **Answered (2027-01-02):** a Long Rest removes all Exhaustion. The app does this.
 2. **Long Rest interruption** (p. 25) still says "if you roll Initiative".
    The Short Rest now says "enter combat or a chase". Should the Long Rest
    match?
 3. **Strains example** (p. 69): "a level 5 Hunter Deepcaller… two Level 3
    Strains". The new table gives level 5 **four** Strains. Should the
    example say "four"?
+   **Answered (2027-01-02):** the table is right, so the example now says four.
 4. **Rite Madness.** Most Rites now print their own Madness cost
    (Mindgrab 3, Enthrall 4, Misty Step 6, …), and p. 70 still says every Rite
    costs 2 Madness "unless a feature or effect says otherwise". Does a Rite's
@@ -338,15 +340,18 @@ repository, which is public, and is never committed.
    missing from the Warden Features table on p. 87. Is it a level‑5 feature
    for every Warden? Also: "As an action you can spend two Bands Directive
    dice to remove on a creature…": is "remove on" a typo for "remove from"?
+   **Answered (2027-01-02):** yes, it is a level 5 feature. It is now in the Warden table.
 6. **Silver Bullets**: "add 4d6 Acid Damage to the damage roll instead of
    doubling the damage". No rule doubles damage against Dreadbloods or silver
    weakness. What is being doubled? Should it read "instead of 1d6"?
 7. **Arms of Hastur** is now Level 2, but its upgrade still says "+1d6 for
    each Strain level **above 1**". Should it be "above 2"?
+   **Answered (2027-01-02):** the Rite states its own scaling. No change.
 8. **Braced Mind** (L2) no longer says how often it can be used. Is it
    unlimited, at 3 Madness per Strain?
 9. **Insect swarm** (Wilderness #6): 4d4 Poison (rulebook) or 1d4 (Players
    Card)?
+   **Answered (2027-01-02):** 4d4 Poison. The Players Card now says 4d4.
 10. **Delve exhaustion**: "For each hour players must have 10 minutes of rest
     or gain 1 exhaustion". Does that 10‑minute rest count as one of the six
     Stretches? And does the Sprint exhaustion rest ("10 minutes of you doing
