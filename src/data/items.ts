@@ -170,14 +170,14 @@ export const ITEMS: Item[] = [
     category: "Ammunition",
     carry: "Insignificant",
     weightLb: 0,
-    note: "Fired by any weapon that uses Bullets. When a Silver Bullet deals damage to a Dreadblood or any creature with a weakness to Silver, add 4d6 Acid damage to the damage roll instead of doubling the damage.",
+    note: "Fired by any weapon that uses Bullets. When a Silver Bullet deals damage to a Dreadblood or any creature with a weakness to Silver, add 4d6 Acid damage to the damage roll. Each silver weapon or ammunition adds its own Acid damage; damage is not doubled unless a stat block, weapon or gear says so.",
     // core-rulebook.txt [page 123], V4.0 change E6 (docs/rules/CHANGES-V4.0.md).
     ammoDamage: {
       dice: "4d6",
       damageType: "Acid",
       against: "a Dreadblood or any creature with a weakness to Silver",
       againstShort: "Dreadblood / silver-weak",
-      note: "instead of doubling the damage",
+      note: "its own Acid damage, not doubled",
       source: "Core Rulebook p. 123, V4.0",
     },
   },
@@ -730,7 +730,7 @@ export const ITEMS: Item[] = [
     carry: "Insignificant",
     weightLb: 0,
     priceGp: 25,
-    note: "Bonus Action: coat one weapon or up to three pieces of ammunition. A creature taking Piercing or Slashing damage from it takes an extra 1d4 Poison damage. Potency lasts 10 rounds or until its damage is dealt.",
+    note: "Bonus Action: coat one weapon or up to three pieces of ammunition. A creature taking Piercing or Slashing damage from it takes an extra 1d4 Poison damage, then makes the standard DC 10 Constitution save or becomes Poisoned (unless already Poisoned). Potency lasts 10 rounds or until its damage is dealt.",
   },
   {
     id: "blood-vial",

@@ -415,7 +415,7 @@ const page2: PlayersCardPage = {
       rows: [
         r(
           'Each 10 min',
-          'Each Hunter declares an action. DM resolves. Rest 1 Stretch per hour or +1 Exhaustion. Remove 1 per 10 min rest.',
+          'Each Hunter declares an action. DM resolves. Rest 1 of each hour’s 6 Stretches or +1 Exhaustion. Remove 1 per 10 min (1 Stretch) rest, Sprint too.',
         ),
       ],
     },
@@ -479,7 +479,7 @@ const page2: PlayersCardPage = {
         ),
         r(
           'Break',
-          'Initiative roll, damage, non-Whisper Rite or 1 h walking/exertion → resume with +1 h per break. After ≥1 h gain unsafe Short benefits.',
+          'Combat or chase, damage, non-Whisper Rite or 1 h walking/exertion → resume with +1 h per break. After ≥1 h gain unsafe Short benefits.',
         ),
         r('Initiative', 'Reroll after completed rest only. Interruption or awake guard → retain totals.'),
       ],
@@ -639,7 +639,7 @@ const page3: PlayersCardPage = {
       title: 'Hazards & afflictions',
       rows: [
         r('Exhaustion', 'Per level −2 all D20 Tests, −5 ft every Speed. Level 6 death. Rest rulings p. 2.'),
-        r('Poisoned', 'DIS attacks & ability checks. Poison damage → CON save 10 or Poisoned.'),
+        r('Poisoned', 'DIS attacks & ability checks. Any poison damage → CON save 10 or Poisoned, also on top of its own save.'),
         r(
           'Suffocating',
           'Hold breath 10 × (1 + CON mod) rounds, min 5. Then +1 Exhaustion each turn end. Air clears only suffocation levels.',
@@ -783,7 +783,7 @@ const page4: PlayersCardPage = {
         w('Pistol', '1d10 P', '30/90', 'Vex', '3', 'S'),
         r(
           'Silver bullets',
-          'I • same weight & use as standard bullets. Vs Dreadblood or Silver weakness → +4d6 Acid instead of double damage.',
+          'I • same weight & use as standard bullets. Vs Dreadblood or Silver weakness → +4d6 Acid, no double damage.',
         ),
       ],
     },
@@ -793,7 +793,7 @@ const page4: PlayersCardPage = {
         r('Physical', 'B Bludgeoning • impact, falls. P Piercing • punctures, bites. S Slashing • blades, claws.'),
         r(
           'Elemental',
-          'Acid • corrosion. Cold • chill. Fire • flame. Lightning • bolt. Thunder • concussive sound. Poison • venom or gas, CON save 10 or Poisoned.',
+          'Acid • corrosion. Cold • chill. Fire • flame. Lightning • bolt. Thunder • concussive sound. Poison • venom or gas, any source: CON save 10 or Poisoned (unless already).',
         ),
         r('Other', 'Mind • mental strain. Eldritch Power • pure force, varies by being.'),
       ],
