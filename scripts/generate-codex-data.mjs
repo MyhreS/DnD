@@ -132,6 +132,13 @@ function parsePipeTable(lines) {
   return { columns, rows };
 }
 
+/** Wording the DM has ruled on (docs/rules/CHANGES-V4.0.md §8). Each repair
+ * states the ruling; the transcription itself stays faithful to the book. */
+const RITE_RULINGS = [
+  // Q12: the 1d8 Mind damage is part of the failed save.
+  ["suffer 1d8 Mind damage have the Incapacitated condition", "suffer 1d8 Mind damage, and have the Incapacitated condition"],
+];
+
 function parseRites() {
   const lines = readSource("book-of-the-deepcaller");
   const rites = [];
@@ -153,7 +160,7 @@ function parseRites() {
     }
     const upgradeIndex = bodyLines.findIndex((line) => /^Using (a )?Higher-Level Strain\./.test(line));
     const upgrade = upgradeIndex >= 0 ? bodyLines[upgradeIndex] : "";
-    const text = bodyLines.filter((_, index) => index !== upgradeIndex).join(" ").trim();
+    const text = RITE_RULINGS.reduce((body, [from, to]) => body.replace(from, to), bodyLines.filter((_, index) => index !== upgradeIndex).join(" ").trim());
     const rite = {
       id: slug(current.name),
       name: current.name,
@@ -502,6 +509,17 @@ const RULEBOOK_REFERENCES = [
     ],
   },
   {
+    group: "Rites",
+    term: "Rite Madness",
+    aliases: ["rite cost", "performing a rite", "madness cost", "vailed truth", "endured truth", "accepted truth"],
+    pages: [70, 71],
+    paragraphs: [
+      "Performing a Rite. Unless otherwise stated, performing a Rite requires you to hold a Book of the Deepcaller in one hand and speak the Rite's words aloud. Each time you perform a Rite, you suffer 2 Madness, unless a feature or effect says otherwise.",
+      "DM ruling: a Rite's printed Madness cost replaces the 2. The default 2 applies only to Rites that print no cost. Vailed, Endured and Accepted Truth (and the later Truths) remove only the default cost; they do not cancel a printed cost.",
+      "Performing a Whisper does not cause you to suffer Madness unless an effect says otherwise.",
+    ],
+  },
+  {
     group: "Conditions",
     term: "The Madness Die",
     aliases: ["madness die", "star face", "blank face", "eye face", "insane quirks"],
@@ -554,7 +572,7 @@ const RULEBOOK_REFERENCES = [
     pages: [25],
     paragraphs: [
       "Interruption: A Short Rest is interrupted if you enter combat or a chase, take damage, perform a Rite other than a Whisper, or undertake strenuous activity. An interrupted Short Rest grants no benefits.",
-      "Interruption: A Long Rest is interrupted if you roll Initiative, take damage, perform a Rite other than a Whisper, or spend 1 hour walking or performing strenuous activity. If at least 1 hour passed before the interruption, you gain the benefits of an unsafe Short Rest. You may resume the Long Rest after the interruption, but its required duration increases by 1 hour for each interruption.",
+      "Interruption: A Long Rest is interrupted if you enter combat or a chase, take damage, perform a Rite other than a Whisper, or spend 1 hour walking or performing strenuous activity. If at least 1 hour passed before the interruption, you gain the benefits of an unsafe Short Rest. You may resume the Long Rest after the interruption, but its required duration increases by 1 hour for each interruption.",
       "Initiative after resting. After resolving the benefits of a completed Short or Long Rest, roll and record your new Initiative. An interrupted rest grants no new roll, even if it grants partial benefits. A Guard who stayed awake retains their previous total.",
     ],
   },
@@ -585,7 +603,7 @@ const RULEBOOK_REFERENCES = [
       "The DM and players track movement together from a zero point. Each player tracks their own Hunter; the DM tracks the NPCs. A chase that began in social interaction or exploration starts from the quarry's original location; one that began in combat starts from the edge of the battlemap the quarry ran off from.",
       "A quarry can attempt to escape at the end of a round if it is outside every pursuer's sight. It makes a Dexterity (Stealth) check against the highest Passive Perception among the pursuers once the pursuers catch up to them, with Advantage in a crowded, noisy, or heavily obstructed area and Disadvantage in an open or quiet area or if the lead pursuer is proficient in Survival. On a success, the quarry escapes. The chase ends when the quarry escapes, is caught, or can no longer flee.",
       "Distance Features. Sparse: opponents are unseen beyond 500 ft. Normal: unseen beyond 300 ft. Dense: unseen beyond 100 ft.",
-      "Sprint (Move, Main Action). Immediately move a distance 3x your speed after applying any modifiers. You can't take this action again until the start of your next turn. At the end of every turn you take this action, make a DC 15 Constitution save; on a fail you gain one level of Exhaustion. 1 Exhaustion gained from Sprint is removed after 10 minutes of you doing nothing besides resting (page 16-2).",
+      "Sprint (Move, Main Action). Immediately move a distance 3x your speed after applying any modifiers. You can't take this action again until the start of your next turn. At the end of every turn you take this action, make a DC 15 Constitution save; on a fail you gain one level of Exhaustion. 1 Exhaustion gained from Sprint is removed after 10 minutes of you doing nothing besides resting (page 16-2). During a Delve that rest is one Stretch, on the same clock as the hourly rest.",
     ],
   },
   {
@@ -594,7 +612,7 @@ const RULEBOOK_REFERENCES = [
     aliases: ["stretch", "stretches", "dungeon", "exploration turn"],
     pages: [13],
     paragraphs: [
-      "Delve. When you enter a dungeon you enter a more intense state than that of regular exploration or investigation. You measure each turn in stretches. One Stretch is 10 minutes of exploration. Six Stretches equal 1 hour. For each hour players must have 10 minutes of rest or gain 1 exhaustion. Each exhaustion can be removed with one 10 minute rest. For each stretch each player states their action, and the DM resolves the round.",
+      "Delve. When you enter a dungeon you enter a more intense state than that of regular exploration or investigation. You measure each turn in stretches. One Stretch is 10 minutes of exploration. Six Stretches equal 1 hour. For each hour players must have 10 minutes of rest or gain 1 exhaustion. That 10-minute rest is one of the hour's six Stretches. Each exhaustion can be removed with one 10 minute rest (one Stretch), the same clock as Sprint exhaustion recovery. For each stretch each player states their action, and the DM resolves the round.",
       "Light sources are timed in Stretches: a Torch burns for 6 Stretches (1 hour); one flask of Oil fuels a Lamp for 36 Stretches (6 hours) and a Hooded or Bullseye Lantern for 24 Stretches (4 hours) (pages 118–120).",
     ],
   },
@@ -606,6 +624,7 @@ const RULEBOOK_REFERENCES = [
     paragraphs: [
       "Acid: the corrosive slime of a black tendril or the dissolving enzymes secreted by a deep one. Bludgeoning: blunt force attacks — hammers, falling, constriction, and the like. Cold: the infernal chill radiating from a cold being. Fire: flames from torches or conjured by some rite. Eldritch Power: the pure force of an eldritch being; how it affects different eldritch beings varies. Lightning: a lightning bolt from a rite or an eldritch being. Piercing: puncturing and impaling attacks, including spears and monsters' bites. Mind: mental strains such as the spoken words of an old one. Slashing: swords, axes, and monsters' claws. Thunder: a concussive burst of sound.",
       "Poison: venomous stings and toxic gas. When taking poison damage make a DC 10 Constitution saving throw or become Poisoned.",
+      "DM ruling: this save applies whenever you suffer poison damage from any source, unless you are already Poisoned — on top of any save the source has of its own (a Poisoner's Kit, a Rite).",
     ],
   },
 ];

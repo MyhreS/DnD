@@ -56,7 +56,7 @@ export const CLASS_DIE_RULES: Record<ClassDieKey, ClassDieRules> = {
       { name: "Bands Directive", level: 1, cost: "Bonus Action", dice: "1 die", effect: "An ally within 60 ft gains your die; once, on a failed d20 Test, they roll it and add it.", feature: "Bands Directive", section: "Using Bands Directive" },
       { name: "Demoralize", level: 1, cost: "Action", dice: "1 die", effect: "Win Presence vs their Insight: place the die on a foe; subtract it from one of its successful d20 Tests.", feature: "Demoralize" },
       { name: "Sense Your Enemy (again)", level: 1, cost: "No action", dice: "1 die", effect: "Restore the added use: learn its Immunities, Resistances and Vulnerabilities.", feature: "Sense Your Enemy", section: "You can also add" },
-      { name: "Tactical Mind", level: 2, cost: "No action", dice: "1 die", effect: "When you fail an ability check, roll the die yourself and add it.", feature: "Tactical Mind" },
+      { name: "Tactical Mind", level: 2, cost: "No action", dice: "1 die", effect: "When you fail an ability check, spend one Bands Directive die, roll it yourself and add it.", feature: "Tactical Mind" },
       { name: "Tag Team", level: 3, cost: "Action", dice: "1 die", effect: "You and an ally attack one foe with one shared d20; add the die to one hit's damage.", feature: "Tag Team" },
       { name: "Tag Team (again)", level: 3, cost: "No action", dice: "2 dice", effect: "Restore your Tag Team use for this rest.", feature: "Tag Team", section: "You can also restore" },
       { name: "Snap Out of It Soldier!", level: 5, cost: "Action", dice: "2 dice", effect: "End Mesmerized, Frightened, Paralyzed and Stunned on a creature within 90 ft.", feature: "Snap Out of It Soldier!" },
@@ -168,7 +168,7 @@ export const CLASS_DIE_RULES: Record<ClassDieKey, ClassDieRules> = {
   // Hunter Deepcaller [pages 69–79].
   strains: {
     uses: [
-      { name: "Perform a Rite", level: 1, notSubclass: "hunter-zealot", cost: "The Rite's time", dice: "1 Strain", effect: "Perform a Rite up to your Strain Level, at your Strain Level.", feature: "Eldritch Comprehension", section: "Strains" },
+      { name: "Perform a Rite", level: 1, notSubclass: "hunter-zealot", cost: "The Rite's time", dice: "1 Strain", effect: "Perform a Rite up to your Strain Level, at your Strain Level. Madness: the Rite's printed cost, else 2.", feature: "Eldritch Comprehension", section: "Strains" },
       { name: "Break the Limits of Your Mind", level: 1, notSubclass: "hunter-zealot", cost: "The Rite's time", dice: "1 Strain", effect: "Perform a Rite above your Strain Level; Madness = Max Sanity (×2 if 2+ levels higher).", feature: "Eldritch Comprehension", section: "Break the Limits" },
       { name: "Patron's Blow", level: 3, subclass: "hunter-zealot", cost: "Once per turn", dice: "1 Strain", effect: "On a weapon or Eldritch Strike hit, +1d8 Eldritch Power per Strain level.", feature: "Strain of Devotion", section: "Patron's Blow" },
       { name: "Patron's Ward", level: 3, subclass: "hunter-zealot", cost: "Reaction", dice: "1 Strain", effect: "Reduce damage by 1d8 per Strain level + INT modifier.", feature: "Strain of Devotion", section: "Patron's Ward" },
@@ -179,7 +179,7 @@ export const CLASS_DIE_RULES: Record<ClassDieKey, ClassDieRules> = {
     ],
     recharge: [
       { level: 1, rest: true, per: "Short or Long Rest", text: "All on a Short or Long Rest", feature: "Eldritch Comprehension", section: "Strains" },
-      { level: 2, text: "Braced Mind (Action): regain any number, 3 Madness each", feature: "Braced Mind" },
+      { level: 2, text: "Braced Mind (Action, unlimited): regain any number, 3 Madness each", feature: "Braced Mind" },
       { level: 20, notSubclass: "hunter-zealot", text: "Eldritch Mastery: Braced Mind costs 1 Madness per Strain", feature: "Eldritch Mastery" },
     ],
   },

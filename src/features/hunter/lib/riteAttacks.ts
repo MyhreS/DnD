@@ -63,12 +63,28 @@ export interface RiteAttack {
   range: string;
 }
 
-/** "You speak power…, suffer 4 Madness." — Madness the performer suffers, not
- * Madness inflicted on the target. */
+/** "You speak power…, suffer 4 Madness." — the Madness cost a Rite prints for
+ * its performer, not Madness inflicted on the target ("…or suffer 6 Madness"). */
 export function performerMadness(text: string): number | undefined {
-  const sentence = text.split(/(?<=\.)\s+/).find((part) => /\byou\b/i.test(part) && /\bsuffer (\d+) Madness/i.test(part) && !/\bcreature[^.]*suffers/i.test(part));
+  const sentence = text.split(/(?<=\.)\s+/).find((part) => /\byour?\b/i.test(part) && /\bsuffer (\d+) Madness/i.test(part) && !/\bor suffer\b/i.test(part) && !/\bcreature[^.]*suffers/i.test(part));
   const amount = sentence && /\bsuffer (\d+) Madness/i.exec(sentence)?.[1];
   return amount ? Number(amount) : undefined;
+}
+
+/** The hunter level of the Truth feature that waives the default Rite cost for
+ * each Rite level: Vailed (L1), Endured (L2), Accepted (L3), Embraced (L4),
+ * Absolute (L5). */
+const TRUTH_LEVEL: Record<number, number> = { 1: 2, 2: 5, 3: 9, 4: 13, 5: 17 };
+
+/** Madness for performing a Rite ([page 70], DM ruling 2027-01-02): a printed
+ * cost replaces the default 2; the default 2 applies only to Rites that print
+ * none. The Truth features remove only the default cost, never a printed one.
+ * Whispers cost nothing unless they print a cost ([page 71]). */
+export function riteMadness(card: HunterCard, entry: DeepcallerReference, rule: string): number | undefined {
+  const printed = performerMadness(rule);
+  if (printed != null || entry.kind === "Whisper") return printed;
+  const truth = entry.level != null ? TRUTH_LEVEL[entry.level] : undefined;
+  return card.classId === "deepcaller" && truth != null && card.level >= truth ? undefined : 2;
 }
 
 function scaled(card: HunterCard, entry: DeepcallerReference, strainLevel: number): Roll {
@@ -103,7 +119,7 @@ function attackOf(card: HunterCard, entry: DeepcallerReference, strainLevel: num
     save: save && riteDC ? { text: `DC ${riteDC.total}`, ability: save, breakdown: { ...riteDC, title: `${entry.name}: ${save} save DC` } } : undefined,
     damage: entry.damage === "—" ? { text: "", breakdown: null } : scaled(card, entry, effectiveLevel ?? strainLevel),
     damageType: entry.damageType === "—" ? "" : entry.damageType,
-    madness: performerMadness(rule),
+    madness: riteMadness(card, entry, rule),
     range: entry.range,
   };
 }

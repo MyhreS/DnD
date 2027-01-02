@@ -193,6 +193,17 @@ assert.ok(rites.some((rite) => rite.id === "eldritch-rebuke" && rite.damage.text
 assert.equal(riteAttacks(hunter({ classId: "scout" })).length, 0, "non-casters have no Rite attacks");
 assert.equal(performerMadness("You speak power to unfathomable truths, suffer 4 Madness."), 4);
 assert.equal(performerMadness("The creature then gains the Blinded condition and suffers 5 Madness."), undefined, "Madness dealt to a target is not the performer's cost");
+assert.equal(performerMadness("By your words an unknown realm will appear in a 30-foot Cube within range, suffer 5 Madness."), 5);
+assert.equal(performerMadness("Each creature within the cube must succeed on a Wisdom saving throw or suffer 6 Madness, suffer 1d8 Mind damage."), undefined, "a failed save's Madness is the target's");
+// Rite Madness (DM ruling 2027-01-02): a printed cost replaces the default 2;
+// the Truth features waive only the default, never a printed cost.
+const int18 = { str: 8, dex: 12, con: 12, int: 18, wis: 10, cha: 10 };
+assert.equal(riteAttacks(hunter({ classId: "deepcaller", level: 1, abilities: int18 })).find((rite) => rite.id === "eldritch-rebuke")?.madness, 2, "a Rite with no printed cost costs 2");
+assert.equal(rites.find((rite) => rite.id === "eldritch-rebuke")?.madness, undefined, "Vailed Truth waives the default cost of Level 1 Rites");
+assert.equal(rites.find((rite) => rite.id === "mindgrab")?.madness, 3, "Endured Truth does not cancel Mindgrab's printed 3");
+const sage = riteAttacks(hunter({ classId: "deepcaller", level: 9, abilities: int18 }));
+assert.equal(sage.find((rite) => rite.id === "astral-rupture")?.madness, 4, "Accepted Truth does not cancel a printed cost");
+assert.equal(sage.find((rite) => rite.id === "unknown-realm")?.madness, 5, "Unknown Realm prints 5, not the target's 6");
 
 // --- Quick actions: Fire spends matching ammunition, Throw moves a weapon out
 // of the pack until it is picked up. ---
@@ -220,7 +231,7 @@ assert.equal(silverRifle.damage.text, "1d10 + 2", "the weapon's own roll is unch
 assert.equal(damageSummary(silverRifle), "1d10 + 2 Piercing · vs Dreadblood / silver-weak: +4d6 Acid", "Silver Bullets add 4d6 Acid against Dreadbloods and the silver-weak");
 const silverLine = silverRifle.damage.breakdown?.lines.find((line) => /Silver Bullets/.test(line.label));
 assert.equal(silverLine?.value, "+4d6 Acid", "the breakdown lists the silver damage");
-assert.match(silverLine?.label ?? "", /Dreadblood.*instead of doubling the damage.*p\. 123/, "with when it applies and its source");
+assert.match(silverLine?.label ?? "", /Dreadblood.*its own Acid damage, not doubled.*p\. 123/, "with when it applies and its source");
 const twoGuns = { ...silver, inventory: [...silver.inventory, { itemId: "pistol", qty: 1 }] };
 assert.equal(damageSummary(byName(twoGuns, "Pistol")), "1d10 + 2 Piercing", "the pistol still has Bullets loaded");
 const silverSpent = { ...silver, inventory: silver.inventory.filter((entry) => entry.itemId !== "silver-bullets") };

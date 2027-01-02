@@ -105,7 +105,11 @@ for (const hidden of ["Lost", "Second Threshold"]) {
   assert.equal(CONDITIONS.some((condition) => condition.name === hidden), false, `${hidden} is DM-only and must not be offered`);
 }
 
-assert.equal(CODEX_ENTRIES.length, 80);
+assert.equal(CODEX_ENTRIES.length, 81);
+// DM rulings 2027-01-02 (docs/rules/CHANGES-V4.0.md §8).
+const codexText = (id: string) => CODEX_ENTRIES.find((entry) => entry.id === id)?.paragraphs.join(" ") ?? "";
+assert.match(codexText("rite-unknown-realm"), /suffer 1d8 Mind damage, and have the Incapacitated condition/, "Q12: the Mind damage is part of the failed save");
+assert.match(codexText("rulebook-rite-madness"), /printed Madness cost replaces the 2/, "Q4: a printed Rite cost replaces the default 2");
 assert.equal(new Set(CODEX_ENTRIES.map((entry) => entry.id)).size, CODEX_ENTRIES.length, "Codex entry ids must be unique");
 for (const group of ["Rites", "Whispers", "Character Sheet", "Conditions", "Combat", "Equipment", "Rest & Transformation", "Players Card"]) {
   assert(CODEX_ENTRIES.some((entry) => entry.group === group), `the Codex must carry a ${group} group`);

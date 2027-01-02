@@ -326,6 +326,8 @@ repository, which is public, and is never committed.
 2. **Long Rest interruption** (p. 25) still says "if you roll Initiative".
    The Short Rest now says "enter combat or a chase". Should the Long Rest
    match?
+   **Answered (2027-01-02):** yes. A Long Rest is interrupted if you enter combat or a chase. The
+   Codex and the Players Card now say so.
 3. **Strains example** (p. 69): "a level 5 Hunter Deepcaller… two Level 3
    Strains". The new table gives level 5 **four** Strains. Should the
    example say "four"?
@@ -336,19 +338,30 @@ repository, which is public, and is never committed.
    printed cost **replace** the 2 or add to it? And do Endured Truth / Vailed
    Truth / Accepted Truth ("no Madness from performing Level N Rites unless
    an effect specifically says so") remove the printed costs too?
+   **Answered (2027-01-02):** a printed cost replaces the 2; the 2 applies only to Rites
+   that print no cost. The Truth features remove only the default cost, never
+   a printed one. The Attacks page now shows each Rite's cost this way, and the
+   Codex has a Rite Madness entry.
 5. **Snap Out of It Soldier!** (Warden level 5) is in the feature text but
    missing from the Warden Features table on p. 87. Is it a level‑5 feature
    for every Warden? Also: "As an action you can spend two Bands Directive
    dice to remove on a creature…": is "remove on" a typo for "remove from"?
    **Answered (2027-01-02):** yes, it is a level 5 feature. It is now in the Warden table.
+   "Remove on" means "remove from"; the app text now says "from".
 6. **Silver Bullets**: "add 4d6 Acid Damage to the damage roll instead of
    doubling the damage". No rule doubles damage against Dreadbloods or silver
    weakness. What is being doubled? Should it read "instead of 1d6"?
+   **Answered (2027-01-02):** nothing is doubled. Each silver weapon or ammunition adds its
+   own Acid damage to a creature weak to Silver (Silver Bullets: +4d6 Acid).
+   Damage is doubled only if a stat block, weapon or gear says so. The app
+   dropped "instead of doubling" and keeps the +4d6.
 7. **Arms of Hastur** is now Level 2, but its upgrade still says "+1d6 for
    each Strain level **above 1**". Should it be "above 2"?
    **Answered (2027-01-02):** the Rite states its own scaling. No change.
 8. **Braced Mind** (L2) no longer says how often it can be used. Is it
    unlimited, at 3 Madness per Strain?
+   **Answered (2027-01-02):** yes. It is unlimited, at 3 Madness per Strain regained (1 with
+   Eldritch Mastery). The app text now says so.
 9. **Insect swarm** (Wilderness #6): 4d4 Poison (rulebook) or 1d4 (Players
    Card)?
    **Answered (2027-01-02):** 4d4 Poison. The Players Card now says 4d4.
@@ -356,19 +369,36 @@ repository, which is public, and is never committed.
     or gain 1 exhaustion". Does that 10‑minute rest count as one of the six
     Stretches? And does the Sprint exhaustion rest ("10 minutes of you doing
     nothing besides resting") use the same clock?
+    **Answered (2027-01-02):** yes to both. The 10-minute rest is one of the hour's six
+    Stretches, and Sprint recovery uses the same 10-minute clock. The DM's
+    Delve tracker already works this way; the Codex and Players Card now say so.
 11. **Hidden Ravine** (Wilderness #2) is a Wisdom (Perception) check. Is that
     deliberate for a chase obstacle?
+    **Answered (2027-01-02):** yes, it is deliberate. No change.
 12. **Unknown Realm**: "suffer 1d8 Mind damage have the Incapacitated
     condition" is missing a comma. Is the 1d8 Mind damage part of the failed
     save (it reads that way)?
+    **Answered (2027-01-02):** yes. The Codex now reads "…suffer 6 Madness, suffer 1d8
+    Mind damage, and have the Incapacitated condition…".
 13. **Damage Types box** says Poison damage forces a DC 10 CON save or
     Poisoned. Does that apply to every source of poison damage, including the
     Poisoner's Kit and Rites, on top of their own saves?
+    **Answered (2027-01-02):** yes. Whenever you suffer poison damage, make the DC 10 CON
+    save or become Poisoned, unless you are already Poisoned. This applies on
+    top of any save the source has. The Codex, Players Card and Basic Poison
+    note now say so. The app does not roll this save for you.
 14. **Typos** to fix in the book (not acted on): "Chase Compilations Table"
     (p. 13‑2), "Battlefield Stated" (p. 20), "Twilight still provide" (p. 19),
     "loose 10 feet" (Wilderness #4), "proceeds to sting" (Wilderness #6),
     "opportunity of attack" (Shadow Step), "You can't take thus action"
     and "1 Exhaustion gained from sprint" (Sprint, p. 16‑2).
+15. **Class actions audit.** Is the Stalker meant to lack proficiency with the
+    starting pistol? Does Tactical Mind spend a Bands Directive die? Is
+    Demoralize an Action? Is Scout Hunter's Mark 9 at level 5 a typo?
+    **Answered (2027-01-02):** the Stalker is not proficient with the starting
+    pistol, as intended. Tactical Mind spends one Bands Directive die; the app
+    already did this and its text now says so. Demoralize is an Action. Hunter's
+    Mark 9 at level 5 is not a typo. No other change.
 
 ## 9. Files changed
 
