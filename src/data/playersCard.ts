@@ -448,7 +448,7 @@ const page2: PlayersCardPage = {
         r('3 · False trail', 'Survival 15 → −30 ft'),
         r('4 · Collapse', 'DEX 15 → −10 ft, 3d4 blunt²'),
         r('5 · Branch', 'STR 15 → Back 10 ft, 1d8 blunt²'),
-        r('6 · Insects', '+3 to hit → 1d4 Poison on hit'),
+        r('6 · Insects', '+3 to hit → 4d4 Poison on hit'),
         r('7 · Tree / boulder', 'Athletics, Acrobatics or Survival 15 → −20 ft'),
         r('8 · Thorns', 'DEX 10 → 1d10 Slash, −5 ft'),
         r('9 · Mud / stones', 'DEX 10 → Prone'),
